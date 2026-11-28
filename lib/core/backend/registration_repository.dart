@@ -1267,6 +1267,7 @@ abstract final class RegistrationRepository {
     if (moveDay != null) {
       extra['move_in_date'] = moveDay;
     }
+    extra['stay_duration'] = stayDurationFor(draft);
     final shares = sharesHome(draft);
     extra['household_type'] = shares ? 'friends_group' : 'single';
     if (shares) {
@@ -1470,6 +1471,85 @@ List<String> bhkPreference(Iterable<String> raw) {
     return allowed;
   }
   return found;
+}
+
+/// How long they will stay, as a `stay_duration` catalog code.
+///
+/// Allowed codes are `under_6_months`, `6_to_11_months`, `1_to_2_years`,
+/// and `over_2_years`. A stated number of months or years is mapped onto
+/// those bands. When nothing was picked, the code is [stayDurationFallback]
+/// (`6_to_11_months`), the band that covers 6–11 months.
+const stayDurationFallback = '6_to_11_months';
+
+String stayDurationFor(ProfileCreateDraft draft) {
+  for (final answer in [...draft.tags, ...draft.lookingFor]) {
+    final code = stayDurationOrNull(answer);
+    if (code != null) {
+      return code;
+    }
+  }
+  return stayDurationFallback;
+}
+
+String? stayDurationOrNull(Object? answer) {
+  if (answer is int) {
+    return _monthsToStay(answer);
+  }
+  final text = answer?.toString().trim().toLowerCase() ?? '';
+  if (text.isEmpty) {
+    return null;
+  }
+  final folded = text
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+      .replaceAll(RegExp(r'^_|_$'), '');
+  const codes = {
+    'under_6_months',
+    '6_to_11_months',
+    '1_to_2_years',
+    'over_2_years',
+  };
+  if (codes.contains(folded)) {
+    return folded;
+  }
+  if (text.contains('over') && text.contains('year')) {
+    return 'over_2_years';
+  }
+  if (text.contains('under') && text.contains('6')) {
+    return 'under_6_months';
+  }
+  final years = RegExp(r'(\d+)\s*years?').firstMatch(text);
+  if (years != null) {
+    final count = int.tryParse(years.group(1)!);
+    if (count == null) {
+      return null;
+    }
+    if (count > 2) {
+      return 'over_2_years';
+    }
+    return '1_to_2_years';
+  }
+  final months = RegExp(r'(\d+)\s*months?').firstMatch(text);
+  if (months == null) {
+    return null;
+  }
+  final count = int.tryParse(months.group(1)!);
+  if (count == null) {
+    return null;
+  }
+  return _monthsToStay(count);
+}
+
+String _monthsToStay(int months) {
+  if (months < 6) {
+    return 'under_6_months';
+  }
+  if (months <= 11) {
+    return stayDurationFallback;
+  }
+  if (months <= 24) {
+    return '1_to_2_years';
+  }
+  return 'over_2_years';
 }
 
 /// A calendar day is `exact_date`. Anything else, including "next month",
