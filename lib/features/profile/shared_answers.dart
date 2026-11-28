@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/office/office_repository.dart';
@@ -198,6 +199,18 @@ Future<void> publishSharedAnswers(
     ref.read(searchPrioritiesProvider.notifier).replace(next);
     _mirrorHabits(ref, next);
     unawaited(ref.read(priorityRepositoryProvider).saveTenant(next));
+    unawaited(RegistrationRepository.persistDraft(draft));
+    unawaited(
+      RegistrationRepository.mirrorLifestyle(
+        smoking: next.smoking,
+        drinking: next.drinking,
+        food: next.food,
+        cooking: next.cooking,
+        sleep: next.schedule,
+        guests: next.guests,
+        work: next.workStyle,
+      ),
+    );
   } on Object {
     // A missing priorities table or a signed-out test keeps the draft.
   }

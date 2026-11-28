@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -190,6 +191,13 @@ class SupabaseSharedHomeRemote implements SharedHomeRemote {
         'occupancy_type': occupancy.type.wire,
         'housemates': [for (final h in occupancy.housemates) h.toJson()],
       });
+      await RegistrationRepository.mirrorHousemates(
+        listingId: listingId,
+        people: [
+          for (final person in occupancy.housemates)
+            {'first_name': person.firstName, 'occupation': person.occupation},
+        ],
+      );
       return true;
     } on Object {
       return false;

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/verification/identity_verification_gateway.dart';
 import 'package:homizi/features/account/account_gateway.dart';
@@ -376,6 +377,7 @@ class SupabaseAccountGateway implements AccountGateway {
           'host_category': wire == 'broker' ? 'broker' : 'owner',
         });
       }
+      await RegistrationRepository.startRole(wire);
     });
   }
 
@@ -496,6 +498,8 @@ class SupabaseAccountGateway implements AccountGateway {
       );
     }
     final row = _map(rows.first);
+    final identity = await RegistrationRepository.ownIdentity();
+    final tenant = await RegistrationRepository.ownTenant();
     final preferenceRows = await _guard(
       () => _client
           .from('tenant_preferences')
@@ -507,15 +511,36 @@ class SupabaseAccountGateway implements AccountGateway {
     final preferenceRow = preferenceRows.isEmpty
         ? null
         : _map(preferenceRows.first);
+    final preferences = preferencesFromRow(preferenceRow);
     return TenantProfile(
-      displayName: _text(row['display_name']),
-      occupation: _text(row['occupation']),
-      bio: _text(row['public_bio']),
+      displayName: _text(identity?['public_name']).isNotEmpty
+          ? _text(identity?['public_name'])
+          : _text(row['display_name']),
+      occupation: _text(tenant?['occupation_type']).isNotEmpty
+          ? _text(tenant?['occupation_type'])
+          : _text(row['occupation']),
+      bio: _text(tenant?['about_me']).isNotEmpty
+          ? _text(tenant?['about_me'])
+          : _text(row['public_bio']),
       verification: verificationStatusFromWire(
         row['verification_status'] as String?,
       ),
-      preferences: preferencesFromRow(preferenceRow),
-      avatarUrl: _text(row['avatar_path']),
+      preferences: preferences.copyWith(
+        city: _text(identity?['current_city']).isNotEmpty
+            ? _text(identity?['current_city'])
+            : _text(tenant?['search_city']).isNotEmpty
+            ? _text(tenant?['search_city'])
+            : preferences.city,
+        budgetMinInr: tenant?['budget_min_inr'] is int
+            ? tenant!['budget_min_inr'] as int
+            : preferences.budgetMinInr,
+        budgetMaxInr: tenant?['budget_max_inr'] is int
+            ? tenant!['budget_max_inr'] as int
+            : preferences.budgetMaxInr,
+      ),
+      avatarUrl: _text(identity?['avatar_path']).isNotEmpty
+          ? _text(identity?['avatar_path'])
+          : _text(row['avatar_path']),
       ageRange: _text(row['age_range']),
     );
   }
@@ -545,6 +570,7 @@ class SupabaseAccountGateway implements AccountGateway {
       if (updated.isEmpty) {
         throw const AccountFailure('The photo was not saved.');
       }
+      await RegistrationRepository.mirrorIdentity(avatarPath: url);
     });
     return url;
   }
@@ -602,6 +628,19 @@ class SupabaseAccountGateway implements AccountGateway {
           'Preferences were not saved. The server updated no row.',
         );
       }
+      await RegistrationRepository.mirrorIdentity(
+        publicName: profile.displayName,
+        city: profile.preferences.city,
+      );
+      await RegistrationRepository.mirrorTenant(
+        city: profile.preferences.city,
+        budgetMin: profile.preferences.budgetMinInr,
+        budgetMax: profile.preferences.budgetMaxInr,
+        localities: profile.preferences.localities,
+        lookingFor: profile.preferences.propertyTypes,
+        occupation: profile.occupation,
+        about: profile.bio,
+      );
     });
   }
 
@@ -1071,6 +1110,7 @@ class SupabaseAccountGateway implements AccountGateway {
           'The phone could not be stored on your private contact record. Sign-in was cancelled.',
         );
       }
+      await RegistrationRepository.mirrorContacts(mobile: phone);
     } on AccountFailure {
       rethrow;
     } catch (error) {
@@ -1114,6 +1154,10 @@ class SupabaseAccountGateway implements AccountGateway {
     }
     await _guard(() async {
       await _client.from('consent_records').insert(missing);
+      await RegistrationRepository.mirrorConsents(
+        policyVersion: policyVersion,
+        kinds: [for (final row in missing) '${row['policy_type']}'],
+      );
     });
   }
 

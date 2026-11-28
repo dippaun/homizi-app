@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/verification/identity_verification_gateway.dart';
@@ -70,6 +71,7 @@ class ProfileCreateStore {
     if (profile != null) {
       next = _overlayProfile(next, profile);
     }
+    next = await RegistrationRepository.overlayDraft(next);
     draft = next;
     return next;
   }
@@ -242,6 +244,7 @@ class ProfileCreateStore {
     final columns = profileCreateColumns(next);
     final aboutDraft = next.about.trim();
     if (columns.displayName.trim().length < 2 && aboutDraft.isEmpty) {
+      await RegistrationRepository.persistDraft(next);
       return;
     }
     final finished = next.checksComplete;
@@ -293,6 +296,7 @@ class ProfileCreateStore {
       remote = remote || synced;
     }
     wroteProfile = remote;
+    await RegistrationRepository.persistDraft(next);
   }
 
   /// Public wizard answers only. Legal name, date of birth, phone, email,
@@ -334,7 +338,10 @@ class ProfileCreateStore {
             ? null
             : draft.companyName.trim(),
         'about': draft.about.trim().isEmpty ? null : draft.about.trim(),
-        'tags': draft.tags,
+        'tags': [
+          for (final tag in draft.tags)
+            if (!tag.startsWith('asked:')) tag,
+        ],
         'documents': draft.documents,
         'budget_min_inr': draft.budgetMin,
         'budget_max_inr': draft.budgetMax,

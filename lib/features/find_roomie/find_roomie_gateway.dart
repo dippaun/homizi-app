@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/find_roomie/find_roomie_catalog.dart';
 import 'package:homizi/features/find_roomie/find_roomie_models.dart';
@@ -92,11 +93,21 @@ class SupabaseFindRoomieGateway implements FindRoomieGateway {
           'p_move_in_window': null,
         },
       );
+      final legacy = raw is List
+          ? [
+              for (final item in raw)
+                if (item is Map) Map<String, dynamic>.from(item),
+            ]
+          : const <Map<String, dynamic>>[];
+      final merged = RegistrationRepository.mergeSeekerRows(
+        legacy,
+        await RegistrationRepository.listRoommateCards(),
+      );
       final viewer = await _viewer(userId);
       return resolveDeck(
         signedIn: true,
         failed: false,
-        raw: raw,
+        raw: merged,
         viewer: viewer.traits,
         viewerId: userId,
         viewerFirstName: viewer.firstName,
@@ -308,10 +319,50 @@ class SupabaseFindRoomieGateway implements FindRoomieGateway {
           .select('display_name')
           .eq('user_id', userId)
           .maybeSingle();
-      final traits = profile == null
+      final profileRow = profile == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(profile);
+      final tenant = await RegistrationRepository.ownTenant();
+      final lifestyle = await RegistrationRepository.ownLifestyle();
+      if (tenant != null) {
+        profileRow.putIfAbsent('city', () => tenant['search_city']);
+        profileRow.putIfAbsent(
+          'budget_min_inr',
+          () => tenant['budget_min_inr'],
+        );
+        profileRow.putIfAbsent(
+          'budget_max_inr',
+          () => tenant['budget_max_inr'],
+        );
+        profileRow.putIfAbsent(
+          'localities',
+          () => tenant['preferred_localities'],
+        );
+      }
+      if (lifestyle != null) {
+        profileRow.putIfAbsent('food', () => lifestyle['food']);
+        profileRow.putIfAbsent('smoking', () => lifestyle['smoking']);
+        profileRow.putIfAbsent('drinking', () => lifestyle['drinking']);
+        profileRow.putIfAbsent('sleep', () => lifestyle['sleep_schedule']);
+        profileRow.putIfAbsent('guests', () => lifestyle['guests']);
+        profileRow.putIfAbsent('wfh', () => lifestyle['work_from_home']);
+        profileRow.putIfAbsent('cooking', () => lifestyle['cooking']);
+        profileRow.putIfAbsent('cleanliness', () => lifestyle['cleanliness']);
+        profileRow.putIfAbsent(
+          'gender_preference',
+          () => lifestyle['flatmate_gender_pref'],
+        );
+      }
+      final traits = profile == null && tenant == null
           ? demoViewerTraits
-          : traitsFromProfileRow(Map<String, dynamic>.from(profile));
-      final rawName = nameRow?['display_name']?.toString() ?? '';
+          : traitsFromProfileRow(profileRow);
+      final card = await RegistrationRepository.roommateCard(userId);
+      final face = (await RegistrationRepository.faces([userId]))[userId];
+      final rawName =
+          card?['public_name']?.toString() ??
+          face?.name ??
+          nameRow?['display_name']?.toString() ??
+          '';
       final first = rawName.trim().isEmpty
           ? findRoomieViewerFirstName
           : findRoomieFirstName(rawName);

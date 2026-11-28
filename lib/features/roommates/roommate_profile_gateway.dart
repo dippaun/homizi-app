@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roommates/domain/roommate_profile_row.dart';
@@ -49,6 +50,23 @@ class SupabaseRoommateProfileGateway implements RoommateProfileGateway {
       if (lifestyleRow != null) {
         await _client.from('roommate_lifestyle').upsert(lifestyleRow);
       }
+      await RegistrationRepository.mirrorLifestyle(
+        smoking: lifestyleRow?['smoking']?.toString(),
+        drinking: lifestyleRow?['drinking']?.toString(),
+        food: lifestyleRow?['food']?.toString(),
+        cooking: lifestyleRow?['cooking']?.toString(),
+        guests: lifestyleRow?['guests']?.toString(),
+      );
+      await RegistrationRepository.mirrorTenant(
+        city: row['city']?.toString(),
+        budgetMin: row['budget_min_inr'] is int
+            ? row['budget_min_inr'] as int
+            : null,
+        budgetMax: row['budget_max_inr'] is int
+            ? row['budget_max_inr'] as int
+            : null,
+        about: row['bio']?.toString(),
+      );
     } catch (error) {
       if (error is RoommateFailure) {
         rethrow;

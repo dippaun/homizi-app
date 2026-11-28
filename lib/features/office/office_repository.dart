@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -76,10 +77,13 @@ class SupabaseOfficeRemote implements OfficeRemote {
       if (userId == null || userId.isEmpty) {
         return null;
       }
-      final rows = await client
-          .from('office_locations')
-          .select()
-          .eq('user_id', userId);
+      final saved = await RegistrationRepository.loadOffices();
+      final rows = saved.isNotEmpty
+          ? saved
+          : await client
+                .from('office_locations')
+                .select()
+                .eq('user_id', userId);
       return [
         for (final row in rows)
           if (OfficeLocation.tryParse(row) != null)
@@ -104,6 +108,19 @@ class SupabaseOfficeRemote implements OfficeRemote {
           for (final office in offices) office.toRow(userId),
         ]);
       }
+      await RegistrationRepository.mirrorOffices([
+        for (final office in offices)
+          {
+            'id': office.id,
+            'area': office.label,
+            'place_id': office.placeId,
+            'latitude': office.latitude,
+            'longitude': office.longitude,
+            'transport': office.transport.wire,
+            'minutes': office.maxCommuteMinutes,
+            'is_primary': office.primary,
+          },
+      ]);
       return true;
     } on Object {
       return false;

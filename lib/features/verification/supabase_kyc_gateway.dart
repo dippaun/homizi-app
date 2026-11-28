@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/features/verification/domain/kyc_rules.dart';
 import 'package:homizi/features/verification/kyc_gateway.dart';
 import 'package:homizi/features/verification/kyc_launcher.dart';
@@ -47,6 +48,10 @@ class SupabaseKycGateway implements KycGateway {
   @override
   Future<KycSnapshot> current() async {
     try {
+      final check = await RegistrationRepository.identityCheck();
+      if (check != null) {
+        return _fromIdentityCheck(check);
+      }
       final row = await _client
           .from('identity_verifications')
           .select(_columns)
@@ -157,6 +162,26 @@ class SupabaseKycGateway implements KycGateway {
       throw const KycFailure('Consent was not recorded.');
     }
     return _snapshot(Map<String, dynamic>.from(body['verification'] as Map));
+  }
+
+  KycSnapshot _fromIdentityCheck(Map<String, dynamic> row) {
+    final status = row['status'] as String? ?? 'not_started';
+    final state = switch (status) {
+      'verified' => KycCheckState.verified,
+      'pending' => KycCheckState.inProgress,
+      'failed' => KycCheckState.failed,
+      _ => KycCheckState.notStarted,
+    };
+    final last4 = row['id_last4'] as String?;
+    return KycSnapshot(
+      status: status,
+      aadhaarStatus: state,
+      faceStatus: state,
+      documentKind: row['method'] as String?,
+      providerReference: row['provider_ref'] as String?,
+      maskedLast4: last4 == null ? null : maskedLast4OrNull(last4),
+      message: _message(state, state, status),
+    );
   }
 
   KycSnapshot _snapshot(Map<String, dynamic> row, {String? gatewayUrl}) {

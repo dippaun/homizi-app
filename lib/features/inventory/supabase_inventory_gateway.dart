@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/local_id.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/network/offline_failure.dart';
@@ -215,6 +216,20 @@ class SupabaseInventoryGateway implements InventoryGateway {
   Future<ListingWriteResult> publishListing(ListingDraft draft) async {
     final saved = await saveListing(draft);
     final blockers = saved.draft.publishBlockers();
+    final room =
+        saved.draft.listingIntent == 'room' ||
+        saved.draft.propertyType == 'shared_room' ||
+        saved.draft.posterKind == 'room_sharer';
+    if (room) {
+      final missing = await RegistrationRepository.sharedRoomMissing();
+      if (missing.isNotEmpty && blockers.isEmpty) {
+        return ListingWriteResult(
+          draft: saved.draft,
+          message: 'Saved as a draft. This home stays on this device.',
+          publishedByServer: false,
+        );
+      }
+    }
     if (blockers.isNotEmpty) {
       return ListingWriteResult(
         draft: saved.draft,
@@ -298,6 +313,21 @@ class SupabaseInventoryGateway implements InventoryGateway {
       final mirror = requirementPreferenceMirror(saved);
       mirror['user_id'] = user.id;
       await _client.from('tenant_preferences').upsert(mirror);
+      await RegistrationRepository.mirrorTenant(
+        city: mirror['city']?.toString(),
+        budgetMin: mirror['budget_min_inr'] is int
+            ? mirror['budget_min_inr'] as int
+            : null,
+        budgetMax: mirror['budget_max_inr'] is int
+            ? mirror['budget_max_inr'] as int
+            : null,
+        localities: mirror['localities'] is List
+            ? [for (final item in mirror['localities'] as List) '$item']
+            : const [],
+        lookingFor: mirror['property_types'] is List
+            ? [for (final item in mirror['property_types'] as List) '$item']
+            : const [],
+      );
     });
     return RequirementWriteResult(
       draft: saved,

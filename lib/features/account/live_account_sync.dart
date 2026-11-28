@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -83,6 +84,26 @@ abstract final class LiveAccountSync {
         // Device copy remains the fallback.
       }
     }
+    await RegistrationRepository.mirrorTenant(
+      city: city,
+      budgetMin: _money(json['budgetMin']),
+      budgetMax: _money(json['budgetMax']),
+      localities: places,
+    );
+    await RegistrationRepository.mirrorLifestyle(
+      smoking: json['smoking']?.toString(),
+      drinking: json['drinking']?.toString(),
+      food: food?.toString(),
+      sleep: json['sleep']?.toString(),
+      guests: json['guests']?.toString(),
+      work: json['schedule']?.toString(),
+      cleanliness: _clean(json['cleanliness']),
+    );
+    if (json['profilePosted'] is bool) {
+      await RegistrationRepository.setRoommateSeeker(
+        json['profilePosted'] == true,
+      );
+    }
   }
 
   static Future<Map<String, dynamic>?> loadRoommateBrief() async {
@@ -97,16 +118,45 @@ abstract final class LiveAccountSync {
           .eq('user_id', userId)
           .maybeSingle();
       final brief = row?['brief'];
+      Map<String, dynamic>? parsed;
       if (brief is Map<String, dynamic>) {
-        return brief;
+        parsed = brief;
+      } else if (brief is Map) {
+        parsed = brief.map((key, value) => MapEntry('$key', value));
       }
-      if (brief is Map) {
-        return brief.map((key, value) => MapEntry('$key', value));
-      }
+      return _withSeekerFlag(parsed);
     } on Object {
-      return null;
+      return _withSeekerFlag(null);
     }
-    return null;
+  }
+
+  /// A saved yes or no on role_tenant is the answer. The banner stays hidden.
+  static Future<Map<String, dynamic>?> _withSeekerFlag(
+    Map<String, dynamic>? brief,
+  ) async {
+    final tenant = await RegistrationRepository.ownTenant();
+    final posted = tenant?['discoverable_as_flatmate'];
+    if (posted is! bool) {
+      return brief;
+    }
+    final next = <String, dynamic>{...?brief};
+    next['profilePosted'] = posted;
+    next['postAsked'] = true;
+    final lifestyle = await RegistrationRepository.ownLifestyle();
+    if (lifestyle != null) {
+      next.putIfAbsent('smoking', () => lifestyle['smoking']);
+      next.putIfAbsent('drinking', () => lifestyle['drinking']);
+      next.putIfAbsent('food', () => lifestyle['food']);
+      next.putIfAbsent('sleep', () => lifestyle['sleep_schedule']);
+      next.putIfAbsent('guests', () => lifestyle['guests']);
+      next.putIfAbsent('schedule', () => lifestyle['work_from_home']);
+      next.putIfAbsent('cooking', () => lifestyle['cooking']);
+    }
+    if ((next['city'] == null || '${next['city']}'.trim().isEmpty) &&
+        tenant?['search_city'] is String) {
+      next['city'] = tenant?['search_city'];
+    }
+    return next;
   }
 
   /// Tenant home form. Localities and occupancy use existing columns.
@@ -210,6 +260,13 @@ abstract final class LiveAccountSync {
         ...row,
         ...extra,
       });
+      await RegistrationRepository.mirrorTenant(
+        city: row['city']?.toString(),
+        budgetMin: _money(row['budget_min_inr']),
+        budgetMax: _money(row['budget_max_inr']),
+        localities: _places(row['localities']),
+        lookingFor: _places(row['property_types']),
+      );
     } on Object {
       if (extra.isEmpty) {
         return;

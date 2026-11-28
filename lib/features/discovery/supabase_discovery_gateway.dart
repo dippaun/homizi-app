@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/network/offline_failure.dart';
@@ -402,6 +403,17 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
   }
 
   Future<TenantPreferences?> _preferences(String userId) async {
+    final tenant = await RegistrationRepository.ownTenant();
+    if (tenant != null &&
+        (tenant['budget_min_inr'] != null || tenant['search_city'] != null)) {
+      return preferencesFromRow({
+        'budget_min_inr': tenant['budget_min_inr'],
+        'budget_max_inr': tenant['budget_max_inr'],
+        'city': tenant['search_city'],
+        'localities': tenant['preferred_localities'],
+        'property_types': tenant['looking_for'],
+      });
+    }
     final rows = await _guard(
       () => _client
           .from('tenant_preferences')
@@ -451,12 +463,27 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
     if (userIds.isEmpty) {
       return const {};
     }
-    final rows = await _guard(
-      () => _client
-          .from('profiles')
-          .select('user_id, display_name, avatar_path, verification_status')
-          .inFilter('user_id', userIds.toList()),
-    );
+    final faces = await RegistrationRepository.faces(userIds);
+    final rows = faces.isNotEmpty
+        ? [
+            for (final entry in faces.entries)
+              {
+                'user_id': entry.key,
+                'display_name': entry.value.name,
+                'avatar_path': entry.value.avatar,
+                'verification_status': entry.value.verified
+                    ? 'mock_verified'
+                    : null,
+              },
+          ]
+        : await _guard(
+            () => _client
+                .from('profiles')
+                .select(
+                  'user_id, display_name, avatar_path, verification_status',
+                )
+                .inFilter('user_id', userIds.toList()),
+          );
     final hosts = <String, _HostProfile>{};
     for (final raw in rows) {
       final row = _map(raw);
