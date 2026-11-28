@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/matching/match_engine.dart';
@@ -792,13 +793,16 @@ bool finderPersonMatches({
   if (filters.groups.isNotEmpty && !filters.groups.contains(person.group)) {
     return false;
   }
-  if (filters.nonSmoker && person.traits.smoking != 'never') {
+  if (filters.nonSmoker &&
+      RegistrationCodec.smoke(person.traits.smoking) != 'no') {
     return false;
   }
-  if (filters.occasionalDrinking && person.drinking != 'occasional') {
+  if (filters.occasionalDrinking &&
+      RegistrationCodec.smoke(person.drinking) != 'occasional') {
     return false;
   }
-  if (filters.vegetarian && person.traits.food != 'veg') {
+  if (filters.vegetarian &&
+      RegistrationCodec.food(person.traits.food) != 'veg') {
     return false;
   }
   if (filters.petFriendly) {
@@ -807,18 +811,21 @@ bool finderPersonMatches({
       return false;
     }
   }
-  if (filters.smoking != 'any' && person.traits.smoking != filters.smoking) {
+  if (filters.smoking != 'any' &&
+      !RegistrationCodec.sameSmoke(person.traits.smoking, filters.smoking)) {
     return false;
   }
-  if (filters.drinking != 'any' && person.drinking != filters.drinking) {
+  if (filters.drinking != 'any' &&
+      !RegistrationCodec.sameSmoke(person.drinking, filters.drinking)) {
     return false;
   }
-  if (filters.diet != 'any' && person.traits.food != filters.diet) {
+  if (filters.diet != 'any' &&
+      !RegistrationCodec.sameFood(person.traits.food, filters.diet)) {
     return false;
   }
   if (filters.sleep != 'any' &&
       (person.traits.sleep ?? '').isNotEmpty &&
-      person.traits.sleep != filters.sleep) {
+      !RegistrationCodec.sameSleep(person.traits.sleep, filters.sleep)) {
     return false;
   }
   if (filters.cleanliness > 0) {
@@ -829,12 +836,12 @@ bool finderPersonMatches({
   }
   if (filters.guests != 'any' &&
       (person.traits.guests ?? '').isNotEmpty &&
-      person.traits.guests != filters.guests) {
+      !RegistrationCodec.sameGuests(person.traits.guests, filters.guests)) {
     return false;
   }
   if (filters.wfh != 'any' &&
       (person.traits.wfh ?? '').isNotEmpty &&
-      person.traits.wfh != filters.wfh) {
+      !RegistrationCodec.sameWork(person.traits.wfh, filters.wfh)) {
     return false;
   }
   if (filters.ageMin > 0 || filters.ageMax > 0) {
@@ -942,22 +949,17 @@ String finderBudgetCompact(RoommateTraits traits) {
 
 List<String> finderLifestyleChips(FinderPerson person) {
   final chips = <String>[];
-  if (person.traits.food == 'veg') {
-    chips.add('Veg');
-  } else if (person.traits.food == 'non_veg') {
-    chips.add('Non-Veg');
-  } else if (person.traits.food == 'eggetarian') {
-    chips.add('Eggetarian');
+  final food = RegistrationCodec.foodChipLabel(person.traits.food);
+  if (food.isNotEmpty) {
+    chips.add(food);
   }
-  if (person.traits.smoking == 'never') {
-    chips.add('Non-Smoker');
-  } else if (person.traits.smoking == 'sometimes') {
-    chips.add('Occasional');
+  final smoking = RegistrationCodec.smokeShortChip(person.traits.smoking);
+  if (smoking.isNotEmpty) {
+    chips.add(smoking);
   }
-  if (person.drinking == 'occasional') {
-    chips.add('Occasional');
-  } else if (person.drinking == 'no') {
-    chips.add('Non-Drinker');
+  final drinking = RegistrationCodec.drinkShortChip(person.drinking);
+  if (drinking.isNotEmpty) {
+    chips.add(drinking);
   }
   final pets = person.traits.pets ?? '';
   if (pets == 'ok' || pets == 'has') {
@@ -978,29 +980,10 @@ List<String> finderHabitLabels(FinderPerson person) {
   ].where((label) => label.isNotEmpty).toList();
 }
 
-String _dietLabel(String? food) {
-  return switch (food) {
-    'veg' => 'Veg',
-    'non_veg' => 'Non-Veg',
-    'eggetarian' => 'Eggetarian',
-    _ => '',
-  };
-}
+String _dietLabel(String? food) => RegistrationCodec.foodChipLabel(food);
 
-String _smokeLabel(String? smoking) {
-  return switch (smoking) {
-    'never' => 'Non-Smoker',
-    'sometimes' => 'Occasional Smoker',
-    'regularly' => 'Smoker',
-    _ => '',
-  };
-}
+String _smokeLabel(String? smoking) =>
+    RegistrationCodec.smokeChipLabel(smoking);
 
-String _drinkLabel(String drinking) {
-  return switch (drinking) {
-    'no' => 'Non-Drinker',
-    'occasional' => 'Occasional Drinker',
-    'yes' => 'Drinker',
-    _ => '',
-  };
-}
+String _drinkLabel(String drinking) =>
+    RegistrationCodec.drinkChipLabel(drinking);

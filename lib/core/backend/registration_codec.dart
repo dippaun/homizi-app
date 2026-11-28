@@ -57,6 +57,17 @@ abstract final class RegistrationCodec {
     };
   }
 
+  /// Seeker rows say `nonbinary`. The registration table says `non_binary`.
+  static String? seekerGender(String? raw) {
+    return switch (gender(raw)) {
+      'man' => 'man',
+      'woman' => 'woman',
+      'non_binary' => 'nonbinary',
+      'undisclosed' => 'undisclosed',
+      _ => null,
+    };
+  }
+
   /// Profile chips still use Woman / Man / Non-binary / Prefer not to say.
   static String? genderLabel(String? stored) {
     return switch (gender(stored)) {
@@ -81,6 +92,25 @@ abstract final class RegistrationCodec {
     };
   }
 
+  /// Same chip text the old `never` / `sometimes` / `regularly` values used.
+  static String smokeChipLabel(String? raw) {
+    return switch (smoke(raw)) {
+      'no' => 'Non-Smoker',
+      'occasional' => 'Occasional Smoker',
+      'yes' => 'Smoker',
+      _ => '',
+    };
+  }
+
+  /// Short chip used on the finder deck for non-smoker and occasional.
+  static String smokeShortChip(String? raw) {
+    return switch (smoke(raw)) {
+      'no' => 'Non-Smoker',
+      'occasional' => 'Occasional',
+      _ => '',
+    };
+  }
+
   static String? smokeLabel(String? stored) {
     return switch (smoke(stored)) {
       'yes' => 'Yes',
@@ -102,6 +132,17 @@ abstract final class RegistrationCodec {
     };
   }
 
+  /// Same food chip text the finder already shows.
+  static String foodChipLabel(String? raw) {
+    return switch (food(raw)) {
+      'veg' => 'Veg',
+      'vegan' => 'Veg',
+      'eggetarian' => 'Eggetarian',
+      'non_veg' => 'Non-Veg',
+      _ => '',
+    };
+  }
+
   static String? foodLabel(String? stored) {
     return switch (food(stored)) {
       'veg' || 'eggetarian' || 'vegan' => 'Veg',
@@ -118,6 +159,54 @@ abstract final class RegistrationCodec {
       'flexible' => 'flexible',
       _ => null,
     };
+  }
+
+  /// Same drinker chip text the old `no` / `occasional` / `yes` values used.
+  static String drinkChipLabel(String? raw) {
+    return switch (smoke(raw)) {
+      'no' => 'Non-Drinker',
+      'occasional' => 'Occasional Drinker',
+      'yes' => 'Drinker',
+      _ => '',
+    };
+  }
+
+  static String drinkShortChip(String? raw) {
+    return switch (smoke(raw)) {
+      'no' => 'Non-Drinker',
+      'occasional' => 'Occasional',
+      _ => '',
+    };
+  }
+
+  static bool sameSmoke(String? a, String? b) {
+    final left = smoke(a);
+    final right = smoke(b);
+    return left != null && left == right;
+  }
+
+  static bool sameFood(String? a, String? b) {
+    final left = food(a);
+    final right = food(b);
+    return left != null && left != 'undisclosed' && left == right;
+  }
+
+  static bool sameSleep(String? a, String? b) {
+    final left = sleep(a);
+    final right = sleep(b);
+    return left != null && left == right;
+  }
+
+  static bool sameGuests(String? a, String? b) {
+    final left = guests(a);
+    final right = guests(b);
+    return left != null && left == right;
+  }
+
+  static bool sameWork(String? a, String? b) {
+    final left = workFromHome(a);
+    final right = workFromHome(b);
+    return left != null && left == right;
   }
 
   static String? guests(String? raw) {

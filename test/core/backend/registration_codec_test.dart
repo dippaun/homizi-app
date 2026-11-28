@@ -21,5 +21,13 @@ void main() {
     expect(RegistrationCodec.registrationRole('broker'), 'broker');
     expect(RegistrationCodec.genderLabel('woman'), 'Woman');
     expect(RegistrationCodec.smokeLabel('no'), 'No');
+    expect(RegistrationCodec.seekerGender('non_binary'), 'nonbinary');
+    expect(RegistrationCodec.smokeChipLabel('no'), 'Non-Smoker');
+    expect(RegistrationCodec.smokeChipLabel('never'), 'Non-Smoker');
+    expect(RegistrationCodec.smokeShortChip('occasional'), 'Occasional');
+    expect(RegistrationCodec.foodChipLabel('veg'), 'Veg');
+    expect(RegistrationCodec.drinkChipLabel('no'), 'Non-Drinker');
+    expect(RegistrationCodec.sameSmoke('never', 'no'), isTrue);
+    expect(RegistrationCodec.sameSleep('early', 'early_riser'), isTrue);
   });
 }

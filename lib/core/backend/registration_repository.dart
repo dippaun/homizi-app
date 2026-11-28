@@ -905,83 +905,56 @@ abstract final class RegistrationRepository {
     }
   }
 
-  /// Cards supply the person. A score already computed for that id is kept.
+  /// Keeps [list_roommate_seekers] order and membership.
+  ///
+  /// A card only fills a blank field. People who are only on `roommate_card`
+  /// (the viewer, blocked users, or anyone outside the filters) are not added.
   static List<Map<String, dynamic>> mergeSeekerRows(
     List<Map<String, dynamic>> legacy,
     List<Map<String, dynamic>> cards,
   ) {
-    if (cards.isEmpty) {
-      return legacy;
-    }
-    final scored = <String, Map<String, dynamic>>{
-      for (final row in legacy)
-        if ((row['user_id']?.toString() ?? '').isNotEmpty)
-          row['user_id'].toString(): row,
-    };
-    final seen = <String>{};
-    final merged = <Map<String, dynamic>>[];
+    final byId = <String, Map<String, dynamic>>{};
     for (final card in cards) {
       final id = card['user_id']?.toString() ?? '';
-      if (id.isEmpty) {
-        continue;
-      }
-      seen.add(id);
-      merged.add(_cardRow(card, scored[id]));
-    }
-    for (final row in legacy) {
-      final id = row['user_id']?.toString() ?? '';
-      if (id.isNotEmpty && !seen.contains(id)) {
-        merged.add(row);
+      if (id.isNotEmpty) {
+        byId[id] = card;
       }
     }
-    return merged;
+    return [
+      for (final row in legacy)
+        _cardRow(row, byId[row['user_id']?.toString() ?? '']),
+    ];
   }
 
   static Map<String, dynamic> _cardRow(
-    Map<String, dynamic> card,
-    Map<String, dynamic>? scored,
+    Map<String, dynamic> listed,
+    Map<String, dynamic>? card,
   ) {
+    final row = Map<String, dynamic>.from(listed);
+    if (card == null) {
+      return row;
+    }
     final lifestyle = card['lifestyle'] is Map
         ? Map<String, dynamic>.from(card['lifestyle'] as Map)
         : const <String, dynamic>{};
-    final row = <String, dynamic>{...?scored};
-    void keep(String key, Object? value) {
-      if (value == null) {
-        return;
-      }
-      if (value is String && value.trim().isEmpty) {
+    void fill(String key, Object? value) {
+      if (!_blank(row[key]) || _blank(value)) {
         return;
       }
       row[key] = value;
     }
 
-    keep('user_id', card['user_id']);
-    keep('display_name', card['public_name']);
-    keep('photo_url', card['avatar_path']);
-    keep('age', card['age']);
-    keep('public_bio', card['about']);
-    keep('about', card['about']);
-    keep('city', card['city']);
-    keep('localities', card['localities']);
-    keep('budget_min_inr', card['budget_min_inr']);
-    keep('budget_max_inr', card['budget_max_inr']);
-    keep('move_in_date', card['move_in_date']);
-    keep('gender', card['gender']);
-    keep('profession', card['occupation_type']);
-    // Lifestyle stays on the scored row when the compatibility function
-    // already supplied it. New columns use the same yes/no/veg words the
-    // scorer already accepts, and only fill a blank.
-    void fill(String key, Object? value) {
-      final current = row[key];
-      if (current is String && current.trim().isNotEmpty) {
-        return;
-      }
-      if (current != null && current is! String) {
-        return;
-      }
-      keep(key, value);
-    }
-
+    fill('display_name', card['public_name']);
+    fill('photo_url', card['avatar_path']);
+    fill('age', card['age']);
+    fill('public_bio', card['about']);
+    fill('about', card['about']);
+    fill('city', card['city']);
+    fill('localities', card['localities']);
+    fill('budget_min_inr', card['budget_min_inr']);
+    fill('budget_max_inr', card['budget_max_inr']);
+    fill('move_in_date', card['move_in_date']);
+    fill('gender', RegistrationCodec.seekerGender(card['gender']?.toString()));
     fill('food', lifestyle['food']);
     fill('smoking', lifestyle['smoking']);
     fill('drinking', lifestyle['drinking']);
@@ -995,13 +968,23 @@ abstract final class RegistrationRepository {
       'gender_preference',
       lifestyle['flatmate_gender'] ?? lifestyle['flatmate_gender_pref'],
     );
-    if (scored != null && scored['score'] != null) {
-      row['score'] = scored['score'];
-    }
-    if (card['id_verified'] == true) {
+    if (_blank(row['verified']) && card['id_verified'] == true) {
       row['verified'] = true;
     }
     return row;
+  }
+
+  static bool _blank(Object? value) {
+    if (value == null) {
+      return true;
+    }
+    if (value is String) {
+      return value.trim().isEmpty;
+    }
+    if (value is List) {
+      return value.isEmpty;
+    }
+    return false;
   }
 
   static Future<Map<String, dynamic>?> ownLifestyle() async {
