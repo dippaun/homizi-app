@@ -71,6 +71,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _contact = TextEditingController();
+  final _contactFocus = FocusNode();
   final _name = TextEditingController();
   final _scroll = ScrollController();
   final _code = TextEditingController();
@@ -94,6 +95,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _googleNote;
   String? _deliveryNote;
   PhoneOtpChannel _phoneChannel = PhoneOtpChannel.sms;
+  AuthContactMode _shownContactMode = AuthContactMode.unknown;
+  var _contactModeFrame = false;
   Timer? _timer;
   Timer? _googleTimer;
 
@@ -152,6 +155,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _scroll.dispose();
     _contact.removeListener(_refreshContactMode);
     _contact.dispose();
+    _contactFocus.dispose();
     _name.dispose();
     _code.dispose();
     _password.dispose();
@@ -169,8 +173,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _refreshContactMode() {
-    if (mounted) {
-      setState(() {});
+    final next = readAuthContact(_contact.text).mode;
+    if (next == _shownContactMode || _contactModeFrame) {
+      return;
+    }
+    _contactModeFrame = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _contactModeFrame = false;
+      if (!mounted) {
+        return;
+      }
+      final latest = readAuthContact(_contact.text).mode;
+      if (latest == _shownContactMode) {
+        return;
+      }
+      setState(() => _shownContactMode = latest);
+      _holdContactCaret();
+    });
+  }
+
+  void _holdContactCaret() {
+    final end = _contact.text.length;
+    if (!_contactFocus.hasFocus) {
+      _contactFocus.requestFocus();
+    }
+    if (_contact.selection.baseOffset != end ||
+        _contact.selection.extentOffset != end) {
+      _contact.selection = TextSelection.collapsed(offset: end);
     }
   }
 
@@ -1003,9 +1032,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           TextField(
             key: const Key('contact-field'),
             controller: _contact,
-            keyboardType: reading.isPhone
-                ? TextInputType.phone
-                : TextInputType.emailAddress,
+            focusNode: _contactFocus,
+            keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
             style: const TextStyle(color: HomiziColors.ink),
             decoration: homiziFieldDecoration(
@@ -1540,33 +1568,29 @@ class _PhonePrefix extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      child: show
-          ? const Padding(
-              key: Key('auth-phone-prefix'),
-              padding: EdgeInsets.only(left: 10, right: 2),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: HomiziColors.accentWash,
-                  borderRadius: BorderRadius.all(Radius.circular(999)),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Text(
-                    '+91',
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w800,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          : const SizedBox(key: Key('auth-prefix-empty'), width: 8),
+    if (!show) {
+      return const SizedBox(key: Key('auth-prefix-empty'), width: 8);
+    }
+    return const Padding(
+      key: Key('auth-phone-prefix'),
+      padding: EdgeInsets.only(left: 10, right: 2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomiziColors.accentWash,
+          borderRadius: BorderRadius.all(Radius.circular(999)),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Text(
+            '+91',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontWeight: FontWeight.w800,
+              color: HomiziColors.ink,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
