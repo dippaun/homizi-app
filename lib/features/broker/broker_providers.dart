@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/broker/broker_profile.dart';
@@ -109,18 +110,46 @@ class SupabaseBrokerGateway implements BrokerGateway {
         )
         .eq('user_id', user.id)
         .limit(1);
-    if (rows.isEmpty) {
+    final identity = await RegistrationRepository.ownIdentity();
+    Map<String, dynamic>? roleBroker;
+    try {
+      final roleRow = await _client
+          .from('role_broker')
+          .select()
+          .eq('user_id', user.id)
+          .maybeSingle();
+      if (roleRow != null) {
+        roleBroker = Map<String, dynamic>.from(roleRow);
+      }
+    } on Object {
+      roleBroker = null;
+    }
+    if (rows.isEmpty && roleBroker == null && identity == null) {
       return null;
     }
-    final row = Map<String, dynamic>.from(rows.first as Map);
+    final row = rows.isEmpty
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(rows.first as Map);
     return BrokerProfileDraft(
-      fullName: _text(row['full_name']),
-      agencyName: _text(row['agency_name']),
-      reraNumber: _text(row['rera_number']),
-      cities: _list(row['cities']),
-      localities: _list(row['localities']),
+      fullName: _text(identity?['public_name']).isNotEmpty
+          ? _text(identity?['public_name'])
+          : _text(row['full_name']),
+      agencyName: _text(roleBroker?['agency_name']).isNotEmpty
+          ? _text(roleBroker?['agency_name'])
+          : _text(row['agency_name']),
+      reraNumber: _text(roleBroker?['rera_number']).isNotEmpty
+          ? _text(roleBroker?['rera_number'])
+          : _text(row['rera_number']),
+      cities: _list(roleBroker?['operating_cities']).isNotEmpty
+          ? _list(roleBroker?['operating_cities'])
+          : _list(row['cities']),
+      localities: _list(roleBroker?['operating_localities']).isNotEmpty
+          ? _list(roleBroker?['operating_localities'])
+          : _list(row['localities']),
       phone: _text(row['phone']),
-      yearsExperience: row['years_experience'] is int
+      yearsExperience: roleBroker?['years_experience'] is int
+          ? roleBroker!['years_experience'] as int
+          : row['years_experience'] is int
           ? row['years_experience'] as int
           : 0,
     );
@@ -168,6 +197,15 @@ class SupabaseBrokerGateway implements BrokerGateway {
       'host_category': 'broker',
       'company_name': draft.agencyName.trim(),
     });
+    await RegistrationRepository.mirrorBroker(
+      agencyName: draft.agencyName,
+      reraNumber: draft.reraNumber,
+      cities: draft.cities,
+      localities: draft.localities,
+      years: draft.yearsExperience,
+      phone: phone,
+      fullName: draft.fullName,
+    );
   }
 
   String _text(Object? value) => value is String ? value : '';

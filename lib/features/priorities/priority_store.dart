@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/matching/match_controller.dart';
@@ -197,6 +198,11 @@ class PriorityController extends Notifier<PriorityState> {
             'rank': index + 1,
           },
       ]);
+      await RegistrationRepository.mirrorMatch(
+        side: side,
+        ranked: [for (final key in order) priorityWire(key)],
+        mustHave: const [],
+      );
       return _Remote.synced;
     } on Object {
       return _Remote.failed;

@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/network/offline_failure.dart';
@@ -30,7 +31,10 @@ class SupabaseRoommateGateway implements RoommateGateway {
         },
       ),
     );
-    final rows = _list(raw);
+    final rows = RegistrationRepository.mergeSeekerRows(
+      _list(raw),
+      await RegistrationRepository.listRoommateCards(),
+    );
     return _withPublicBios([for (final row in rows) _seeker(row)]);
   }
 
@@ -47,12 +51,22 @@ class SupabaseRoommateGateway implements RoommateGateway {
       return people;
     }
     try {
-      final rows = await _client
-          .from('profiles')
-          .select('user_id, public_bio')
-          .inFilter('user_id', missing);
+      final cards = await Future.wait([
+        for (final id in missing) RegistrationRepository.roommateCard(id),
+      ]);
+      final rows = [
+        for (final card in cards)
+          if (card != null)
+            {'user_id': card['user_id'], 'public_bio': card['about']},
+      ];
+      final legacy = rows.isNotEmpty
+          ? rows
+          : await _client
+                .from('profiles')
+                .select('user_id, public_bio')
+                .inFilter('user_id', missing);
       final bios = <String, String>{};
-      for (final row in rows) {
+      for (final row in legacy) {
         final id = row['user_id']?.toString() ?? '';
         final bio = row['public_bio']?.toString().trim() ?? '';
         if (id.isNotEmpty && bio.isNotEmpty) {
@@ -247,6 +261,13 @@ RoommateSeeker _seeker(Map<String, dynamic> row) {
       budgetMaxInr: _int(row['budget_max_inr']),
       moveIn: _date(row['move_in_date']),
       gender: _text(row['gender'], ''),
+      food: _optional(row['food']),
+      smoking: _optional(row['smoking']),
+      sleep: _optional(row['sleep']),
+      guests: _optional(row['guests']),
+      wfh: _optional(row['wfh']),
+      cooking: _optional(row['cooking']),
+      cleanliness: _int(row['cleanliness']),
     ),
   );
 }
@@ -277,6 +298,13 @@ RoommateScore _score(Map<String, dynamic> row) {
 
 String? _photo(String? value) {
   return photoRefForDisplay(value);
+}
+
+String? _optional(Object? value) {
+  if (value is String && value.trim().isNotEmpty) {
+    return value.trim();
+  }
+  return null;
 }
 
 String _text(Object? value, String fallback) {

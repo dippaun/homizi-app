@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/host/host_onboarding.dart';
@@ -46,6 +47,17 @@ class HostOnboardingController extends Notifier<HostOnboardingDraft> {
               {'kind': entry.key.wire, 'status': entry.value.wire},
           ],
         },
+      );
+      await RegistrationRepository.mirrorOwner(
+        companyName: next.includesCompany ? next.companyName : '',
+        registrationNo: next.includesCompany ? next.registrationNo : '',
+        bio: next.bio,
+        responseTime: next.responseTime,
+        preferredTenants: next.preferredTypes.toList(),
+      );
+      await RegistrationRepository.mirrorIdentity(
+        publicName: next.nickname,
+        gender: next.gender,
       );
     } on Object {
       // The in-memory draft above is the demo fallback.

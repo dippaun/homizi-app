@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -327,6 +328,27 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
         'aadhaar_path': application.aadhaar.storagePath,
         'ownership_path': application.ownership.storagePath,
       }, onConflict: 'user_id');
+      final role = application.partnerType == 'pg' ? 'pg_owner' : 'broker';
+      await RegistrationRepository.startRole(role);
+      await RegistrationRepository.mirrorIdentity(
+        publicName: application.contact.fullName,
+      );
+      await RegistrationRepository.mirrorContacts(
+        mobile: application.contact.mobile,
+        email: application.contact.email,
+      );
+      if (role == 'broker') {
+        await RegistrationRepository.mirrorBroker(
+          agencyName: application.businessName,
+          fullName: application.contact.fullName,
+          phone: application.contact.mobile,
+        );
+      }
+      await RegistrationRepository.mirrorRoleDocument(
+        role: role,
+        docType: 'ownership_proof',
+        storagePath: application.ownership.storagePath,
+      );
       return true;
     } on Object {
       return false;

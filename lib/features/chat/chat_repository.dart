@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/network/offline_failure.dart';
@@ -509,10 +510,16 @@ class ChatRepository {
     if (ids.isEmpty) {
       return const {};
     }
-    final rows = await _client
-        .from('profiles')
-        .select('user_id, display_name')
-        .inFilter('user_id', ids.toList());
+    final faces = await RegistrationRepository.faces(ids);
+    final rows = faces.isNotEmpty
+        ? [
+            for (final entry in faces.entries)
+              {'user_id': entry.key, 'display_name': entry.value.name},
+          ]
+        : await _client
+              .from('profiles')
+              .select('user_id, display_name')
+              .inFilter('user_id', ids.toList());
     final names = <String, String>{};
     for (final raw in rows) {
       final row = raw;
@@ -533,10 +540,16 @@ class ChatRepository {
       return const {};
     }
     try {
-      final rows = await _client
-          .from('profiles')
-          .select('user_id, avatar_path')
-          .inFilter('user_id', ids.toList());
+      final faces = await RegistrationRepository.faces(ids);
+      final rows = faces.isNotEmpty
+          ? [
+              for (final entry in faces.entries)
+                {'user_id': entry.key, 'avatar_path': entry.value.avatar},
+            ]
+          : await _client
+                .from('profiles')
+                .select('user_id, avatar_path')
+                .inFilter('user_id', ids.toList());
       final avatars = <String, String>{};
       for (final raw in rows) {
         final row = raw;

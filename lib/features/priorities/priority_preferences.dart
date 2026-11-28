@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
@@ -858,6 +859,18 @@ class SupabasePriorityRemote implements PriorityRemote {
         'order_all': json['order'],
         'prefs': values,
       }, onConflict: 'user_id,side');
+      await RegistrationRepository.mirrorMatch(
+        side: side,
+        ranked: json['active'] is List
+            ? json['active'] as List
+            : const <Object?>[],
+        mustHave: json['must_have'] is List
+            ? json['must_have'] as List
+            : const <Object?>[],
+        flexible: json['flexible'] is List
+            ? json['flexible'] as List
+            : const <Object?>[],
+      );
       return true;
     } on Object {
       return false;
@@ -878,14 +891,19 @@ class SupabasePriorityRemote implements PriorityRemote {
           .eq('user_id', userId)
           .eq('side', side)
           .maybeSingle();
-      if (row == null) {
+      final match = await RegistrationRepository.loadMatch(side);
+      if (row == null && match == null) {
         return null;
       }
+      final prefs = row == null
+          ? <String, Object?>{}
+          : Map<String, Object?>.from((row['prefs'] as Map?) ?? const {});
       return {
-        ...Map<String, Object?>.from((row['prefs'] as Map?) ?? const {}),
-        'order': row['order_all'],
-        'active': row['ranked'],
-        'must_have': row['must_have'],
+        ...prefs,
+        'order': match?['ranked'] ?? row?['order_all'],
+        'active': match?['ranked'] ?? row?['ranked'],
+        'must_have': match?['must_have'] ?? row?['must_have'],
+        if (match?['flexible'] != null) 'flexible': match?['flexible'],
       };
     } on Object {
       return null;
