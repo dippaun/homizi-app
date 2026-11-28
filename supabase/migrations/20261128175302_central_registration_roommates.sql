@@ -5,13 +5,12 @@
 --
 -- Additive only: no table, column or row is dropped, truncated or deleted.
 --
--- STATUS: NOT APPLIED. Kept in supabase/pending/ so `supabase db push` cannot
--- pick it up. Dry runs (rolled back) give identical scores for all 6,084
--- pairs and identical lists for every filter. The only difference: when two
--- seekers have the same score AND the same display name, the legacy list's
--- order between them depends on Postgres' plan cache (custom plan for the
--- first 5 calls on a connection, generic plan after). This version always
--- returns the legacy generic-plan order. Waiting for Deep's decision.
+-- Approved by Deep (t195u). Dry runs (rolled back) gave identical scores for
+-- all 6,084 pairs and identical lists for every filter. The only difference:
+-- when two seekers tie on both score and display name, the legacy list's order
+-- between them depends on Postgres' plan cache (custom plan for the first 5
+-- calls on a connection, generic plan after). This version always returns the
+-- legacy generic-plan order. Accepted by Deep (option a).
 --
 -- 1. New columns (nullable, additive) for roommate-card answers that the
 --    new tables had no home for:
