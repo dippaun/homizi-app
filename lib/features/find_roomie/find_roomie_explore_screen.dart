@@ -39,8 +39,7 @@ class FindRoomieExploreScreen extends ConsumerWidget {
     final pool = live
         ? discovery.listings
         : (discovery.loading ? const <Listing>[] : sampleFindRoomieHomes);
-    final place = ref.watch(browsePlaceProvider);
-    final homes = orderListingsByCity(pool, place.city);
+    final homes = orderListingsByCity(pool, ref.watch(feedCityProvider));
     return FindRoomiePage(
       title: 'Homes together',
       shotKey: const Key('find-roomie-shot-explore'),

@@ -644,27 +644,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
           const PosterKindBadge(kind: posterPg),
         ],
         const SizedBox(height: 8),
-        if (about.isEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('profile-add-bio'),
-              onPressed: () => unawaited(_editAbout()),
-              icon: const Icon(
-                Icons.edit_outlined,
-                color: HomiziColors.logoOrange,
-              ),
-              label: Text(
-                homiziText(context, 'Add a bio'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  color: HomiziColors.logoOrange,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          )
-        else
+        if (about.isNotEmpty)
           Text(
             about,
             key: const Key('profile-bio'),

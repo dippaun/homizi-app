@@ -60,19 +60,16 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
           fits.add(fit);
         }
       }
-      fits.sort((a, b) {
-        final aLocal = samePlaceCity(a.seeker.city, a.listing.city);
-        final bLocal = samePlaceCity(b.seeker.city, b.listing.city);
-        if (aLocal != bLocal) {
-          return aLocal ? -1 : 1;
-        }
-        return b.percent.compareTo(a.percent);
-      });
+      final local = [
+        for (final fit in fits)
+          if (samePlaceCity(fit.seeker.city, fit.listing.city)) fit,
+      ];
+      local.sort((a, b) => b.percent.compareTo(a.percent));
       if (!mounted) {
         return;
       }
       setState(() {
-        _fits = fits;
+        _fits = local;
         _loading = false;
       });
     } on Object {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
+import 'package:homizi/features/browse/viewer_city.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -211,53 +212,47 @@ GeoPoint? _point(String city, String locality) {
   return GeoPoint(centre.latitude, centre.longitude);
 }
 
-/// Label for a card whose city is not the viewer's. Null when it is the
-/// same city, or when either city is missing.
+/// Other cities are omitted from every list, so there is no label for them.
 String? differentCityNote(String itemCity, String viewerCity) {
-  final item = itemCity.trim();
-  final viewer = viewerCity.trim();
-  if (item.isEmpty || viewer.isEmpty || samePlaceCity(item, viewer)) {
-    return null;
-  }
-  return 'Different city · $item';
+  return null;
 }
 
-/// Same city first, then every other city. Each group keeps [matchScores]
-/// order when scores are passed, otherwise the incoming order.
+/// Homes in [viewerCity]. A 0% match in that city stays.
+///
+/// An empty [viewerCity] keeps the list, because the account city is not
+/// known yet. [matchScores] reorders the remaining homes.
 List<Listing> orderListingsByCity(
   List<Listing> listings,
   String viewerCity, {
   Map<String, int> matchScores = const {},
 }) {
-  final local = <Listing>[];
-  final other = <Listing>[];
-  for (final listing in listings) {
-    if (viewerCity.trim().isEmpty || samePlaceCity(listing.city, viewerCity)) {
-      local.add(listing);
-    } else {
-      other.add(listing);
-    }
-  }
+  final city = viewerCity.trim();
+  final local = [
+    for (final listing in listings)
+      if (city.isEmpty || samePlaceCity(listing.city, city)) listing,
+  ];
   if (matchScores.isNotEmpty) {
-    int byScore(Listing a, Listing b) {
+    local.sort((a, b) {
       return (matchScores[b.id] ?? 0).compareTo(matchScores[a.id] ?? 0);
-    }
-
-    local.sort(byScore);
-    other.sort(byScore);
+    });
   }
-  return [...local, ...other];
+  return local;
 }
+
+/// Saved account or profile city. The browse header's Ahmedabad default is
+/// not used, so a person who has not saved a city is not filtered to it.
+final feedCityProvider = Provider<String>((ref) {
+  return ref.watch(viewerCityProvider).trim();
+});
 
 /// Feed the home, explore, and swipe decks actually paint.
 ///
-/// Live rows win when the gateway returned any. Same-city homes come first.
-/// Homes from other cities stay in the list, after them.
+/// Live rows win when the gateway returned any. Homes in another city are
+/// left out. A same-city 0% stays.
 final locatedListingsProvider = Provider<List<Listing>>((ref) {
   final discovery = ref.watch(discoveryProvider);
-  final place = ref.watch(browsePlaceProvider);
   final source = discovery.listings.isEmpty
       ? DemoCatalog.listings
       : discovery.listings;
-  return orderListingsByCity(source, place.city);
+  return orderListingsByCity(source, ref.watch(feedCityProvider));
 });

@@ -43,16 +43,11 @@ class _Body extends ConsumerWidget {
     if (!ref.watch(signedInProvider)) {
       return const _LoginPrompt();
     }
-    final place = ref.watch(browsePlaceProvider);
     final finder = ref.watch(finderProvider);
+    final city = ref.watch(feedCityProvider);
     final people = [
       for (final person in state.deck.people)
-        if (place.city.trim().isEmpty ||
-            samePlaceCity(person.traits.city, place.city))
-          person,
-      for (final person in state.deck.people)
-        if (place.city.trim().isNotEmpty &&
-            !samePlaceCity(person.traits.city, place.city))
+        if (city.trim().isEmpty || samePlaceCity(person.traits.city, city))
           person,
     ];
     if (people.isEmpty) {

@@ -426,7 +426,7 @@ List<MatchFactorScore> _scaleToRank(
             label: factor.label,
             points: 0,
             maxPoints: 0,
-            matched: false,
+            matched: factor.gap == MatchGap.none && factor.matched,
             detail: factor.detail,
             gap: factor.gap,
             prompt: factor.prompt,
@@ -806,6 +806,18 @@ MatchFactorScore _commute(SeekerMatchInput seeker, MatchSubject subject) {
     for (final place in seeker.localities)
       if (place.trim().isNotEmpty) place.trim(),
   ];
+  if (city.isNotEmpty &&
+      subject.city.trim().isNotEmpty &&
+      _otherCity(city, subject.city)) {
+    return const MatchFactorScore(
+      id: MatchFactorId.commute,
+      label: 'Commute',
+      points: 0,
+      maxPoints: matchWeightCommute,
+      matched: false,
+      detail: 'Outside your city.',
+    );
+  }
   if (officeLat != null && officeLng != null && lat != null && lng != null) {
     final straight = distanceKmBetween(
       GeoFix(latitude: officeLat, longitude: officeLng),
@@ -815,11 +827,7 @@ MatchFactorScore _commute(SeekerMatchInput seeker, MatchSubject subject) {
       GeoFix(latitude: lat, longitude: lng),
       GeoFix(latitude: officeLat, longitude: officeLng),
     );
-    var points = _kmPoints(straight);
-    if (_otherCity(city, subject.city) &&
-        points > matchWeightCommuteOtherCity) {
-      points = matchWeightCommuteOtherCity;
-    }
+    final points = _kmPoints(straight);
     final office = seeker.officeLabel.trim().isEmpty
         ? 'your office'
         : seeker.officeLabel.trim();
@@ -841,20 +849,8 @@ MatchFactorScore _commute(SeekerMatchInput seeker, MatchSubject subject) {
   if (subject.city.trim().isEmpty && subject.locality.trim().isEmpty) {
     return _unknown(MatchFactorId.commute, 'Commute', matchWeightCommute);
   }
-  final cityOk = city.isEmpty || _same(city, subject.city);
   final placeOk =
       places.isEmpty || places.any((place) => _same(place, subject.locality));
-  if (!cityOk) {
-    final asked = city.isEmpty ? places.join(', ') : city;
-    return MatchFactorScore(
-      id: MatchFactorId.commute,
-      label: 'Commute',
-      points: matchWeightCommuteOtherCity,
-      maxPoints: matchWeightCommute,
-      matched: false,
-      detail: 'Different city from $asked.',
-    );
-  }
   if (placeOk) {
     final where = subject.locality.trim().isEmpty
         ? subject.city
@@ -1382,7 +1378,8 @@ bool _typeFits(List<String> wanted, MatchSubject subject) {
         (type == 'privateroom' || type.startsWith('roomin'))) {
       return true;
     }
-    if (key == 'sharedroom' && (type == 'sharedroom' || type == 'pg')) {
+    if (key == 'sharedroom' &&
+        (type == 'sharedroom' || type == 'pg' || type.startsWith('roomin'))) {
       return true;
     }
     if (key == '1bhk' && rooms == 1 && _fullHouse(type)) {

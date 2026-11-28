@@ -268,7 +268,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final remote = config.connectsToSupabase
         ? ref.watch(remoteSearchProvider).value
         : null;
-    final place = ref.watch(browsePlaceProvider);
     final List<Listing> source;
     if (remote == null) {
       source = ref.watch(locatedListingsProvider);
@@ -290,7 +289,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     };
     final ordered = orderListingsByCity(
       sortListings(filtered, sort, viewsToday: views, matchScores: scores),
-      place.city,
+      ref.watch(feedCityProvider),
       matchScores: sort == ListingSort.bestMatch ? scores : const {},
     );
     final windowKey = '${filters.signature}|$sort|$_grouped';

@@ -1461,7 +1461,11 @@ double _propertyFraction(List<String> wanted, String propertyType) {
     if (key == 'pg' && type == 'pg') {
       return 1;
     }
-    if (key == 'shared_room' && type == 'shared_room') {
+    if ((key == 'shared_room' || key == 'sharedroom') &&
+        (type == 'shared_room' ||
+            type == 'sharedroom' ||
+            type.startsWith('room_in') ||
+            type.startsWith('roomin'))) {
       return 1;
     }
     if (key == type) {

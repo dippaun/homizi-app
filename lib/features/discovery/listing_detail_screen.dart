@@ -14,6 +14,7 @@ import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -257,7 +258,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         publishedHome = home;
       }
     }
-    if (listing == null) {
+    final city = ref.watch(feedCityProvider);
+    if (listing == null ||
+        (city.trim().isNotEmpty &&
+            listing.city.trim().isNotEmpty &&
+            !samePlaceCity(listing.city, city))) {
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,

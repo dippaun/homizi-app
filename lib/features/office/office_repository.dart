@@ -147,14 +147,20 @@ class OfficeRepository {
 
   Future<void> load() async {
     final remoteOffices = await remote.load();
-    if (remoteOffices != null) {
+    if (remoteOffices != null && remoteOffices.isNotEmpty) {
       offices = _withPrimary(remoteOffices);
       savedRemotely = true;
       await local.write(offices);
       return;
     }
-    offices = _withPrimary(await local.read());
-    savedRemotely = false;
+    final cached = _withPrimary(await local.read());
+    if (cached.isNotEmpty) {
+      offices = cached;
+      savedRemotely = false;
+      return;
+    }
+    offices = remoteOffices ?? const [];
+    savedRemotely = remoteOffices != null;
   }
 
   Future<OfficeSave> save(OfficeLocation office) async {
