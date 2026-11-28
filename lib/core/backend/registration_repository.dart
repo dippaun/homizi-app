@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
+import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -51,8 +53,9 @@ abstract final class RegistrationRepository {
         'start_role_registration',
         params: {'p_role': wire},
       );
-    } on Object {
+    } on Object catch (error) {
       // The legacy role row is already saved.
+      debugPrint('start_role_registration: $error');
     }
   }
 
@@ -78,7 +81,8 @@ abstract final class RegistrationRepository {
         _plans[wire] = decoded;
         return decoded;
       }
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('get_registration_plan: $error');
       return _plans[wire];
     }
     return _plans[wire];
@@ -106,10 +110,26 @@ abstract final class RegistrationRepository {
       }
       lastMissing = const [];
       _plans.remove(wire);
-    } on Object {
-      return lastMissing;
+    } on Object catch (error) {
+      debugPrint('submit_role_registration: $error');
+      return const [];
     }
     return const [];
+  }
+
+  static void _showMissing(List<String> missing) {
+    if (missing.isEmpty) {
+      return;
+    }
+    debugPrint('submit_role_registration missing: ${missing.join(', ')}');
+    final context = WidgetsBinding.instance.focusManager.primaryFocus?.context;
+    if (context == null || !context.mounted) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(
+      SnackBar(content: Text('Still needed: ${missing.join(', ')}')),
+    );
   }
 
   static Future<Map<String, dynamic>?> prefillSharedRoom() async {
@@ -122,7 +142,8 @@ abstract final class RegistrationRepository {
       if (raw is Map) {
         return Map<String, dynamic>.from(raw);
       }
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('prefill_shared_room_listing: $error');
       return null;
     }
     return null;
@@ -141,7 +162,8 @@ abstract final class RegistrationRepository {
           return [for (final item in missing) item.toString()];
         }
       }
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('shared_room_publish_check: $error');
       return const [];
     }
     return const [];
@@ -290,12 +312,16 @@ abstract final class RegistrationRepository {
         await _lifestyle(client, id, draft);
       }
       if (draft.termsComplete) {
-        await submitRole(roles.contains('tenant') ? 'tenant' : roles.first);
+        final missing = await submitRole(
+          roles.contains('tenant') ? 'tenant' : roles.first,
+        );
+        _showMissing(missing);
       }
       clearPlan();
       await plan(roles.contains('tenant') ? 'tenant' : roles.first);
-    } on Object {
+    } on Object catch (error) {
       // The legacy profile row remains the fallback.
+      debugPrint('registration: $error');
     }
   }
 
@@ -333,7 +359,8 @@ abstract final class RegistrationRepository {
     try {
       await startRole('tenant');
       await client.from('account_identity').upsert(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('account_identity: $error');
       return;
     }
   }
@@ -353,23 +380,20 @@ abstract final class RegistrationRepository {
     final phone = _e164(mobile);
     if (phone != null) {
       row['mobile'] = phone;
-      if (mobileVerified) {
-        row['mobile_verified_at'] = DateTime.now().toUtc().toIso8601String();
-      }
     }
     final mail = email?.trim() ?? '';
     if (mail.contains('@')) {
       row['email'] = mail;
-      if (emailVerified) {
-        row['email_verified_at'] = DateTime.now().toUtc().toIso8601String();
-      }
     }
+    // mobile_verified_at and email_verified_at are written only by the
+    // server OTP path. [mobileVerified] and [emailVerified] are ignored.
     if (row.length == 1) {
       return;
     }
     try {
       await client.from('account_contacts').upsert(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('account_contacts: $error');
       return;
     }
   }
@@ -400,7 +424,8 @@ abstract final class RegistrationRepository {
     }
     try {
       await client.from('account_consents').upsert(rows);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('account_consents: $error');
       return;
     }
   }
@@ -455,7 +480,8 @@ abstract final class RegistrationRepository {
     try {
       await startRole('tenant');
       await client.from('role_tenant').upsert(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_tenant: $error');
       return;
     }
   }
@@ -498,7 +524,8 @@ abstract final class RegistrationRepository {
     try {
       await startRole('tenant');
       await client.from('role_tenant_lifestyle').upsert(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_tenant_lifestyle: $error');
       return;
     }
   }
@@ -568,7 +595,8 @@ abstract final class RegistrationRepository {
           'show_on_profile': true,
         });
       }
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('account_offices: $error');
       return;
     }
   }
@@ -594,7 +622,8 @@ abstract final class RegistrationRepository {
             'transport': row['transport_mode'],
           },
       ];
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('account_offices: $error');
       return const [];
     }
   }
@@ -628,7 +657,8 @@ abstract final class RegistrationRepository {
         'must_have': must,
         'flexible': flex,
       });
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('match_preferences: $error');
       return;
     }
   }
@@ -650,7 +680,8 @@ abstract final class RegistrationRepository {
         return null;
       }
       return Map<String, dynamic>.from(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('match_preferences: $error');
       return null;
     }
   }
@@ -671,7 +702,8 @@ abstract final class RegistrationRepository {
         return null;
       }
       return Map<String, dynamic>.from(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('account_identity: $error');
       return null;
     }
   }
@@ -692,7 +724,8 @@ abstract final class RegistrationRepository {
         return null;
       }
       return Map<String, dynamic>.from(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_tenant: $error');
       return null;
     }
   }
@@ -713,7 +746,8 @@ abstract final class RegistrationRepository {
         return null;
       }
       return Map<String, dynamic>.from(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('identity_checks: $error');
       return null;
     }
   }
@@ -770,7 +804,8 @@ abstract final class RegistrationRepository {
     try {
       await startRole('owner');
       await client.from('role_owner').upsert(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_owner: $error');
       return;
     }
   }
@@ -816,7 +851,8 @@ abstract final class RegistrationRepository {
       await client.from('role_broker').upsert(row);
       await mirrorIdentity(publicName: fullName);
       await mirrorContacts(mobile: phone);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_broker: $error');
       return;
     }
   }
@@ -844,7 +880,8 @@ abstract final class RegistrationRepository {
         'storage_path': path,
         'status': 'uploaded',
       });
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_documents: $error');
       return;
     }
   }
@@ -869,7 +906,8 @@ abstract final class RegistrationRepository {
               'occupation': people[i]['occupation'],
             },
       ]);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('shared_home_housemates: $error');
       return;
     }
   }
@@ -901,7 +939,8 @@ abstract final class RegistrationRepository {
         'discoverable_as_flatmate': posted,
         if (looking.isNotEmpty) 'looking_for': looking,
       });
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_tenant: $error');
       return;
     }
   }
@@ -914,7 +953,8 @@ abstract final class RegistrationRepository {
     try {
       final rows = await client.from('roommate_card').select();
       return [for (final row in rows) Map<String, dynamic>.from(row)];
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('roommate_card: $error');
       return const [];
     }
   }
@@ -1017,7 +1057,8 @@ abstract final class RegistrationRepository {
         return null;
       }
       return Map<String, dynamic>.from(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('role_tenant_lifestyle: $error');
       return null;
     }
   }
@@ -1037,7 +1078,8 @@ abstract final class RegistrationRepository {
         return null;
       }
       return Map<String, dynamic>.from(row);
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('roommate_card: $error');
       return null;
     }
   }
@@ -1066,7 +1108,8 @@ abstract final class RegistrationRepository {
           verified: row['id_verified'] == true,
         );
       }
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('member_profile: $error');
       // Fall through to the legacy profile rows.
     }
     final missing = [
@@ -1100,7 +1143,8 @@ abstract final class RegistrationRepository {
               row['verification_status'] == 'mock_verified',
         );
       }
-    } on Object {
+    } on Object catch (error) {
+      debugPrint('profiles: $error');
       return faces;
     }
     return faces;
@@ -1212,6 +1256,22 @@ abstract final class RegistrationRepository {
         looking.add('flatmate');
       }
       extra['looking_for'] = looking;
+    }
+    final sizes = bhkPreference(draft.lookingFor);
+    if (sizes.isNotEmpty) {
+      extra['bhk_preference'] = sizes;
+    }
+    final moveIn = draft.moveInLabel.trim();
+    extra['move_in_flexibility'] = moveInFlexibility(moveIn);
+    final moveDay = homiziDayIso(moveIn);
+    if (moveDay != null) {
+      extra['move_in_date'] = moveDay;
+    }
+    extra['stay_duration'] = stayDurationFor(draft);
+    final shares = sharesHome(draft);
+    extra['household_type'] = shares ? 'friends_group' : 'single';
+    if (shares) {
+      extra['occupants_count'] = 2;
     }
     if (extra.length > 1) {
       await client.from('role_tenant').upsert(extra);
@@ -1377,4 +1437,140 @@ abstract final class RegistrationRepository {
     }
     return null;
   }
+}
+
+/// Home sizes the signup already named.
+///
+/// Allowed codes are `1rk`, `1bhk`, `2bhk`, `3bhk`, `4bhk_plus`. The catalog
+/// has no `any`. When no size was picked, every allowed size is stored so
+/// the required field is set without a value the database rejects.
+List<String> bhkPreference(Iterable<String> raw) {
+  const allowed = ['1rk', '1bhk', '2bhk', '3bhk', '4bhk_plus'];
+  final found = <String>[];
+  void add(String code) {
+    if (!found.contains(code)) {
+      found.add(code);
+    }
+  }
+
+  for (final item in raw) {
+    final key = item.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (key.contains('4bhk') || key.contains('4plus') || key == '5bhk') {
+      add('4bhk_plus');
+    } else if (key.contains('3bhk')) {
+      add('3bhk');
+    } else if (key.contains('2bhk')) {
+      add('2bhk');
+    } else if (key.contains('1bhk')) {
+      add('1bhk');
+    } else if (key.contains('1rk') || key.contains('studio')) {
+      add('1rk');
+    }
+  }
+  if (found.isEmpty) {
+    return allowed;
+  }
+  return found;
+}
+
+/// How long they will stay, as a `stay_duration` catalog code.
+///
+/// Allowed codes are `under_6_months`, `6_to_11_months`, `1_to_2_years`,
+/// and `over_2_years`. A stated number of months or years is mapped onto
+/// those bands. When nothing was picked, the code is [stayDurationFallback]
+/// (`6_to_11_months`), the band that covers 6–11 months.
+const stayDurationFallback = '6_to_11_months';
+
+String stayDurationFor(ProfileCreateDraft draft) {
+  for (final answer in [...draft.tags, ...draft.lookingFor]) {
+    final code = stayDurationOrNull(answer);
+    if (code != null) {
+      return code;
+    }
+  }
+  return stayDurationFallback;
+}
+
+String? stayDurationOrNull(Object? answer) {
+  if (answer is int) {
+    return _monthsToStay(answer);
+  }
+  final text = answer?.toString().trim().toLowerCase() ?? '';
+  if (text.isEmpty) {
+    return null;
+  }
+  final folded = text
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+      .replaceAll(RegExp(r'^_|_$'), '');
+  const codes = {
+    'under_6_months',
+    '6_to_11_months',
+    '1_to_2_years',
+    'over_2_years',
+  };
+  if (codes.contains(folded)) {
+    return folded;
+  }
+  if (text.contains('over') && text.contains('year')) {
+    return 'over_2_years';
+  }
+  if (text.contains('under') && text.contains('6')) {
+    return 'under_6_months';
+  }
+  final years = RegExp(r'(\d+)\s*years?').firstMatch(text);
+  if (years != null) {
+    final count = int.tryParse(years.group(1)!);
+    if (count == null) {
+      return null;
+    }
+    if (count > 2) {
+      return 'over_2_years';
+    }
+    return '1_to_2_years';
+  }
+  final months = RegExp(r'(\d+)\s*months?').firstMatch(text);
+  if (months == null) {
+    return null;
+  }
+  final count = int.tryParse(months.group(1)!);
+  if (count == null) {
+    return null;
+  }
+  return _monthsToStay(count);
+}
+
+String _monthsToStay(int months) {
+  if (months < 6) {
+    return 'under_6_months';
+  }
+  if (months <= 11) {
+    return stayDurationFallback;
+  }
+  if (months <= 24) {
+    return '1_to_2_years';
+  }
+  return 'over_2_years';
+}
+
+/// A calendar day is `exact_date`. Anything else, including "next month",
+/// is `flexible`. The catalog has no `fixed`.
+String moveInFlexibility(String moveInLabel) {
+  if (homiziDayIso(moveInLabel) != null) {
+    return 'exact_date';
+  }
+  return 'flexible';
+}
+
+/// Sharing a room or looking for a flatmate. Stored as `friends_group`.
+/// An independent household is `single`. `shared` and `independent` are
+/// not allowed codes, and `family` would require a headcount.
+bool sharesHome(ProfileCreateDraft draft) {
+  if (draft.roles.contains('sharer') || draft.tags.contains(roommateGoalTag)) {
+    return true;
+  }
+  final looking = RegistrationCodec.lookingForAll(draft.lookingFor);
+  return looking.contains('shared_room') ||
+      looking.contains('flatmate') ||
+      looking.contains('private_room') ||
+      looking.contains('pg');
 }
