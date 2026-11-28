@@ -102,11 +102,12 @@ class SharedHomesState {
 /// Real shared listings from discovery, then the sample homes.
 final sharedHomesProvider = Provider<SharedHomesState>((ref) {
   final discovery = ref.watch(discoveryProvider);
-  final place = ref.watch(browsePlaceProvider);
+  final city = ref.watch(feedCityProvider);
   final details = ref.watch(sharedHomeDetailsProvider).asData?.value ?? {};
   final real = [
     for (final listing in discovery.listings)
-      if (isSharedHomeListing(listing))
+      if (isSharedHomeListing(listing) &&
+          (city.trim().isEmpty || samePlaceCity(listing.city, city)))
         SharedHome(
           listing: listing,
           occupancy:
@@ -125,7 +126,7 @@ final sharedHomesProvider = Provider<SharedHomesState>((ref) {
       for (final home
           in orderListingsByCity([
             for (final home in sampleSharedHomes) home.listing,
-          ], place.city).map(
+          ], city).map(
             (listing) => sampleSharedHomes.firstWhere(
               (home) => home.listing.id == listing.id,
             ),

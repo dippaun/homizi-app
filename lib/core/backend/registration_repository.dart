@@ -171,6 +171,8 @@ abstract final class RegistrationRepository {
       return incoming;
     }
 
+    final tenant = await ownTenant();
+    final identity = await ownIdentity();
     final birth = _date(values['date_of_birth']);
     final languages = _strings(values['languages']);
     final looking = _strings(values['looking_for']);
@@ -183,9 +185,16 @@ abstract final class RegistrationRepository {
       ),
       city: keep(
         draft.city,
-        _text(values['current_city']) ?? _text(values['search_city']),
+        _text(values['current_city']) ??
+            _text(identity?['current_city']) ??
+            _text(values['search_city']) ??
+            _text(tenant?['search_city']),
       ),
-      companyName: keep(draft.companyName, _text(values['organisation_name'])),
+      companyName: keep(
+        draft.companyName,
+        _text(values['organisation_name']) ??
+            _text(tenant?['organisation_name']),
+      ),
       gender: keepChoice(
         draft.gender,
         RegistrationCodec.genderLabel(_text(values['gender'])),
@@ -210,7 +219,12 @@ abstract final class RegistrationRepository {
         draft.cooking,
         RegistrationCodec.cookingLabel(_text(values['cooking'])),
       ),
-      about: keep(draft.about, _text(values['about_me'])),
+      about: keep(
+        draft.about,
+        _text(values['about_me']) ??
+            _text(tenant?['about_me']) ??
+            _text(identity?['about']),
+      ),
       languages: draft.languages.isNotEmpty
           ? draft.languages
           : [

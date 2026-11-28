@@ -17,13 +17,8 @@ void main() {
       'Ahmedabad',
       matchScores: const {'amd-low': 0, 'amd-high': 80, 'mum': 90, 'pun': 10},
     );
-    expect(ordered.map((home) => home.id), [
-      'amd-high',
-      'amd-low',
-      'mum',
-      'pun',
-    ]);
-    expect(differentCityNote('Mumbai', 'Ahmedabad'), 'Different city · Mumbai');
+    expect(ordered.map((home) => home.id), ['amd-high', 'amd-low']);
+    expect(differentCityNote('Mumbai', 'Ahmedabad'), isNull);
     expect(differentCityNote('Ahmedabad', 'Ahmedabad'), isNull);
   });
 
@@ -45,7 +40,7 @@ void main() {
     },
   );
 
-  test('a different city scores the lower location weight', () {
+  test('a different city is not scored', () {
     final report = scoreMatch(
       seeker: const SeekerMatchInput(city: 'Ahmedabad', budgetMinInr: 10000),
       subject: const MatchSubject(
@@ -58,8 +53,8 @@ void main() {
     final commute = report.factors.firstWhere(
       (factor) => factor.id == MatchFactorId.commute,
     );
-    expect(commute.points, matchWeightCommuteOtherCity);
-    expect(commute.points, lessThan(matchWeightCommute));
+    expect(commute.points, 0);
+    expect(commute.detail, isNot(contains('Different city')));
     expect(report.total, greaterThanOrEqualTo(0));
   });
 }

@@ -116,7 +116,7 @@ class FinderSnapshot {
     return copy;
   }
 
-  /// Same city first, then other cities. A low score stays in the list.
+  /// People in the viewer's city. A low score in that city stays.
   ///
   /// Locality chips narrow the same city only. Shared-home hosts stay even
   /// when they have not posted a roommate profile. Everyone else needs
@@ -129,7 +129,6 @@ class FinderSnapshot {
       radiusKm: radiusKm,
     );
     final local = <FinderPerson>[];
-    final other = <FinderPerson>[];
     for (final person in pool) {
       if (!(person.fromSharedHome || person.posted) ||
           !finderPersonMatches(person: person, filters: filters, city: '')) {
@@ -137,15 +136,12 @@ class FinderSnapshot {
       }
       if (city.trim().isEmpty) {
         local.add(person);
-      } else if (samePlaceCity(person.traits.city, city)) {
-        if (traitsInBrowsePlace(person.traits, place)) {
-          local.add(person);
-        }
-      } else {
-        other.add(person);
+      } else if (samePlaceCity(person.traits.city, city) &&
+          traitsInBrowsePlace(person.traits, place)) {
+        local.add(person);
       }
     }
-    return [..._byScore(local), ..._byScore(other)];
+    return _byScore(local);
   }
 
   List<FinderPerson> get deck => _ranked(skipActed: true);

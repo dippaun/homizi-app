@@ -98,7 +98,7 @@ class HomiziPropertyCardData {
   /// Short label such as Shared room. Null hides the chip.
   final String? badge;
 
-  /// "Different city · Mumbai" when the home is outside the viewer's city.
+  /// Unused. Other cities are left out of the feed, so no city label is shown.
   final String? cityNote;
 }
 

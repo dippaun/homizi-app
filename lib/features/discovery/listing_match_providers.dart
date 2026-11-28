@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -10,6 +11,7 @@ import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -66,13 +68,51 @@ final listingScorerProvider = Provider<ListingMatch Function(Listing)>((ref) {
     return (_) => const ListingMatch.hidden();
   }
   final seeker = _seeker(ref);
+  final hosts = ref.watch(hostMatchFactsProvider).asData?.value ?? const {};
   final computedAt = DateTime.now();
   return (listing) => listingMatchFromReport(
     scoreMatch(
       seeker: seeker,
-      subject: matchSubjectFromListing(listing),
+      subject: matchSubjectFromListing(
+        listing,
+        host: hosts[listing.hostUserId],
+      ),
       computedAt: computedAt,
     ),
+  );
+});
+
+/// The poster's saved smoking and move-in, used when the listing left them
+/// blank. Signup already asked, so the sheet should not call them unlisted.
+final hostMatchFactsProvider = FutureProvider<Map<String, HostMatchFacts>>((
+  ref,
+) async {
+  final cards = await RegistrationRepository.listRoommateCards();
+  final facts = <String, HostMatchFacts>{};
+  for (final card in cards) {
+    final id = card['user_id']?.toString() ?? '';
+    if (id.isEmpty) {
+      continue;
+    }
+    facts[id] = hostFactsFromCard(card);
+  }
+  return facts;
+});
+
+final savedMatchAnswersProvider = FutureProvider<SavedMatchAnswers>((
+  ref,
+) async {
+  final identity = await RegistrationRepository.ownIdentity();
+  final tenant = await RegistrationRepository.ownTenant();
+  final lifestyle = await RegistrationRepository.ownLifestyle();
+  final store = ref.read(profileCreateStoreProvider);
+  return SavedMatchAnswers.fromRows(
+    identity: identity,
+    tenant: tenant,
+    lifestyle: lifestyle,
+    pets: store.draft.pets,
+    moveInLabel: store.draft.moveInLabel,
+    lookingFor: store.draft.lookingFor,
   );
 });
 
@@ -95,11 +135,20 @@ SeekerMatchInput _seeker(Ref ref) {
       brief: brief,
     );
   } else {
-    // No saved search, priorities, or requirement. A canned demo brief must
-    // not invent the same percent for every home.
-    return const SeekerMatchInput();
+    // Signup answers still score a home when no search was saved. An empty
+    // seeker stays hidden so a demo brief cannot invent one percent.
+    final saved = ref.watch(savedMatchAnswersProvider).asData?.value;
+    if (saved == null) {
+      return const SeekerMatchInput();
+    }
+    return applySavedAnswers(const SeekerMatchInput(), saved);
   }
-  return frameSeeker(base, priorities);
+  final framed = frameSeeker(base, priorities);
+  final saved = ref.watch(savedMatchAnswersProvider).asData?.value;
+  if (saved == null) {
+    return framed;
+  }
+  return applySavedAnswers(framed, saved);
 }
 
 /// [listingScorerProvider] for every home in the feed, keyed by listing id.

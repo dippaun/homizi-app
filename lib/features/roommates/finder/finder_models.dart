@@ -774,7 +774,7 @@ bool finderPersonMatches({
   required FinderFilters filters,
   required String city,
 }) {
-  // Browse city does not hide another city. The deck sorts those people after.
+  // Another city never reaches the deck. An empty viewer city does not filter.
   final gender = filters.gender;
   if (gender != 'any' && (person.traits.gender ?? '') != gender) {
     return false;

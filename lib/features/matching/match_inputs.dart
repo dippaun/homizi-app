@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/matching/match_engine.dart';
@@ -113,7 +114,17 @@ Set<MatchFactorId> mustHaveFactors(SearchPriorities priorities) {
   return ids;
 }
 
-MatchSubject matchSubjectFromListing(Listing listing) {
+/// Smoking, food, and move-in saved on the person who posted the home.
+class HostMatchFacts {
+  const HostMatchFacts({this.smoking = '', this.moveIn});
+
+  final String smoking;
+  final DateTime? moveIn;
+}
+
+MatchSubject matchSubjectFromListing(Listing listing, {HostMatchFacts? host}) {
+  final listedSmoke = _listingSmoking(listing);
+  final listedFood = listing.nonVegAllowed ? 'non_veg' : 'veg';
   return MatchSubject(
     rentInr: listing.rentInr,
     propertyType: listing.propertyType,
@@ -123,12 +134,177 @@ MatchSubject matchSubjectFromListing(Listing listing) {
     locality: listing.locality,
     latitude: listing.approxLatitude,
     longitude: listing.approxLongitude,
-    availableOn: listing.availableOn,
-    smoking: _listingSmoking(listing),
-    food: listing.nonVegAllowed ? 'non_veg' : 'veg',
+    availableOn: listing.availableOn ?? host?.moveIn,
+    smoking: listedSmoke.isEmpty ? (host?.smoking ?? '') : listedSmoke,
+    food: listedFood,
     pets: listing.petsAllowed ? 'allowed' : 'none',
     acceptedGenders: listing.preferredTenants,
     schedule: _listingSchedule(listing),
+  );
+}
+
+/// Signup answers the match sheet should use when a search left them blank.
+class SavedMatchAnswers {
+  const SavedMatchAnswers({
+    this.city = '',
+    this.smoking = '',
+    this.food = '',
+    this.pets = '',
+    this.moveIn,
+    this.propertyTypes = const [],
+  });
+
+  final String city;
+  final String smoking;
+  final String food;
+  final String pets;
+  final DateTime? moveIn;
+  final List<String> propertyTypes;
+
+  static SavedMatchAnswers fromRows({
+    Map<String, dynamic>? identity,
+    Map<String, dynamic>? tenant,
+    Map<String, dynamic>? lifestyle,
+    String? pets,
+    String? moveInLabel,
+    List<String> lookingFor = const [],
+  }) {
+    final city =
+        _savedText(identity?['current_city']) ??
+        _savedText(tenant?['search_city']) ??
+        '';
+    final looking = lookingFor.isNotEmpty
+        ? lookingFor
+        : [for (final item in _savedList(tenant?['looking_for'])) item];
+    return SavedMatchAnswers(
+      city: city,
+      smoking: savedSmoke(lifestyle?['smoking']?.toString()),
+      food: savedFood(lifestyle?['food']?.toString()),
+      pets: savedPets(pets),
+      moveIn: _savedDay(tenant?['move_in_date']) ?? _savedDay(moveInLabel),
+      propertyTypes: savedPropertyTypes(looking),
+    );
+  }
+}
+
+SeekerMatchInput applySavedAnswers(
+  SeekerMatchInput input,
+  SavedMatchAnswers saved,
+) {
+  final types = input.propertyTypes.where((type) => type.trim().isNotEmpty);
+  return SeekerMatchInput(
+    budgetMinInr: input.budgetMinInr,
+    budgetMaxInr: input.budgetMaxInr,
+    occupancy: input.occupancy,
+    propertyTypes: types.isEmpty ? saved.propertyTypes : input.propertyTypes,
+    city: input.city.trim().isEmpty ? saved.city : input.city,
+    localities: input.localities,
+    officeLatitude: input.officeLatitude,
+    officeLongitude: input.officeLongitude,
+    officeLabel: input.officeLabel,
+    moveIn: input.moveIn ?? saved.moveIn,
+    smoking: input.smoking.isEmpty ? saved.smoking : input.smoking,
+    food: input.food.isEmpty ? saved.food : input.food,
+    pets: input.pets.isEmpty ? saved.pets : input.pets,
+    gender: input.gender,
+    schedule: input.schedule,
+    mustHave: input.mustHave,
+    priorityRank: input.priorityRank,
+  );
+}
+
+String savedSmoke(String? raw) {
+  return switch (RegistrationCodec.smoke(raw)) {
+    'no' => 'never',
+    'occasional' => 'sometimes',
+    'yes' => 'regularly',
+    _ => '',
+  };
+}
+
+String savedFood(String? raw) {
+  return switch (RegistrationCodec.food(raw)) {
+    'veg' || 'vegan' => 'veg',
+    'eggetarian' => 'eggetarian',
+    'non_veg' => 'non_veg',
+    _ => '',
+  };
+}
+
+/// Allowed and "prefer not to say" are fine either way. Not allowed is avoid.
+String savedPets(String? raw) {
+  final key = (raw ?? '').trim().toLowerCase();
+  if (key.isEmpty) {
+    return '';
+  }
+  if (key.contains('not allowed') || key == 'avoid' || key == 'no') {
+    return 'avoid';
+  }
+  if (key.contains('required') || key == 'has') {
+    return 'required';
+  }
+  if (key.contains('allowed') ||
+      key.contains('prefer not') ||
+      key == 'ok' ||
+      key == 'undisclosed') {
+    return 'ok';
+  }
+  return '';
+}
+
+List<String> savedPropertyTypes(List<String> looking) {
+  final types = <String>[];
+  for (final raw in looking) {
+    final key = RegistrationCodec.lookingFor(raw) ?? raw.trim().toLowerCase();
+    final type = switch (key) {
+      'entire_home' || 'apartment' || 'flat' => 'apartment',
+      'private_room' => 'private_room',
+      'shared_room' => 'shared_room',
+      'pg' => 'pg',
+      _ => '',
+    };
+    if (type.isNotEmpty && !types.contains(type)) {
+      types.add(type);
+    }
+  }
+  return types;
+}
+
+String? _savedText(Object? value) {
+  if (value is! String) {
+    return null;
+  }
+  final text = value.trim();
+  return text.length >= 2 ? text : null;
+}
+
+List<String> _savedList(Object? value) {
+  if (value is! List) {
+    return const [];
+  }
+  return [
+    for (final item in value)
+      if (item.toString().trim().isNotEmpty) item.toString().trim(),
+  ];
+}
+
+DateTime? _savedDay(Object? value) {
+  final text = value?.toString().trim() ?? '';
+  if (text.length < 8) {
+    return null;
+  }
+  return DateTime.tryParse(text.length >= 10 ? text.substring(0, 10) : text);
+}
+
+HostMatchFacts hostFactsFromCard(Map<String, dynamic> card) {
+  final lifestyle = card['lifestyle'] is Map
+      ? Map<String, dynamic>.from(card['lifestyle'] as Map)
+      : const <String, dynamic>{};
+  return HostMatchFacts(
+    smoking: savedSmoke(
+      lifestyle['smoking']?.toString() ?? card['smoking']?.toString(),
+    ),
+    moveIn: _savedDay(card['move_in_date']),
   );
 }
 

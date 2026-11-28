@@ -11,6 +11,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
@@ -47,7 +48,13 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final person = _loadedPerson(ref, widget.personId);
-    if (person == null) {
+    final city = ref.watch(feedCityProvider);
+    final otherCity =
+        person != null &&
+        city.trim().isNotEmpty &&
+        person.traits.city.trim().isNotEmpty &&
+        !samePlaceCity(person.traits.city, city);
+    if (person == null || otherCity) {
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,

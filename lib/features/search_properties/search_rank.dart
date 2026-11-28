@@ -30,10 +30,10 @@ class RankedHome {
   }
 }
 
-/// Every published home, best match first.
+/// Every published home in the search city, best match first.
 ///
-/// Hard filters do not drop a home. A 0% match stays. Homes in the search
-/// city come before other cities.
+/// Hard filters do not drop a home. A 0% match in that city stays. Homes in
+/// another city are left out.
 ///
 /// [matches] is `listingMatchesProvider`, the one listing scorer, so the
 /// percent on a result row is the percent on the listing it opens. A home
@@ -47,29 +47,21 @@ List<RankedHome> rankHomes({
   final viewer = requirement.city.trim();
   final ranked = <RankedHome>[
     for (final listing in listings)
-      RankedHome(
-        listing: listing,
-        match:
-            matches[listing.id] ??
-            listingMatchFromReport(
-              scoreMatch(
-                seeker: seekerFromRequirement(requirement),
-                subject: matchSubjectFromListing(listing),
-                computedAt: DateTime.now(),
+      if (viewer.isEmpty || samePlaceCity(listing.city, viewer))
+        RankedHome(
+          listing: listing,
+          match:
+              matches[listing.id] ??
+              listingMatchFromReport(
+                scoreMatch(
+                  seeker: seekerFromRequirement(requirement),
+                  subject: matchSubjectFromListing(listing),
+                  computedAt: DateTime.now(),
+                ),
               ),
-            ),
-      ),
+        ),
   ];
-  ranked.sort((a, b) {
-    if (viewer.isNotEmpty) {
-      final aLocal = samePlaceCity(a.listing.city, viewer);
-      final bLocal = samePlaceCity(b.listing.city, viewer);
-      if (aLocal != bLocal) {
-        return aLocal ? -1 : 1;
-      }
-    }
-    return _byMatch(a, b);
-  });
+  ranked.sort(_byMatch);
   return ranked;
 }
 

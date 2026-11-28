@@ -1,3 +1,4 @@
+import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
@@ -241,7 +242,9 @@ Listing listingFromPropertyRow(
     maintenanceInr: _asInt(row['maintenance_inr']),
     brokerageInr: _asInt(row['brokerage_inr']),
     occupancyMax: _occupancy(row['occupancy_max']),
-    availableFromIso: _isoDate(row['available_from']),
+    availableFromIso:
+        _isoDate(row['available_from']) ??
+        homiziDayIso(_featureValue(features, 'wizard:possession') ?? ''),
     furnishing: _string(row['furnishing']) ?? 'semi_furnished',
     propertyType: _string(row['property_type']) ?? 'apartment',
     hostDisplayName: hostName.trim().isEmpty ? 'Host' : hostName.trim(),

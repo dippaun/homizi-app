@@ -139,7 +139,7 @@ class FindRoomieController extends Notifier<FindRoomieState> {
     if (!ref.mounted) {
       return;
     }
-    final place = ref.read(browsePlaceProvider);
+    final city = ref.read(feedCityProvider);
     final discovery = ref.read(discoveryProvider).listings;
     final homes = discovery.isEmpty ? DemoCatalog.listings : discovery;
     final self = ref.read(sessionProvider).userId ?? '';
@@ -154,7 +154,7 @@ class FindRoomieController extends Notifier<FindRoomieState> {
         if (seen.add(person.id) && names.add(person.name.trim().toLowerCase()))
           person.seeker,
     ];
-    final people = _cityThenRest(gathered, place.city);
+    final people = _cityThenRest(gathered, city);
     state = state.copyWith(
       loading: false,
       deck: FindRoomieDeck(
@@ -322,16 +322,13 @@ List<FindRoomieJoint> _mergeJoints(
 }
 
 List<RoommateSeeker> _cityThenRest(List<RoommateSeeker> people, String city) {
-  final local = <RoommateSeeker>[];
-  final other = <RoommateSeeker>[];
-  for (final person in people) {
-    if (city.trim().isEmpty || samePlaceCity(person.traits.city, city)) {
-      local.add(person);
-    } else {
-      other.add(person);
-    }
+  if (city.trim().isEmpty) {
+    return people;
   }
-  return [...local, ...other];
+  return [
+    for (final person in people)
+      if (samePlaceCity(person.traits.city, city)) person,
+  ];
 }
 
 bool _sameJoint(FindRoomieJoint row, FindRoomieJoint next) {

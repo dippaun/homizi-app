@@ -183,7 +183,7 @@ void main() {
         const SeekerMatchInput(city: 'Mumbai'),
         _home(),
       ).factor(MatchFactorId.commute)!.points,
-      matchWeightCommuteOtherCity,
+      0,
     );
     expect(
       _score(
@@ -351,6 +351,53 @@ void main() {
       card.factors.fold<int>(0, (sum, factor) => sum + factor.points),
       card.score,
     );
+  });
+
+  test('a room in a 2BHK counts as a shared room', () {
+    final report = scoreMatch(
+      seeker: const SeekerMatchInput(
+        city: 'Ahmedabad',
+        budgetMaxInr: 20000,
+        propertyTypes: ['apartment', 'pg', 'shared_room'],
+        food: 'veg',
+        pets: 'ok',
+        smoking: 'never',
+        priorityRank: [MatchFactorId.budget],
+      ),
+      subject: const MatchSubject(
+        city: 'Ahmedabad',
+        rentInr: 12000,
+        propertyType: 'room_in_2bhk',
+        food: 'veg',
+        pets: 'allowed',
+        smoking: 'never',
+      ),
+      computedAt: DateTime.utc(2026, 11, 28),
+    );
+    final type = report.factors.firstWhere(
+      (factor) => factor.id == MatchFactorId.propertyType,
+    );
+    expect(type.matched, isTrue);
+    expect(type.detail, isNot(contains('does not match')));
+    final food = report.factors.firstWhere(
+      (factor) => factor.id == MatchFactorId.food,
+    );
+    expect(food.detail, 'Veg kitchen matches');
+    expect(food.matched, isTrue);
+    final shown = listingMatchFromReport(report);
+    expect(
+      shown.factors.firstWhere((factor) => factor.label == 'Food').mark,
+      MatchMark.full,
+    );
+    expect(
+      shown.factors.firstWhere((factor) => factor.label == 'Pets').mark,
+      MatchMark.full,
+    );
+    final pets = report.factors.firstWhere(
+      (factor) => factor.id == MatchFactorId.pets,
+    );
+    expect(pets.detail, 'Pets are fine either way.');
+    expect(pets.matched, isTrue);
   });
 }
 

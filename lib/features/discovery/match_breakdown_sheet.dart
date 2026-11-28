@@ -255,8 +255,13 @@ class _FactorRow extends StatelessWidget {
       MatchMark.miss => (Icons.close, HomiziColors.error),
     };
     final max = factor.maxPoints;
-    final points = max == null ? '+${factor.points}' : '${factor.points}/$max';
-    final fraction = max == null || max == 0
+    final scored = max != null && max > 0;
+    final points = scored
+        ? '${factor.points}/$max'
+        : (factor.points > 0 ? '+${factor.points}' : '');
+    final fraction = mark == MatchMark.full
+        ? 1.0
+        : !scored
         ? (factor.points > 0 ? 1.0 : 0.0)
         : factor.points / max;
     return Padding(

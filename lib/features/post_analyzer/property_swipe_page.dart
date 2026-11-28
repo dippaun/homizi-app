@@ -79,9 +79,8 @@ class _PropertySwipePageState extends ConsumerState<PropertySwipePage>
       error: discovery.error,
       hasHomes: discovery.listings.isNotEmpty,
     );
-    final place = ref.watch(browsePlaceProvider);
     final source = _source(discovery.listings);
-    final visible = orderListingsByCity(source, place.city);
+    final visible = orderListingsByCity(source, ref.watch(feedCityProvider));
     final scored = [
       for (final listing in visible)
         if (!_gone.contains(listing.id) &&
