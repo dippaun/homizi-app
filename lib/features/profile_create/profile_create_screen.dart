@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/city_locality_field.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -67,7 +69,7 @@ const _stepTitles = <String>[
 
 const _stepDetails = <String>[
   'Choose one or more roles (Tenant, Owner/Host, Property Partner, Home-Sharer).',
-  'Name, date of birth, occupation, company, and the city you live in.',
+  'Name, date of birth, occupation, and the city you live in.',
   'Save the workplace commute uses. You can change it later from Profile.',
   'Select your preferred languages (e.g., Hindi, English, Marathi, Gujarati).',
   'Verify your mobile number and email with OTP.',
@@ -321,6 +323,21 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     });
   }
 
+  /// Office on the next page is the company. A name already saved is kept
+  /// until that office is chosen.
+  String _savedCompany() {
+    final office =
+        ref.read(officeRepositoryProvider).primary?.label.trim() ?? '';
+    if (office.length >= 2) {
+      return office;
+    }
+    final typed = _companyField.text.trim();
+    if (typed.isNotEmpty) {
+      return typed;
+    }
+    return ref.read(profileCreateStoreProvider).draft.companyName.trim();
+  }
+
   int? _parsePart(String raw) {
     final value = int.tryParse(raw.trim());
     if (value == null) {
@@ -344,7 +361,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       birthMonth: _parsePart(_month.text),
       birthYear: _parsePart(_year.text),
       gender: _gender,
-      companyName: _companyField.text.trim(),
+      companyName: _savedCompany(),
       occupation: _occupation,
       mobile: _mobile.text.replaceAll(RegExp(r'\D'), ''),
       mobileOtpSent: _mobileOtpSent,
@@ -1673,23 +1690,31 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           error: _errors['occupation'],
           onSelected: (value) => setState(() => _occupation = value),
         ),
-        KitTextField(
-          fieldKey: const Key('profile-create-company'),
-          label: 'Company',
-          controller: _companyField,
-          hint: 'Optional',
-          icon: RealLifeIcons.briefcase,
-          textCapitalization: TextCapitalization.words,
-        ),
-        KitTextField(
-          fieldKey: const Key('profile-create-city'),
-          label: 'Current City',
+        PlaceAutocompleteField(
           controller: _cityField,
-          hint: 'Ahmedabad',
-          error: _errors['city'],
-          icon: RealLifeIcons.pin,
+          fieldKey: const Key('profile-create-city'),
+          labelText: homiziText(context, 'Current City'),
+          hintText: homiziText(context, 'Ahmedabad'),
           textCapitalization: TextCapitalization.words,
+          includedPrimaryTypes: const ['(cities)'],
+          nearbyLocalities: catalogCitySuggestions(),
+          biasRadiusMeters: 2000000,
+          prefixIcon: const Icon(
+            RealLifeIcons.pin,
+            color: HomiziColors.logoOrange,
+          ),
+          onSelected: (place) {
+            final city = pickedCityName(place);
+            if (city.isEmpty) {
+              return;
+            }
+            _cityField.value = TextEditingValue(
+              text: city,
+              selection: TextSelection.collapsed(offset: city.length),
+            );
+          },
         ),
+        if (_errors['city'] != null) _error(_errors['city']!),
         const SizedBox(height: 16),
         const _InfoCard(
           title: 'Key Profile Fields',

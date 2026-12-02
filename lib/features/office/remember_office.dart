@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/profile_create/profile_create_store.dart';
 
 /// Writes the workplace captured in registration or search so commute
 /// screens can reuse it. A later "Change office" is the only re-prompt.
@@ -24,21 +26,31 @@ Future<void> rememberWorkplace(WidgetRef ref, PlaceSuggestion place) async {
       place.latitude == null ||
       (current?.latitude == place.latitude &&
           current?.longitude == place.longitude);
-  if (sameLabel && samePoint) {
-    ref.read(officeRevisionProvider.notifier).bump();
+  if (!(sameLabel && samePoint)) {
+    final storedId = current?.id ?? '';
+    await repo.save(
+      OfficeLocation(
+        id: isUuid(storedId) ? storedId : newOfficeId(),
+        label: label,
+        placeId: place.placeId ?? current?.placeId,
+        latitude: place.latitude ?? current?.latitude,
+        longitude: place.longitude ?? current?.longitude,
+        transport: current?.transport ?? TransportMode.car,
+        maxCommuteMinutes: current?.maxCommuteMinutes ?? 45,
+        primary: true,
+      ),
+    );
+  }
+  ref.read(officeRevisionProvider.notifier).bump();
+  await _rememberCompany(ref, label);
+}
+
+Future<void> _rememberCompany(WidgetRef ref, String label) async {
+  final company = label.length > 120 ? label.substring(0, 120) : label;
+  final store = ref.read(profileCreateStoreProvider);
+  await store.restoreDevice();
+  if (store.draft.companyName.trim() == company) {
     return;
   }
-  await repo.save(
-    OfficeLocation(
-      id: current?.id ?? 'primary-office',
-      label: label,
-      placeId: place.placeId ?? current?.placeId,
-      latitude: place.latitude ?? current?.latitude,
-      longitude: place.longitude ?? current?.longitude,
-      transport: current?.transport ?? TransportMode.car,
-      maxCommuteMinutes: current?.maxCommuteMinutes ?? 45,
-      primary: true,
-    ),
-  );
-  ref.read(officeRevisionProvider.notifier).bump();
+  await store.save(store.draft.copyWith(companyName: company));
 }
