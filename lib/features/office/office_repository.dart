@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -77,6 +78,7 @@ class SupabaseOfficeRemote implements OfficeRemote {
       if (userId == null || userId.isEmpty) {
         return null;
       }
+      // account_offices first, then the legacy office_locations row.
       final saved = await RegistrationRepository.loadOffices();
       final rows = saved.isNotEmpty
           ? saved
@@ -153,10 +155,19 @@ class OfficeRepository {
       await local.write(offices);
       return;
     }
-    final cached = _withPrimary(await local.read());
+    final cached = await local.read();
     if (cached.isNotEmpty) {
-      offices = cached;
-      savedRemotely = false;
+      final healed = _withUuid(cached);
+      offices = _withPrimary(healed);
+      final replaced = healed.any(
+        (office) => !cached.any((item) => item.id == office.id),
+      );
+      if (replaced) {
+        savedRemotely = await remote.write(offices);
+        await local.write(offices);
+      } else {
+        savedRemotely = false;
+      }
       return;
     }
     offices = remoteOffices ?? const [];
@@ -193,6 +204,25 @@ class OfficeSave {
 
   final List<OfficeLocation> offices;
   final bool remote;
+}
+
+List<OfficeLocation> _withUuid(List<OfficeLocation> offices) {
+  return [
+    for (final office in offices)
+      isUuid(office.id)
+          ? office
+          : OfficeLocation(
+              id: newOfficeId(),
+              label: office.label,
+              placeId: office.placeId,
+              latitude: office.latitude,
+              longitude: office.longitude,
+              transport: office.transport,
+              maxCommuteMinutes: office.maxCommuteMinutes,
+              primary: office.primary,
+              nearbyNotes: office.nearbyNotes,
+            ),
+  ];
 }
 
 List<OfficeLocation> _withPrimary(List<OfficeLocation> offices) {
