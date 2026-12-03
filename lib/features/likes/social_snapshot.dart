@@ -1,0 +1,289 @@
+import 'package:homizi/features/likes/match_pair.dart';
+
+/// One saved like the signed-in person can already read.
+class SocialLike {
+  const SocialLike({
+    required this.id,
+    required this.actorId,
+    required this.targetType,
+    required this.targetId,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String actorId;
+  final String targetType;
+  final String targetId;
+  final DateTime createdAt;
+}
+
+class SocialPerson {
+  const SocialPerson({
+    required this.id,
+    required this.name,
+    required this.city,
+    this.photoRef,
+  });
+
+  final String id;
+  final String name;
+  final String city;
+  final String? photoRef;
+}
+
+class SocialHome {
+  const SocialHome({
+    required this.id,
+    required this.title,
+    required this.city,
+    required this.hostUserId,
+    this.locality = '',
+    this.rentInr,
+  });
+
+  final String id;
+  final String title;
+  final String locality;
+  final String city;
+  final String hostUserId;
+  final int? rentInr;
+
+  String get place {
+    final where = [
+      if (locality.trim().isNotEmpty) locality.trim(),
+      if (city.trim().isNotEmpty) city.trim(),
+    ].join(', ');
+    return where;
+  }
+}
+
+class SocialPair {
+  const SocialPair({
+    required this.id,
+    required this.otherUserId,
+    required this.name,
+    required this.city,
+    this.photoRef,
+    this.home,
+    this.matchedAt,
+  });
+
+  final String id;
+  final String otherUserId;
+  final String name;
+  final String city;
+  final String? photoRef;
+  final SocialHome? home;
+  final DateTime? matchedAt;
+}
+
+class IncomingInterest {
+  const IncomingInterest({required this.like, required this.person, this.home});
+
+  final SocialLike like;
+  final SocialPerson person;
+  final SocialHome? home;
+}
+
+/// Likes, incoming interests, and active matches for one signed-in person.
+///
+/// [live] is true only after a successful read of the signed-in account.
+/// People in another city are left out. A home stays when the viewer has not
+/// saved a city yet, which matches the rest of the home feed.
+class SocialSnapshot {
+  const SocialSnapshot({
+    required this.selfId,
+    required this.live,
+    this.likes = const [],
+    this.people = const {},
+    this.homes = const {},
+    this.activeMatchIds = const {},
+    this.matchUpdatedAt = const {},
+    this.matchedAt = const {},
+  });
+
+  static const empty = SocialSnapshot(selfId: '', live: false);
+
+  final String selfId;
+  final bool live;
+  final List<SocialLike> likes;
+  final Map<String, SocialPerson> people;
+  final Map<String, SocialHome> homes;
+
+  /// Active match id keyed by the other user id.
+  final Map<String, String> activeMatchIds;
+  final Map<String, DateTime> matchUpdatedAt;
+  final Map<String, DateTime> matchedAt;
+
+  List<SocialPerson> outgoingPeople(String viewerCity) {
+    final seen = <String>{};
+    final rows = <SocialPerson>[];
+    for (final like in _mine(targetType: 'user')) {
+      final person = people[like.targetId];
+      if (person == null || !seen.add(person.id)) {
+        continue;
+      }
+      if (!sameMemberCity(person.city, viewerCity)) {
+        continue;
+      }
+      rows.add(person);
+    }
+    return rows;
+  }
+
+  List<SocialHome> outgoingHomes(String viewerCity) {
+    final seen = <String>{};
+    final rows = <SocialHome>[];
+    for (final like in _mine(targetType: 'property')) {
+      final home = homes[like.targetId];
+      if (home == null || !seen.add(home.id)) {
+        continue;
+      }
+      if (!_homeInCity(home, viewerCity)) {
+        continue;
+      }
+      rows.add(home);
+    }
+    return rows;
+  }
+
+  /// People who liked me, one card each, same city only.
+  List<SocialPerson> incomingPeople(String viewerCity) {
+    final seen = <String>{};
+    final rows = <SocialPerson>[];
+    for (final like in _incoming()) {
+      final person = people[like.actorId];
+      if (person == null || !seen.add(person.id)) {
+        continue;
+      }
+      if (!sameMemberCity(person.city, viewerCity)) {
+        continue;
+      }
+      rows.add(person);
+    }
+    return rows;
+  }
+
+  /// Each incoming like, so a listing interest keeps that listing.
+  List<IncomingInterest> incomingInterests(String viewerCity) {
+    final rows = <IncomingInterest>[];
+    for (final like in _incoming()) {
+      final person = people[like.actorId];
+      if (person == null || !sameMemberCity(person.city, viewerCity)) {
+        continue;
+      }
+      final home = like.targetType == 'property' ? homes[like.targetId] : null;
+      if (like.targetType == 'property') {
+        if (home == null || !_homeInCity(home, viewerCity)) {
+          continue;
+        }
+        if (home.hostUserId != selfId) {
+          continue;
+        }
+      } else if (like.targetType == 'user') {
+        if (like.targetId != selfId) {
+          continue;
+        }
+      } else {
+        continue;
+      }
+      rows.add(IncomingInterest(like: like, person: person, home: home));
+    }
+    return rows;
+  }
+
+  List<SocialPair> activeMatches(String viewerCity) {
+    final rows = <SocialPair>[];
+    final ids = activeMatchIds.entries.toList()
+      ..sort((a, b) {
+        final left = matchedAt[a.key] ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final right =
+            matchedAt[b.key] ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return right.compareTo(left);
+      });
+    for (final entry in ids) {
+      final person = people[entry.key];
+      if (person == null || !sameMemberCity(person.city, viewerCity)) {
+        continue;
+      }
+      rows.add(
+        SocialPair(
+          id: entry.value,
+          otherUserId: person.id,
+          name: person.name,
+          city: person.city,
+          photoRef: person.photoRef,
+          home: homeBetween(person.id),
+          matchedAt: matchedAt[person.id],
+        ),
+      );
+    }
+    return rows;
+  }
+
+  bool matchedWith(String userId, String viewerCity) {
+    if (!activeMatchIds.containsKey(userId)) {
+      return false;
+    }
+    final person = people[userId];
+    if (person == null) {
+      return false;
+    }
+    return sameMemberCity(person.city, viewerCity);
+  }
+
+  /// True when this other user is an active same-city match.
+  bool showsUser(String userId, String viewerCity) {
+    return matchedWith(userId, viewerCity);
+  }
+
+  SocialHome? homeBetween(String otherUserId) {
+    SocialHome? newest;
+    DateTime? at;
+    for (final like in likes) {
+      if (like.targetType != 'property') {
+        continue;
+      }
+      final home = homes[like.targetId];
+      if (home == null) {
+        continue;
+      }
+      final mine = like.actorId == selfId && home.hostUserId == otherUserId;
+      final theirs = like.actorId == otherUserId && home.hostUserId == selfId;
+      if (!mine && !theirs) {
+        continue;
+      }
+      if (at == null || like.createdAt.isAfter(at)) {
+        newest = home;
+        at = like.createdAt;
+      }
+    }
+    return newest;
+  }
+
+  List<SocialLike> _mine({required String targetType}) {
+    final rows = [
+      for (final like in likes)
+        if (like.actorId == selfId && like.targetType == targetType) like,
+    ];
+    rows.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return rows;
+  }
+
+  List<SocialLike> _incoming() {
+    final rows = [
+      for (final like in likes)
+        if (like.actorId != selfId) like,
+    ];
+    rows.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return rows;
+  }
+
+  bool _homeInCity(SocialHome home, String viewerCity) {
+    final city = viewerCity.trim();
+    if (city.isEmpty) {
+      return true;
+    }
+    return sameMemberCity(home.city, city);
+  }
+}

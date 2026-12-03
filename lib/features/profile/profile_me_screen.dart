@@ -24,9 +24,11 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/auth/demo_login.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/office/saved_office_field.dart';
@@ -423,6 +425,13 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final host = profileHostSide(wire);
     final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
     final stats = profileDashboardStats(_activity);
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final live = graph != null && graph.live ? graph : null;
+    final viewerCity = ref.watch(feedCityProvider);
+    final liveMatches = live?.activeMatches(viewerCity);
+    final matchCount = liveMatches?.length ?? stats.matches;
+    final inquiryCount =
+        live?.incomingInterests(viewerCity).length ?? stats.inquiries;
     final score = _score();
     final name = _displayName();
     final media = ref.watch(profileMediaProvider);
@@ -504,10 +513,10 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             budgetLabel: budgetMin == null && budgetMax == null
                 ? ''
                 : _money(budgetMin, budgetMax),
-            matches: stats.matches,
+            matches: matchCount,
             saved: stats.saved,
             views: stats.views,
-            inquiries: stats.inquiries,
+            inquiries: inquiryCount,
             error: _error,
             onEdit: () => unawaited(_openEdit()),
             onBell: () => context.push(RoutePaths.notifications),
@@ -1539,10 +1548,17 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       );
     }
     final published = ref.watch(publishedActivityProvider);
-    if (_activity.matchCount == 0 &&
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final live = graph != null && graph.live ? graph : null;
+    final viewerCity = ref.watch(feedCityProvider);
+    final liveMatches = live?.activeMatches(viewerCity) ?? const [];
+    final liveInquiries = live == null
+        ? _activity.requestCount
+        : live.incomingInterests(viewerCity).length;
+    if ((live == null ? _activity.matchCount : liveMatches.length) == 0 &&
         _activity.savedCount == 0 &&
         _activity.viewedCount == 0 &&
-        _activity.requestCount == 0 &&
+        liveInquiries == 0 &&
         published.isEmpty) {
       return _panel(
         child: Text(
@@ -1556,21 +1572,25 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const PublishedActivitySection(),
-          if (_activity.matchCount > 0 || _activity.matches.isNotEmpty) ...[
+          if ((live == null ? _activity.matchCount : liveMatches.length) > 0 ||
+              (live == null && _activity.matches.isNotEmpty)) ...[
             _StatTile(
               label: 'Matches',
-              value: _activity.matchCount,
+              value: live == null ? _activity.matchCount : liveMatches.length,
               statKey: 'profile-activity-matches',
               icon: Icons.favorite,
               tint: HomiziColors.homiziLavender,
               accent: HomiziColors.homiziPurple,
               onTap: () => context.push(RoutePaths.matches),
             ),
-            for (final match in _activity.matches)
+            for (final name
+                in live == null
+                    ? [for (final match in _activity.matches) match.name]
+                    : [for (final match in liveMatches) match.name])
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  match.name,
+                  name,
                   style: const TextStyle(
                     color: HomiziColors.ink,
                     fontWeight: FontWeight.w700,
@@ -1602,11 +1622,11 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
               accent: HomiziColors.success,
               onTap: () => context.push(RoutePaths.recentlyViewed),
             ),
-          if (_activity.requestCount > 0) ...[
+          if (liveInquiries > 0) ...[
             const SizedBox(height: 10),
             _StatTile(
               label: 'Inquiries',
-              value: _activity.requestCount,
+              value: liveInquiries,
               statKey: 'profile-activity-inquiries',
               icon: Icons.forum_outlined,
               tint: const Color(0xFFFFF1E8),

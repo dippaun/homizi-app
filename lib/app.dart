@@ -9,6 +9,8 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/features/demo/demo_copy.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/likes/social_prompt.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/session/session_reset.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -42,12 +44,29 @@ class HomiziApp extends ConsumerWidget {
         return _Chrome(
           router: router,
           hideSignIn: hideSignIn,
-          child: HomiziErrorBoundary(
-            child: child ?? const HomiziErrorFallback(detail: ''),
+          child: _SocialSession(
+            child: SocialPromptHost(
+              child: HomiziErrorBoundary(
+                child: child ?? const HomiziErrorFallback(detail: ''),
+              ),
+            ),
           ),
         );
       },
     );
+  }
+}
+
+/// Keeps likes, matches, and the interest listener alive on every page.
+class _SocialSession extends ConsumerWidget {
+  const _SocialSession({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(socialGraphProvider);
+    return child;
   }
 }
 
