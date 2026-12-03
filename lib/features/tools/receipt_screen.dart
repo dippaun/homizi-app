@@ -190,7 +190,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                     controller: _tenant,
                     decoration: InputDecoration(
                       labelText: homiziText(context, 'Tenant'),
-                      hintText: homiziText(context, 'Ananya Iyer'),
+                      hintText: homiziText(context, 'Tenant name'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -199,7 +199,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                     controller: _owner,
                     decoration: InputDecoration(
                       labelText: homiziText(context, 'Owner'),
-                      hintText: homiziText(context, 'Rohan Mehta'),
+                      hintText: homiziText(context, 'Owner name'),
                     ),
                   ),
                   const SizedBox(height: 12),

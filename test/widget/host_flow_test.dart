@@ -194,8 +194,8 @@ void main() {
     expect(find.text('Asha'), findsOneWidget);
     expect(find.text('Priya Shah'), findsNothing);
     expect(find.textContaining('9820098200'), findsNothing);
-    expect(find.byKey(const Key('host-rohan-example')), findsOneWidget);
-    expect(find.text('Rohan S.'), findsOneWidget);
+    expect(find.byKey(const Key('host-rohan-example')), findsNothing);
+    expect(find.text('Rohan S.'), findsNothing);
     await _tap(tester, 'host-onboard-continue');
 
     expect(find.text('Category-Wise Profiles'), findsOneWidget);

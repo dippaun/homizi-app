@@ -149,8 +149,6 @@ class HostTrustRecord extends ConsumerWidget {
                 : 'Contact details and photos follow your privacy settings. Your phone and email stay off this card. A photo appears only when you opt in and the viewer is verified.',
           ),
         ),
-        const SizedBox(height: 20),
-        const _RohanExample(),
       ],
     );
   }
@@ -224,78 +222,6 @@ class _AuthRow extends StatelessWidget {
               child: Text(homiziText(context, 'Submit for review')),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _RohanExample extends StatelessWidget {
-  const _RohanExample();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomiziColors.line),
-      ),
-      child: Padding(
-        key: const Key('host-rohan-example'),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              homiziText(context, rohanTrustName),
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            const BrokerChip(),
-            const SizedBox(height: 4),
-            Text(homiziText(context, rohanTrustRole)),
-            Text(homiziText(context, rohanTrustPlace)),
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, 'Identity Verification'),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const ProfileCheckLine(
-              label: 'Mobile Verified',
-              color: profileVerifiedGreen,
-            ),
-            const ProfileCheckLine(
-              label: 'Email Verified',
-              color: profileVerifiedGreen,
-            ),
-            const ProfileCheckLine(
-              label: 'Aadhaar Verified',
-              color: profileVerifiedGreen,
-            ),
-            const ProfileCheckLine(
-              label: 'Selfie Verified',
-              color: profileVerifiedGreen,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              homiziText(context, 'Property Authorization'),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            for (final entry in rohanPropertyExamples.entries)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  homiziText(
-                    context,
-                    '${entry.key.label} · ${entry.value.label}',
-                  ),
-                  key: Key('host-example-auth-${entry.key.wire}'),
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }

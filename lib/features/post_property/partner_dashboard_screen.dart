@@ -19,6 +19,8 @@ class PartnerDashboardScreen extends ConsumerWidget {
     final name = application.contact.fullName.trim().isEmpty
         ? 'there'
         : application.contact.fullName.trim().split(' ').first;
+    final leads =
+        ref.watch(partnerLeadProvider).value ?? const <PartnerEnquiry>[];
     final listings = ref
         .watch(demoListingMemoryProvider)
         .homes
@@ -59,7 +61,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                 child: _Stat(
                   statKey: const Key('post-stat-enquiries'),
                   label: 'Total Enquiries',
-                  value: '${partnerEnquiries.length}',
+                  value: '${leads.length}',
                 ),
               ),
             ],
@@ -76,9 +78,8 @@ class PartnerDashboardScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const PostChip(label: 'Sample'),
           const SizedBox(height: 8),
-          const PartnerEnquiryStrip(),
+          PartnerEnquiryStrip(enquiries: leads),
         ],
       ),
     );
@@ -155,11 +156,11 @@ class PartnerListingsScreen extends ConsumerWidget {
   }
 }
 
-class PartnerEnquiriesScreen extends StatelessWidget {
+class PartnerEnquiriesScreen extends ConsumerWidget {
   const PartnerEnquiriesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return PostPropertyPage(
       pageKey: const Key('post-partner-enquiries'),
       showAccount: true,
@@ -176,9 +177,12 @@ class PartnerEnquiriesScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const PostChip(label: 'Sample'),
           const SizedBox(height: 12),
-          for (final enquiry in partnerEnquiries) ...[
+          if (ref.watch(partnerLeadProvider).value?.isEmpty ?? true)
+            Text(homiziText(context, 'No enquiries yet.')),
+          for (final enquiry
+              in ref.watch(partnerLeadProvider).value ??
+                  const <PartnerEnquiry>[]) ...[
             _EnquiryTile(enquiry: enquiry),
             const SizedBox(height: 8),
           ],

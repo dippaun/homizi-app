@@ -147,7 +147,7 @@ void main() {
     expect(find.textContaining('asha@example.com'), findsNothing);
     expect(find.byKey(const Key('host-privacy-note')), findsOneWidget);
     expect(find.byKey(const Key('broker-chip')), findsWidgets);
-    expect(find.byKey(const Key('host-rohan-example')), findsOneWidget);
+    expect(find.byKey(const Key('host-rohan-example')), findsNothing);
     expect(
       find.byKey(const Key('host-auth-status-owner_document')),
       findsOneWidget,

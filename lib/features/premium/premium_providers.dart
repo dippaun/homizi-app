@@ -7,6 +7,7 @@ import 'package:homizi/features/premium/domain/premium_models.dart';
 import 'package:homizi/features/premium/premium_service.dart';
 import 'package:homizi/features/premium/revenuecat_premium_service.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Picks the Premium service for this build.
 ///
@@ -33,6 +34,37 @@ final premiumServiceProvider = Provider<PremiumService>((ref) {
 
   return RevenueCatPremiumService(publicKey: key, appUserId: signedInUserId);
 });
+
+/// The premium_status row for this account. Null when there is no row
+/// or the table is not available. The screen does not invent a plan.
+final accountPremiumProvider = FutureProvider<({String? plan, String status})?>(
+  (ref) async {
+    ref.watch(sessionProvider.select((session) => session.userId));
+    try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser?.id;
+      if (userId == null || userId.isEmpty) {
+        return null;
+      }
+      final row = await client
+          .from('premium_status')
+          .select('plan, status')
+          .eq('user_id', userId)
+          .maybeSingle();
+      if (row == null) {
+        return null;
+      }
+      final plan = row['plan']?.toString();
+      final status = row['status']?.toString() ?? '';
+      if (status != 'active' && status != 'inactive') {
+        return null;
+      }
+      return (plan: plan == null || plan.isEmpty ? null : plan, status: status);
+    } on Object {
+      return null;
+    }
+  },
+);
 
 /// Whether the signed-in person has HOMIZI Premium.
 final premiumStatusProvider =
