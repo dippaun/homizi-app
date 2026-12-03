@@ -7,6 +7,8 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
+import 'package:homizi/features/admin/admin_preview.dart';
+import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -73,6 +75,8 @@ class _HomeBody extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 28),
       children: const [
         _HomeHeading(),
+        AdminPreviewBanner(),
+        OfficialPostsStrip(),
         _Hero(),
         SizedBox(height: 8),
         Padding(

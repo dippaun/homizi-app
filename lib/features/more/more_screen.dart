@@ -5,6 +5,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -282,6 +283,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             subtitle: 'Questions, safety, and contact',
             onTap: () => context.push(RoutePaths.help),
           ),
+          if (ref.watch(adminAccessProvider).asData?.value ?? false)
+            _RowLink(
+              rowKey: const Key('more-admin'),
+              icon: Icons.admin_panel_settings_outlined,
+              title: 'HOMIZI admin',
+              subtitle: 'Every view, all the numbers, and posts as HOMIZI',
+              onTap: () => context.push(RoutePaths.adminHome),
+            ),
           _RowLink(
             rowKey: const Key('more-about'),
             icon: Icons.info_outline,

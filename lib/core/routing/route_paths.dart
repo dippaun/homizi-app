@@ -221,6 +221,8 @@ abstract final class RoutePaths {
   static const adminHome = '/admin';
   static const adminUsers = '/admin/people';
   static const adminReview = '/admin/review';
+  static const adminPost = '/admin/post';
+  static const adminPosted = '/admin/posted';
   static const services = '/services';
   static const serviceRequest = '/services/request';
   static const serviceInfo = '/services/info';

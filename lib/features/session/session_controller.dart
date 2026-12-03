@@ -991,6 +991,16 @@ class SessionController extends Notifier<SessionState> {
     return null;
   }
 
+  /// Admin "view as": shows the app as [wire] on this device only.
+  /// Nothing is saved and no role registration starts.
+  void previewRole(String wire) {
+    final accountRole = accountRoleForPrimaryWire(wire);
+    if (accountRole == null) {
+      return;
+    }
+    state = state.copyWith(role: accountRole, homiziWire: wire);
+  }
+
   /// Saves `profiles.primary_role` and the matching legacy account role.
   Future<String?> selectPrimaryRole(String wire) async {
     final accountRole = accountRoleForPrimaryWire(wire);
