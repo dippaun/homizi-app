@@ -1096,7 +1096,7 @@ class SupabaseAccountGateway implements AccountGateway {
     required String userId,
     required String policyVersion,
   }) async {
-    final account = await RegistrationRepository.myAccount();
+    final account = await RegistrationRepository.accountForSession(userId);
     final missingRaw = account?['missing_consents'];
     final missing = [
       for (final item in missingRaw is List ? missingRaw : const [])
@@ -1119,35 +1119,16 @@ class SupabaseAccountGateway implements AccountGateway {
     required String policyVersion,
     String? fallbackEmail,
   }) async {
-    final account = await _guard(() => RegistrationRepository.myAccount());
+    final account = await _guard(
+      () => RegistrationRepository.accountForSession(userId),
+    );
     final contacts = account?['contacts'];
     final contactRow = contacts is Map
         ? Map<String, dynamic>.from(contacts)
         : null;
-    final roles = account?['roles'];
-    String? storedWire;
-    if (roles is List) {
-      for (final item in roles) {
-        if (item is Map && item['active'] == true) {
-          storedWire = item['role']?.toString();
-          break;
-        }
-      }
-      if (storedWire == null) {
-        for (final item in roles) {
-          if (item is Map) {
-            storedWire = item['role']?.toString();
-            break;
-          }
-        }
-      }
-    }
+    final storedWire = storedRegistrationRole(account);
     final homiziWire = homiziWireForRegistrationRole(storedWire);
-    final role = switch (storedWire) {
-      'owner' || 'pg_owner' || 'broker' || 'host' => AccountRole.host,
-      'tenant' => AccountRole.tenant,
-      _ => null,
-    };
+    final role = accountRoleForRegistrationRole(storedWire);
     final missingRaw = account?['missing_consents'];
     final missing = {
       for (final item in missingRaw is List ? missingRaw : const [])

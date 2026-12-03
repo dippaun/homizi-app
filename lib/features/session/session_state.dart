@@ -111,6 +111,57 @@ String? homiziWireForRegistrationRole(String? role) {
   };
 }
 
+/// Legacy account role for a row in `account_roles`.
+///
+/// `roommate` is a seeker, the same side as `tenant`. A missing match used
+/// to leave the session on "needs a role" after a finished sign-in.
+AccountRole? accountRoleForRegistrationRole(String? role) {
+  return switch (role?.trim()) {
+    'tenant' || 'roommate' => AccountRole.tenant,
+    'owner' || 'pg_owner' || 'broker' || 'host' => AccountRole.host,
+    _ => null,
+  };
+}
+
+/// Active `account_roles.role` from `get_my_account`, else the first role.
+String? storedRegistrationRole(Object? account) {
+  if (account is! Map) {
+    return null;
+  }
+  final roles = account['roles'];
+  if (roles is! List) {
+    return null;
+  }
+  String? first;
+  for (final item in roles) {
+    if (item is! Map) {
+      continue;
+    }
+    final role = item['role']?.toString().trim() ?? '';
+    if (role.isEmpty) {
+      continue;
+    }
+    first ??= role;
+    if (item['active'] == true) {
+      return role;
+    }
+  }
+  return first;
+}
+
+/// Public name already stored for this account. Blank first and last names
+/// do not erase it. Seeded profiles keep the name on `public_name` only.
+String registrationPublicName(Object? account) {
+  if (account is! Map) {
+    return '';
+  }
+  final identity = account['identity'];
+  if (identity is! Map) {
+    return '';
+  }
+  return (identity['public_name'] ?? '').toString().trim();
+}
+
 /// Seeker roles stay on the tenant side of the legacy account enum.
 /// Host and broker stay on the lister side.
 AccountRole? accountRoleForPrimaryWire(String wire) {

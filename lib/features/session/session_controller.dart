@@ -1020,6 +1020,24 @@ class SessionController extends Notifier<SessionState> {
     return null;
   }
 
+  /// Keeps a role that is already stored for this Auth user.
+  ///
+  /// Does not write. Sign-in can learn the role after the first snapshot.
+  void noteSavedRole(String wire) {
+    if (!isHomiziRoleWire(wire) || isHomiziRoleWire(state.homiziWire)) {
+      return;
+    }
+    final accountRole = accountRoleForPrimaryWire(wire);
+    if (accountRole == null) {
+      return;
+    }
+    state = state.copyWith(
+      role: accountRole,
+      homiziWire: wire,
+      phase: state.hasConsent ? SessionPhase.ready : state.phase,
+    );
+  }
+
   /// Admin "view as": shows the app as [wire] on this device only.
   /// Nothing is saved and no role registration starts.
   void previewRole(String wire) {

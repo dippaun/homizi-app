@@ -112,7 +112,7 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
     if (!isHomiziRoleWire(session.homiziWire)) {
       return true;
     }
-    return gate.asData?.value == true;
+    return !gate.isLoading && gate.asData?.value == true;
   }
 
   void _finishBurst() {
@@ -204,10 +204,13 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final gate = ref.watch(registrationGateProvider);
+    // A previous account's `true` stays while this user's check reloads.
+    // That stale value used to open the role page for a finished profile.
+    final gateSaysNew = !gate.isLoading && gate.asData?.value == true;
     final first =
         session.phase == SessionPhase.needsRole ||
         !isHomiziRoleWire(session.homiziWire) ||
-        gate.asData?.value == true;
+        gateSaysNew;
     final name = _name;
     if (first && !_left) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

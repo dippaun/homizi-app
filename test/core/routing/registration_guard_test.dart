@@ -81,6 +81,64 @@ void main() {
     );
   });
 
+  test('a seeded account is complete from public name and role only', () {
+    const jay = {
+      'next': 'home',
+      'roles': [
+        {
+          'role': 'tenant',
+          'active': true,
+          'status': 'active',
+          'current_step': 'done',
+        },
+      ],
+      'identity': {
+        'public_name': 'Jay',
+        'first_name': null,
+        'surname': null,
+        'current_city': 'Ahmedabad',
+      },
+    };
+    const host = {
+      'next': 'home',
+      'roles': [
+        {'role': 'owner', 'active': true, 'status': 'active'},
+      ],
+      'identity': {'public_name': 'Asha V.', 'first_name': null},
+    };
+    const broker = {
+      'next': 'home',
+      'roles': [
+        {'role': 'broker', 'active': true, 'status': 'active'},
+      ],
+      'identity': {'public_name': 'Ritika Shah'},
+    };
+    const fresh = {
+      'next': 'choose_role',
+      'roles': <Object>[],
+      'identity': {'public_name': null, 'first_name': null},
+    };
+    for (final account in [jay, host, broker]) {
+      expect(
+        registrationIsComplete(
+          displayName: registrationPublicName(account),
+          roleWire: registrationRoleWire(account),
+        ),
+        isTrue,
+      );
+    }
+    expect(registrationRoleWire(host), 'host');
+    expect(registrationRoleWire(broker), 'broker');
+    expect(accountRoleForRegistrationRole('roommate'), AccountRole.tenant);
+    expect(
+      registrationIsComplete(
+        displayName: registrationPublicName(fresh),
+        roleWire: registrationRoleWire(fresh),
+      ),
+      isFalse,
+    );
+  });
+
   testWidgets('a completed profile leaves the role page for Home', (
     tester,
   ) async {
@@ -134,6 +192,119 @@ void main() {
     expect(find.byKey(const Key('registration-role-continue')), findsNothing);
     expect(find.text('Select Your Role'), findsNothing);
   });
+
+  testWidgets('a finished profile with an empty device draft goes Home', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: RoutePaths.registerFinish,
+      routes: [
+        GoRoute(
+          path: RoutePaths.registerFinish,
+          builder: (context, state) => const RegistrationFinishScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.home,
+          builder: (context, state) =>
+              const Scaffold(key: Key('home-screen'), body: Text('Home')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(
+              environment: AppEnvironment.dev,
+              supabaseUrl: '',
+              supabaseAnonKey: '',
+              policyVersion: '2026-10-11-draft',
+              demoSkipLogin: true,
+            ),
+          ),
+          sessionProvider.overrideWith(_ReadyTenant.new),
+          profileCreateStoreProvider.overrideWithValue(
+            ProfileCreateStore(DemoAccountGateway()),
+          ),
+          registrationGateProvider.overrideWith((ref) async => false),
+        ],
+        child: MaterialApp.router(
+          theme: HomiziTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('home-screen')), findsOneWidget);
+    expect(find.text('What brings you here?'), findsNothing);
+    expect(find.text('Welcome to Homizi'), findsNothing);
+  });
+
+  testWidgets('a new account with no saved role sees onboarding', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: RoutePaths.registerFinish,
+      routes: [
+        GoRoute(
+          path: RoutePaths.registerFinish,
+          builder: (context, state) => const RegistrationFinishScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.home,
+          builder: (context, state) =>
+              const Scaffold(key: Key('home-screen'), body: Text('Home')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(
+              environment: AppEnvironment.dev,
+              supabaseUrl: '',
+              supabaseAnonKey: '',
+              policyVersion: '2026-10-11-draft',
+              demoSkipLogin: true,
+            ),
+          ),
+          sessionProvider.overrideWith(_NewAccount.new),
+          profileCreateStoreProvider.overrideWithValue(
+            ProfileCreateStore(DemoAccountGateway()),
+          ),
+          registrationGateProvider.overrideWith((ref) async => true),
+        ],
+        child: MaterialApp.router(
+          theme: HomiziTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Welcome to Homizi'), findsOneWidget);
+    expect(find.text('What brings you here?'), findsOneWidget);
+    expect(find.text('2 of 7'), findsOneWidget);
+    expect(find.byKey(const Key('home-screen')), findsNothing);
+  });
+}
+
+class _NewAccount extends SessionController {
+  @override
+  SessionState build() {
+    return const SessionState(
+      phase: SessionPhase.needsRole,
+      contact: 'new@example.test',
+      policyVersion: '2026-10-11-draft',
+      userId: '22222222-2222-4222-8222-222222222222',
+    );
+  }
 }
 
 class _ReadyTenant extends SessionController {

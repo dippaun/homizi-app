@@ -136,7 +136,9 @@ void main() {
       ..draft = const ProfileCreateDraft(roles: ['tenant']);
     final router = _router(RoutePaths.registerFinish);
     addTearDown(router.dispose);
-    await tester.pumpWidget(_app(router, store, needsFinish: true));
+    await tester.pumpWidget(
+      _app(router, store, needsFinish: true, session: _NewAccount.new),
+    );
     await tester.pump();
     await tester.pump();
 
@@ -149,6 +151,22 @@ void main() {
 
     expect(store.draft.roles, ['host']);
     expect(find.byKey(const Key('wizard-stub')), findsOneWidget);
+  });
+
+  testWidgets('a saved role skips the role page and opens the next step', (
+    tester,
+  ) async {
+    final store = ProfileCreateStore(DemoAccountGateway());
+    final router = _router(RoutePaths.registerFinish);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_app(router, store, needsFinish: true));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('What brings you here?'), findsNothing);
+    expect(find.byKey(const Key('wizard-stub')), findsOneWidget);
+    expect(store.draft.roles, ['tenant']);
   });
 
   testWidgets('registration ends on the confirmation, then opens Home', (
@@ -203,6 +221,7 @@ Widget _app(
   GoRouter router,
   ProfileCreateStore store, {
   required bool needsFinish,
+  SessionController Function() session = _Unnamed.new,
 }) {
   return ProviderScope(
     overrides: [
@@ -215,12 +234,25 @@ Widget _app(
           demoSkipLogin: true,
         ),
       ),
-      sessionProvider.overrideWith(_Unnamed.new),
+      sessionProvider.overrideWith(session),
       profileCreateStoreProvider.overrideWithValue(store),
       registrationGateProvider.overrideWith((ref) async => needsFinish),
     ],
     child: MaterialApp.router(theme: HomiziTheme.light(), routerConfig: router),
   );
+}
+
+/// Signed in, but no role has been saved yet.
+class _NewAccount extends SessionController {
+  @override
+  SessionState build() {
+    return const SessionState(
+      phase: SessionPhase.needsRole,
+      contact: 'preet@example.test',
+      policyVersion: '2026-10-11-draft',
+      userId: '11111111-1111-4111-8111-111111111111',
+    );
+  }
 }
 
 /// Signed in as a tenant with no public name yet.
