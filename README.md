@@ -4,6 +4,19 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Restored Home and footer, swipe deck on Search (4 Dec 2026)
+
+[PR 193](https://github.com/dippaun/homizi-app/pull/193). The pre-redesign Home (“Find a place.” and action cards) and role/guest footer are back. The full-bleed swipe deck, with a Deep search button, now lives on the Search tab (`/explore`). Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are all visible in the first viewport. Opening `/search/deep` while signed out currently redirects to Login (it is not in the public-browse list).
+
+<p>
+<img src="31-old-home/01-sign-in.png" width="240" alt="Live Sign in with Get code, Google, and Create account visible">
+<img src="31-old-home/02-home.png" width="240" alt="Restored Home feed and guest footer">
+<img src="31-old-home/03-search-deck.png" width="240" alt="Search tab swipe deck with Deep search">
+<img src="31-old-home/04-deep-search-signed-out.png" width="240" alt="Signed-out Deep search currently opens Login">
+<img src="31-old-home/05-roommates.png" width="240" alt="Find a flatmate empty state">
+<img src="31-old-home/06-profile.png" width="240" alt="Profile locked preview with restored footer">
+</p>
+
 ## GO design package (4 Dec 2026)
 
 [PR 191](https://github.com/dippaun/homizi-app/pull/191). Primary fills are #D63E12 with white text, the Home card is full-bleed, and Explore has no Back button. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are all visible in the first viewport; no scroll was needed.
