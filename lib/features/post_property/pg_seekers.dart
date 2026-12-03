@@ -84,16 +84,14 @@ final pgSeekersProvider = FutureProvider<List<PgSeeker>>((ref) async {
   }
   final client = Supabase.instance.client;
   final requirements = await client
-      .from('listing_requirements')
-      .select(
-        'user_id, city, budget_min_inr, budget_max_inr, property_types, room_type',
-      )
-      .eq('status', 'published')
+      .from('tenant_brief')
+      .select('user_id, city, budget_min_inr, budget_max_inr, looking_for')
       .neq('user_id', self);
   final wanted = <Map<String, dynamic>>[];
   final ids = <String>{};
   for (final raw in requirements) {
     final row = Map<String, dynamic>.from(raw);
+    row['property_types'] = row['looking_for'];
     final id = row['user_id']?.toString() ?? '';
     if (!requirementWantsPg(row) || !isUuid(id) || !ids.add(id)) {
       continue;
@@ -104,8 +102,8 @@ final pgSeekersProvider = FutureProvider<List<PgSeeker>>((ref) async {
     return const [];
   }
   final profiles = await client
-      .from('profiles')
-      .select('user_id, display_name')
+      .from('member_profile')
+      .select('user_id, public_name')
       .inFilter('user_id', ids.toList());
   final byId = <String, Map<String, dynamic>>{
     for (final raw in profiles)

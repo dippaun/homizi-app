@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
@@ -243,6 +244,8 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
   var _editing = false;
   SearchPriorities? _tenant;
   HostTenantPriorities? _hostSaved;
+  Map<String, dynamic>? _roleTenant;
+  Map<String, dynamic>? _lifestyle;
 
   @override
   void initState() {
@@ -256,12 +259,18 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
     final repo = ref.read(priorityRepositoryProvider);
     final tenant = widget.host ? null : await repo.readTenant();
     final host = widget.host ? await repo.readHost() : null;
+    final role = widget.host ? null : await RegistrationRepository.ownTenant();
+    final life = widget.host
+        ? null
+        : await RegistrationRepository.ownLifestyle();
     if (!mounted) {
       return;
     }
     setState(() {
       _tenant = tenant;
       _hostSaved = host;
+      _roleTenant = role;
+      _lifestyle = life;
       _ready = true;
     });
   }
@@ -269,7 +278,40 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
   List<SavedField> _fields() {
     final tenant = _tenant;
     if (!widget.host && tenant != null) {
+      void openTenant() => context.push(RoutePaths.tenantProfile);
+      String text(Object? value) => value == null ? '' : '$value'.trim();
+      final areas = _roleTenant?['preferred_localities'];
       return [
+        if (text(_roleTenant?['budget_min_inr']).isNotEmpty ||
+            text(_roleTenant?['budget_max_inr']).isNotEmpty)
+          SavedField(
+            label: 'Budget',
+            icon: Icons.payments_outlined,
+            value:
+                '${text(_roleTenant?['budget_min_inr'])}–${text(_roleTenant?['budget_max_inr'])}',
+            onAdd: openTenant,
+          ),
+        if (areas is List && areas.isNotEmpty)
+          SavedField(
+            label: 'Areas',
+            icon: Icons.place_outlined,
+            value: areas.join(', '),
+            onAdd: openTenant,
+          ),
+        if (text(_roleTenant?['move_in_date']).isNotEmpty)
+          SavedField(
+            label: 'Move-in',
+            icon: Icons.event_outlined,
+            value: text(_roleTenant?['move_in_date']),
+            onAdd: openTenant,
+          ),
+        if (text(_lifestyle?['food']).isNotEmpty)
+          SavedField(
+            label: 'Food',
+            icon: Icons.restaurant_outlined,
+            value: text(_lifestyle?['food']),
+            onAdd: openTenant,
+          ),
         for (final criterion in tenant.activeOrdered)
           SavedField(
             label: criterionTitle(criterion),
@@ -316,7 +358,9 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
         title: 'Preferences saved',
         fill: true,
         fields: _fields(),
-        onEdit: () => setState(() => _editing = true),
+        onEdit: widget.host
+            ? () => setState(() => _editing = true)
+            : () => context.push(RoutePaths.tenantProfile),
       );
     }
     return widget.host
@@ -1091,12 +1135,18 @@ class _LifestyleFormState extends State<_LifestyleForm> {
             'required': 'I have pets',
             'undisclosed': 'Prefer not to say',
           }, (v) => value.copyWith(pets: v)),
-          pick('schedule', 'Sleep schedule', value.schedule, const {
-            'early': 'Early',
-            'flexible': 'Flexible',
-            'night': 'Night',
-            'undisclosed': 'Prefer not to say',
-          }, (v) => value.copyWith(schedule: v)),
+          pick(
+            'schedule',
+            'Sleep schedule',
+            value.schedule,
+            const {
+              'early': 'Early',
+              'flexible': 'Flexible',
+              'night': 'Night',
+              'undisclosed': 'Prefer not to say',
+            },
+            (v) => value.copyWith(schedule: v),
+          ),
           pick('work', 'Work style', value.workStyle, const {
             'office': 'Office',
             'hybrid': 'Hybrid',

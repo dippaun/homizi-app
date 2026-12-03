@@ -103,14 +103,8 @@ class SupabaseBrokerGateway implements BrokerGateway {
     if (user == null) {
       return null;
     }
-    final rows = await _client
-        .from('broker_profiles')
-        .select(
-          'full_name, agency_name, rera_number, cities, localities, phone, years_experience',
-        )
-        .eq('user_id', user.id)
-        .limit(1);
     final identity = await RegistrationRepository.ownIdentity();
+    final account = await RegistrationRepository.myAccount();
     Map<String, dynamic>? roleBroker;
     try {
       final roleRow = await _client
@@ -124,33 +118,20 @@ class SupabaseBrokerGateway implements BrokerGateway {
     } on Object {
       roleBroker = null;
     }
-    if (rows.isEmpty && roleBroker == null && identity == null) {
+    if (roleBroker == null && identity == null) {
       return null;
     }
-    final row = rows.isEmpty
-        ? <String, dynamic>{}
-        : Map<String, dynamic>.from(rows.first as Map);
+    final contacts = account?['contacts'];
+    final phone = contacts is Map ? contacts['mobile']?.toString() ?? '' : '';
     return BrokerProfileDraft(
-      fullName: _text(identity?['public_name']).isNotEmpty
-          ? _text(identity?['public_name'])
-          : _text(row['full_name']),
-      agencyName: _text(roleBroker?['agency_name']).isNotEmpty
-          ? _text(roleBroker?['agency_name'])
-          : _text(row['agency_name']),
-      reraNumber: _text(roleBroker?['rera_number']).isNotEmpty
-          ? _text(roleBroker?['rera_number'])
-          : _text(row['rera_number']),
-      cities: _list(roleBroker?['operating_cities']).isNotEmpty
-          ? _list(roleBroker?['operating_cities'])
-          : _list(row['cities']),
-      localities: _list(roleBroker?['operating_localities']).isNotEmpty
-          ? _list(roleBroker?['operating_localities'])
-          : _list(row['localities']),
-      phone: _text(row['phone']),
+      fullName: _text(identity?['public_name']),
+      agencyName: _text(roleBroker?['agency_name']),
+      reraNumber: _text(roleBroker?['rera_number']),
+      cities: _list(roleBroker?['operating_cities']),
+      localities: _list(roleBroker?['operating_localities']),
+      phone: phone,
       yearsExperience: roleBroker?['years_experience'] is int
           ? roleBroker!['years_experience'] as int
-          : row['years_experience'] is int
-          ? row['years_experience'] as int
           : 0,
     );
   }
@@ -166,37 +147,8 @@ class SupabaseBrokerGateway implements BrokerGateway {
       throw const BrokerFailure('Sign in before saving a broker profile.');
     }
     final phone = draft.phoneE164!;
-    await _client.from('broker_profiles').upsert({
-      'user_id': user.id,
-      'full_name': draft.fullName.trim(),
-      'agency_name': draft.agencyName.trim(),
-      'rera_number': draft.reraNumber.trim().isEmpty
-          ? null
-          : draft.reraNumber.trim(),
-      'cities': draft.cities,
-      'localities': [
-        for (final item in draft.localities)
-          if (item.trim().isNotEmpty) item.trim(),
-      ],
-      'phone': phone,
-      'years_experience': draft.yearsExperience,
-    });
-    await _client.from('private_contacts').upsert({
-      'user_id': user.id,
-      'phone': phone,
-    });
-    await _client
-        .from('profiles')
-        .update({
-          'display_name': draft.fullName.trim(),
-          'primary_role': 'broker',
-        })
-        .eq('user_id', user.id);
-    await _client.from('host_profiles').upsert({
-      'user_id': user.id,
-      'host_category': 'broker',
-      'company_name': draft.agencyName.trim(),
-    });
+    await RegistrationRepository.startRole('broker');
+    await RegistrationRepository.plan('broker', refresh: true);
     await RegistrationRepository.mirrorBroker(
       agencyName: draft.agencyName,
       reraNumber: draft.reraNumber,
@@ -206,6 +158,7 @@ class SupabaseBrokerGateway implements BrokerGateway {
       phone: phone,
       fullName: draft.fullName,
     );
+    await RegistrationRepository.submitRole('broker');
   }
 
   String _text(Object? value) => value is String ? value : '';

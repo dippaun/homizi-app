@@ -98,12 +98,12 @@ class _PartnerPropertyChatsState extends ConsumerState<PartnerPropertyChats> {
       final actors = {for (final row in liked) row['actor_user_id'] as String};
       if (actors.isNotEmpty) {
         final profiles = await client
-            .from('profiles')
-            .select('user_id, display_name')
+            .from('member_profile')
+            .select('user_id, public_name')
             .inFilter('user_id', actors.toList());
         for (final row in _rows(profiles)) {
           final id = row['user_id'];
-          final name = row['display_name'];
+          final name = row['public_name'];
           if (id is String && name is String && name.trim().isNotEmpty) {
             names[id] = name.trim();
           }

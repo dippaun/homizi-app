@@ -414,18 +414,7 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
         'property_types': tenant['looking_for'],
       });
     }
-    final rows = await _guard(
-      () => _client
-          .from('tenant_preferences')
-          .select(
-            'budget_min_inr, budget_max_inr, localities, occupancy, property_types, lifestyle',
-          )
-          .eq('user_id', userId),
-    );
-    if (rows.isEmpty) {
-      return null;
-    }
-    return preferencesFromRow(_map(rows.first));
+    return null;
   }
 
   /// A missing preference row must not hide published homes.
@@ -478,10 +467,8 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
           ]
         : await _guard(
             () => _client
-                .from('profiles')
-                .select(
-                  'user_id, display_name, avatar_path, verification_status',
-                )
+                .from('member_profile')
+                .select('user_id, public_name, avatar_path, id_verified')
                 .inFilter('user_id', userIds.toList()),
           );
     final hosts = <String, _HostProfile>{};
@@ -491,14 +478,16 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
       if (id is! String) {
         continue;
       }
-      final name = row['display_name'];
+      final name = row['public_name'] ?? row['display_name'];
       final path = row['avatar_path'];
       hosts[id] = _HostProfile(
         name: name is String && name.trim().isNotEmpty ? name.trim() : null,
         avatar: path is String && path.trim().isNotEmpty
             ? _publicAvatar(path)
             : null,
-        verified: row['verification_status'] == 'mock_verified',
+        verified:
+            row['id_verified'] == true ||
+            row['verification_status'] == 'mock_verified',
       );
     }
     return hosts;

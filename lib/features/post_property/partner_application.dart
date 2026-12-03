@@ -344,24 +344,9 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
       if (userId == null || userId.isEmpty) {
         return false;
       }
-      await client.from('property_partner_applications').upsert({
-        'user_id': userId,
-        'application_code': application.applicationId,
-        'partner_type': application.partnerType,
-        'full_name': application.contact.fullName.trim(),
-        'mobile': application.contact.mobile.trim(),
-        'email': application.contact.email.trim(),
-        'business_name': application.businessName.trim(),
-        'address': application.address.trim(),
-        'operating_areas': application.operatingArea.trim(),
-        'about': application.about.trim(),
-        'verify_later': application.verifyLater,
-        'pan_path': application.pan.storagePath,
-        'aadhaar_path': application.aadhaar.storagePath,
-        'ownership_path': application.ownership.storagePath,
-      }, onConflict: 'user_id');
       final role = application.partnerType == 'pg' ? 'pg_owner' : 'broker';
       await RegistrationRepository.startRole(role);
+      await RegistrationRepository.plan(role, refresh: true);
       await RegistrationRepository.mirrorIdentity(
         publicName: application.contact.fullName,
       );
@@ -386,6 +371,7 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
         docType: proof,
         storagePath: application.ownership.storagePath,
       );
+      await RegistrationRepository.submitRole(role);
       return true;
     } on Object {
       return false;

@@ -26,28 +26,8 @@ class HostOnboardingController extends Notifier<HostOnboardingDraft> {
       if (userId == null || userId.isEmpty) {
         return;
       }
-      await client.rpc<void>(
-        'apply_host_onboarding',
-        params: {
-          'p_legal_full_name': next.fullName.trim(),
-          'p_public_nickname': next.nickname.trim(),
-          'p_gender': next.gender,
-          'p_roles': [for (final role in next.roles) role.wire],
-          'p_agreement_permits_share': next.agreementPermitsShare,
-          'p_bio': next.bio.trim(),
-          'p_response_time': next.responseTime,
-          'p_preferred_tenant_types': next.preferredTypes.toList(),
-          'p_company_name': next.includesCompany ? next.companyName.trim() : '',
-          'p_registration_no': next.includesCompany
-              ? next.registrationNo.trim()
-              : '',
-          'p_plan': next.plan.wire,
-          'p_authorizations': [
-            for (final entry in next.authorizations.entries)
-              {'kind': entry.key.wire, 'status': entry.value.wire},
-          ],
-        },
-      );
+      await RegistrationRepository.startRole('owner');
+      await RegistrationRepository.plan('owner', refresh: true);
       await RegistrationRepository.mirrorOwner(
         companyName: next.includesCompany ? next.companyName : '',
         registrationNo: next.includesCompany ? next.registrationNo : '',
@@ -59,6 +39,7 @@ class HostOnboardingController extends Notifier<HostOnboardingDraft> {
         publicName: next.nickname,
         gender: next.gender,
       );
+      await RegistrationRepository.submitRole('owner');
     } on Object {
       // The in-memory draft above is the demo fallback.
     }

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
-import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -79,13 +78,7 @@ class SupabaseOfficeRemote implements OfficeRemote {
         return null;
       }
       // account_offices first, then the legacy office_locations row.
-      final saved = await RegistrationRepository.loadOffices();
-      final rows = saved.isNotEmpty
-          ? saved
-          : await client
-                .from('office_locations')
-                .select()
-                .eq('user_id', userId);
+      final rows = await RegistrationRepository.loadOffices();
       return [
         for (final row in rows)
           if (OfficeLocation.tryParse(row) != null)
@@ -104,20 +97,7 @@ class SupabaseOfficeRemote implements OfficeRemote {
       if (userId == null || userId.isEmpty) {
         return false;
       }
-      final mirrored = await _mirror(offices);
-      try {
-        await client.from('office_locations').delete().eq('user_id', userId);
-        if (offices.isNotEmpty) {
-          await client.from('office_locations').insert([
-            for (final office in offices) office.toRow(userId),
-          ]);
-        }
-        return true;
-      } on Object {
-        // The commute card reads account_offices. A legacy table miss
-        // must not drop the workplace that was just saved there.
-        return mirrored;
-      }
+      return _mirror(offices);
     } on Object {
       return false;
     }
@@ -163,29 +143,18 @@ class OfficeRepository {
 
   Future<void> load() async {
     final remoteOffices = await remote.load();
-    if (remoteOffices != null && remoteOffices.isNotEmpty) {
+    if (remoteOffices != null) {
       offices = _withPrimary(remoteOffices);
       savedRemotely = true;
-      await local.write(offices);
       return;
     }
-    final cached = await local.read();
-    if (cached.isNotEmpty) {
-      final healed = _withUuid(cached);
-      offices = _withPrimary(healed);
-      final replaced = healed.any(
-        (office) => !cached.any((item) => item.id == office.id),
-      );
-      if (replaced) {
-        savedRemotely = await remote.write(offices);
-        await local.write(offices);
-      } else {
-        savedRemotely = false;
-      }
+    if (remote is SkippingOfficeRemote) {
+      offices = _withPrimary(await local.read());
+      savedRemotely = false;
       return;
     }
-    offices = remoteOffices ?? const [];
-    savedRemotely = remoteOffices != null;
+    offices = const [];
+    savedRemotely = false;
   }
 
   Future<OfficeSave> save(OfficeLocation office) async {
@@ -207,8 +176,10 @@ class OfficeRepository {
 
   Future<OfficeSave> _commit(List<OfficeLocation> next) async {
     offices = next;
-    await local.write(offices);
     savedRemotely = await remote.write(offices);
+    if (remote is SkippingOfficeRemote) {
+      await local.write(offices);
+    }
     return OfficeSave(offices: offices, remote: savedRemotely);
   }
 }
@@ -218,25 +189,6 @@ class OfficeSave {
 
   final List<OfficeLocation> offices;
   final bool remote;
-}
-
-List<OfficeLocation> _withUuid(List<OfficeLocation> offices) {
-  return [
-    for (final office in offices)
-      isUuid(office.id)
-          ? office
-          : OfficeLocation(
-              id: newOfficeId(),
-              label: office.label,
-              placeId: office.placeId,
-              latitude: office.latitude,
-              longitude: office.longitude,
-              transport: office.transport,
-              maxCommuteMinutes: office.maxCommuteMinutes,
-              primary: office.primary,
-              nearbyNotes: office.nearbyNotes,
-            ),
-  ];
 }
 
 List<OfficeLocation> _withPrimary(List<OfficeLocation> offices) {

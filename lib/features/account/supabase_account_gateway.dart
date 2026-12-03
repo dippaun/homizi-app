@@ -205,10 +205,10 @@ class SupabaseAccountGateway implements AccountGateway {
   /// for someone else is refused.
   Future<void> _rememberTestPhone(String userId, String phoneE164) async {
     try {
-      await _client
-          .from('private_contacts')
-          .update({'phone': phoneE164})
-          .eq('user_id', userId);
+      await _client.from('account_contacts').upsert({
+        'user_id': userId,
+        'mobile': phoneE164,
+      });
     } on PostgrestException catch (error) {
       if (_phoneAlreadyStored(error)) {
         throw const AccountFailure(duplicatePhoneMessage);
@@ -337,21 +337,14 @@ class SupabaseAccountGateway implements AccountGateway {
 
   @override
   Future<void> setRole(AccountRole role) async {
-    final user = _requireUser();
+    _requireUser();
     await _guard(() async {
-      await _client
-          .from('users')
-          .update({'primary_role': accountRoleWire(role)})
-          .eq('id', user.id);
       final wire = switch (role) {
         AccountRole.tenant => 'tenant',
         AccountRole.host => 'host',
         AccountRole.both => 'tenant',
       };
-      await _client
-          .from('profiles')
-          .update({'primary_role': wire})
-          .eq('user_id', user.id);
+      await RegistrationRepository.startRole(wire);
     });
   }
 
@@ -361,24 +354,8 @@ class SupabaseAccountGateway implements AccountGateway {
     if (legacy == null) {
       throw const AccountFailure('Choose a role.');
     }
-    final user = _requireUser();
-    await _guard(() async {
-      await _client
-          .from('profiles')
-          .update({'primary_role': wire})
-          .eq('user_id', user.id);
-      await _client
-          .from('users')
-          .update({'primary_role': legacy})
-          .eq('id', user.id);
-      if (wire == 'host' || wire == 'broker') {
-        await _client.from('host_profiles').upsert({
-          'user_id': user.id,
-          'host_category': wire == 'broker' ? 'broker' : 'owner',
-        });
-      }
-      await RegistrationRepository.startRole(wire);
-    });
+    _requireUser();
+    await _guard(() => RegistrationRepository.startRole(wire));
   }
 
   @override
@@ -484,30 +461,35 @@ class SupabaseAccountGateway implements AccountGateway {
   @override
   Future<TenantProfile> loadTenantProfile() async {
     final user = _requireUser();
-    final rows = await _guard(
+    final card = await _guard(
       () => _client
-          .from('profiles')
+          .from('member_profile')
           .select(
-            'display_name, occupation, public_bio, verification_status, avatar_path, age_range',
+            'public_name, about, occupation_type, avatar_path, id_verified, tenant',
           )
-          .eq('user_id', user.id),
+          .eq('user_id', user.id)
+          .maybeSingle(),
     );
-    if (rows.isEmpty) {
+    if (card == null) {
       throw const AccountFailure(
         'Your profile row is missing. Sign out and try the development code again.',
       );
     }
-    final row = _map(rows.first);
+    final row = _map(card);
     final identity = await RegistrationRepository.ownIdentity();
     final tenant = await RegistrationRepository.ownTenant();
-    final preferenceRows = await _guard(
-      () => _client
-          .from('tenant_preferences')
-          .select(
-            'budget_min_inr, budget_max_inr, city, localities, occupancy, property_types, lifestyle',
-          )
-          .eq('user_id', user.id),
-    );
+    final preferenceRows = <Map<String, dynamic>>[
+      if (tenant != null)
+        {
+          'budget_min_inr': tenant['budget_min_inr'],
+          'budget_max_inr': tenant['budget_max_inr'],
+          'city': tenant['search_city'],
+          'localities': tenant['preferred_localities'],
+          'occupancy': tenant['occupants_count'],
+          'property_types': tenant['looking_for'],
+          'lifestyle': const <String>[],
+        },
+    ];
     final preferenceRow = preferenceRows.isEmpty
         ? null
         : _map(preferenceRows.first);
@@ -515,16 +497,16 @@ class SupabaseAccountGateway implements AccountGateway {
     return TenantProfile(
       displayName: _text(identity?['public_name']).isNotEmpty
           ? _text(identity?['public_name'])
-          : _text(row['display_name']),
+          : _text(row['public_name']),
       occupation: _text(tenant?['occupation_type']).isNotEmpty
           ? _text(tenant?['occupation_type'])
-          : _text(row['occupation']),
+          : _text(row['occupation_type']),
       bio: _text(tenant?['about_me']).isNotEmpty
           ? _text(tenant?['about_me'])
-          : _text(row['public_bio']),
-      verification: verificationStatusFromWire(
-        row['verification_status'] as String?,
-      ),
+          : _text(row['about']),
+      verification: row['id_verified'] == true
+          ? VerificationStatus.mockVerified
+          : VerificationStatus.notStarted,
       preferences: preferences.copyWith(
         city: _text(identity?['current_city']).isNotEmpty
             ? _text(identity?['current_city'])
@@ -562,14 +544,6 @@ class SupabaseAccountGateway implements AccountGateway {
               cacheControl: '0',
             ),
           );
-      final updated = await _client
-          .from('profiles')
-          .update({'avatar_path': url})
-          .eq('user_id', user.id)
-          .select('user_id');
-      if (updated.isEmpty) {
-        throw const AccountFailure('The photo was not saved.');
-      }
       await RegistrationRepository.mirrorIdentity(avatarPath: url);
     });
     return url;
@@ -594,7 +568,7 @@ class SupabaseAccountGateway implements AccountGateway {
         // A missing object still clears the profile column.
       }
       await _client
-          .from('profiles')
+          .from('account_identity')
           .update({'avatar_path': null})
           .eq('user_id', user.id);
     });
@@ -602,32 +576,8 @@ class SupabaseAccountGateway implements AccountGateway {
 
   @override
   Future<void> saveTenantProfile(TenantProfile profile) async {
-    final user = _requireUser();
-    final columns = tenantProfileColumns(profile);
-    final preferenceColumns = {
-      'user_id': user.id,
-      ...tenantPreferenceColumns(profile.preferences),
-    };
+    _requireUser();
     await _guard(() async {
-      final updated = await _client
-          .from('profiles')
-          .update(columns)
-          .eq('user_id', user.id)
-          .select('user_id');
-      if (updated.isEmpty) {
-        throw const AccountFailure(
-          'The profile was not saved. The server updated no row.',
-        );
-      }
-      final saved = await _client
-          .from('tenant_preferences')
-          .upsert(preferenceColumns)
-          .select('user_id');
-      if (saved.isEmpty) {
-        throw const AccountFailure(
-          'Preferences were not saved. The server updated no row.',
-        );
-      }
       await RegistrationRepository.mirrorIdentity(
         publicName: profile.displayName,
         city: profile.preferences.city,
@@ -656,20 +606,36 @@ class SupabaseAccountGateway implements AccountGateway {
   @override
   Future<HostProfile> loadHostProfile() async {
     final user = _requireUser();
-    final rows = await _guard(
+    final row = await _guard(
       () => _client
-          .from('host_profiles')
-          .select('host_category, company_name')
-          .eq('user_id', user.id),
+          .from('role_owner')
+          .select('owner_type, company_name')
+          .eq('user_id', user.id)
+          .maybeSingle(),
     );
-    if (rows.isEmpty) {
+    final pg = await _guard(
+      () => _client
+          .from('role_pg_owner')
+          .select('operator_type, business_name')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+    );
+    if (row == null && pg == null) {
       return const HostProfile();
     }
-    final row = _map(rows.first);
+    if (row == null) {
+      return HostProfile(
+        category: _text(pg?['operator_type']).isEmpty
+            ? 'pg_owner'
+            : _text(pg?['operator_type']),
+        companyName: _text(pg?['business_name']),
+        created: true,
+      );
+    }
     return HostProfile(
-      category: _text(row['host_category']).isEmpty
+      category: _text(row['owner_type']).isEmpty
           ? 'owner'
-          : _text(row['host_category']),
+          : _text(row['owner_type']),
       companyName: _text(row['company_name']),
       created: true,
     );
@@ -677,10 +643,22 @@ class SupabaseAccountGateway implements AccountGateway {
 
   @override
   Future<void> saveHostProfile(HostProfile profile) async {
-    final user = _requireUser();
-    final columns = {'user_id': user.id, ...hostProfileColumns(profile)};
+    _requireUser();
     await _guard(() async {
-      await _client.from('host_profiles').upsert(columns);
+      final pgRole =
+          profile.category == 'pg_owner' || profile.category == 'partnership';
+      if (pgRole) {
+        await RegistrationRepository.mirrorPg({
+          if (profile.companyName.trim().isNotEmpty)
+            'business_name': profile.companyName.trim(),
+          if (profile.category == 'partnership')
+            'operator_type': profile.category,
+        });
+        return;
+      }
+      await RegistrationRepository.mirrorOwner(
+        companyName: profile.companyName,
+      );
     });
   }
 
@@ -1098,18 +1076,13 @@ class SupabaseAccountGateway implements AccountGateway {
     required String userId,
     required String phone,
   }) async {
+    if (userId.isEmpty) {
+      await _client.auth.signOut();
+      throw const AccountFailure(
+        'The phone could not be stored on your private contact record. Sign-in was cancelled.',
+      );
+    }
     try {
-      final rows = await _client
-          .from('private_contacts')
-          .update({'phone': phone, 'email': null})
-          .eq('user_id', userId)
-          .select('user_id');
-      if (rows.isEmpty) {
-        await _client.auth.signOut();
-        throw const AccountFailure(
-          'The phone could not be stored on your private contact record. Sign-in was cancelled.',
-        );
-      }
       await RegistrationRepository.mirrorContacts(mobile: phone);
     } on AccountFailure {
       rethrow;
@@ -1123,42 +1096,22 @@ class SupabaseAccountGateway implements AccountGateway {
     required String userId,
     required String policyVersion,
   }) async {
-    final rows = await _guard(
-      () => _client
-          .from('consent_records')
-          .select('policy_type, policy_version, revoked_at')
-          .eq('user_id', userId)
-          .isFilter('revoked_at', null),
-    );
-    final present = <String>{};
-    for (final raw in rows) {
-      final row = _map(raw);
-      if (row['policy_version'] == policyVersion) {
-        final type = row['policy_type'];
-        if (type is String) {
-          present.add(type);
-        }
-      }
-    }
+    final account = await RegistrationRepository.myAccount();
+    final missingRaw = account?['missing_consents'];
     final missing = [
-      for (final type in ['terms', 'privacy'])
-        if (!present.contains(type))
-          {
-            'user_id': userId,
-            'policy_type': type,
-            'policy_version': policyVersion,
-          },
+      for (final item in missingRaw is List ? missingRaw : const [])
+        if (item == 'terms' || item == 'privacy') item.toString(),
     ];
-    if (missing.isEmpty) {
+    if (missing.isEmpty && account != null) {
       return;
     }
-    await _guard(() async {
-      await _client.from('consent_records').insert(missing);
-      await RegistrationRepository.mirrorConsents(
+    final kinds = missing.isEmpty ? const ['terms', 'privacy'] : missing;
+    await _guard(
+      () => RegistrationRepository.mirrorConsents(
         policyVersion: policyVersion,
-        kinds: [for (final row in missing) '${row['policy_type']}'],
-      );
-    });
+        kinds: kinds,
+      ),
+    );
   }
 
   Future<AccountSnapshot> _snapshotFor(
@@ -1166,43 +1119,44 @@ class SupabaseAccountGateway implements AccountGateway {
     required String policyVersion,
     String? fallbackEmail,
   }) async {
-    final userRows = await _guard(
-      () => _client.from('users').select('primary_role').eq('id', userId),
-    );
-    final profileRows = await _guard(
-      () =>
-          _client.from('profiles').select('primary_role').eq('user_id', userId),
-    );
-    final contactRows = await _guard(
-      () => _client
-          .from('private_contacts')
-          .select('email, phone')
-          .eq('user_id', userId),
-    );
-    final consentRows = await _guard(
-      () => _client
-          .from('consent_records')
-          .select('policy_type, policy_version')
-          .eq('user_id', userId)
-          .eq('policy_version', policyVersion)
-          .isFilter('revoked_at', null),
-    );
-    final role = userRows.isEmpty
-        ? null
-        : accountRoleFromWire(_map(userRows.first)['primary_role'] as String?);
-    final storedWire = profileRows.isEmpty
-        ? null
-        : _map(profileRows.first)['primary_role'] as String?;
-    final homiziWire = isHomiziRoleWire(storedWire) ? storedWire : null;
-    final contactRow = contactRows.isEmpty ? null : _map(contactRows.first);
-    final types = <String>{};
-    for (final raw in consentRows) {
-      final type = _map(raw)['policy_type'];
-      if (type is String) {
-        types.add(type);
+    final account = await _guard(() => RegistrationRepository.myAccount());
+    final contacts = account?['contacts'];
+    final contactRow = contacts is Map
+        ? Map<String, dynamic>.from(contacts)
+        : null;
+    final roles = account?['roles'];
+    String? storedWire;
+    if (roles is List) {
+      for (final item in roles) {
+        if (item is Map && item['active'] == true) {
+          storedWire = item['role']?.toString();
+          break;
+        }
+      }
+      if (storedWire == null) {
+        for (final item in roles) {
+          if (item is Map) {
+            storedWire = item['role']?.toString();
+            break;
+          }
+        }
       }
     }
-    final accepted = types.contains('terms') && types.contains('privacy')
+    final homiziWire = isHomiziRoleWire(storedWire) ? storedWire : null;
+    final role = switch (storedWire) {
+      'owner' || 'pg_owner' || 'broker' || 'host' => AccountRole.host,
+      'tenant' => AccountRole.tenant,
+      _ => null,
+    };
+    final missingRaw = account?['missing_consents'];
+    final missing = {
+      for (final item in missingRaw is List ? missingRaw : const [])
+        item.toString(),
+    };
+    final accepted =
+        account != null &&
+            !missing.contains('terms') &&
+            !missing.contains('privacy')
         ? policyVersion
         : null;
     final flags = ContactVerification.fromTimestamps(
@@ -1210,7 +1164,7 @@ class SupabaseAccountGateway implements AccountGateway {
       phoneConfirmedAt: _client.auth.currentUser?.phoneConfirmedAt,
     );
     final authPhone = (_client.auth.currentUser?.phone ?? '').trim();
-    final storedPhone = ((contactRow?['phone'] as String?) ?? '').trim();
+    final storedPhone = ((contactRow?['mobile'] as String?) ?? '').trim();
     final phoneOnFile = authPhone.isNotEmpty ? authPhone : storedPhone;
     final stagingTestPhone =
         phoneOnFile.isNotEmpty && isStagingTestPhone(phoneOnFile);
@@ -1218,7 +1172,7 @@ class SupabaseAccountGateway implements AccountGateway {
       userId: userId,
       contact: displayContactFor(
         email: contactRow?['email'] as String? ?? fallbackEmail,
-        phone: contactRow?['phone'] as String?,
+        phone: contactRow?['mobile'] as String?,
       ),
       role: role,
       homiziWire: homiziWire,

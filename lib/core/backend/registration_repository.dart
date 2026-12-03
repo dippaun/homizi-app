@@ -6,6 +6,16 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One face from `member_profile`, with a legacy `profiles` fallback.
+class RegistrationGaps {
+  const RegistrationGaps({required this.known, required this.blank});
+
+  final Set<String> known;
+  final Set<String> blank;
+
+  /// Ask when the plan did not mention the key, or its saved value is blank.
+  bool ask(String key) => !known.contains(key) || blank.contains(key);
+}
+
 class MemberFace {
   const MemberFace({this.name, this.avatar, this.verified = false});
 
@@ -59,6 +69,24 @@ abstract final class RegistrationRepository {
     }
   }
 
+  /// One call for the signed-in account: identity, contacts, roles, consents, KYC, office.
+  static Future<Map<String, dynamic>?> myAccount() async {
+    final client = _client;
+    if (client == null || userId == null) {
+      return null;
+    }
+    try {
+      final raw = await client.rpc<dynamic>('get_my_account');
+      if (raw is Map) {
+        return Map<String, dynamic>.from(raw);
+      }
+    } on Object catch (error) {
+      debugPrint('get_my_account: $error');
+      return null;
+    }
+    return null;
+  }
+
   static Future<Map<String, dynamic>?> plan(
     String role, {
     bool refresh = false,
@@ -86,6 +114,44 @@ abstract final class RegistrationRepository {
       return _plans[wire];
     }
     return _plans[wire];
+  }
+
+  /// Keys the plan knows, and the ones still blank. Null when the plan could
+  /// not be loaded, so the screen keeps asking rather than hiding a question.
+  static Future<RegistrationGaps?> unanswered(String role) async {
+    final saved = await plan(role, refresh: true);
+    if (saved == null) {
+      return null;
+    }
+    final steps = saved['steps'];
+    if (steps is! List) {
+      return null;
+    }
+    final known = <String>{};
+    final blank = <String>{};
+    for (final step in steps) {
+      if (step is! Map) {
+        continue;
+      }
+      final fields = step['fields'];
+      if (fields is! List) {
+        continue;
+      }
+      for (final field in fields) {
+        if (field is! Map) {
+          continue;
+        }
+        final key = field['key']?.toString() ?? '';
+        if (key.isEmpty) {
+          continue;
+        }
+        known.add(key);
+        if (field['value'] == null) {
+          blank.add(key);
+        }
+      }
+    }
+    return RegistrationGaps(known: known, blank: blank);
   }
 
   static void clearPlan() => _plans.clear();
@@ -1359,42 +1425,6 @@ abstract final class RegistrationRepository {
       }
     } on Object catch (error) {
       debugPrint('member_profile: $error');
-      // Fall through to the legacy profile rows.
-    }
-    final missing = [
-      for (final id in wanted)
-        if (!faces.containsKey(id) || (faces[id]?.name ?? '').isEmpty) id,
-    ];
-    if (missing.isEmpty) {
-      return faces;
-    }
-    try {
-      final rows = await client
-          .from('profiles')
-          .select('user_id, display_name, avatar_path, verification_status')
-          .inFilter('user_id', missing);
-      for (final raw in rows) {
-        final row = Map<String, dynamic>.from(raw);
-        final id = row['user_id']?.toString() ?? '';
-        if (id.isEmpty) {
-          continue;
-        }
-        final current = faces[id];
-        faces[id] = MemberFace(
-          name: (current?.name ?? '').isNotEmpty
-              ? current!.name
-              : _text(row['display_name']),
-          avatar: (current?.avatar ?? '').isNotEmpty
-              ? current!.avatar
-              : _text(row['avatar_path']),
-          verified:
-              current?.verified == true ||
-              row['verification_status'] == 'mock_verified',
-        );
-      }
-    } on Object catch (error) {
-      debugPrint('profiles: $error');
-      return faces;
     }
     return faces;
   }

@@ -139,13 +139,18 @@ Future<bool?> accountHasSavedData(String uid) async {
   }
   try {
     final profile = await client
-        .from('profiles')
-        .select('display_name, primary_role')
+        .from('member_profile')
+        .select('public_name, active_roles')
         .eq('user_id', uid)
         .maybeSingle();
     if (profile != null) {
-      final name = (profile['display_name'] ?? '').toString().trim();
-      final role = (profile['primary_role'] ?? '').toString().trim();
+      final name = (profile['public_name'] ?? profile['display_name'] ?? '')
+          .toString()
+          .trim();
+      final roles = profile['active_roles'];
+      final role = roles is List && roles.isNotEmpty
+          ? roles.first.toString().trim()
+          : (profile['primary_role'] ?? '').toString().trim();
       if (name.length >= 2 || role.isNotEmpty) {
         return true;
       }

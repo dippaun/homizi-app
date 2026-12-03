@@ -268,19 +268,24 @@ class SupabaseInventoryGateway implements InventoryGateway {
 
   @override
   Future<RequirementDraft?> loadLatestRequirement() async {
-    final user = _requireUser();
-    final rows = await _guard(
-      () => _client
-          .from('listing_requirements')
-          .select(requirementSelectColumns)
-          .eq('user_id', user.id)
-          .order('updated_at', ascending: false)
-          .limit(1),
-    );
-    if (rows.isEmpty) {
+    _requireUser();
+    final tenant = await RegistrationRepository.ownTenant();
+    if (tenant == null) {
       return null;
     }
-    return requirementDraftFromRow(_map(rows.first));
+    final places = tenant['preferred_localities'];
+    return RequirementDraft(
+      city: tenant['search_city']?.toString() ?? '',
+      budgetMinInr: tenant['budget_min_inr'] is int
+          ? tenant['budget_min_inr'] as int
+          : null,
+      budgetMaxInr: tenant['budget_max_inr'] is int
+          ? tenant['budget_max_inr'] as int
+          : null,
+      localities: places is List
+          ? [for (final item in places) item.toString()]
+          : const [],
+    );
   }
 
   @override
@@ -293,26 +298,8 @@ class SupabaseInventoryGateway implements InventoryGateway {
     final id = draft.id ?? newLocalId();
     final saved = draft.copyWith(id: id);
     await _guard(() async {
-      final existing = await _client
-          .from('listing_requirements')
-          .select('id')
-          .eq('id', id);
-      if (existing.isEmpty) {
-        final payload = requirementInsertPayload(
-          id: id,
-          userId: user.id,
-          draft: saved,
-        );
-        _rejectForbidden(payload);
-        await _client.from('listing_requirements').insert(payload);
-      } else {
-        final payload = requirementUpdatePayload(saved);
-        _rejectForbidden(payload);
-        await _client.from('listing_requirements').update(payload).eq('id', id);
-      }
       final mirror = requirementPreferenceMirror(saved);
       mirror['user_id'] = user.id;
-      await _client.from('tenant_preferences').upsert(mirror);
       await RegistrationRepository.mirrorTenant(
         city: mirror['city']?.toString(),
         budgetMin: mirror['budget_min_inr'] is int

@@ -35,9 +35,9 @@ Deno.serve(async (req) => {
   }
   const admin = adminClient();
   const { data: row } = await admin
-    .from("identity_verifications")
-    .select("user_id, document_kind, provider_reference, aadhaar_status, face_status, masked_last4")
-    .eq("provider_reference", decision.requestId)
+    .from("identity_checks")
+    .select("user_id, provider_ref, status, id_last4, liveness_passed")
+    .eq("provider_ref", decision.requestId)
     .maybeSingle();
   const userId = row?.user_id ? String(row.user_id) : "";
   if (!userId) {
@@ -46,16 +46,23 @@ Deno.serve(async (req) => {
     return json({ ok: true, ignored: "unknown_request" }, 202);
   }
   const merged = mergeWebhookDecision({
-    providerReference: row?.provider_reference == null ? null : String(row.provider_reference),
-    aadhaarStatus: String(row?.aadhaar_status ?? "not_started"),
-    faceStatus: String(row?.face_status ?? "not_started"),
-    maskedLast4: row?.masked_last4 == null ? null : String(row.masked_last4),
+    providerReference: row?.provider_ref == null ? null : String(row.provider_ref),
+    aadhaarStatus: String(row?.status ?? "not_started"),
+    faceStatus: row?.liveness_passed === true ? "verified" : "not_started",
+    maskedLast4: row?.id_last4 == null ? null : String(row.id_last4),
   }, decision);
   if (!merged) {
     // Replay or an out-of-order event: nothing to change.
     return json({ ok: true, ignored: "duplicate" });
   }
-  const kind = row?.document_kind == null ? null : String(row.document_kind);
+  const kind = null;
+  const verified = merged.aadhaarStatus === "verified" && merged.faceStatus === "verified";
+  await admin.from("identity_checks").update({
+    status: verified ? "verified" : "pending",
+    provider_ref: merged.requestId,
+    id_last4: merged.maskedLast4,
+    verified_at: verified ? new Date().toISOString() : null,
+  }).eq("user_id", userId);
   const { error } = await admin.rpc("apply_kyc_checks", {
     p_user_id: userId,
     p_aadhaar_status: merged.aadhaarStatus,

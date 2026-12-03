@@ -199,21 +199,19 @@ Future<DetailedRequirement?> _loadSupabaseRequirement() async {
     return null;
   }
   try {
-    final rows = await client
-        .from('listing_requirements')
-        .select(
-          'id, city, localities, budget_min_inr, budget_max_inr, move_in_date, '
-          'property_types, furnishing, lifestyle, bedrooms, food_rule, '
-          'pets_rule, household_rule, wanted_amenities',
-        )
-        .eq('user_id', user.id)
-        .order('updated_at', ascending: false)
-        .limit(1);
-    if (rows.isEmpty) {
+    final tenant = await RegistrationRepository.ownTenant();
+    if (tenant == null) {
       return null;
     }
-    final row = rows.first;
-    return detailedRequirementFromRow(Map<String, dynamic>.from(row));
+    return detailedRequirementFromRow({
+      'city': tenant['search_city'],
+      'localities': tenant['preferred_localities'],
+      'budget_min_inr': tenant['budget_min_inr'],
+      'budget_max_inr': tenant['budget_max_inr'],
+      'move_in_date': tenant['move_in_date']?.toString(),
+      'property_types': tenant['looking_for'],
+      'furnishing': tenant['furnishing_preference'],
+    });
   } catch (_) {
     return null;
   }

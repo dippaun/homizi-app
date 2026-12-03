@@ -309,19 +309,12 @@ class SupabaseFindRoomieGateway implements FindRoomieGateway {
     String userId,
   ) async {
     try {
-      final profile = await _client
-          .from('roommate_profiles')
-          .select()
-          .eq('user_id', userId)
-          .maybeSingle();
       final nameRow = await _client
-          .from('profiles')
-          .select('display_name')
+          .from('member_profile')
+          .select('public_name')
           .eq('user_id', userId)
           .maybeSingle();
-      final profileRow = profile == null
-          ? <String, dynamic>{}
-          : Map<String, dynamic>.from(profile);
+      final profileRow = <String, dynamic>{};
       final tenant = await RegistrationRepository.ownTenant();
       final lifestyle = await RegistrationRepository.ownLifestyle();
       if (tenant != null) {
@@ -353,9 +346,7 @@ class SupabaseFindRoomieGateway implements FindRoomieGateway {
           () => lifestyle['flatmate_gender_pref'],
         );
       }
-      final traits = profile == null && tenant == null
-          ? demoViewerTraits
-          : traitsFromProfileRow(profileRow);
+      final traits = traitsFromProfileRow(profileRow);
       final card = await RegistrationRepository.roommateCard(userId);
       final face = (await RegistrationRepository.faces([userId]))[userId];
       final rawName =

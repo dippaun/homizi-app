@@ -847,18 +847,6 @@ class SupabasePriorityRemote implements PriorityRemote {
       if (userId == null || userId.isEmpty) {
         return false;
       }
-      final values = Map<String, Object?>.from(json)
-        ..remove('order')
-        ..remove('active')
-        ..remove('must_have');
-      await client.from('priority_preferences').upsert({
-        'user_id': userId,
-        'side': side,
-        'ranked': json['active'],
-        'must_have': json['must_have'],
-        'order_all': json['order'],
-        'prefs': values,
-      }, onConflict: 'user_id,side');
       await RegistrationRepository.mirrorMatch(
         side: side,
         ranked: json['active'] is List
@@ -885,25 +873,15 @@ class SupabasePriorityRemote implements PriorityRemote {
       if (userId == null || userId.isEmpty) {
         return null;
       }
-      final row = await client
-          .from('priority_preferences')
-          .select('ranked, must_have, order_all, prefs')
-          .eq('user_id', userId)
-          .eq('side', side)
-          .maybeSingle();
       final match = await RegistrationRepository.loadMatch(side);
-      if (row == null && match == null) {
+      if (match == null) {
         return null;
       }
-      final prefs = row == null
-          ? <String, Object?>{}
-          : Map<String, Object?>.from((row['prefs'] as Map?) ?? const {});
       return {
-        ...prefs,
-        'order': match?['ranked'] ?? row?['order_all'],
-        'active': match?['ranked'] ?? row?['ranked'],
-        'must_have': match?['must_have'] ?? row?['must_have'],
-        if (match?['flexible'] != null) 'flexible': match?['flexible'],
+        'order': match['ranked'],
+        'active': match['ranked'],
+        'must_have': match['must_have'],
+        if (match['flexible'] != null) 'flexible': match['flexible'],
       };
     } on Object {
       return null;
@@ -915,18 +893,22 @@ class SupabasePriorityRemote implements PriorityRemote {
 enum PrioritySync { device, account }
 
 class PriorityRepository {
-  const PriorityRepository({required this.local, required this.remote});
+  const PriorityRepository({
+    required this.local,
+    required this.remote,
+    this.deviceCopy = false,
+  });
 
   final PriorityLocal local;
   final PriorityRemote remote;
 
+  /// Demo sessions keep a device copy. A signed-in account uses
+  /// match_preferences only.
+  final bool deviceCopy;
+
   Future<SearchPriorities?> readTenant() async {
     final remoteRow = tenantPrioritiesFromJson(await remote.load('tenant'));
-    if (remoteRow != null) {
-      await local.write(
-        tenantPrioritiesKey,
-        jsonEncode(tenantPrioritiesToJson(remoteRow)),
-      );
+    if (remoteRow != null || !deviceCopy) {
       return remoteRow;
     }
     final raw = await local.read(tenantPrioritiesKey);
@@ -935,16 +917,19 @@ class PriorityRepository {
 
   Future<PrioritySync> saveTenant(SearchPriorities p) async {
     final json = tenantPrioritiesToJson(p);
+    if (await remote.save('tenant', json)) {
+      return PrioritySync.account;
+    }
+    if (!deviceCopy) {
+      return PrioritySync.device;
+    }
     await local.write(tenantPrioritiesKey, jsonEncode(json));
-    return await remote.save('tenant', json)
-        ? PrioritySync.account
-        : PrioritySync.device;
+    return PrioritySync.device;
   }
 
   Future<HostTenantPriorities?> readHost() async {
     final remoteRow = HostTenantPriorities.fromJson(await remote.load('host'));
-    if (remoteRow != null) {
-      await local.write(hostPrioritiesKey, jsonEncode(remoteRow.toJson()));
+    if (remoteRow != null || !deviceCopy) {
       return remoteRow;
     }
     final raw = await local.read(hostPrioritiesKey);
@@ -953,10 +938,14 @@ class PriorityRepository {
 
   Future<PrioritySync> saveHost(HostTenantPriorities p) async {
     final json = p.toJson();
+    if (await remote.save('host', json)) {
+      return PrioritySync.account;
+    }
+    if (!deviceCopy) {
+      return PrioritySync.device;
+    }
     await local.write(hostPrioritiesKey, jsonEncode(json));
-    return await remote.save('host', json)
-        ? PrioritySync.account
-        : PrioritySync.device;
+    return PrioritySync.device;
   }
 }
 
@@ -974,11 +963,13 @@ T? _decode<T>(String? raw, T? Function(Object?) parse) {
 final priorityRepositoryProvider = Provider<PriorityRepository>((ref) {
   final config = ref.watch(appConfigProvider);
   final demo = ref.watch(forceDemoModeProvider);
+  final live = config.connectsToSupabase && !demo;
   return PriorityRepository(
     local: const DevicePriorityLocal(),
-    remote: config.connectsToSupabase && !demo
+    remote: live
         ? const SupabasePriorityRemote()
         : const SkippingPriorityRemote(),
+    deviceCopy: !live,
   );
 });
 
