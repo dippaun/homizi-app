@@ -120,8 +120,7 @@ void main() {
     expect(find.text('₹799/year'), findsOneWidget);
     expect(find.text('Best value · Save ₹389'), findsOneWidget);
     expect(find.byKey(const Key('premium-sandbox-note')), findsOneWidget);
-    // Annual is the default pick.
-    expect(find.text('Get Premium · ₹799/year'), findsOneWidget);
+    expect(find.text('Choose a plan'), findsOneWidget);
   });
 
   testWidgets('choosing monthly changes the button and buys that plan', (
@@ -136,14 +135,8 @@ void main() {
     await tester.tap(find.byKey(const Key('premium-subscribe')));
     await tester.pumpAndSettle();
 
-    expect(service.bought, [PremiumPeriod.monthly]);
-    expect(find.byKey(const Key('demo-success-screen')), findsOneWidget);
-    expect(find.text('Welcome to HOMIZI Premium'), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('demo-success-home')));
-    await tester.pumpAndSettle();
-    expect(find.text('Home'), findsOneWidget);
+    expect(service.bought, isEmpty);
+    expect(find.text('Payments are not available yet.'), findsOneWidget);
   });
 
   testWidgets('a cancelled checkout stays on the paywall quietly', (

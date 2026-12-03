@@ -252,14 +252,13 @@ class _Persona {
     required this.rating,
     required this.languages,
     required this.extras,
-    this.reviews = const [],
   });
 
   final String bio;
   final String rating;
   final List<String> languages;
   final List<String> extras;
-  final List<HostReview> reviews;
+  final List<HostReview> reviews = const [];
 }
 
 /// Fixed fallback for demo hosts. Listing signals are applied first and a
@@ -271,18 +270,6 @@ const _personas = <String, _Persona>{
     rating: '4.8',
     languages: ['English', 'Hindi', 'Kannada'],
     extras: ['early_riser', 'quiet', 'clean'],
-    reviews: [
-      HostReview(
-        quote:
-            'Rohan replied the same evening, and the Koramangala flat matched the photos.',
-        by: 'Ananya S. · Bengaluru',
-      ),
-      HostReview(
-        quote:
-            'Clear about the deposit, and happy to show the home on a weekday.',
-        by: 'Kabir N. · Ahmedabad',
-      ),
-    ],
   ),
 };
 

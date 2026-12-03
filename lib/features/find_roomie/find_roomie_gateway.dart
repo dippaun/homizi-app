@@ -114,7 +114,13 @@ class SupabaseFindRoomieGateway implements FindRoomieGateway {
         sample: sampleFindRoomieDeck(),
       );
     } on Object {
-      return sampleFindRoomieDeck();
+      return FindRoomieDeck(
+        people: const [],
+        sample: false,
+        viewer: const RoommateTraits(city: ''),
+        viewerId: userId,
+        viewerFirstName: '',
+      );
     }
   }
 

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/premium/domain/premium_models.dart';
 import 'package:homizi/features/premium/premium_providers.dart';
 import 'package:homizi/ui/kit/sticky_cta.dart';
@@ -20,7 +19,7 @@ class PremiumScreen extends ConsumerStatefulWidget {
 }
 
 class _PremiumScreenState extends ConsumerState<PremiumScreen> {
-  PremiumPeriod _selected = PremiumPeriod.annual;
+  PremiumPeriod? _selected;
   List<PremiumPlan> _plans = premiumDefaultPlans;
   var _busy = false;
   String? _note;
@@ -44,38 +43,23 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     }
   }
 
-  PremiumPlan get _plan =>
-      _plans.firstWhere((plan) => plan.period == _selected);
+  PremiumPlan? get _plan {
+    final selected = _selected;
+    if (selected == null) {
+      return null;
+    }
+    for (final plan in _plans) {
+      if (plan.period == selected) {
+        return plan;
+      }
+    }
+    return null;
+  }
 
   Future<void> _buy() async {
     setState(() {
-      _busy = true;
-      _note = null;
+      _note = 'Payments are not available yet.';
     });
-    final plan = _plan;
-    try {
-      await ref.read(premiumStatusProvider.notifier).purchase(plan);
-      if (!mounted) {
-        return;
-      }
-      openDemoSuccess(
-        context,
-        title: 'Welcome to HOMIZI Premium',
-        detail: plan.isAnnual
-            ? 'Your yearly plan is on. Unlimited contacts, a boosted listing and priority matches are ready.'
-            : 'Your monthly plan is on. Unlimited contacts, a boosted listing and priority matches are ready.',
-      );
-    } on PremiumCancelled {
-      // The person closed checkout. Nothing to report.
-    } on PremiumFailure catch (error) {
-      if (mounted) {
-        setState(() => _note = error.message);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
   }
 
   Future<void> _restore() async {
@@ -122,17 +106,13 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           : StickyCta(
               child: FilledButton(
                 key: const Key('premium-subscribe'),
-                onPressed: _busy ? null : () => unawaited(_buy()),
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        '${homiziText(context, 'Get Premium')} · '
-                        '${_plan.priceLabel}/${homiziText(context, _plan.periodWord)}',
-                      ),
+                onPressed: _plan == null ? null : () => unawaited(_buy()),
+                child: Text(
+                  _plan == null
+                      ? homiziText(context, 'Choose a plan')
+                      : '${homiziText(context, 'Get Premium')} · '
+                            '${_plan!.priceLabel}/${homiziText(context, _plan!.periodWord)}',
+                ),
               ),
             ),
       body: Align(
@@ -143,6 +123,8 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               const _Hero(),
+              const SizedBox(height: 12),
+              const _AccountPremiumLine(),
               const SizedBox(height: 20),
               for (final benefit in premiumBenefits)
                 _BenefitRow(benefit: benefit),
@@ -191,7 +173,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         monthly: premiumDefaultPlans.first.priceInr,
                         annual: premiumDefaultPlans.last.priceInr,
                       ),
-                      selected: plan.period == _selected,
+                      selected: _selected != null && plan.period == _selected,
                       onTap: () => setState(() => _selected = plan.period),
                     ),
                   ),
@@ -454,6 +436,26 @@ class _ActiveCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AccountPremiumLine extends ConsumerWidget {
+  const _AccountPremiumLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final row = ref.watch(accountPremiumProvider).asData?.value;
+    final plan = row?.plan ?? '';
+    final active = row != null && row.status == 'active' && plan.isNotEmpty;
+    return Text(
+      homiziText(
+        context,
+        active
+            ? 'Premium $plan is on this account.'
+            : 'No premium plan on this account.',
+      ),
+      key: const Key('premium-account-status'),
     );
   }
 }

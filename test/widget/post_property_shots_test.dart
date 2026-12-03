@@ -16,7 +16,6 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/partner_dashboard_screen.dart';
-import 'package:homizi/features/post_property/partner_enquiries.dart';
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_listing.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
@@ -282,13 +281,6 @@ void main() {
     await tester.pumpWidget(
       app(const PartnerDashboardScreen(), savedPartner: true),
     );
-    await tester.pump();
-    final context = tester.element(find.byType(PartnerDashboardScreen));
-    for (final enquiry in partnerEnquiries) {
-      await tester.runAsync(
-        () => precacheImage(AssetImage(enquiry.avatar), context),
-      );
-    }
     await tester.pump();
     await shoot(tester, '10-recent-enquiries');
   });

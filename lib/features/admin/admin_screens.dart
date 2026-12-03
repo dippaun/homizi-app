@@ -7,6 +7,60 @@ import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class _AdminCounts extends StatelessWidget {
+  const _AdminCounts();
+
+  Future<({int submitted, int reports})> _load() async {
+    final client = Supabase.instance.client;
+    var submitted = 0;
+    var reports = 0;
+    try {
+      final roles = await client
+          .from('account_roles')
+          .select('user_id')
+          .eq('status', 'submitted');
+      submitted = roles.length;
+    } on Object {
+      submitted = 0;
+    }
+    try {
+      final rows = await client.from('reports').select('id');
+      reports = rows.length;
+    } on Object {
+      reports = 0;
+    }
+    return (submitted: submitted, reports: reports);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<({int submitted, int reports})>(
+      future: _load(),
+      builder: (context, snapshot) {
+        final submitted = snapshot.data?.submitted;
+        final reports = snapshot.data?.reports;
+        return Row(
+          children: [
+            Expanded(
+              child: StatCard(
+                label: 'Roles to review',
+                value: submitted == null ? '—' : '$submitted',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: StatCard(
+                label: 'Reports',
+                value: reports == null ? '—' : '$reports',
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class AdminDenied extends StatelessWidget {
   const AdminDenied({super.key});
 
@@ -44,6 +98,8 @@ class AdminHomeScreen extends ConsumerWidget {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const _AdminCounts(),
+              const SizedBox(height: 12),
               FadeUp(
                 child: RowTile(
                   title: 'People',
