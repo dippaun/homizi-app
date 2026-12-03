@@ -4,6 +4,19 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Likes, matches, and interest (4 Dec 2026)
+
+[PR 196](https://github.com/dippaun/homizi-app/pull/196). Likes, matches, and I'm-interested prompts now use the live tables. Signed-out `/likes` and `/matches` show the lock gate (headless Chrome cannot complete demo login on CanvasKit), so the live lists and interest popups were not captured. PR 194 Search and PR 195 Home (no Explore rentals) are unchanged. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are visible.
+
+<p>
+<img src="34-likes-matches/01-sign-in.png" width="240" alt="Live Sign in with Get code, Google, and Create account visible">
+<img src="34-likes-matches/02-home.png" width="240" alt="Signed-out Home without Explore rentals">
+<img src="34-likes-matches/03-likes.png" width="240" alt="Signed-out Likes lock gate">
+<img src="34-likes-matches/04-matches.png" width="240" alt="Signed-out Matches lock gate">
+<img src="34-likes-matches/05-search-deck.png" width="240" alt="Search tab with magnifier, Filters, and a full-bleed card">
+<img src="34-likes-matches/06-profile.png" width="240" alt="Profile locked preview when signed out">
+</p>
+
 ## Home trim: Explore rentals removed (4 Dec 2026)
 
 [PR 195](https://github.com/dippaun/homizi-app/pull/195). Signed-out Home ends at the action grid (Create Your Profile, Post Your Property, Find Your Roomie); the Explore rentals strip is gone. The PR 194 Search app bar (“Homes for you”, magnifier, Filters) and Profile locked preview are unchanged. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are visible. Signed-out `/search/deep` stayed on Explore (back + Change city) and did not redirect to Login.
