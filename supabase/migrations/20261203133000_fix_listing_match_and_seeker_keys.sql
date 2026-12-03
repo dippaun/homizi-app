@@ -14,9 +14,9 @@
 --    seeking_role, verified, aadhaar_verified, face_verified, likes_you.
 --    Those keys are restored from central tables the way the pre-30000
 --    live body did: role_tenant.roommate_seeking_role, identity_checks,
---    and interests. Signature and city/gender filters stay the same.
---
--- Do not apply until Deep approves this exact file.
+--    and interests. seeking_role is null when roommate_seeking_role is
+--    unanswered; it is never defaulted to 'roommate'. Signature and
+--    city/gender filters stay the same.
 
 -- ---------------------------------------------------------------------------
 -- requirement_listing_match
@@ -257,11 +257,10 @@ as $$
     'about', c.about,
     'bio', c.about,
     'score', (public._roommate_compatibility_detail(auth.uid(), c.user_id) ->> 'score')::integer,
-    'seeking_role', coalesce(
-      (select rt.roommate_seeking_role
-         from public.role_tenant rt
-        where rt.user_id = c.user_id),
-      'roommate'
+    'seeking_role', (
+      select nullif(btrim(rt.roommate_seeking_role), '')
+        from public.role_tenant rt
+       where rt.user_id = c.user_id
     ),
     'verified', exists (
       select 1
