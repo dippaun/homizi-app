@@ -2678,28 +2678,28 @@ class _StatTile extends StatelessWidget {
               Icon(icon, size: 16, color: accent),
               const SizedBox(height: 4),
               TweenAnimationBuilder<double>(
-                      tween: Tween(
-                        begin: MediaQuery.disableAnimationsOf(context)
-                            ? value.toDouble()
-                            : 0,
-                        end: value.toDouble(),
-                      ),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 700),
-                      builder: (context, shown, _) {
-                        return Text(
-                          '${shown.round()}',
-                          key: Key(statKey),
-                          style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 19,
-                            fontFamily: 'PlusJakartaSans',
-                          ),
-                        );
-                      },
+                tween: Tween(
+                  begin: MediaQuery.disableAnimationsOf(context)
+                      ? value.toDouble()
+                      : 0,
+                  end: value.toDouble(),
+                ),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 700),
+                builder: (context, shown, _) {
+                  return Text(
+                    '${shown.round()}',
+                    key: Key(statKey),
+                    style: TextStyle(
+                      color: accent,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 19,
+                      fontFamily: 'PlusJakartaSans',
                     ),
+                  );
+                },
+              ),
               Text(
                 homiziText(context, label),
                 style: TextStyle(

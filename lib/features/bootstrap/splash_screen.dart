@@ -143,24 +143,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     onPressed: _skip,
                   ),
                   const SizedBox(height: 10),
-              PressScale(
-                child: OutlinedButton(
-                key: const Key('splash-has-account'),
-                    onPressed: _skip,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: HomiziColors.ink,
-                      side: const BorderSide(
-                        color: Color(0xFFD9D6D0),
-                        width: 1.5,
+                  PressScale(
+                    child: OutlinedButton(
+                      key: const Key('splash-has-account'),
+                      onPressed: _skip,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: HomiziColors.ink,
+                        side: const BorderSide(
+                          color: Color(0xFFD9D6D0),
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      child: const Text('I already have an account'),
                     ),
-                child: const Text('I already have an account'),
-              ),
-              ),
+                  ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(
