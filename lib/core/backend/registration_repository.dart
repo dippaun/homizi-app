@@ -530,11 +530,11 @@ abstract final class RegistrationRepository {
     }
   }
 
-  static Future<void> mirrorOffices(List<Map<String, Object?>> offices) async {
+  static Future<bool> mirrorOffices(List<Map<String, Object?>> offices) async {
     final id = userId;
     final client = _client;
-    if (id == null || client == null) {
-      return;
+    if (id == null || client == null || offices.isEmpty) {
+      return false;
     }
     try {
       final existing = await client
@@ -557,6 +557,7 @@ abstract final class RegistrationRepository {
             .eq('id', officeId);
       }
       var primaryUsed = false;
+      var wrote = false;
       for (final office in offices) {
         final officeId = office['id'];
         final area = office['area'];
@@ -594,10 +595,12 @@ abstract final class RegistrationRepository {
           'is_primary': primary,
           'show_on_profile': true,
         });
+        wrote = true;
       }
+      return wrote;
     } on Object catch (error) {
       debugPrint('account_offices: $error');
-      return;
+      return false;
     }
   }
 
@@ -612,7 +615,7 @@ abstract final class RegistrationRepository {
           .from('account_offices')
           .select()
           .eq('user_id', id)
-          .eq('show_on_profile', true);
+          .or('is_primary.eq.true,show_on_profile.eq.true');
       return [
         for (final row in rows)
           {

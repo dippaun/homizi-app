@@ -9,7 +9,7 @@ import 'package:homizi/features/profile_create/profile_create_store.dart';
 /// screens can reuse it. A later "Change office" is the only re-prompt.
 Future<void> rememberWorkplace(WidgetRef ref, PlaceSuggestion place) async {
   final label = place.label.trim();
-  if (label.length < 2) {
+  if (label.length < 2 || !place.hasCoordinates) {
     return;
   }
   final repo = ref.read(officeRepositoryProvider);

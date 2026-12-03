@@ -293,15 +293,23 @@ const guestDestinations = <ShellDestination>[
 List<ShellDestination> destinationsFor(
   HomiziRole? role, {
   required bool signedIn,
+  bool showPriorities = true,
 }) {
   if (!signedIn) {
     return guestDestinations;
   }
-  return switch (role) {
+  final destinations = switch (role) {
     HomiziRole.tenant => seekerDestinations,
     HomiziRole.host || HomiziRole.broker => listerDestinations,
     HomiziRole.roommate || null => sharerDestinations,
   };
+  if (showPriorities) {
+    return destinations;
+  }
+  return [
+    for (final destination in destinations)
+      if (destination.label != 'Priorities') destination,
+  ];
 }
 
 int selectedNavIndex(List<ShellDestination> destinations, String path) {

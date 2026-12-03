@@ -69,10 +69,11 @@ class OfficeLocation {
   }
 
   Map<String, Object?> toRow(String userId) {
+    final stored = label.length > 160 ? label.substring(0, 160) : label;
     return {
       'id': id,
       'user_id': userId,
-      'label': label,
+      'label': stored,
       'place_id': placeId,
       'latitude': latitude,
       'longitude': longitude,

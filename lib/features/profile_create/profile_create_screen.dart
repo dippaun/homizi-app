@@ -314,6 +314,11 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     var draft = await store.hydrate(store.draft);
     draft = await adoptSharedAnswers(ref, draft);
     try {
+      await ref.read(officeRepositoryProvider).load();
+    } on Object {
+      // The office step stays open when the workplace cannot be read.
+    }
+    try {
       draft = withSavedTenantAnswers(
         draft,
         await RegistrationRepository.ownTenant(),
@@ -508,6 +513,11 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
             ? null
             : 'Capture a live selfie for identity verification.',
       );
+    } else if (_step == profileStepOffice) {
+      final office = ref.read(officeRepositoryProvider).primary;
+      if (office == null || !office.hasCoordinates) {
+        _put('office', 'Pick your office from the suggestions.');
+      }
     } else if (_step == profileStepLifestyle && _draft().needsLifestyle) {
       _put('smoking', _choice(_smoking, profileSmokingOptions, 'smoking'));
       _put('drinking', _choice(_drinking, profileDrinkingOptions, 'drinking'));
@@ -1790,10 +1800,13 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   }
 
   Widget _officeStep() {
-    return const Column(
-      key: Key('profile-office-step'),
+    return Column(
+      key: const Key('profile-office-step'),
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [SavedOfficeField()],
+      children: [
+        const SavedOfficeField(),
+        if (_errors['office'] != null) _error(_errors['office']!),
+      ],
     );
   }
 
@@ -2905,8 +2918,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
             draft.city.trim().isNotEmpty &&
             (draft.occupation ?? '').trim().isNotEmpty;
       case profileStepOffice:
-        return draft.tags.contains('asked:office') ||
-            ref.read(officeRepositoryProvider).primary != null;
+        final office = ref.read(officeRepositoryProvider).primary;
+        return office != null && office.hasCoordinates;
       case profileStepLanguage:
         return draft.languages.isNotEmpty;
       case profileStepLifestyle:

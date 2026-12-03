@@ -1360,7 +1360,12 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
         child: ListTile(
           key: const Key('profile-my-priorities'),
           title: Text(
-            homiziText(context, 'My Priorities'),
+            homiziText(
+              context,
+              ref.watch(searchPrioritiesProvider).saved
+                  ? 'Edit priorities'
+                  : 'My Priorities',
+            ),
             style: Theme.of(
               context,
             ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
