@@ -26,6 +26,9 @@ abstract final class RoutePaths {
   static const about = '/about';
   static const explore = '/explore';
 
+  /// Filters and search, opened from the Search tab.
+  static const deepSearch = '/search/deep';
+
   /// Tinder deck of published flats. Home's See all and the signed-out
   /// Homes tab both open this.
   static const flats = '/flats';

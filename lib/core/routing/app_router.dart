@@ -35,6 +35,7 @@ import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/discovery/explore_screen.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/discovery/listing_detail_screen.dart';
+import 'package:homizi/features/discovery/search_deck_screen.dart';
 import 'package:homizi/features/explore/recently_viewed_screen.dart';
 import 'package:homizi/features/explore/saved_searches_screen.dart';
 import 'package:homizi/features/find_roomie/find_roomie_routes.dart';
@@ -426,6 +427,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             mapsEnabled: state.uri.queryParameters['maps'] == '1',
           ),
         ),
+      ),
+      GoRoute(
+        path: RoutePaths.deepSearch,
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ExploreScreen()),
       ),
       GoRoute(
         path: RoutePaths.searchStart,
@@ -1231,7 +1237,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RoutePaths.explore,
                 pageBuilder: (context, state) =>
-                    homiziTransitionPage(state, const ExploreScreen()),
+                    homiziTransitionPage(state, const SearchDeckScreen()),
               ),
             ],
           ),

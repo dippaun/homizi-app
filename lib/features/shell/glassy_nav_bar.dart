@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/auth/login_skyline.dart';
 import 'package:homizi/features/shell/min_touch.dart';
-import 'package:homizi/ui/kit/handoff_widgets.dart';
 
-/// White veil over the icon row.
+/// How strongly the sign-in skyline shows through the bar.
+///
+/// The painter's near strokes are already about 0.92 orange. At 0.4 the
+/// lines land near 0.1 alpha once the white veil below is applied, so the
+/// art stays a watermark.
+const double _skylineOpacity = 0.4;
+
+/// White veil over the icon row. Glyphs are painted above this, and the
+/// veil keeps skyline strokes out of the letter counters.
 const double _rowVeil = 0.74;
 
 /// Lighter veil in the home-indicator band, where no labels sit.
@@ -90,41 +98,8 @@ class GlassyNavigationBar extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              const IgnorePointer(child: SizedBox.expand(child: _NavSkyline())),
               IgnorePointer(child: _NavVeil(inset: inset)),
-              if (count > 0 && selectedIndex >= 0 && selectedIndex < count)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 3,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final slot = constraints.maxWidth / count;
-                      final still = MediaQuery.disableAnimationsOf(context);
-                      return Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: still
-                                ? Duration.zero
-                                : const Duration(milliseconds: 320),
-                            curve: const Cubic(0.2, 0.8, 0.2, 1),
-                            left: slot * selectedIndex + (slot - 28) / 2,
-                            width: 28,
-                            height: 3,
-                            child: const DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: HomiziColors.accent,
-                                borderRadius: BorderRadius.vertical(
-                                  bottom: Radius.circular(4),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -140,6 +115,28 @@ class GlassyNavigationBar extends StatelessWidget {
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavSkyline extends StatelessWidget {
+  const _NavSkyline();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ClipRect(
+      child: Opacity(
+        key: Key('nav-skyline'),
+        opacity: _skylineOpacity,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            height: LoginSkyline.artHeight,
+            width: double.infinity,
+            child: CustomPaint(painter: CitySkylinePainter(reveal: 1)),
           ),
         ),
       ),
@@ -240,83 +237,69 @@ class _NavItemState extends State<_NavItem> {
         child: MouseRegion(
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
-          child: PressScale(
-            child: GestureDetector(
-              key: widget.itemKey,
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onTap,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  AnimatedOpacity(
-                    duration: hoverDuration,
-                    curve: Curves.easeOutCubic,
-                    opacity: _hovered && !widget.selected ? 1 : 0,
-                    child: DecoratedBox(
-                      key: _hovered ? const Key('glassy-nav-hover') : null,
-                      decoration: const BoxDecoration(
-                        color: HomiziColors.inkHover,
-                      ),
-                      child: const SizedBox.expand(),
+          child: GestureDetector(
+            key: widget.itemKey,
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedOpacity(
+                  duration: hoverDuration,
+                  curve: Curves.easeOutCubic,
+                  opacity: _hovered && !widget.selected ? 1 : 0,
+                  child: DecoratedBox(
+                    key: _hovered ? const Key('glassy-nav-hover') : null,
+                    decoration: const BoxDecoration(
+                      color: HomiziColors.inkHover,
                     ),
+                    child: const SizedBox.expand(),
                   ),
-                  if (_focused)
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.fromBorderSide(
-                          BorderSide(color: HomiziColors.logoOrange, width: 2),
-                        ),
+                ),
+                if (_focused)
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.fromBorderSide(
+                        BorderSide(color: HomiziColors.logoOrange, width: 2),
                       ),
-                      child: SizedBox.expand(),
                     ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: GlassyNavigationBar.barHeight,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Center(
-                              child: AnimatedScale(
-                                scale:
-                                    widget.selected &&
-                                        !MediaQuery.disableAnimationsOf(context)
-                                    ? 1.12
-                                    : 1,
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 220),
-                                curve: Curves.easeOutBack,
-                                child: SizedBox(
-                                  width: GlassyNavigationBar.iconSize,
-                                  height: GlassyNavigationBar.iconSize,
-                                  child: IconTheme(
-                                    data: IconThemeData(
-                                      color: color,
-                                      size: GlassyNavigationBar.iconSize,
-                                    ),
-                                    child: iconWidget,
-                                  ),
+                    child: SizedBox.expand(),
+                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: GlassyNavigationBar.barHeight,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Center(
+                            child: SizedBox(
+                              width: GlassyNavigationBar.iconSize,
+                              height: GlassyNavigationBar.iconSize,
+                              child: IconTheme(
+                                data: IconThemeData(
+                                  color: color,
+                                  size: GlassyNavigationBar.iconSize,
                                 ),
+                                child: iconWidget,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              widget.destination.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: labelStyle,
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.destination.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: labelStyle,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
