@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -312,6 +313,14 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     await store.restoreDevice();
     var draft = await store.hydrate(store.draft);
     draft = await adoptSharedAnswers(ref, draft);
+    try {
+      draft = withSavedTenantAnswers(
+        draft,
+        await RegistrationRepository.ownTenant(),
+      );
+    } on Object {
+      // The draft already holds whatever was saved on this device.
+    }
     if (!mounted || _step != startedAt) {
       return;
     }
@@ -505,6 +514,13 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _put('food', _choice(_food, profileFoodOptions, 'food preference'));
       _put('cooking', _choice(_cooking, profileCookingOptions, 'cooking'));
       _put('cleaning', _choice(_cleaning, profileCleaningOptions, 'cleaning'));
+    } else if (_step == profileStepBudget) {
+      if (!registrationBudgetReady(_draft())) {
+        _put(
+          'budget',
+          'Choose a home size, stay, move-in flexibility, and who is moving in.',
+        );
+      }
     } else if (_step == profileStepTerms && !_showDone) {
       if (!_terms || !_privacy || !_consent) {
         _put('terms', 'Accept terms, privacy policy and consent.');
@@ -1806,12 +1822,206 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           fieldKey: const Key('profile-move-in'),
           label: 'Move-in',
           controller: _moveField,
-          hint: 'Next month',
+          hint: '1 Dec 2026',
           icon: Icons.event_outlined,
           textCapitalization: TextCapitalization.sentences,
+          onChanged: (value) {
+            if (moveInFlexibility(value) != 'exact_date') {
+              setState(() {});
+              return;
+            }
+            setState(() => _tags = profileWithTag(_tags, 'flex', 'exact_date'));
+          },
         ),
+        KitMultiChoice(
+          label: 'Home size',
+          icon: Icons.apartment_outlined,
+          selected: _bhkSelection(),
+          options: const [
+            KitOption(value: '1rk', label: '1RK', key: Key('profile-bhk-1rk')),
+            KitOption(
+              value: '1bhk',
+              label: '1BHK',
+              key: Key('profile-bhk-1bhk'),
+            ),
+            KitOption(
+              value: '2bhk',
+              label: '2BHK',
+              key: Key('profile-bhk-2bhk'),
+            ),
+            KitOption(
+              value: '3bhk',
+              label: '3BHK',
+              key: Key('profile-bhk-3bhk'),
+            ),
+            KitOption(
+              value: '4bhk_plus',
+              label: '4BHK+',
+              key: Key('profile-bhk-4bhk'),
+            ),
+            KitOption(
+              value: 'any',
+              label: 'Any size',
+              key: Key('profile-bhk-any'),
+            ),
+          ],
+          onChanged: _setBhk,
+        ),
+        KitChoiceField<String>(
+          label: 'How long will you stay?',
+          icon: Icons.calendar_month_outlined,
+          selected: answeredStay(_tags),
+          options: const [
+            KitOption(
+              value: 'under_6_months',
+              label: 'Under 6 months',
+              key: Key('profile-stay-under-6'),
+            ),
+            KitOption(
+              value: '6_to_11_months',
+              label: '6–11 months',
+              key: Key('profile-stay-6-11'),
+            ),
+            KitOption(
+              value: '1_to_2_years',
+              label: '1–2 years',
+              key: Key('profile-stay-1-2'),
+            ),
+            KitOption(
+              value: 'over_2_years',
+              label: 'Over 2 years',
+              key: Key('profile-stay-over-2'),
+            ),
+          ],
+          onChanged: (value) => setState(() {
+            _tags = profileWithTag(_tags, 'stay', value);
+          }),
+        ),
+        if (moveInFlexibility(_moveField.text) == null)
+          KitChoiceField<String>(
+            label: 'How flexible is that date?',
+            icon: Icons.event_outlined,
+            selected: answeredFlexibility(_tags),
+            options: const [
+              KitOption(
+                value: 'exact_date',
+                label: 'Exact date',
+                key: Key('profile-flex-exact'),
+              ),
+              KitOption(
+                value: 'flexible',
+                label: 'Flexible',
+                key: Key('profile-flex-flexible'),
+              ),
+            ],
+            onChanged: (value) => setState(() {
+              _tags = profileWithTag(_tags, 'flex', value);
+            }),
+          ),
+        KitChoiceField<String>(
+          label: 'Moving in alone or with friends?',
+          icon: Icons.groups_outlined,
+          selected: answeredHousehold(_tags),
+          options: const [
+            KitOption(
+              value: 'single',
+              label: 'Alone',
+              key: Key('profile-household-alone'),
+            ),
+            KitOption(
+              value: 'friends_group',
+              label: 'With friends',
+              key: Key('profile-household-friends'),
+            ),
+          ],
+          onChanged: (value) => setState(() {
+            _tags = profileWithTag(_tags, 'household', value);
+            if (value != 'friends_group') {
+              _tags = profileWithTag(_tags, 'occupants', null);
+            }
+          }),
+        ),
+        if (answeredHousehold(_tags) == 'friends_group')
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  homiziText(context, 'How many people, including you?'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                key: const Key('profile-occupants-less'),
+                onPressed: () {
+                  final count = answeredOccupants(_tags);
+                  if (count != null && count > 2) {
+                    _setOccupants(count - 1);
+                  }
+                },
+                icon: const Icon(Icons.remove),
+              ),
+              Text(
+                answeredOccupants(_tags)?.toString() ?? 'Add',
+                key: const Key('profile-occupants'),
+              ),
+              IconButton(
+                key: const Key('profile-occupants-more'),
+                onPressed: () {
+                  final count = answeredOccupants(_tags);
+                  _setOccupants(count == null ? 2 : count + 1);
+                },
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+        if (_errors['budget'] != null) _error(_errors['budget']!),
       ],
     );
+  }
+
+  Set<String> _bhkSelection() {
+    final sizes = answeredBhk(_tags);
+    if (_tags.contains('bhk:any')) {
+      return {'any', ...sizes};
+    }
+    return sizes.toSet();
+  }
+
+  void _setBhk(Set<String> next) {
+    final hadAny = _tags.contains('bhk:any');
+    final wantsAny = next.contains('any');
+    setState(() {
+      final kept = [
+        for (final tag in _tags)
+          if (!tag.startsWith('bhk:')) tag,
+      ];
+      if (wantsAny && !hadAny) {
+        _tags = [...kept, 'bhk:any'];
+        return;
+      }
+      if (hadAny && !wantsAny) {
+        _tags = kept;
+        return;
+      }
+      if (hadAny && wantsAny && next.length < bhkCodes.length + 1) {
+        _tags = [
+          ...kept,
+          for (final code in bhkCodes)
+            if (next.contains(code)) 'bhk:$code',
+        ];
+        return;
+      }
+      _tags = [
+        ...kept,
+        for (final code in bhkCodes)
+          if (next.contains(code)) 'bhk:$code',
+      ];
+    });
+  }
+
+  void _setOccupants(int count) {
+    final people = count < 2 ? 2 : (count > 20 ? 20 : count);
+    setState(() => _tags = profileWithTag(_tags, 'occupants', '$people'));
   }
 
   Widget _rulesStep() {
@@ -2704,8 +2914,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
             (draft.food ?? '').isNotEmpty &&
             (draft.drinking ?? '').isNotEmpty;
       case profileStepBudget:
-        return draft.tags.contains('asked:budget') ||
-            (draft.budgetMin != null && draft.budgetMax != null);
+        return registrationBudgetReady(draft);
       case profileStepRules:
         return draft.tags.contains('asked:rules');
       case profileStepListing:

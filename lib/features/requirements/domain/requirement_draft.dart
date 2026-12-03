@@ -303,12 +303,12 @@ class RequirementDraft {
     this.locality = '',
     this.localities = const [],
     this.moveInDate,
-    this.occupancy = 1,
-    this.propertyType = 'apartment',
-    this.furnishings = const ['semi_furnished'],
+    this.occupancy = 0,
+    this.propertyType = '',
+    this.furnishings = const [],
     this.lifestyle = const [],
     this.seekerKind = 'tenant',
-    this.leaseMonths = 11,
+    this.leaseMonths = 0,
     this.roomTypes = const [],
     this.parkingNeeds = const [],
     this.preferredFloors = const [],
@@ -327,9 +327,10 @@ class RequirementDraft {
     this.aboutMe = '',
     this.discoverable = true,
     this.sleepSchedules = const [],
-    this.cleanliness = 3,
+    this.cleanliness = 0,
     this.socialStyles = const [],
     this.workFromHome = false,
+    this.workFromHomeChosen = false,
     this.cooking = const [],
     this.languages = const [],
     this.hobbies = const [],
@@ -371,6 +372,9 @@ class RequirementDraft {
   final int cleanliness;
   final List<String> socialStyles;
   final bool workFromHome;
+
+  /// True only after the person moves the work-from-home switch.
+  final bool workFromHomeChosen;
   final List<String> cooking;
   final List<String> languages;
   final List<String> hobbies;
@@ -457,6 +461,7 @@ class RequirementDraft {
     int? cleanliness,
     List<String>? socialStyles,
     bool? workFromHome,
+    bool? workFromHomeChosen,
     List<String>? cooking,
     List<String>? languages,
     List<String>? hobbies,
@@ -498,6 +503,7 @@ class RequirementDraft {
       cleanliness: cleanliness ?? this.cleanliness,
       socialStyles: socialStyles ?? this.socialStyles,
       workFromHome: workFromHome ?? this.workFromHome,
+      workFromHomeChosen: workFromHomeChosen ?? this.workFromHomeChosen,
       cooking: cooking ?? this.cooking,
       languages: languages ?? this.languages,
       hobbies: hobbies ?? this.hobbies,
@@ -675,6 +681,9 @@ void _knownList(
 
 List<String> propertyTypesForRooms(RequirementDraft draft) {
   if (draft.roomTypes.isEmpty) {
+    if (draft.propertyType.isEmpty) {
+      return const [];
+    }
     return [draft.propertyType];
   }
   final seen = <String>[];

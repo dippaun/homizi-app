@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/compartment_bar.dart';
@@ -13,6 +14,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/section_masthead.dart';
 import 'package:homizi/core/widgets/split_section.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/chat_inbox_screen.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
@@ -34,7 +36,12 @@ enum TenantLikeSegment { liked, matches, chats }
 
 final _chatCountProvider = FutureProvider<int>((ref) async {
   final rows = await ref.watch(threadGatewayProvider).listConversations();
-  return rows.length;
+  return [
+    for (final row in rows)
+      if (isUuid(row.matchId) ||
+          (row.matchId.startsWith('direct:') && isUuid(row.otherUserId ?? '')))
+        row,
+  ].length;
 });
 
 /// Tenant tab that replaces Chat: likes, mutual matches, and the inbox.
@@ -147,35 +154,84 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
 }
 
 int _likedCount(WidgetRef ref) {
-  final discovery = ref.watch(discoveryProvider);
-  final finder = ref.watch(finderProvider);
-  final homes = discovery.likedIds.length;
-  final people = finder.people
-      .where((person) => finder.interested.contains(person.id))
-      .length;
-  return homes + people;
+  return _likedHomes(ref).length + _likedPeople(ref).length;
 }
 
 int _matchCount(WidgetRef ref) {
+  return _realMatches(ref).length + _matchedPeople(ref).length;
+}
+
+List<Listing> _likedHomes(WidgetRef ref) {
+  final discovery = ref.watch(discoveryProvider);
+  final homes = <Listing>[
+    for (final id in discovery.likedIds)
+      if (isUuid(id)) ?discovery.byId(id),
+  ];
+  return orderListingsByCity(homes, ref.watch(feedCityProvider));
+}
+
+List<FinderPerson> _likedPeople(WidgetRef ref) {
+  final finder = ref.watch(finderProvider);
+  if (finder.sample) {
+    return const [];
+  }
+  final city = ref.watch(feedCityProvider);
+  return [
+    for (final person in finder.people)
+      if (isUuid(person.id) &&
+          finder.interested.contains(person.id) &&
+          _sameCity(person.traits.city, city))
+        person,
+  ];
+}
+
+List<FinderPerson> _matchedPeople(WidgetRef ref) {
+  return [
+    for (final person in _likedPeople(ref))
+      if (person.seeker.likesYou) person,
+  ];
+}
+
+List<MatchSummary> _realMatches(WidgetRef ref) {
   final config = ref.watch(appConfigProvider);
   final discovery = ref.watch(discoveryProvider);
-  final finder = ref.watch(finderProvider);
   final demoMode =
       !config.connectsToSupabase ||
       ref.watch(forceDemoModeProvider) ||
       config.demoSkipLogin;
-  final homes = mutualMatchRows(
-    discovery: discovery,
-    demoMode: demoMode,
-    roomieLikedIds: ref.watch(roomieProvider).interested,
-  ).length;
-  final people = finder.people
-      .where(
-        (person) =>
-            finder.interested.contains(person.id) && person.seeker.likesYou,
-      )
-      .length;
-  return homes + people;
+  final city = ref.watch(feedCityProvider);
+  return [
+    for (final match in mutualMatchRows(
+      discovery: discovery,
+      demoMode: demoMode,
+      roomieLikedIds: ref.watch(roomieProvider).interested,
+    ))
+      if (_matchInCity(match, discovery, city)) match,
+  ];
+}
+
+bool _sameCity(String itemCity, String viewerCity) {
+  final city = viewerCity.trim();
+  if (city.isEmpty || itemCity.trim().isEmpty) {
+    return true;
+  }
+  return samePlaceCity(itemCity, city);
+}
+
+bool _matchInCity(
+  MatchSummary match,
+  DiscoveryState discovery,
+  String viewerCity,
+) {
+  final id = match.listingId;
+  if (id == null) {
+    return true;
+  }
+  final listing = discovery.byId(id);
+  if (listing == null) {
+    return true;
+  }
+  return _sameCity(listing.city, viewerCity);
 }
 
 class _LikedPane extends ConsumerWidget {
@@ -183,15 +239,8 @@ class _LikedPane extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final discovery = ref.watch(discoveryProvider);
-    final finder = ref.watch(finderProvider);
-    final homes = <Listing>[
-      for (final id in discovery.likedIds) ?discovery.byId(id),
-    ];
-    final people = [
-      for (final person in finder.people)
-        if (finder.interested.contains(person.id)) person,
-    ];
+    final homes = _likedHomes(ref);
+    final people = _likedPeople(ref);
     return ListView(
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -257,24 +306,10 @@ class _MatchesPane extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final config = ref.watch(appConfigProvider);
     final discovery = ref.watch(discoveryProvider);
     final finder = ref.watch(finderProvider);
-    final demoMode =
-        !config.connectsToSupabase ||
-        ref.watch(forceDemoModeProvider) ||
-        config.demoSkipLogin;
-    final roomieLiked = ref.watch(roomieProvider).interested;
-    final homes = mutualMatchRows(
-      discovery: discovery,
-      demoMode: demoMode,
-      roomieLikedIds: roomieLiked,
-    );
-    final people = [
-      for (final person in finder.people)
-        if (finder.interested.contains(person.id) && person.seeker.likesYou)
-          person,
-    ];
+    final homes = _realMatches(ref);
+    final people = _matchedPeople(ref);
     final signedIn = ref.watch(signedInProvider);
     final scoreOf = signedIn ? ref.watch(listingScorerProvider) : null;
     return ListView(

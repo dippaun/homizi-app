@@ -1262,21 +1262,30 @@ abstract final class RegistrationRepository {
       }
       extra['looking_for'] = looking;
     }
-    final sizes = bhkPreference(draft.lookingFor);
+    final sizes = answeredBhk(draft.tags);
     if (sizes.isNotEmpty) {
       extra['bhk_preference'] = sizes;
     }
     final moveIn = draft.moveInLabel.trim();
-    extra['move_in_flexibility'] = moveInFlexibility(moveIn);
+    final flex = answeredFlexibility(draft.tags) ?? moveInFlexibility(moveIn);
+    if (flex != null) {
+      extra['move_in_flexibility'] = flex;
+    }
     final moveDay = homiziDayIso(moveIn);
     if (moveDay != null) {
       extra['move_in_date'] = moveDay;
     }
-    extra['stay_duration'] = stayDurationFor(draft);
-    final shares = sharesHome(draft);
-    extra['household_type'] = shares ? 'friends_group' : 'single';
-    if (shares) {
-      extra['occupants_count'] = 2;
+    final stay = answeredStay(draft.tags);
+    if (stay != null) {
+      extra['stay_duration'] = stay;
+    }
+    final household = answeredHousehold(draft.tags);
+    if (household != null) {
+      extra['household_type'] = household;
+    }
+    final people = answeredOccupants(draft.tags);
+    if (household == 'friends_group' && people != null) {
+      extra['occupants_count'] = people;
     }
     if (extra.length > 1) {
       await client.from('role_tenant').upsert(extra);
@@ -1444,13 +1453,45 @@ abstract final class RegistrationRepository {
   }
 }
 
-/// Home sizes the signup already named.
-///
-/// Allowed codes are `1rk`, `1bhk`, `2bhk`, `3bhk`, `4bhk_plus`. The catalog
-/// has no `any`. When no size was picked, every allowed size is stored so
-/// the required field is set without a value the database rejects.
+/// Allowed `bhk_preference` codes. The catalog has no `any`.
+const bhkCodes = <String>['1rk', '1bhk', '2bhk', '3bhk', '4bhk_plus'];
+
+/// Allowed `stay_duration` codes. There is no "not sure" code.
+const stayDurationCodes = <String>[
+  'under_6_months',
+  '6_to_11_months',
+  '1_to_2_years',
+  'over_2_years',
+];
+
+/// Sizes the person tapped. `bhk:any` means they chose every allowed size.
+/// Nothing is returned when they have not answered.
+List<String> answeredBhk(Iterable<String> tags) {
+  final picked = <String>[];
+  var any = false;
+  for (final tag in tags) {
+    if (!tag.startsWith('bhk:')) {
+      continue;
+    }
+    final code = tag.substring(4);
+    if (code == 'any') {
+      any = true;
+    } else if (bhkCodes.contains(code) && !picked.contains(code)) {
+      picked.add(code);
+    }
+  }
+  if (any) {
+    return bhkCodes;
+  }
+  return [
+    for (final code in bhkCodes)
+      if (picked.contains(code)) code,
+  ];
+}
+
+/// A phrase such as "2 BHK" mapped to a catalog code. An unmatched phrase
+/// is not a size, and an empty list is not filled in.
 List<String> bhkPreference(Iterable<String> raw) {
-  const allowed = ['1rk', '1bhk', '2bhk', '3bhk', '4bhk_plus'];
   final found = <String>[];
   void add(String code) {
     if (!found.contains(code)) {
@@ -1472,28 +1513,56 @@ List<String> bhkPreference(Iterable<String> raw) {
       add('1rk');
     }
   }
-  if (found.isEmpty) {
-    return allowed;
-  }
   return found;
 }
 
-/// How long they will stay, as a `stay_duration` catalog code.
-///
-/// Allowed codes are `under_6_months`, `6_to_11_months`, `1_to_2_years`,
-/// and `over_2_years`. A stated number of months or years is mapped onto
-/// those bands. When nothing was picked, the code is [stayDurationFallback]
-/// (`6_to_11_months`), the band that covers 6–11 months.
-const stayDurationFallback = '6_to_11_months';
+String? answeredStay(Iterable<String> tags) {
+  final code = profileTagged(tags.toList(), 'stay');
+  if (code != null && stayDurationCodes.contains(code)) {
+    return code;
+  }
+  return null;
+}
 
-String stayDurationFor(ProfileCreateDraft draft) {
+String? answeredFlexibility(Iterable<String> tags) {
+  final code = profileTagged(tags.toList(), 'flex');
+  if (code == 'exact_date' || code == 'flexible') {
+    return code;
+  }
+  return null;
+}
+
+String? answeredHousehold(Iterable<String> tags) {
+  final code = profileTagged(tags.toList(), 'household');
+  if (code == 'single' || code == 'friends_group') {
+    return code;
+  }
+  return null;
+}
+
+int? answeredOccupants(Iterable<String> tags) {
+  final raw = profileTagged(tags.toList(), 'occupants');
+  final count = int.tryParse(raw ?? '');
+  if (count == null || count < 2 || count > 20) {
+    return null;
+  }
+  return count;
+}
+
+/// How long they will stay, only when a tag or a stated length maps to a
+/// catalog code. An unanswered draft returns null.
+String? stayDurationFor(ProfileCreateDraft draft) {
+  final picked = answeredStay(draft.tags);
+  if (picked != null) {
+    return picked;
+  }
   for (final answer in [...draft.tags, ...draft.lookingFor]) {
     final code = stayDurationOrNull(answer);
     if (code != null) {
       return code;
     }
   }
-  return stayDurationFallback;
+  return null;
 }
 
 String? stayDurationOrNull(Object? answer) {
@@ -1549,7 +1618,7 @@ String _monthsToStay(int months) {
     return 'under_6_months';
   }
   if (months <= 11) {
-    return stayDurationFallback;
+    return '6_to_11_months';
   }
   if (months <= 24) {
     return '1_to_2_years';
@@ -1557,25 +1626,82 @@ String _monthsToStay(int months) {
   return 'over_2_years';
 }
 
-/// A calendar day is `exact_date`. Anything else, including "next month",
-/// is `flexible`. The catalog has no `fixed`.
-String moveInFlexibility(String moveInLabel) {
+/// True when the signup budget step has every answer `submit_role_registration`
+/// requires. A typed move-in date counts as exact; otherwise they pick.
+bool registrationBudgetReady(ProfileCreateDraft draft) {
+  if (answeredBhk(draft.tags).isEmpty || answeredStay(draft.tags) == null) {
+    return false;
+  }
+  final household = answeredHousehold(draft.tags);
+  if (household == null) {
+    return false;
+  }
+  if (household == 'friends_group' && answeredOccupants(draft.tags) == null) {
+    return false;
+  }
+  return (answeredFlexibility(draft.tags) ??
+          moveInFlexibility(draft.moveInLabel)) !=
+      null;
+}
+
+/// A calendar day the person typed is `exact_date`. Anything else is not
+/// an answer, so the wizard asks exact versus flexible.
+String? moveInFlexibility(String moveInLabel) {
   if (homiziDayIso(moveInLabel) != null) {
     return 'exact_date';
   }
-  return 'flexible';
+  return null;
 }
 
-/// Sharing a room or looking for a flatmate. Stored as `friends_group`.
-/// An independent household is `single`. `shared` and `independent` are
-/// not allowed codes, and `family` would require a headcount.
-bool sharesHome(ProfileCreateDraft draft) {
-  if (draft.roles.contains('sharer') || draft.tags.contains(roommateGoalTag)) {
-    return true;
+/// Copies answers already stored on `role_tenant` onto the draft so the
+/// wizard does not ask them again.
+ProfileCreateDraft withSavedTenantAnswers(
+  ProfileCreateDraft draft,
+  Map<String, dynamic>? tenant,
+) {
+  if (tenant == null) {
+    return draft;
   }
-  final looking = RegistrationCodec.lookingForAll(draft.lookingFor);
-  return looking.contains('shared_room') ||
-      looking.contains('flatmate') ||
-      looking.contains('private_room') ||
-      looking.contains('pg');
+  var tags = draft.tags;
+  if (answeredBhk(tags).isEmpty) {
+    final sizes = tenant['bhk_preference'];
+    final codes = <String>[
+      for (final item in sizes is List ? sizes : const [])
+        if (bhkCodes.contains(item.toString())) item.toString(),
+    ];
+    if (codes.toSet().containsAll(bhkCodes)) {
+      tags = [...tags, 'bhk:any'];
+    } else {
+      tags = [...tags, for (final code in codes) 'bhk:$code'];
+    }
+  }
+  if (answeredStay(tags) == null) {
+    final stay = tenant['stay_duration']?.toString();
+    if (stay != null && stayDurationCodes.contains(stay)) {
+      tags = [...tags, 'stay:$stay'];
+    }
+  }
+  if (answeredFlexibility(tags) == null) {
+    final flex = tenant['move_in_flexibility']?.toString();
+    if (flex == 'exact_date' || flex == 'flexible') {
+      tags = [...tags, 'flex:$flex'];
+    }
+  }
+  if (answeredHousehold(tags) == null) {
+    final household = tenant['household_type']?.toString();
+    if (household == 'single' || household == 'friends_group') {
+      tags = [...tags, 'household:$household'];
+    }
+  }
+  if (answeredOccupants(tags) == null) {
+    final count = tenant['occupants_count'];
+    final people = count is int ? count : int.tryParse('${count ?? ''}');
+    if (people != null && people >= 2 && people <= 20) {
+      tags = [...tags, 'occupants:$people'];
+    }
+  }
+  if (identical(tags, draft.tags)) {
+    return draft;
+  }
+  return draft.copyWith(tags: tags);
 }
