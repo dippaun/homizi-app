@@ -15,6 +15,7 @@ import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/client_test_login.dart';
 import 'package:homizi/features/auth/demo_login.dart';
 import 'package:homizi/features/auth/demo_login_store.dart';
+import 'package:homizi/features/auth/demo_persona.dart';
 import 'package:homizi/features/auth/magic_link.dart';
 import 'package:homizi/features/auth/oauth_redirect.dart';
 import 'package:homizi/features/auth/otp/indian_phone.dart';
@@ -361,6 +362,11 @@ class SessionController extends Notifier<SessionState> {
         isClientTestDemoAccount(parsed.email!, code)) {
       return _signInClientTestDemo(parsed);
     }
+    if (config.demoLogin &&
+        config.environment != AppEnvironment.prod &&
+        isDemoPersonaAttempt(contact, code)) {
+      return _signInExistingDemoPersona(contact);
+    }
     if (_hostedEmail()) {
       final trimmed = code.trim();
       if (parsed.usesSyntheticEmail) {
@@ -462,6 +468,50 @@ class SessionController extends Notifier<SessionState> {
       await _rememberClientDemo();
     } on AccountFailure catch (error) {
       return error.message;
+    }
+    return null;
+  }
+
+  /// Opens one existing seeded account when `DEMO_LOGIN` is on.
+  ///
+  /// The code is [demoLoginCode]. No email or text is sent, and no account
+  /// is created. The hosted session is that person, so their listings, posts,
+  /// likes, and chats stay on their user. Production never takes this path.
+  /// The password on the project is set only by the owner-approved script in
+  /// `docs/staging_apply_DEMO_PERSONA_LOGIN.sql`, which this build does not run.
+  Future<String?> _signInExistingDemoPersona(String contact) async {
+    final config = ref.read(appConfigProvider);
+    if (!config.demoLogin || config.environment == AppEnvironment.prod) {
+      return 'Demo login is off in this build. No session was started.';
+    }
+    final persona = demoPersonaForContact(contact);
+    if (persona == null) {
+      return 'That demo account is not available. No session was started.';
+    }
+    if (!_hostedEmail()) {
+      return 'This demo account needs the staging project. '
+          'No new account was created.';
+    }
+    final policy = state.policyVersion;
+    if (policy == null || policy.isEmpty) {
+      return 'Accept the terms and privacy notice before signing in.';
+    }
+    ref.read(forceDemoModeProvider.notifier).setEnabled(false);
+    _codeSignIn = true;
+    try {
+      final snapshot = await ref
+          .read(accountGatewayProvider)
+          .signInWithPasswordAccount(
+            email: persona.email,
+            password: demoLoginCode,
+            policyVersion: policy,
+          );
+      state = _fromSnapshot(snapshot);
+    } on AccountFailure {
+      return 'This demo account could not be opened. '
+          'No new account was created.';
+    } finally {
+      _codeSignIn = false;
     }
     return null;
   }

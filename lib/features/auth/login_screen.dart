@@ -20,6 +20,7 @@ import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/client_test_login.dart';
 import 'package:homizi/features/auth/demo_login.dart';
 import 'package:homizi/features/auth/demo_login_store.dart';
+import 'package:homizi/features/auth/demo_persona.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
 import 'package:homizi/features/auth/otp/captcha_token.dart';
 import 'package:homizi/features/auth/otp/hcaptcha_field.dart';
@@ -304,6 +305,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
       return;
     }
+    if (config.demoLogin && demoPersonaForContact(email) != null) {
+      _deliveryNote =
+          'Demo account. Enter 123456. No email was sent, and there is no wait.';
+      setState(() {
+        _demoChoice = false;
+        _codeSent = true;
+        _showError(null, _LoginField.contact);
+      });
+      return;
+    }
     if (config.environment != AppEnvironment.prod &&
         email.toLowerCase() == clientTestDemoEmail) {
       // This mailbox never calls Auth. A send here hits the email rate
@@ -378,6 +389,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (config.demoLogin && isDemoLoginContact(phone)) {
       const note =
           'Demo login. Enter 123456. No text was sent, and there is no wait.';
+      setState(() {
+        _phoneChannel = channel;
+        _busy = false;
+        _demoChoice = false;
+        _codeSent = true;
+        _deliveryNote = note;
+        _showError(null, _LoginField.contact);
+      });
+      return;
+    }
+    if (config.demoLogin && demoPersonaForContact(phone) != null) {
+      const note =
+          'Demo account. Enter 123456. No text was sent, and there is no wait.';
       setState(() {
         _phoneChannel = channel;
         _busy = false;
