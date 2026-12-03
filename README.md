@@ -4,6 +4,17 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Handoff parity and signed-in profile preview (3 Dec 2026)
+
+[PR 185](https://github.com/dippaun/homizi-app/pull/185). Profile Preview/Manage, the PARITY.md map, find-roomie sample-home removal, and shared pop/grow motion. Phone shots are 390×844 at scale 2, taken from the local web build. Headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs), so the new signed-in Preview/Manage layout was not captured. Profile is the signed-out gate; the roommate feed stays empty with no sample card.
+
+<p>
+<img src="24-parity/01-home.png" width="240" alt="Signed-out Home">
+<img src="24-parity/02-profile.png" width="240" alt="Profile asks unsigned visitors to sign in">
+<img src="24-parity/03-sign-in.png" width="240" alt="Empty Sign in form">
+<img src="24-parity/04-roommates.png" width="240" alt="Signed-out roommate empty state">
+</p>
+
 ## Full restyle and leftover sample-card removal (3 Dec 2026)
 
 [PR 183](https://github.com/dippaun/homizi-app/pull/183). Profile, owner, PG, broker, tools, and Premium screens share the handoff cards and icon tiles. Guest roommate browse no longer shows the Aditi Mehta sample card, and guest home and search no longer mix the demo catalog into listings. Phone shots are 390×844 at scale 2, taken from the local web build. Headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs), so these are the signed-out screens. Premium, Tools, Settings, Owners, Broker, and Payments all redirect unsigned visitors to the empty Sign in form. The PG owner, More, and Home services screens were reachable without signing in.
