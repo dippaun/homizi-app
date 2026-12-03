@@ -25,11 +25,11 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
   final _licensor = TextEditingController();
   final _licensee = TextEditingController();
   final _address = TextEditingController();
-  final _city = TextEditingController(text: 'Bengaluru');
+  final _city = TextEditingController();
   final _rent = TextEditingController();
-  final _deposit = TextEditingController(text: '0');
-  final _maintenance = TextEditingController(text: '0');
-  final _start = TextEditingController(text: '2026-11-01');
+  final _deposit = TextEditingController();
+  final _maintenance = TextEditingController();
+  final _start = TextEditingController();
   var _busy = false;
   String? _note;
   List<AgreementDraft> _saved = const [];
@@ -156,7 +156,7 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),

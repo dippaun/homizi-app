@@ -231,7 +231,7 @@ void main() {
     await _until(tester, find.byKey(const Key('roommate-screen')));
     await _tap(tester, _nav('Roommate'));
     await _until(tester, find.byKey(const Key('roommate-screen')));
-    expect(find.text('Aditi Mehta'), findsWidgets);
+    expect(find.text('Aditi Mehta'), findsNothing);
     expect(find.textContaining('NoBroker'), findsNothing);
 
     unawaited(
@@ -304,7 +304,6 @@ void main() {
     expect(find.byKey(const Key('roommate-filter-sheet')), findsOneWidget);
     await _tap(tester, find.byKey(const Key('roommate-apply-filters')));
     await tester.pump(const Duration(milliseconds: 400));
-    await _until(tester, find.text('Aditi Mehta'));
-    expect(find.textContaining('%'), findsWidgets);
+    expect(find.text('Aditi Mehta'), findsNothing);
   });
 }

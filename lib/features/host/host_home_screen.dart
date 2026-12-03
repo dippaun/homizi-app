@@ -8,6 +8,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/host/host_navigation.dart';
 import 'package:homizi/features/roles/role_switch_bar.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class _Tile {
   const _Tile({
@@ -161,7 +162,7 @@ class HostHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       key: const Key('host-home-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: const HomiziHomeBar(),
       body: HomiziFrame(
         child: ListView(
@@ -237,40 +238,28 @@ class _HostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return HandoffCard(
       key: Key(tileKey),
-      color: HomiziColors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: HomiziColors.accentWash,
-                child: Icon(icon, color: HomiziColors.accent),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, title),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(homiziText(context, benefit)),
-                  ],
+      onTap: onTap,
+      child: Row(
+        children: [
+          IconTile(icon: icon, meaning: iconMeaning(icon), label: title),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, title),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: HomiziColors.ink),
-            ],
+                const SizedBox(height: 4),
+                Text(homiziText(context, benefit)),
+              ],
+            ),
           ),
-        ),
+          const Icon(Icons.chevron_right, color: HomiziColors.ink),
+        ],
       ),
     );
   }

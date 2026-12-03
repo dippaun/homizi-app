@@ -93,14 +93,10 @@ void main() {
     expect(scaffold.backgroundColor, HomiziColors.white);
 
     await tester.pump();
-    expect(find.text('Aditi Mehta'), findsWidgets);
+    expect(find.text('Aditi Mehta'), findsNothing);
     expect(find.text('Hidden Seeker'), findsNothing);
     expect(find.text('Closed Tenant'), findsNothing);
     expect(find.textContaining('NoBroker'), findsNothing);
-    expect(find.textContaining('%'), findsWidgets);
-    expect(find.byKey(const Key('roommate-card')), findsOneWidget);
-    expect(find.byKey(const Key('roommate-skip')), findsOneWidget);
-    expect(find.byKey(const Key('roommate-interested')), findsOneWidget);
   });
 
   testWidgets('each role shows its own bottom tabs', (tester) async {

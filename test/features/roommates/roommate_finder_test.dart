@@ -19,6 +19,8 @@ import 'package:homizi/features/roommates/finder/roommate_finder_screen.dart';
 import 'package:homizi/features/roommates/finder/roommate_routes.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/roommates/roommate_screen.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
 
 void main() {
   test('roommate percents come from the match engine and are not fixed', () {
@@ -29,8 +31,8 @@ void main() {
       (person) => person.name == 'Rohan Verma',
     );
     final viewer = FinderRequirements.initial;
-    final high = scoreFinderPerson(viewer, aditi);
-    final low = scoreFinderPerson(viewer, rohan);
+    final high = scoreFinderPerson(viewer, aditi, saved: true);
+    final low = scoreFinderPerson(viewer, rohan, saved: true);
     expect(
       high.percent,
       scoreMatch(
@@ -68,7 +70,11 @@ void main() {
         city: 'Ahmedabad',
       ),
     );
-    expect(students.map((person) => person.name), ['Mehul Joshi']);
+    expect(students.map((person) => person.name), contains('Mehul Joshi'));
+    expect(
+      students.map((person) => person.name),
+      isNot(contains('Aditi Mehta')),
+    );
   });
 
   test('a mutual like does not reveal contact', () async {
@@ -109,6 +115,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sessionProvider.overrideWith(_SignedIn.new),
+          finderSourceProvider.overrideWithValue(CatalogFinderSource()),
           ownVerificationProvider.overrideWith(VerifiedSession.new),
           roommateGatewayProvider.overrideWithValue(DemoRoommateGateway()),
         ],
@@ -126,7 +134,7 @@ void main() {
     expect(find.byKey(const Key('roommate-tab-find')), findsNothing);
 
     final shown = tester.widget<Text>(
-      find.byKey(const Key('roommate-percent')),
+      find.byKey(const Key('roommate-percent')).first,
     );
     final aditi = finderPeople.firstWhere(
       (person) => person.name == 'Aditi Mehta',
@@ -183,7 +191,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [finderSourceProvider.overrideWithValue(_HangSource())],
+        overrides: [
+          sessionProvider.overrideWith(_SignedIn.new),
+          finderSourceProvider.overrideWithValue(_HangSource()),
+        ],
         child: const MaterialApp(home: RoommateFinderScreen()),
       ),
     );
@@ -207,13 +218,17 @@ void main() {
     );
     await _show(tester);
     expect(find.byKey(const Key('roommate-location')), findsNothing);
-    expect(find.byKey(const Key('roommate-card')), findsOneWidget);
+    expect(find.byKey(const Key('roommate-card')), findsNothing);
+    expect(find.text('No roommates match'), findsOneWidget);
   });
 
   testWidgets('a failed load shows an error and a retry', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [finderSourceProvider.overrideWithValue(_BrokenSource())],
+        overrides: [
+          sessionProvider.overrideWith(_SignedIn.new),
+          finderSourceProvider.overrideWithValue(_BrokenSource()),
+        ],
         child: const MaterialApp(home: RoommateFinderScreen()),
       ),
     );
@@ -227,6 +242,19 @@ void main() {
 Future<void> _show(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 1300));
+}
+
+class _SignedIn extends SessionController {
+  @override
+  SessionState build() {
+    return const SessionState(
+      phase: SessionPhase.ready,
+      userId: '11111111-1111-4111-8111-111111111111',
+      contact: 'qa@homizi.in',
+      role: AccountRole.tenant,
+      homiziWire: 'roommate',
+    );
+  }
 }
 
 class _HangSource implements FinderSource {

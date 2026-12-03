@@ -61,7 +61,7 @@ void main() {
     expect(findRoomieIsUuid(offline.matchId), isTrue);
   });
 
-  test('guest and a failed load use sample people, an empty list does not', () {
+  test('a guest or a failed load stays empty, and so does an empty list', () {
     final sample = sampleFindRoomieDeck();
     final guest = resolveDeck(
       signedIn: false,
@@ -72,8 +72,8 @@ void main() {
       viewerFirstName: 'Meera',
       sample: sample,
     );
-    expect(guest.sample, isTrue);
-    expect(guest.people, isNotEmpty);
+    expect(guest.sample, isFalse);
+    expect(guest.people, isEmpty);
 
     final broken = resolveDeck(
       signedIn: true,
@@ -84,7 +84,8 @@ void main() {
       viewerFirstName: 'Meera',
       sample: sample,
     );
-    expect(broken.sample, isTrue);
+    expect(broken.sample, isFalse);
+    expect(broken.people, isEmpty);
 
     final quiet = resolveDeck(
       signedIn: true,

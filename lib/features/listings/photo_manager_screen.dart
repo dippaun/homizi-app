@@ -110,7 +110,10 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
         ref.watch(appConfigProvider).connectsToSupabase &&
         !ref.watch(forceDemoModeProvider);
     return Scaffold(
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),
         title: Text(homiziText(context, 'Photos')),

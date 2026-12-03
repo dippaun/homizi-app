@@ -125,7 +125,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('host-leads-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),

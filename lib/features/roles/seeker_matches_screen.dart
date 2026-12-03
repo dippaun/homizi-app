@@ -166,7 +166,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
         .length;
     return Scaffold(
       key: const Key('interested-seekers'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: HomiziHomeBar(
         leading: const HomiziBackButton(key: Key('seekers-back')),
         actions: [

@@ -35,9 +35,11 @@ class OwnerDashboardScreen extends ConsumerWidget {
     final listings = ref.watch(ownerListingsProvider);
     return Scaffold(
       key: const Key('owner-dashboard'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
         title: Text(homiziText(context, 'My listings')),
       ),

@@ -182,16 +182,6 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
   }
 }
 
-/// Live rows stay first. Demo homes fill filters the project does not cover.
-List<Listing> mergeDemoListings(List<Listing> live, List<Listing> demo) {
-  final seen = <String>{for (final listing in live) listing.id};
-  return [
-    ...live,
-    for (final listing in demo)
-      if (seen.add(listing.id)) listing,
-  ];
-}
-
 /// Guests browse without a session, but `properties` has no anon read on
 /// staging, and the Supabase gateway needs a signed-in user. Guests get the
 /// bundled sample catalog (the same one Home already shows) instead of
@@ -205,8 +195,7 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
   final bool Function() signedIn;
 
   @override
-  DiscoveryState? get cachedOrNull =>
-      signedIn() ? _remote.cachedOrNull : _local.cachedOrNull;
+  DiscoveryState? get cachedOrNull => signedIn() ? _remote.cachedOrNull : null;
 
   bool _sample = false;
 
@@ -218,16 +207,12 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
         final published = await remote.tryPublishedPublic();
         if (published != null) {
           _sample = false;
-          final local = await _local.load();
-          return published.copyWith(
-            listings: mergeDemoListings(published.listings, local.listings),
-          );
+          return published;
         }
-        _sample = true;
-        final local = await _local.load();
-        return local.copyWith(sample: true);
+        _sample = false;
+        return const DiscoveryState();
       }
-      return _local.load();
+      return const DiscoveryState();
     }
     try {
       final state = await _remote.load();
@@ -261,9 +246,13 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
   }
 
   @override
-  Future<List<Listing>> searchListings(ListingFilters filters) {
+  Future<List<Listing>> searchListings(ListingFilters filters) async {
     if (!signedIn()) {
-      return _local.searchListings(filters);
+      try {
+        return await _remote.searchListings(filters);
+      } on Object {
+        return const [];
+      }
     }
     return _liveOrSample(
       () => _remote.searchListings(filters),

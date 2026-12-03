@@ -13,124 +13,134 @@ class ToolsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tools = <_Tool>[
       const _Tool(
+        keyName: 'tool-agreement',
+        icon: Icons.description_outlined,
+        meaning: IconTileMeaning.chat,
+        title: 'Rent agreement',
+        body: 'Fill, review and keep an 11-month draft. It is not stamped.',
+        path: RoutePaths.rentAgreement,
+      ),
+      const _Tool(
+        keyName: 'tool-deposit',
+        icon: Icons.account_balance_wallet_outlined,
+        meaning: IconTileMeaning.money,
+        title: 'Deposit tracker',
+        body: 'What you paid and what comes back.',
+        path: RoutePaths.depositTracker,
+      ),
+      const _Tool(
         keyName: 'tool-receipt',
         icon: Icons.receipt_long_outlined,
+        meaning: IconTileMeaning.money,
         title: 'Rent receipt',
-        body:
-            'Write a receipt for rent you already paid, then download the PDF.',
+        body: 'Monthly receipts for rent you already paid.',
         path: RoutePaths.rentReceipt,
       ),
       const _Tool(
         keyName: 'tool-split',
         icon: Icons.groups_outlined,
-        title: 'Rent split',
-        body:
-            'Split rent fairly by room size, attached bathroom, and who lives where.',
+        meaning: IconTileMeaning.people,
+        title: 'Split rent and bills',
+        body: 'Split by room size, bathroom, and who lives where.',
         path: RoutePaths.rentSplit,
-      ),
-      const _Tool(
-        keyName: 'tool-agreement',
-        icon: Icons.description_outlined,
-        title: 'Agreement draft',
-        body: 'Fill an 11-month leave-and-licence draft. It is not stamped.',
-        path: RoutePaths.rentAgreement,
       ),
       const _Tool(
         keyName: 'tool-checklist',
         icon: Icons.checklist,
+        meaning: IconTileMeaning.safety,
         title: 'Move-in checklist',
         body: 'Note each room, its condition, and an optional photo.',
         path: RoutePaths.moveInChecklist,
       ),
       const _Tool(
-        keyName: 'tool-deposit',
-        icon: Icons.account_balance_wallet_outlined,
-        title: 'Deposit tracker',
-        body:
-            'Track the deposit, deductions, and a refund reminder in the app.',
-        path: RoutePaths.depositTracker,
+        keyName: 'tool-smart-move',
+        icon: Icons.local_shipping_outlined,
+        meaning: IconTileMeaning.money,
+        title: 'Moving help',
+        body: 'An illustrative rent-to-own idea. Not an offer.',
+        path: RoutePaths.smartMove,
       ),
       const _Tool(
         keyName: 'tool-smart-liver',
         icon: Icons.savings_outlined,
+        meaning: IconTileMeaning.alerts,
         title: 'Be a Smart Liver',
-        body:
-            'See a healthy rent range from your income, then search homes in that band.',
+        body: 'A rent range from the income you enter.',
         path: RoutePaths.smartLiver,
-      ),
-      const _Tool(
-        keyName: 'tool-smart-move',
-        icon: Icons.trending_up,
-        title: 'Smart Move',
-        body:
-            'Illustrative rent-to-own idea for growing cities. Concept only — not an offer.',
-        path: RoutePaths.smartMove,
       ),
     ];
     return Scaffold(
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Tools')),
+        title: Text(homiziText(context, 'Tools for renters')),
       ),
-      body: Column(
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.skyline,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                children: [
-                  Text(
-                    homiziText(
-                      context,
-                      'Paperwork for a rental. HOMIZI does not collect rent or stamp an agreement.',
-                    ),
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 16),
-                  for (final tool in tools) ...[
-                    Card.outlined(
-                      child: InkWell(
-                        key: Key(tool.keyName),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => context.push(tool.path),
-                        child: Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: HomiziColors.accentWash,
-                                foregroundColor: HomiziColors.ink,
-                                child: Icon(tool.icon),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      homiziText(context, tool.title),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleMedium,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(homiziText(context, tool.body)),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ],
+          FadeUp(
+            child: Text(
+              homiziText(
+                context,
+                'Paperwork for a rental. HOMIZI does not collect rent or stamp an agreement.',
               ),
+              style: const TextStyle(color: HomiziColors.muted, height: 1.4),
+            ),
+          ),
+          const SizedBox(height: 14),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.92,
+            children: [
+              for (var i = 0; i < tools.length; i++)
+                _ToolCard(tool: tools[i], index: i),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolCard extends StatelessWidget {
+  const _ToolCard({required this.tool, required this.index});
+
+  final _Tool tool;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return HandoffCard(
+      index: index,
+      onTap: () => context.push(tool.path),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconTile(icon: tool.icon, meaning: tool.meaning, label: tool.title),
+          const SizedBox(height: 10),
+          Text(
+            homiziText(context, tool.title),
+            key: Key(tool.keyName),
+            style: const TextStyle(
+              color: HomiziColors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            homiziText(context, tool.body),
+            style: const TextStyle(
+              color: HomiziColors.muted,
+              fontSize: 12.5,
+              height: 1.35,
             ),
           ),
         ],
@@ -143,6 +153,7 @@ class _Tool {
   const _Tool({
     required this.keyName,
     required this.icon,
+    required this.meaning,
     required this.title,
     required this.body,
     required this.path,
@@ -150,6 +161,7 @@ class _Tool {
 
   final String keyName;
   final IconData icon;
+  final IconTileMeaning meaning;
   final String title;
   final String body;
   final String path;

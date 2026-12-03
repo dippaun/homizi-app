@@ -5,6 +5,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class ServicesHubScreen extends StatelessWidget {
   const ServicesHubScreen({super.key});
@@ -12,7 +13,7 @@ class ServicesHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),
@@ -75,7 +76,11 @@ class _ServiceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_icon(kind), color: HomiziColors.accent),
+              IconTile(
+                icon: _icon(kind),
+                meaning: IconTileMeaning.home,
+                label: kind.label,
+              ),
               const Spacer(),
               Text(
                 homiziText(context, kind.label),

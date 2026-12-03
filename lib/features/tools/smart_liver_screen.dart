@@ -22,7 +22,7 @@ class SmartLiverScreen extends ConsumerStatefulWidget {
 }
 
 class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
-  final _income = TextEditingController(text: '60000');
+  final _income = TextEditingController();
   final _emis = TextEditingController();
   SmartLiverResult? _result;
   String? _note;
@@ -95,7 +95,7 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
     final result = _result;
     return Scaffold(
       key: const Key('smart-liver-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),

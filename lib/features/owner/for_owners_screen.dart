@@ -7,6 +7,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class ForOwnersScreen extends ConsumerWidget {
   const ForOwnersScreen({super.key});
@@ -21,7 +22,7 @@ class ForOwnersScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       key: const Key('for-owners-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),
@@ -50,9 +51,10 @@ class ForOwnersScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.verified_outlined,
-                      color: HomiziColors.ink,
+                    const IconTile(
+                      icon: Icons.verified_outlined,
+                      meaning: IconTileMeaning.safety,
+                      label: 'Zero brokerage',
                     ),
                     const SizedBox(width: 12),
                     Expanded(

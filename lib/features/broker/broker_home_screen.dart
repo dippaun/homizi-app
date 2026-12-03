@@ -15,6 +15,7 @@ import 'package:homizi/features/broker/broker_providers.dart';
 import 'package:homizi/features/roles/role_switch_bar.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class BrokerHomeScreen extends ConsumerStatefulWidget {
   const BrokerHomeScreen({super.key});
@@ -69,7 +70,7 @@ class _BrokerHomeScreenState extends ConsumerState<BrokerHomeScreen> {
     final saved = _loaded && name.isNotEmpty;
     return Scaffold(
       key: const Key('broker-home-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: HomiziHomeBar(
         actions: [
           IconButton(
@@ -110,20 +111,26 @@ class _BrokerHomeScreenState extends ConsumerState<BrokerHomeScreen> {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
-            Text(
-              homiziText(
-                context,
-                saved
-                    ? '${profile?.agencyName.trim() ?? ''} · ${profile?.cities.join(', ') ?? ''}'
-                    : 'Briefs, listings, leads, chats, and visits for the homes you manage.',
+            if (!saved ||
+                ((profile?.agencyName.trim().isNotEmpty ?? false) ||
+                    (profile?.cities.isNotEmpty ?? false)))
+              Text(
+                homiziText(
+                  context,
+                  saved
+                      ? [
+                          profile?.agencyName.trim() ?? '',
+                          profile?.cities.join(', ') ?? '',
+                        ].where((part) => part.isNotEmpty).join(' · ')
+                      : 'Briefs, listings, leads, chats, and visits for the homes you manage.',
+                ),
               ),
-            ),
             if (_loaded && !saved) ...[
               const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('broker-home-create-profile'),
+              PrimaryButton(
+                buttonKey: const Key('broker-home-create-profile'),
+                label: homiziText(context, 'Create profile'),
                 onPressed: _createProfile,
-                child: Text(homiziText(context, 'Create profile')),
               ),
             ],
             const SizedBox(height: 20),
@@ -146,30 +153,36 @@ class _DeskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      key: Key(link.tileKey),
-      color: HomiziColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: HomiziColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          child: Row(
-            children: [
-              Icon(link.icon, color: HomiziColors.accent),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  homiziText(context, link.label),
-                  style: Theme.of(context).textTheme.titleMedium,
+    return FadeUp(
+      child: Material(
+        key: Key(link.tileKey),
+        color: HomiziColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HomiziColors.line),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            child: Row(
+              children: [
+                IconTile(
+                  icon: link.icon,
+                  meaning: iconMeaning(link.icon),
+                  label: link.label,
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: HomiziColors.muted),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    homiziText(context, link.label),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: HomiziColors.muted),
+              ],
+            ),
           ),
         ),
       ),

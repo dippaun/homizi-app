@@ -34,7 +34,7 @@ class ListingPostedScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       key: const Key('listing-posted'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),
