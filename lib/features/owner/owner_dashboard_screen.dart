@@ -6,10 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/format/ordered_range.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/range_field.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
@@ -33,60 +31,125 @@ class OwnerDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(ownerListingsProvider);
-    return Scaffold(
-      key: const Key('owner-dashboard'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'My listings')),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('owner-new-listing'),
-        onPressed: () => context.push('${RoutePaths.listingEditor}?fresh=1'),
-        icon: const Icon(Icons.add_home_outlined),
-        label: Text(homiziText(context, 'List your home free')),
-      ),
-      body: ContentBody(
-        pageId: 'owner-dashboard',
-        child: HomiziFrame(
-          child: listings.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stack) => _DashboardMessage(
-              title: 'Listings did not load',
-              body: error is OwnerFailure
-                  ? error.message
-                  : 'Retry to read your listings.',
-              action: 'Try again',
-              onAction: () => ref.invalidate(ownerListingsProvider),
-            ),
-            data: (rows) {
-              if (rows.isEmpty) {
-                return _DashboardMessage(
-                  title: 'No listings yet',
-                  body:
-                      'List your home free. A draft stays private until you publish.',
-                  action: 'Start a listing',
-                  onAction: () =>
-                      context.push('${RoutePaths.listingEditor}?fresh=1'),
-                );
-              }
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                children: [
-                  const TrustBadgeSection(),
-                  const SizedBox(height: 16),
-                  for (final listing in rows) ...[
-                    _OwnerListingCard(listing: listing),
-                    const SizedBox(height: 12),
-                  ],
-                ],
-              );
-            },
-          ),
+    return HandoffScaffold(
+      scaffoldKey: const Key('owner-dashboard'),
+      bar: HandoffBar(
+        title: 'Dashboard',
+        onBack: () => handoffLeave(context),
+        trailing: HandoffPill(
+          pillKey: const Key('owner-new-listing'),
+          label: 'New listing',
+          icon: Icons.add,
+          tone: HandoffTone.accent,
+          onTap: () => context.push('${RoutePaths.listingEditor}?fresh=1'),
         ),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Text('My listings', style: handoffSectionTitle),
+          ),
+          Expanded(
+            child: listings.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => _DashboardMessage(
+                title: 'Listings did not load',
+                body: error is OwnerFailure
+                    ? error.message
+                    : 'Retry to read your listings.',
+                action: 'Try again',
+                onAction: () => ref.invalidate(ownerListingsProvider),
+              ),
+              data: (rows) {
+                final views = rows.fold<int>(0, (sum, row) => sum + row.views);
+                final interested = rows.fold<int>(
+                  0,
+                  (sum, row) => sum + row.interests,
+                );
+                final visits = rows.fold<int>(
+                  0,
+                  (sum, row) => sum + row.visitRequests,
+                );
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  children: [
+                    if (rows.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: HandoffStat(
+                              value: '$views',
+                              label: 'Views',
+                              meaning: IconTileMeaning.chat,
+                              icon: Icons.visibility_outlined,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: HandoffStat(
+                              value: '$interested',
+                              label: 'Interested',
+                              meaning: IconTileMeaning.likes,
+                              icon: Icons.favorite_border,
+                              tone: HandoffTone.roommate,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: HandoffStat(
+                              value: '$visits',
+                              label: 'Visits',
+                              meaning: IconTileMeaning.safety,
+                              icon: Icons.calendar_today_outlined,
+                              tone: HandoffTone.success,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    const TrustBadgeSection(),
+                    const SizedBox(height: 12),
+                    if (rows.isEmpty)
+                      _DashboardMessage(
+                        title: 'No listings yet',
+                        body:
+                            'List your home free. A draft stays private until you publish.',
+                        action: 'Start a listing',
+                        onAction: () =>
+                            context.push('${RoutePaths.listingEditor}?fresh=1'),
+                      )
+                    else
+                      for (final listing in rows) ...[
+                        _OwnerListingCard(listing: listing),
+                        const SizedBox(height: 12),
+                      ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: HandoffSecondaryCta(
+                            label: 'Leads',
+                            onPressed: () => context.push(RoutePaths.hostLeads),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: HandoffSecondaryCta(
+                            label: 'Matching tenants',
+                            onPressed: () =>
+                                context.push(RoutePaths.hostSeekers),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -263,96 +326,116 @@ class _OwnerListingCardState extends ConsumerState<_OwnerListingCard> {
   Widget build(BuildContext context) {
     final listing = widget.listing;
     final scheme = Theme.of(context).colorScheme;
-    return HomiziMatchCard(
-      cardKey: Key('owner-listing-${listing.id}'),
-      title: listing.title,
-      price: '${formatInr(listing.rentInr)}/mo',
-      locality: listing.place,
-      photoSeed: listing.id,
-      chips: [
-        HomiziCardChip(
-          ownerChipLabel(listing.chip),
-          chipKey: Key('status-${listing.chip}'),
-          verified: listing.chip == 'live',
-        ),
-      ],
-      lines: [
-        '${listing.views} views · ${listing.saves} saves · ${listing.interests} interests · ${listing.visitRequests} visit requests',
-      ],
-      footer: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+    final detail = [
+      if (listing.place.trim().isNotEmpty && listing.place.trim() != ',')
+        listing.place.trim(),
+      '${listing.views} views · ${listing.interests} interested',
+    ].join(' · ');
+    return HandoffSection(
+      sectionKey: Key('owner-listing-${listing.id}'),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (canEditListing(listing.status))
-            OutlinedButton(
-              onPressed: _busy
-                  ? null
-                  : () => context.push(
-                      '${RoutePaths.listingEditor}?id=${listing.id}',
+          HandoffRow(
+            title: listing.title,
+            subtitle: detail,
+            trailing: HandoffPill(
+              pillKey: Key('status-${listing.chip}'),
+              label: ownerChipLabel(listing.chip),
+              tone: listing.chip == 'live'
+                  ? HandoffTone.success
+                  : listing.chip == 'draft'
+                  ? HandoffTone.caution
+                  : HandoffTone.neutral,
+            ),
+            onTap: () => context.push(RoutePaths.listingStats(listing.id)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (canEditListing(listing.status))
+                  OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () => context.push(
+                            '${RoutePaths.listingEditor}?id=${listing.id}',
+                          ),
+                    child: Text(homiziText(context, 'Edit')),
+                  ),
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => context.push(RoutePaths.listingStats(listing.id)),
+                  child: Text(homiziText(context, 'Stats')),
+                ),
+                OutlinedButton(
+                  key: Key('interested-${listing.id}'),
+                  onPressed: _busy ? null : () => unawaited(_showTenants()),
+                  child: Text(homiziText(context, 'Interested tenants')),
+                ),
+                OutlinedButton(
+                  key: Key('leads-${listing.id}'),
+                  onPressed: _busy ? null : () => unawaited(_showLeads()),
+                  child: Text(homiziText(context, 'Leads')),
+                ),
+                OutlinedButton(
+                  key: Key('photos-${listing.id}'),
+                  onPressed: _busy
+                      ? null
+                      : () => context.push(RoutePaths.photoManager),
+                  child: Text(homiziText(context, 'Photos')),
+                ),
+                OutlinedButton(
+                  key: Key('visits-${listing.id}'),
+                  onPressed: _busy
+                      ? null
+                      : () => context.push(RoutePaths.hostVisits),
+                  child: Text(homiziText(context, 'Visits')),
+                ),
+                if (canPauseListing(listing.status))
+                  OutlinedButton(
+                    key: Key('pause-${listing.id}'),
+                    onPressed: _busy ? null : () => unawaited(_act('pause')),
+                    child: Text(homiziText(context, 'Pause')),
+                  ),
+                if (canResumeListing(listing.status))
+                  OutlinedButton(
+                    key: Key('resume-${listing.id}'),
+                    onPressed: _busy ? null : () => unawaited(_act('resume')),
+                    child: Text(homiziText(context, 'Resume')),
+                  ),
+                if (canMarkRented(listing.status))
+                  OutlinedButton(
+                    key: Key('rented-${listing.id}'),
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(_act('mark_rented')),
+                    child: Text(homiziText(context, 'Mark rented')),
+                  ),
+                if (canRenewListing(listing.status))
+                  OutlinedButton(
+                    key: Key('renew-${listing.id}'),
+                    onPressed: _busy ? null : () => unawaited(_act('renew')),
+                    child: Text(homiziText(context, 'Renew')),
+                  ),
+                if (canDeleteDraft(listing.status))
+                  TextButton(
+                    key: Key('delete-draft-${listing.id}'),
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(_act('delete_draft')),
+                    child: Text(
+                      homiziText(context, 'Delete draft'),
+                      style: TextStyle(color: scheme.error),
                     ),
-              child: Text(homiziText(context, 'Edit')),
+                  ),
+              ],
             ),
-          OutlinedButton(
-            onPressed: _busy
-                ? null
-                : () => context.push(RoutePaths.listingStats(listing.id)),
-            child: Text(homiziText(context, 'Stats')),
           ),
-          OutlinedButton(
-            key: Key('interested-${listing.id}'),
-            onPressed: _busy ? null : () => unawaited(_showTenants()),
-            child: Text(homiziText(context, 'Interested tenants')),
-          ),
-          OutlinedButton(
-            key: Key('leads-${listing.id}'),
-            onPressed: _busy ? null : () => unawaited(_showLeads()),
-            child: Text(homiziText(context, 'Leads')),
-          ),
-          OutlinedButton(
-            key: Key('photos-${listing.id}'),
-            onPressed: _busy
-                ? null
-                : () => context.push(RoutePaths.photoManager),
-            child: Text(homiziText(context, 'Photos')),
-          ),
-          OutlinedButton(
-            key: Key('visits-${listing.id}'),
-            onPressed: _busy ? null : () => context.push(RoutePaths.hostVisits),
-            child: Text(homiziText(context, 'Visits')),
-          ),
-          if (canPauseListing(listing.status))
-            OutlinedButton(
-              key: Key('pause-${listing.id}'),
-              onPressed: _busy ? null : () => unawaited(_act('pause')),
-              child: Text(homiziText(context, 'Pause')),
-            ),
-          if (canResumeListing(listing.status))
-            OutlinedButton(
-              key: Key('resume-${listing.id}'),
-              onPressed: _busy ? null : () => unawaited(_act('resume')),
-              child: Text(homiziText(context, 'Resume')),
-            ),
-          if (canMarkRented(listing.status))
-            OutlinedButton(
-              key: Key('rented-${listing.id}'),
-              onPressed: _busy ? null : () => unawaited(_act('mark_rented')),
-              child: Text(homiziText(context, 'Mark rented')),
-            ),
-          if (canRenewListing(listing.status))
-            OutlinedButton(
-              key: Key('renew-${listing.id}'),
-              onPressed: _busy ? null : () => unawaited(_act('renew')),
-              child: Text(homiziText(context, 'Renew')),
-            ),
-          if (canDeleteDraft(listing.status))
-            TextButton(
-              key: Key('delete-draft-${listing.id}'),
-              onPressed: _busy ? null : () => unawaited(_act('delete_draft')),
-              child: Text(
-                homiziText(context, 'Delete draft'),
-                style: TextStyle(color: scheme.error),
-              ),
-            ),
         ],
       ),
     );

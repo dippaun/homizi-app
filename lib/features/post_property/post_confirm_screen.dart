@@ -10,8 +10,8 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
-import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class OwnerPostOutcome {
   const OwnerPostOutcome({
@@ -60,32 +60,50 @@ class OwnerPostedScreen extends ConsumerWidget {
         draft.locality.trim(),
       if (draft != null && draft.city.trim().isNotEmpty) draft.city.trim(),
     ].join(', ');
-    return PostPropertyPage(
-      pageKey: const Key('post-owner-done'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-        children: [
-          const Icon(Icons.check_circle, size: 64, color: HomiziColors.success),
-          const SizedBox(height: 12),
-          Text(
-            homiziText(context, 'Listing published'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 26,
+    final live = outcome?.serverPublished == true;
+    return HandoffScaffold(
+      scaffoldKey: const Key('post-owner-done'),
+      backgroundColor: HomiziColors.white,
+      bottom: HandoffBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            HandoffCta(
+              buttonKey: const Key('post-go-dashboard'),
+              label: 'Go to dashboard',
+              onPressed: () => context.go(RoutePaths.ownerDashboard),
             ),
+            const SizedBox(height: 8),
+            HandoffSecondaryCta(
+              buttonKey: const Key('post-back-home'),
+              label: 'Back to Home',
+              onPressed: () => context.go(RoutePaths.home),
+            ),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+        children: [
+          Center(
+            child: HandoffPop(
+              child: _PostedMark(title: title, live: live),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            homiziText(
+              context,
+              live ? 'Your listing is live' : 'Listing published',
+            ),
+            textAlign: TextAlign.center,
+            style: handoffHeadline.copyWith(fontSize: 25),
           ),
           const SizedBox(height: 8),
           Text(
             homiziText(context, title),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-            ),
+            style: handoffBody.copyWith(fontWeight: FontWeight.w700),
           ),
           if (draft != null && draft.listingIntent == 'pg') ...[
             const SizedBox(height: 8),
@@ -93,56 +111,74 @@ class OwnerPostedScreen extends ConsumerWidget {
               homiziText(context, 'Paying guest listing'),
               key: const Key('post-pg-confirmed'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: HomiziColors.inkSoft,
-                fontWeight: FontWeight.w700,
-              ),
+              style: handoffLabel.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
           if (place.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
-              place,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: HomiziColors.inkSoft),
-            ),
+            Text(place, textAlign: TextAlign.center, style: handoffLabel),
           ],
           const SizedBox(height: 12),
           Text(
             homiziText(
               context,
-              outcome?.serverPublished == true
-                  ? 'Your listing is live and appears in search.'
+              live
+                  ? 'We\'re showing it to verified tenants. You\'ll get a notification for each interest.'
                   : 'This home is on this device and shows in search here. The server did not publish this listing.',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+            style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
           ),
-          if (outcome?.verifyLater != false) ...[
-            const SizedBox(height: 12),
-            const PostTrustPill(
-              text:
-                  'Verify later. Your listing can go live before the document check finishes.',
-            ),
-          ],
-          const SizedBox(height: 20),
-          PostGradientButton(
-            buttonKey: const Key('post-go-dashboard'),
-            label: 'Go to Dashboard',
-            showArrow: false,
-            onPressed: () => context.go(RoutePaths.ownerDashboard),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('post-back-home'),
-            onPressed: () => context.go(RoutePaths.home),
-            child: Text(
-              homiziText(context, 'Back to Home'),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
+          const SizedBox(height: 16),
+          HandoffRowGroup(
+            children: [
+              HandoffRow(
+                leading: const IconTile(
+                  icon: Icons.schedule,
+                  meaning: IconTileMeaning.alerts,
+                  label: 'Ownership check',
+                ),
+                title: 'Ownership check',
+                subtitle: outcome?.verifyLater == false
+                    ? 'Uploaded with this listing'
+                    : 'Done within a day',
+                divider: false,
               ),
-            ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PostedMark extends StatelessWidget {
+  const _PostedMark({required this.title, required this.live});
+
+  final String title;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 200,
+      height: 140,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: HomiziColors.successWash,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.check_circle, size: 48, color: HomiziColors.success),
+          const SizedBox(height: 8),
+          if (live) const HandoffPill(label: 'Live', tone: HandoffTone.success),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: handoffLabel,
           ),
         ],
       ),
@@ -159,16 +195,39 @@ class PartnerSuccessScreen extends ConsumerWidget {
     final id = application.applicationId.trim().isEmpty
         ? 'PP----------'
         : application.applicationId;
-    return PostPropertyPage(
-      pageKey: const Key('post-partner-success'),
+    return HandoffScaffold(
+      scaffoldKey: const Key('post-partner-success'),
+      backgroundColor: HomiziColors.white,
+      bottom: HandoffBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            HandoffCta(
+              buttonKey: const Key('post-go-dashboard'),
+              label: 'Post Property',
+              onPressed: () => context.push(RoutePaths.postProperty),
+            ),
+            const SizedBox(height: 8),
+            HandoffSecondaryCta(
+              buttonKey: const Key('post-back-home'),
+              label: 'Back to Home',
+              onPressed: () => context.go(RoutePaths.home),
+            ),
+          ],
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
         children: [
-          const Icon(
-            Icons.check_circle,
-            key: Key('post-success-check'),
-            size: 72,
-            color: HomiziColors.success,
+          const Center(
+            child: HandoffPop(
+              child: Icon(
+                Icons.check_circle,
+                key: Key('post-success-check'),
+                size: 72,
+                color: HomiziColors.success,
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -251,13 +310,6 @@ class PartnerSuccessScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          PostGradientButton(
-            buttonKey: const Key('post-go-dashboard'),
-            label: 'Post Property',
-            showArrow: false,
-            onPressed: () => context.push(RoutePaths.postProperty),
-          ),
-          const SizedBox(height: 8),
           Text(
             homiziText(
               context,
@@ -265,18 +317,6 @@ class PartnerSuccessScreen extends ConsumerWidget {
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('post-back-home'),
-            onPressed: () => context.go(RoutePaths.home),
-            child: Text(
-              homiziText(context, 'Back to Home'),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
           ),
         ],
       ),

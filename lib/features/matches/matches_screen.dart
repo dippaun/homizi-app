@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/notifications_button.dart';
 import 'package:homizi/core/widgets/settings_button.dart';
 import 'package:homizi/core/widgets/state_views.dart';
@@ -32,7 +32,8 @@ import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
-import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 class MatchesScreen extends ConsumerWidget {
   const MatchesScreen({super.key});
@@ -85,14 +86,22 @@ class MatchesScreen extends ConsumerWidget {
         ? ViewStatus.empty
         : ViewStatus.ready;
 
+    final fresh = [
+      for (final match in matches)
+        if (match.matchedAt != null &&
+            _isToday(match.matchedAt!, DateTime.now()))
+          match,
+    ];
     return MinTouchScope(
-      child: Scaffold(
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, flatmate ? 'Chats' : 'Your matches'),
+          titleSize: 20,
           leading: const HomiziBackButton(),
-          title: ScreenTitle(flatmate ? 'Chats' : 'Matches'),
-          actions: const [NotificationsButton(), SettingsButton()],
+          trailing: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [NotificationsButton(), SettingsButton()],
+          ),
         ),
         body: HomiziFrame(
           child: Column(
@@ -147,114 +156,77 @@ class MatchesScreen extends ConsumerWidget {
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                             children: [
-                              for (final match in matches) ...[
-                                HomiziMatchCard(
-                                  title: match.otherDisplayName,
-                                  price: match.listingTitle ?? 'Mutual match',
-                                  person: true,
-                                  photos: [
-                                    if (match.avatarUrl != null)
-                                      match.avatarUrl!,
-                                  ],
-                                  photoSeed: match.matchId,
-                                  verified: match.trust.anyIdentity,
-                                  chips: [
-                                    if (match.sample)
-                                      HomiziCardChip(
-                                        'Sample',
-                                        chipKey: Key(
-                                          'match-sample-${match.matchId}',
-                                        ),
-                                        verified: true,
-                                      ),
-                                  ],
-                                  footer: match.trust.any
-                                      ? TrustBadgeRow(badges: match.trust)
-                                      : null,
-                                  lines: [
-                                    if (match.matchedAt != null)
-                                      matchedOnLabel(
-                                        match.matchedAt!,
-                                        DateTime.now(),
-                                      ),
-                                  ],
+                              if (fresh.isNotEmpty) ...[
+                                Text(
+                                  homiziText(
+                                    context,
+                                    'New matches: say hello first',
+                                  ),
+                                  style: handoffBody.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                Card.outlined(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        if (match.matchedAt != null) ...[
-                                          const SizedBox(height: 8),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  height: 92,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: fresh.length,
+                                    separatorBuilder: (context, index) =>
+                                        const SizedBox(width: 14),
+                                    itemBuilder: (context, index) {
+                                      final match = fresh[index];
+                                      return Column(
+                                        children: [
+                                          HostAvatar(
+                                            name: match.otherDisplayName,
+                                            photoRef: match.avatarUrl,
+                                            radius: 32,
+                                          ),
+                                          const SizedBox(height: 6),
                                           Text(
                                             homiziText(
                                               context,
-                                              matchedOnLabel(
-                                                match.matchedAt!,
-                                                DateTime.now(),
-                                              ),
+                                              match.otherDisplayName,
                                             ),
-                                            key: Key(
-                                              'match-when-${match.matchId}',
-                                            ),
-                                            style: const TextStyle(
-                                              color: HomiziColors.inkSoft,
+                                            style: handoffLabel.copyWith(
                                               fontWeight: FontWeight.w600,
+                                              color: HomiziColors.ink,
                                             ),
                                           ),
                                         ],
-                                        if (scoreListing != null) ...[
-                                          const SizedBox(height: 8),
-                                          _MatchScoreButton(
-                                            match: match,
-                                            listing: _listingFor(
-                                              match,
-                                              discovery.listings,
-                                            ),
-                                            scoreListing: scoreListing,
-                                          ),
-                                        ],
-                                        const SizedBox(height: 14),
-                                        ContactGatePanel(
-                                          gate: match.contact,
-                                          matchId: match.matchId,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        OwnContactShare(
-                                          match: match,
-                                          onDeviceOnly: onDeviceOnly,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        SizedBox(
-                                          width: double.infinity,
-                                          child: OutlinedButton.icon(
-                                            key: Key(
-                                              'open-chat-${match.matchId}',
-                                            ),
-                                            onPressed: () => unawaited(
-                                              openProfileChat(
-                                                context,
-                                                ref,
-                                                otherUserId: match.otherUserId,
-                                                name: match.otherDisplayName,
-                                                avatarUrl: match.avatarUrl,
-                                                listingId: match.listingId,
-                                                listingTitle:
-                                                    match.listingTitle,
-                                              ),
-                                            ),
-                                            icon: const Icon(
-                                              Icons.chat_bubble_outline,
-                                            ),
-                                            label: Text(
-                                              homiziText(context, 'Chat'),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              Text(
+                                homiziText(context, 'All matches'),
+                                style: handoffLabel.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              for (var i = 0; i < matches.length; i++) ...[
+                                _MatchCard(
+                                  match: matches[i],
+                                  pop: i == 0,
+                                  listing: _listingFor(
+                                    matches[i],
+                                    discovery.listings,
+                                  ),
+                                  scoreListing: scoreListing,
+                                  onDeviceOnly: onDeviceOnly,
+                                  onChat: () => unawaited(
+                                    openProfileChat(
+                                      context,
+                                      ref,
+                                      otherUserId: matches[i].otherUserId,
+                                      name: matches[i].otherDisplayName,
+                                      avatarUrl: matches[i].avatarUrl,
+                                      listingId: matches[i].listingId,
+                                      listingTitle: matches[i].listingTitle,
                                     ),
                                   ),
                                 ),
@@ -273,6 +245,123 @@ class MatchesScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+bool _isToday(DateTime when, DateTime now) {
+  return when.year == now.year &&
+      when.month == now.month &&
+      when.day == now.day;
+}
+
+class _MatchCard extends StatelessWidget {
+  const _MatchCard({
+    required this.match,
+    required this.pop,
+    required this.listing,
+    required this.scoreListing,
+    required this.onDeviceOnly,
+    required this.onChat,
+  });
+
+  final MatchSummary match;
+  final bool pop;
+  final Listing? listing;
+  final ListingMatch Function(Listing)? scoreListing;
+  final bool onDeviceOnly;
+  final VoidCallback onChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final home = listing;
+    ListingMatch? scored;
+    if (home != null && scoreListing != null) {
+      final value = scoreListing!(home);
+      if (value.showBadge) {
+        scored = value;
+      }
+    }
+    final card = HandoffSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              HostAvatar(
+                name: match.otherDisplayName,
+                photoRef: match.avatarUrl,
+                radius: 26,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, match.otherDisplayName),
+                      style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    if ((match.listingTitle ?? '').trim().isNotEmpty)
+                      Text(
+                        homiziText(context, match.listingTitle!),
+                        style: handoffLabel,
+                      ),
+                    if (match.matchedAt != null)
+                      Text(
+                        homiziText(
+                          context,
+                          matchedOnLabel(match.matchedAt!, DateTime.now()),
+                        ),
+                        key: Key('match-when-${match.matchId}'),
+                        style: handoffLabel.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (match.sample)
+                HandoffPill(
+                  pillKey: Key('match-sample-${match.matchId}'),
+                  label: homiziText(context, 'Sample'),
+                  tone: HandoffTone.success,
+                )
+              else if (scored != null)
+                HandoffPill(
+                  label: homiziText(context, '${scored.score}% Fit'),
+                  tone: HandoffTone.caution,
+                ),
+            ],
+          ),
+          if (match.trust.any) ...[
+            const SizedBox(height: 8),
+            TrustBadgeRow(badges: match.trust),
+          ],
+          if (scored != null) ...[
+            const SizedBox(height: 8),
+            _MatchScoreButton(
+              match: match,
+              listing: home,
+              scoreListing: scoreListing!,
+            ),
+          ],
+          const SizedBox(height: 12),
+          ContactGatePanel(gate: match.contact, matchId: match.matchId),
+          const SizedBox(height: 12),
+          OwnContactShare(match: match, onDeviceOnly: onDeviceOnly),
+          const SizedBox(height: 8),
+          HandoffSecondaryCta(
+            buttonKey: Key('open-chat-${match.matchId}'),
+            label: homiziText(context, 'Chat'),
+            onPressed: onChat,
+          ),
+        ],
+      ),
+    );
+    if (!pop) {
+      return card;
+    }
+    return HandoffPop(child: card);
   }
 }
 

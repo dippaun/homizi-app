@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
@@ -19,106 +18,156 @@ class ForOwnersScreen extends ConsumerWidget {
       data: (rows) => rows.any((row) => row.chip == 'draft'),
       orElse: () => false,
     );
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      key: const Key('for-owners-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'For owners')),
-      ),
-      body: HomiziFrame(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    return HandoffScaffold(
+      scaffoldKey: const Key('for-owners-screen'),
+      bottom: HandoffBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              homiziText(context, 'List your home free'),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              homiziText(
-                context,
-                'Post a rental on HOMIZI and meet tenants who already verified a phone or an email. There is no brokerage.',
-              ),
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 20),
-            Card(
-              color: HomiziColors.accentWash,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    const IconTile(
-                      icon: Icons.verified_outlined,
-                      meaning: IconTileMeaning.safety,
-                      label: 'Zero brokerage',
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        homiziText(
-                          context,
-                          'Zero brokerage. HOMIZI does not charge a fee to list a home or to rent one. Any other monthly charge you type is shown on its own.',
-                        ),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              homiziText(context, 'Three steps'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            const _OwnerStep(
-              index: '1',
-              title: 'List',
-              body:
-                  'Add the home, the rent, house rules, and photos. A draft is saved as you go and you can come back to it.',
-            ),
-            const _OwnerStep(
-              index: '2',
-              title: 'Match with verified tenants',
-              body:
-                  'People who fit the home can show interest. You see mock verification badges, not their phone number.',
-            ),
-            const _OwnerStep(
-              index: '3',
-              title: 'Meet and finalise',
-              body:
-                  'Agree a visit in the app, then decide together. The street address stays hidden until you accept the visit.',
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              key: const Key('for-owners-start'),
+            HandoffCta(
+              buttonKey: const Key('for-owners-start'),
+              label: 'List my property',
               onPressed: () =>
                   context.push('${RoutePaths.listingEditor}?fresh=1'),
-              child: Text(homiziText(context, 'Start a listing')),
             ),
             if (hasDraft) ...[
               const SizedBox(height: 8),
-              OutlinedButton(
-                key: const Key('for-owners-resume'),
+              HandoffSecondaryCta(
+                buttonKey: const Key('for-owners-resume'),
+                label: 'Continue your draft',
                 onPressed: () => context.push(RoutePaths.listingEditor),
-                child: Text(homiziText(context, 'Continue your draft')),
               ),
             ],
-            const SizedBox(height: 8),
-            TextButton(
-              key: const Key('for-owners-dashboard'),
-              onPressed: () => context.push(RoutePaths.ownerDashboard),
-              child: Text(homiziText(context, 'My listings')),
-            ),
           ],
         ),
+      ),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          SizedBox(
+            height: 330,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF6B5344), Color(0xFF171A21)],
+                    ),
+                  ),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00171A21), Color(0xC7171A21)],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + 4,
+                  left: 4,
+                  child: const HomiziBackButton(),
+                ),
+                const Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  child: Text(
+                    'Rent to verified tenants, without the spam calls',
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      height: 1.15,
+                      letterSpacing: -0.3,
+                      color: HomiziColors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const HandoffRowGroup(
+                  children: [
+                    HandoffRow(
+                      leading: IconTile(
+                        icon: Icons.verified_user_outlined,
+                        meaning: IconTileMeaning.safety,
+                        label: 'Every tenant is verified',
+                      ),
+                      title: 'Every tenant is verified',
+                      subtitle: 'ID-checked before they can message you',
+                    ),
+                    HandoffRow(
+                      leading: IconTile(
+                        icon: Icons.lock_outline,
+                        meaning: IconTileMeaning.people,
+                        label: 'Your number stays private',
+                      ),
+                      title: 'Your number stays private',
+                      subtitle: 'Share only with people you choose',
+                    ),
+                    HandoffRow(
+                      leading: IconTile(
+                        icon: Icons.star_outline,
+                        meaning: IconTileMeaning.alerts,
+                        label: 'Tenants matched by Fit',
+                      ),
+                      title: 'Tenants matched by Fit',
+                      subtitle:
+                          'Budget, lifestyle and commute, checked for you',
+                    ),
+                    HandoffRow(
+                      leading: IconTile(
+                        icon: Icons.currency_rupee,
+                        meaning: IconTileMeaning.money,
+                        label: 'Free to list',
+                      ),
+                      title: 'Free to list',
+                      subtitle: 'No brokerage from you',
+                      divider: false,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Three steps', style: handoffSectionTitle),
+                const SizedBox(height: 8),
+                const _OwnerStep(
+                  index: '1',
+                  title: 'List your home free',
+                  body:
+                      'Zero brokerage. HOMIZI does not charge a fee to list a home or to rent one. Add the home, the rent, house rules, and photos. A draft is saved as you go.',
+                ),
+                const _OwnerStep(
+                  index: '2',
+                  title: 'Match with verified tenants',
+                  body:
+                      'People who fit the home can show interest. You see verification badges, not their phone number.',
+                ),
+                const _OwnerStep(
+                  index: '3',
+                  title: 'Meet and finalise',
+                  body:
+                      'Agree a visit in the app, then decide together. The street address stays hidden until you accept the visit.',
+                ),
+                TextButton(
+                  key: const Key('for-owners-dashboard'),
+                  onPressed: () => context.push(RoutePaths.ownerDashboard),
+                  child: Text(homiziText(context, 'My listings')),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -139,33 +188,30 @@ class _OwnerStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Card.outlined(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: HomiziColors.accent,
-                foregroundColor: HomiziColors.ink,
-                child: Text(index),
+      child: HandoffSection(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              backgroundColor: HomiziColors.accent,
+              foregroundColor: HomiziColors.ink,
+              child: Text(index),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    homiziText(context, title),
+                    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(homiziText(context, body), style: handoffLabel),
+                ],
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, title),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(homiziText(context, body)),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

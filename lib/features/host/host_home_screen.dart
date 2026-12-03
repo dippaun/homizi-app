@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/host/host_navigation.dart';
+import 'package:homizi/features/host/host_onboarding_store.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/roles/role_switch_bar.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -155,68 +157,196 @@ const _tiles = <_Tile>[
   ),
 ];
 
+String _hostGreeting(String name) {
+  final hour = DateTime.now().hour;
+  final hello = hour < 12
+      ? 'Good morning'
+      : hour < 17
+      ? 'Good afternoon'
+      : 'Good evening';
+  final trimmed = name.trim();
+  if (trimmed.length < 2) {
+    return hello;
+  }
+  return '$hello, $trimmed';
+}
+
 class HostHomeScreen extends ConsumerWidget {
   const HostHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      key: const Key('host-home-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: const HomiziHomeBar(),
-      body: HomiziFrame(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            const RoleSwitchBar(),
-            Text(
-              homiziText(context, 'Your homes'),
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              homiziText(
-                context,
-                'List a home in Bengaluru, Mumbai, Pune, or your city. HOMIZI does not charge brokerage.',
-              ),
-            ),
-            const SizedBox(height: 20),
-            _HostCard(
-              tileKey: 'host-become-a-host',
-              icon: Icons.home_work_outlined,
-              title: 'Become a Host',
-              benefit:
-                  'Choose a category, verify, and list with responsibility.',
-              onTap: () => context.push(RoutePaths.listStart),
-            ),
-            const SizedBox(height: 12),
-            _HostCard(
-              tileKey: 'host-create-profile',
-              icon: Icons.badge_outlined,
-              title: 'Create profile',
-              benefit: 'Save your host profile, then come back here.',
-              onTap: () => openHostProfile(context, ref),
-            ),
-            const SizedBox(height: 12),
-            for (final tile in _tiles) ...[
-              _HostCard(
-                tileKey: tile.tileKey,
-                icon: tile.icon,
-                title: tile.title,
-                benefit: tile.benefit,
-                onTap: () {
-                  if (tile.shell) {
-                    context.go(tile.path);
-                  } else {
-                    context.push(tile.path);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
-          ],
+    final name = ref.watch(hostOnboardingProvider).nickname;
+    final listings = ref.watch(ownerListingsProvider);
+    final rows = listings.asData?.value;
+    return HandoffScaffold(
+      scaffoldKey: const Key('host-home-screen'),
+      bar: HandoffBar(
+        title: _hostGreeting(name),
+        subtitle: 'Owner',
+        titleSize: 21,
+        backgroundColor: HomiziColors.soft,
+        showDivider: false,
+        trailing: HandoffIconButton(
+          label: 'Notifications',
+          icon: Icons.notifications_none,
+          onPressed: () => context.push(RoutePaths.notifications),
         ),
       ),
+      body: HandoffPage(
+        children: [
+          const RoleSwitchBar(),
+          if (rows != null) _HostStats(rows: rows),
+          _SectionHead(
+            title: 'Your listings',
+            action: '+ Add',
+            onAction: () => context.push(RoutePaths.postProperty),
+          ),
+          if (rows == null)
+            const SizedBox.shrink()
+          else if (rows.isEmpty)
+            Text(homiziText(context, 'No listings yet.'), style: handoffLabel)
+          else
+            HandoffRowGroup(
+              children: [
+                for (var i = 0; i < rows.length; i++)
+                  HandoffRow(
+                    title: rows[i].title.trim().isEmpty
+                        ? 'Untitled home'
+                        : rows[i].title.trim(),
+                    subtitle: _listingLine(rows[i]),
+                    divider: i != rows.length - 1,
+                    trailing: HandoffPill(
+                      label: ownerChipLabel(rows[i].chip),
+                      tone: rows[i].chip == 'live'
+                          ? HandoffTone.success
+                          : rows[i].chip == 'draft'
+                          ? HandoffTone.caution
+                          : HandoffTone.neutral,
+                    ),
+                    onTap: () {
+                      if (rows[i].chip == 'draft' ||
+                          rows[i].status == 'draft') {
+                        context.push(
+                          '${RoutePaths.listingEditor}?id=${rows[i].id}',
+                        );
+                      } else {
+                        context.push(RoutePaths.listingStats(rows[i].id));
+                      }
+                    },
+                  ),
+              ],
+            ),
+          const Text('More', style: handoffSectionTitle),
+          _HostCard(
+            tileKey: 'host-become-a-host',
+            icon: Icons.home_work_outlined,
+            title: 'Become a Host',
+            benefit: 'Choose a category, verify, and list with responsibility.',
+            onTap: () => context.push(RoutePaths.listStart),
+          ),
+          _HostCard(
+            tileKey: 'host-create-profile',
+            icon: Icons.badge_outlined,
+            title: 'Create profile',
+            benefit: 'Save your host profile, then come back here.',
+            onTap: () => openHostProfile(context, ref),
+          ),
+          for (final tile in _tiles)
+            _HostCard(
+              tileKey: tile.tileKey,
+              icon: tile.icon,
+              title: tile.title,
+              benefit: tile.benefit,
+              onTap: () {
+                if (tile.shell) {
+                  context.go(tile.path);
+                } else {
+                  context.push(tile.path);
+                }
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _listingLine(OwnerListing listing) {
+  final status = ownerChipLabel(listing.chip);
+  return '$status · ${listing.views} views';
+}
+
+class _HostStats extends StatelessWidget {
+  const _HostStats({required this.rows});
+
+  final List<OwnerListing> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final views = rows.fold<int>(0, (sum, row) => sum + row.views);
+    final interested = rows.fold<int>(0, (sum, row) => sum + row.interests);
+    final visits = rows.fold<int>(0, (sum, row) => sum + row.visitRequests);
+    return Row(
+      children: [
+        Expanded(
+          child: HandoffStat(
+            value: '$views',
+            label: 'Views',
+            meaning: IconTileMeaning.chat,
+            icon: Icons.visibility_outlined,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: HandoffStat(
+            value: '$interested',
+            label: 'Interested',
+            meaning: IconTileMeaning.likes,
+            icon: Icons.favorite_border,
+            tone: HandoffTone.roommate,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: HandoffStat(
+            value: '$visits',
+            label: 'Visits',
+            meaning: IconTileMeaning.safety,
+            icon: Icons.calendar_today_outlined,
+            tone: HandoffTone.success,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionHead extends StatelessWidget {
+  const _SectionHead({required this.title, this.action, this.onAction});
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(title, style: handoffSectionTitle)),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            child: Text(
+              action!,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w700,
+                color: HomiziColors.accent,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -251,10 +381,10 @@ class _HostCard extends StatelessWidget {
               children: [
                 Text(
                   homiziText(context, title),
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: handoffBody.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                Text(homiziText(context, benefit)),
+                Text(homiziText(context, benefit), style: handoffLabel),
               ],
             ),
           ),

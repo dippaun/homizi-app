@@ -1061,504 +1061,562 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     }
     final postBlocker = widget.postFlow ? _postReadyBlocker(draft) : null;
     final shownNote = postBlocker ?? _note;
+    final done = widget.postFlow
+        ? (_stage + 1) / (_lastPostStage + 1)
+        : (_step + 1) / listingWizardSteps.length;
     final scaffold = Scaffold(
       key: widget.postFlow ? const Key('post-owner-flow') : null,
-      backgroundColor: widget.postFlow
-          ? HomiziColors.white
-          : widget.spec
-          ? HomiziColors.soft
-          : HomiziColors.white,
-      appBar: widget.postFlow
-          ? PostPropertyBar(onBack: _listingBack)
-          : AppBar(
-              automaticallyImplyLeading: false,
-              toolbarHeight: widget.spec ? 72 : null,
-              backgroundColor: widget.spec ? HomiziColors.soft : null,
-              leading: HomiziBackButton(
-                key: const Key('listing-flow-back'),
-                onPressed: _listingBack,
+      backgroundColor: HomiziColors.soft,
+      appBar: widget.postFlow ? PostPropertyBar(onBack: _listingBack) : null,
+      body: Column(
+        children: [
+          if (!widget.postFlow)
+            HandoffBar(
+              title: 'List your property',
+              onBack: _listingBack,
+              backKey: const Key('listing-flow-back'),
+              trailing: Text(
+                '${(done * 100).round()}% done',
+                style: handoffLabel.copyWith(fontWeight: FontWeight.w600),
               ),
-              title: widget.spec
-                  ? const SizedBox(width: 190, child: FlowWordmark())
-                  : Text(homiziText(context, 'List your property')),
             ),
-      body: ListingWizardScope(
-        targets: _targets,
-        child: PageBackground(
-          variant: pageVariantFor(
-            widget.postFlow ? 'post-owner-listing' : 'listing-wizard',
+          if (widget.spec && !widget.postFlow)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 4),
+              child: SizedBox(width: 190, child: FlowWordmark()),
+            ),
+          HandoffStepFill(
+            progress: done,
+            label: '${(done * 100).round()}% done',
           ),
-          child: _loading
-              ? const Center(
-                  child: CircularProgressIndicator(key: Key('listing-loading')),
-                )
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      child: widget.postFlow
-                          ? PostStepper(
-                              labels: widget.addressFirst
-                                  ? const [
-                                      'Address',
-                                      'Details',
-                                      'Photos',
-                                      'Verification',
-                                    ]
-                                  : const [
-                                      'Basic Info',
-                                      'Property Details',
-                                      'Verification',
-                                    ],
-                              index: _stage,
-                            )
-                          : StepHeader(
-                              step: _step + 1,
-                              total: listingWizardSteps.length,
-                              title: widget.spec
-                                  ? listingFlowTitles[_step]
-                                  : listingWizardSteps[_step],
-                              subtitle: widget.spec
-                                  ? listingFlowSubtitles[_step]
-                                  : null,
-                              progressColor: widget.spec
-                                  ? HomiziColors.logoOrange
-                                  : HomiziColors.accent,
-                              fractionKey: const Key('flow-step-pill'),
-                            ),
-                    ),
-                    if (widget.spec && !widget.postFlow)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                        child: Text(
-                          homiziText(context, listingFlowSection[_step]),
-                          style: Theme.of(context).textTheme.titleMedium,
+          Expanded(
+            child: ListingWizardScope(
+              targets: _targets,
+              child: PageBackground(
+                variant: pageVariantFor(
+                  widget.postFlow ? 'post-owner-listing' : 'listing-wizard',
+                ),
+                child: _loading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          key: Key('listing-loading'),
                         ),
-                      ),
-                    Expanded(
-                      child: ListView(
-                        controller: _formScroll,
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          16,
-                          20,
-                          widget.postFlow ? 140 : 24,
-                        ),
+                      )
+                    : Column(
                         children: [
-                          if (widget.postFlow &&
-                              widget.addressFirst &&
-                              _stage == 0)
-                            PosterAddressStep(
-                              draft: draft,
-                              rooms: widget.pgMode,
-                              onChanged: (next) {
-                                _assignIfDifferent(
-                                  _building,
-                                  next.buildingName,
-                                );
-                                _assignIfDifferent(_address, next.addressLine);
-                                _assignIfDifferent(_locality, next.locality);
-                                ref
-                                    .read(listingDraftProvider.notifier)
-                                    .update(next);
-                                _ensureSuggestedTitle();
-                              },
-                            ),
-                          if (widget.postFlow &&
-                              !widget.addressFirst &&
-                              _stage == 0)
-                            const OwnerContactFields(),
-                          if (widget.postFlow &&
-                              widget.addressFirst &&
-                              _stage == 2) ...[
-                            Text(
-                              homiziText(context, 'Photos'),
-                              style: const TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                color: HomiziColors.ink,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 22,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            PropertyPhotoUploadCard(
-                              onTap: () async {
-                                _persist();
-                                await context.push(RoutePaths.photoManager);
-                                if (mounted) {
-                                  await _autosave();
-                                }
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          if (widget.postFlow && _stage == 1) ...[
-                            Text(
-                              homiziText(context, 'Property Details'),
-                              style: const TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                color: HomiziColors.ink,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 22,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            ListingTitleField(
-                              controller: _title,
-                              onChanged: _onTitleEdited,
-                            ),
-                            const SizedBox(height: 12),
-                            if (!widget.addressFirst)
-                              PropertyPhotoUploadCard(
-                                onTap: () async {
-                                  _persist();
-                                  await context.push(RoutePaths.photoManager);
-                                  if (mounted) {
-                                    await _autosave();
-                                  }
-                                },
-                              ),
-                            if (!widget.addressFirst)
-                              const SizedBox(height: 12),
-                          ],
-                          if (widget.postFlow &&
-                              _stage == (widget.addressFirst ? 3 : 2))
-                            OwnerVerifyPanel(
-                              onVerifyLater: () {
-                                setState(() => _verifyLater = true);
-                                unawaited(_publish());
-                              },
-                            ),
-                          if (_visibleStep(0) &&
-                              !(widget.addressFirst &&
-                                  draft.listingIntent.isNotEmpty))
-                            IntentStep(
-                              draft: draft,
-                              title: _title,
-                              hostPair:
-                                  widget.spec &&
-                                  !widget.postFlow &&
-                                  !widget.pgMode &&
-                                  !widget.brokerMode &&
-                                  !widget.roomSharerMode,
-                              showTitle: !widget.postFlow,
-                              onTitleChanged: _onTitleEdited,
-                              onIntent: (value) {
-                                _set(
-                                  (current) => current.copyWith(
-                                    listingIntent: value,
-                                    rentableArea: rentableForIntent(value),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                            child: widget.postFlow
+                                ? PostStepper(
+                                    labels: widget.addressFirst
+                                        ? const [
+                                            'Address',
+                                            'Details',
+                                            'Photos',
+                                            'Verification',
+                                          ]
+                                        : const [
+                                            'Basic Info',
+                                            'Property Details',
+                                            'Verification',
+                                          ],
+                                    index: _stage,
+                                  )
+                                : StepHeader(
+                                    step: _step + 1,
+                                    total: listingWizardSteps.length,
+                                    title: widget.spec
+                                        ? listingFlowTitles[_step]
+                                        : listingWizardSteps[_step],
+                                    subtitle: widget.spec
+                                        ? listingFlowSubtitles[_step]
+                                        : null,
+                                    progressColor: widget.spec
+                                        ? HomiziColors.logoOrange
+                                        : HomiziColors.accent,
+                                    fractionKey: const Key('flow-step-pill'),
                                   ),
-                                );
-                                _ensureSuggestedTitle();
-                              },
-                            ),
-                          if (_visibleStep(1))
-                            LocationStep(
-                              draft: draft,
-                              locality: _locality,
-                              building: _building,
-                              area: _area,
-                              floor: _floor,
-                              totalFloors: _totalFloors,
-                              landmark: _landmark,
-                              hidePlace: widget.addressFirst,
-                              hideArea: widget.pgMode || isPgDraft(draft),
-                              onCity: (city) =>
-                                  _refreshNearby(_locality.text, city),
-                              onLocality: (value) {
-                                _assignIfDifferent(_locality, value);
-                                _refreshNearby(value, draft.city);
-                              },
-                              onPlace: _onLocalityPlace,
-                              onLandmarkPlace: (place) =>
-                                  _applyPlace(place, kind: 'landmark'),
-                              onFlat: (value) => _set(
-                                (current) => current.copyWith(flatNo: value),
+                          ),
+                          if (widget.spec && !widget.postFlow)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                              child: Text(
+                                homiziText(context, listingFlowSection[_step]),
+                                style: Theme.of(context).textTheme.titleMedium,
                               ),
-                              onShare: (value) {
-                                final plan = RoomSharePlan.decode(value);
-                                final shared = plan.occupancy.any(
-                                  (seats) => seats >= 2,
-                                );
-                                _set(
-                                  (current) => current.copyWith(
-                                    shareJson: value,
-                                    rentableArea: shared ? 'double' : 'single',
+                            ),
+                          Expanded(
+                            child: ListView(
+                              controller: _formScroll,
+                              padding: EdgeInsets.fromLTRB(
+                                20,
+                                16,
+                                20,
+                                widget.postFlow ? 140 : 24,
+                              ),
+                              children: [
+                                if (widget.postFlow &&
+                                    widget.addressFirst &&
+                                    _stage == 0)
+                                  PosterAddressStep(
+                                    draft: draft,
+                                    rooms: widget.pgMode,
+                                    onChanged: (next) {
+                                      _assignIfDifferent(
+                                        _building,
+                                        next.buildingName,
+                                      );
+                                      _assignIfDifferent(
+                                        _address,
+                                        next.addressLine,
+                                      );
+                                      _assignIfDifferent(
+                                        _locality,
+                                        next.locality,
+                                      );
+                                      ref
+                                          .read(listingDraftProvider.notifier)
+                                          .update(next);
+                                      _ensureSuggestedTitle();
+                                    },
                                   ),
-                                );
-                              },
-                              onBuildingKind: (value) {
-                                if (!floorApplies(value)) {
-                                  _floor.clear();
-                                  _totalFloors.clear();
-                                }
-                                _set(
-                                  (current) => current.copyWith(
-                                    buildingKind: value,
-                                    floorText: floorApplies(value)
-                                        ? current.floorText
-                                        : '',
-                                    totalFloorsText: floorApplies(value)
-                                        ? current.totalFloorsText
-                                        : '',
+                                if (widget.postFlow &&
+                                    !widget.addressFirst &&
+                                    _stage == 0)
+                                  const OwnerContactFields(),
+                                if (widget.postFlow &&
+                                    widget.addressFirst &&
+                                    _stage == 2) ...[
+                                  Text(
+                                    homiziText(context, 'Photos'),
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      color: HomiziColors.ink,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 22,
+                                    ),
                                   ),
-                                );
-                              },
-                              onConfiguration: (value) => _set(
-                                (current) =>
-                                    current.copyWith(configuration: value),
-                              ),
-                            ),
-                          if (_visibleStep(2))
-                            NearbyStep(
-                              draft: draft,
-                              latitude:
-                                  draft.latitude ??
-                                  approxPointFor(
-                                    draft.city,
-                                    draft.locality,
-                                  )?.$1,
-                              longitude:
-                                  draft.longitude ??
-                                  approxPointFor(
-                                    draft.city,
-                                    draft.locality,
-                                  )?.$2,
-                              mapsEnabled: ref
-                                  .watch(appConfigProvider)
-                                  .mapsEnabled,
-                              apiKey: ref.watch(appConfigProvider).mapsApiKey,
-                              mapLabel: draft.locality.trim().isEmpty
-                                  ? 'Your home'
-                                  : draft.locality.trim(),
-                              onChanged: (index, place) {
-                                final next = [...draft.nearby];
-                                if (index < 0 || index >= next.length) {
-                                  return;
-                                }
-                                next[index] = place;
-                                _set(
-                                  (current) => current.copyWith(
-                                    nearby: next,
-                                    nearbyEdited: true,
+                                  const SizedBox(height: 12),
+                                  PropertyPhotoUploadCard(
+                                    onTap: () async {
+                                      _persist();
+                                      await context.push(
+                                        RoutePaths.photoManager,
+                                      );
+                                      if (mounted) {
+                                        await _autosave();
+                                      }
+                                    },
                                   ),
-                                );
-                              },
-                            ),
-                          if (_visibleStep(3) && draft.listingIntent == 'pg')
-                            PgListingFields(
-                              details: PgListingDetails.decode(draft.pgJson),
-                              amenities: draft.inFlatAmenities,
-                              onChanged: (details) {
-                                final encoded = details.encode();
-                                final lowest = lowestPgSharingRent(encoded);
-                                if (lowest != null) {
-                                  _assign(_rent, '$lowest');
-                                }
-                                _set(
-                                  (current) => current.copyWith(
-                                    pgJson: encoded,
-                                    rentText: lowest == null
-                                        ? current.rentText
-                                        : '$lowest',
+                                  const SizedBox(height: 12),
+                                ],
+                                if (widget.postFlow && _stage == 1) ...[
+                                  Text(
+                                    homiziText(context, 'Property Details'),
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      color: HomiziColors.ink,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 22,
+                                    ),
                                   ),
-                                );
-                              },
-                              onAmenity: _toggleAmenity,
-                            ),
-                          if (_visibleStep(3))
-                            LivingStep(
-                              draft: draft,
-                              age: _age,
-                              waterHours: _waterHours,
-                              onFurnishing: (value) => _set(
-                                (current) =>
-                                    current.copyWith(furnishing: value),
-                              ),
-                              onParking: (value) => _set(
-                                (current) => current.copyWith(
-                                  parkingKind: value,
-                                  parking: value == 'car' || value == 'bike',
-                                ),
-                              ),
-                              onWc: (value) => _set(
-                                (current) => current.copyWith(wcType: value),
-                              ),
-                              onWater: (value) => _set(
-                                (current) =>
-                                    current.copyWith(waterSupply: value),
-                              ),
-                              onAmenity: _toggleAmenity,
-                              showAmenities: draft.listingIntent != 'pg',
-                            ),
-                          if (_visibleStep(4))
-                            RulesStep(
-                              draft: draft,
-                              onPets: (value) => _set(
-                                (current) => current.copyWith(
-                                  petsChoice: value,
-                                  petsAllowed: value,
-                                ),
-                              ),
-                              onSmoking: (value) => _set(
-                                (current) =>
-                                    current.copyWith(smokingChoice: value),
-                              ),
-                              onSchedule: (value) => _set(
-                                (current) =>
-                                    current.copyWith(occupantSchedule: value),
-                              ),
-                              onGuests: (value) => _set(
-                                (current) =>
-                                    current.copyWith(guestsAllowed: value),
-                              ),
-                              onNonVeg: (value) => _set(
-                                (current) => current.copyWith(
-                                  nonVegChoice: value,
-                                  nonVegAllowed: value,
-                                ),
-                              ),
-                              onDrinking: (value) => _set(
-                                (current) =>
-                                    current.copyWith(drinkingAllowed: value),
-                              ),
-                              onPartying: (value) => _set(
-                                (current) =>
-                                    current.copyWith(partyingAllowed: value),
-                              ),
-                              onSuitable: (value) => _set((current) {
-                                final selected = current.suitableFor.contains(
-                                  value,
-                                );
-                                return current.copyWith(
-                                  suitableFor: [
-                                    for (final item in current.suitableFor)
-                                      if (item != value) item,
-                                    if (!selected) value,
+                                  const SizedBox(height: 12),
+                                  ListingTitleField(
+                                    controller: _title,
+                                    onChanged: _onTitleEdited,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  if (!widget.addressFirst)
+                                    PropertyPhotoUploadCard(
+                                      onTap: () async {
+                                        _persist();
+                                        await context.push(
+                                          RoutePaths.photoManager,
+                                        );
+                                        if (mounted) {
+                                          await _autosave();
+                                        }
+                                      },
+                                    ),
+                                  if (!widget.addressFirst)
+                                    const SizedBox(height: 12),
+                                ],
+                                if (widget.postFlow &&
+                                    _stage == (widget.addressFirst ? 3 : 2))
+                                  OwnerVerifyPanel(
+                                    onVerifyLater: () {
+                                      setState(() => _verifyLater = true);
+                                      unawaited(_publish());
+                                    },
+                                  ),
+                                if (_visibleStep(0) &&
+                                    !(widget.addressFirst &&
+                                        draft.listingIntent.isNotEmpty))
+                                  IntentStep(
+                                    draft: draft,
+                                    title: _title,
+                                    hostPair:
+                                        widget.spec &&
+                                        !widget.postFlow &&
+                                        !widget.pgMode &&
+                                        !widget.brokerMode &&
+                                        !widget.roomSharerMode,
+                                    showTitle: !widget.postFlow,
+                                    onTitleChanged: _onTitleEdited,
+                                    onIntent: (value) {
+                                      _set(
+                                        (current) => current.copyWith(
+                                          listingIntent: value,
+                                          rentableArea: rentableForIntent(
+                                            value,
+                                          ),
+                                        ),
+                                      );
+                                      _ensureSuggestedTitle();
+                                    },
+                                  ),
+                                if (_visibleStep(1))
+                                  LocationStep(
+                                    draft: draft,
+                                    locality: _locality,
+                                    building: _building,
+                                    area: _area,
+                                    floor: _floor,
+                                    totalFloors: _totalFloors,
+                                    landmark: _landmark,
+                                    hidePlace: widget.addressFirst,
+                                    hideArea: widget.pgMode || isPgDraft(draft),
+                                    onCity: (city) =>
+                                        _refreshNearby(_locality.text, city),
+                                    onLocality: (value) {
+                                      _assignIfDifferent(_locality, value);
+                                      _refreshNearby(value, draft.city);
+                                    },
+                                    onPlace: _onLocalityPlace,
+                                    onLandmarkPlace: (place) =>
+                                        _applyPlace(place, kind: 'landmark'),
+                                    onFlat: (value) => _set(
+                                      (current) =>
+                                          current.copyWith(flatNo: value),
+                                    ),
+                                    onShare: (value) {
+                                      final plan = RoomSharePlan.decode(value);
+                                      final shared = plan.occupancy.any(
+                                        (seats) => seats >= 2,
+                                      );
+                                      _set(
+                                        (current) => current.copyWith(
+                                          shareJson: value,
+                                          rentableArea: shared
+                                              ? 'double'
+                                              : 'single',
+                                        ),
+                                      );
+                                    },
+                                    onBuildingKind: (value) {
+                                      if (!floorApplies(value)) {
+                                        _floor.clear();
+                                        _totalFloors.clear();
+                                      }
+                                      _set(
+                                        (current) => current.copyWith(
+                                          buildingKind: value,
+                                          floorText: floorApplies(value)
+                                              ? current.floorText
+                                              : '',
+                                          totalFloorsText: floorApplies(value)
+                                              ? current.totalFloorsText
+                                              : '',
+                                        ),
+                                      );
+                                    },
+                                    onConfiguration: (value) => _set(
+                                      (current) => current.copyWith(
+                                        configuration: value,
+                                      ),
+                                    ),
+                                  ),
+                                if (_visibleStep(2))
+                                  NearbyStep(
+                                    draft: draft,
+                                    latitude:
+                                        draft.latitude ??
+                                        approxPointFor(
+                                          draft.city,
+                                          draft.locality,
+                                        )?.$1,
+                                    longitude:
+                                        draft.longitude ??
+                                        approxPointFor(
+                                          draft.city,
+                                          draft.locality,
+                                        )?.$2,
+                                    mapsEnabled: ref
+                                        .watch(appConfigProvider)
+                                        .mapsEnabled,
+                                    apiKey: ref
+                                        .watch(appConfigProvider)
+                                        .mapsApiKey,
+                                    mapLabel: draft.locality.trim().isEmpty
+                                        ? 'Your home'
+                                        : draft.locality.trim(),
+                                    onChanged: (index, place) {
+                                      final next = [...draft.nearby];
+                                      if (index < 0 || index >= next.length) {
+                                        return;
+                                      }
+                                      next[index] = place;
+                                      _set(
+                                        (current) => current.copyWith(
+                                          nearby: next,
+                                          nearbyEdited: true,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                if (_visibleStep(3) &&
+                                    draft.listingIntent == 'pg')
+                                  PgListingFields(
+                                    details: PgListingDetails.decode(
+                                      draft.pgJson,
+                                    ),
+                                    amenities: draft.inFlatAmenities,
+                                    onChanged: (details) {
+                                      final encoded = details.encode();
+                                      final lowest = lowestPgSharingRent(
+                                        encoded,
+                                      );
+                                      if (lowest != null) {
+                                        _assign(_rent, '$lowest');
+                                      }
+                                      _set(
+                                        (current) => current.copyWith(
+                                          pgJson: encoded,
+                                          rentText: lowest == null
+                                              ? current.rentText
+                                              : '$lowest',
+                                        ),
+                                      );
+                                    },
+                                    onAmenity: _toggleAmenity,
+                                  ),
+                                if (_visibleStep(3))
+                                  LivingStep(
+                                    draft: draft,
+                                    age: _age,
+                                    waterHours: _waterHours,
+                                    onFurnishing: (value) => _set(
+                                      (current) =>
+                                          current.copyWith(furnishing: value),
+                                    ),
+                                    onParking: (value) => _set(
+                                      (current) => current.copyWith(
+                                        parkingKind: value,
+                                        parking:
+                                            value == 'car' || value == 'bike',
+                                      ),
+                                    ),
+                                    onWc: (value) => _set(
+                                      (current) =>
+                                          current.copyWith(wcType: value),
+                                    ),
+                                    onWater: (value) => _set(
+                                      (current) =>
+                                          current.copyWith(waterSupply: value),
+                                    ),
+                                    onAmenity: _toggleAmenity,
+                                    showAmenities: draft.listingIntent != 'pg',
+                                  ),
+                                if (_visibleStep(4))
+                                  RulesStep(
+                                    draft: draft,
+                                    onPets: (value) => _set(
+                                      (current) => current.copyWith(
+                                        petsChoice: value,
+                                        petsAllowed: value,
+                                      ),
+                                    ),
+                                    onSmoking: (value) => _set(
+                                      (current) => current.copyWith(
+                                        smokingChoice: value,
+                                      ),
+                                    ),
+                                    onSchedule: (value) => _set(
+                                      (current) => current.copyWith(
+                                        occupantSchedule: value,
+                                      ),
+                                    ),
+                                    onGuests: (value) => _set(
+                                      (current) => current.copyWith(
+                                        guestsAllowed: value,
+                                      ),
+                                    ),
+                                    onNonVeg: (value) => _set(
+                                      (current) => current.copyWith(
+                                        nonVegChoice: value,
+                                        nonVegAllowed: value,
+                                      ),
+                                    ),
+                                    onDrinking: (value) => _set(
+                                      (current) => current.copyWith(
+                                        drinkingAllowed: value,
+                                      ),
+                                    ),
+                                    onPartying: (value) => _set(
+                                      (current) => current.copyWith(
+                                        partyingAllowed: value,
+                                      ),
+                                    ),
+                                    onSuitable: (value) => _set((current) {
+                                      final selected = current.suitableFor
+                                          .contains(value);
+                                      return current.copyWith(
+                                        suitableFor: [
+                                          for (final item
+                                              in current.suitableFor)
+                                            if (item != value) item,
+                                          if (!selected) value,
+                                        ],
+                                      );
+                                    }),
+                                    onFriendlyTag: (value) => _set((current) {
+                                      final selected = current.friendlyTags
+                                          .contains(value);
+                                      return current.copyWith(
+                                        friendlyTags: [
+                                          for (final item
+                                              in current.friendlyTags)
+                                            if (item != value) item,
+                                          if (!selected) value,
+                                        ],
+                                      );
+                                    }),
+                                    onGender: (value) => _set(
+                                      (current) => current.copyWith(
+                                        genderPreference: value,
+                                      ),
+                                    ),
+                                    onOccupation: (value) => _set(
+                                      (current) => current.copyWith(
+                                        preferredOccupation: value,
+                                      ),
+                                    ),
+                                  ),
+                                if (_visibleStep(5))
+                                  ServicesStep(
+                                    draft: draft,
+                                    flatmates: _flatmates,
+                                    possession: _possession,
+                                    highlights: _highlights,
+                                    onCook: (value) => _set(
+                                      (current) =>
+                                          current.copyWith(cookService: value),
+                                    ),
+                                    onMaid: (value) => _set(
+                                      (current) =>
+                                          current.copyWith(maidService: value),
+                                    ),
+                                    onConsent: (value) => _set(
+                                      (current) => current.copyWith(
+                                        linkFlatmateProfiles: value,
+                                      ),
+                                    ),
+                                    hidePossession:
+                                        widget.pgMode || isPgDraft(draft),
+                                  ),
+                                if (_visibleStep(6)) ...[
+                                  ChargesStep(
+                                    draft: draft,
+                                    rent: _rent,
+                                    deposit: _deposit,
+                                    brokerage: _brokerage,
+                                    oneTime: _oneTime,
+                                    maintenance: _maintenance,
+                                    electricity: _electricity,
+                                    water: _waterCharge,
+                                    wifi: _wifiCharge,
+                                    other: _otherMonthly,
+                                    brokerageTerms: _brokerageTerms,
+                                    showBroker: broker,
+                                    hideRent: widget.pgMode || isPgDraft(draft),
+                                  ),
+                                  if (broker) ...[
+                                    const SizedBox(height: 8),
+                                    const BrokerOwnerAuthorisation(),
                                   ],
-                                );
-                              }),
-                              onFriendlyTag: (value) => _set((current) {
-                                final selected = current.friendlyTags.contains(
-                                  value,
-                                );
-                                return current.copyWith(
-                                  friendlyTags: [
-                                    for (final item in current.friendlyTags)
-                                      if (item != value) item,
-                                    if (!selected) value,
+                                ],
+                                if ((widget.spec && _step == 7) ||
+                                    (widget.postFlow && _visibleStep(7))) ...[
+                                  ListingPhotoBoard(draft: draft),
+                                  const SizedBox(height: 12),
+                                ],
+                                if (_visibleStep(7))
+                                  PhotosStep(
+                                    draft: draft,
+                                    onSamples: () => _set(
+                                      (current) => current.copyWith(
+                                        photos: demoSampleListingPhotos,
+                                      ),
+                                    ),
+                                    onManage: () async {
+                                      _persist();
+                                      await context.push(
+                                        RoutePaths.photoManager,
+                                      );
+                                      if (mounted) {
+                                        await _autosave();
+                                      }
+                                    },
+                                  ),
+                                if (last && broker) ...[
+                                  const SizedBox(height: 12),
+                                  const ListedByBrokerBadge(),
+                                ],
+                                if (last && !widget.spec) ...[
+                                  const SizedBox(height: 12),
+                                  const HandoffBanner(
+                                    text:
+                                        'Your name, phone and house rules come from your profile.',
+                                    tone: HandoffTone.success,
+                                    icon: Icons.verified_user_outlined,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  if (gaps.isEmpty)
+                                    Text(
+                                      homiziText(
+                                        context,
+                                        'Ready to publish. The server still checks the listing.',
+                                      ),
+                                    )
+                                  else ...[
+                                    Text(
+                                      key: const Key('listing-missing'),
+                                      homiziText(
+                                        context,
+                                        'Publish stays off until these are filled:',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    for (final gap in gaps)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 4,
+                                        ),
+                                        child: Text(
+                                          homiziText(context, '• $gap'),
+                                        ),
+                                      ),
                                   ],
-                                );
-                              }),
-                              onGender: (value) => _set(
-                                (current) =>
-                                    current.copyWith(genderPreference: value),
-                              ),
-                              onOccupation: (value) => _set(
-                                (current) => current.copyWith(
-                                  preferredOccupation: value,
-                                ),
-                              ),
+                                ],
+                              ],
                             ),
-                          if (_visibleStep(5))
-                            ServicesStep(
-                              draft: draft,
-                              flatmates: _flatmates,
-                              possession: _possession,
-                              highlights: _highlights,
-                              onCook: (value) => _set(
-                                (current) =>
-                                    current.copyWith(cookService: value),
-                              ),
-                              onMaid: (value) => _set(
-                                (current) =>
-                                    current.copyWith(maidService: value),
-                              ),
-                              onConsent: (value) => _set(
-                                (current) => current.copyWith(
-                                  linkFlatmateProfiles: value,
-                                ),
-                              ),
-                              hidePossession: widget.pgMode || isPgDraft(draft),
-                            ),
-                          if (_visibleStep(6)) ...[
-                            ChargesStep(
-                              draft: draft,
-                              rent: _rent,
-                              deposit: _deposit,
-                              brokerage: _brokerage,
-                              oneTime: _oneTime,
-                              maintenance: _maintenance,
-                              electricity: _electricity,
-                              water: _waterCharge,
-                              wifi: _wifiCharge,
-                              other: _otherMonthly,
-                              brokerageTerms: _brokerageTerms,
-                              showBroker: broker,
-                              hideRent: widget.pgMode || isPgDraft(draft),
-                            ),
-                            if (broker) ...[
-                              const SizedBox(height: 8),
-                              const BrokerOwnerAuthorisation(),
-                            ],
-                          ],
-                          if ((widget.spec && _step == 7) ||
-                              (widget.postFlow && _visibleStep(7))) ...[
-                            ListingPhotoBoard(draft: draft),
-                            const SizedBox(height: 12),
-                          ],
-                          if (_visibleStep(7))
-                            PhotosStep(
-                              draft: draft,
-                              onSamples: () => _set(
-                                (current) => current.copyWith(
-                                  photos: demoSampleListingPhotos,
-                                ),
-                              ),
-                              onManage: () async {
-                                _persist();
-                                await context.push(RoutePaths.photoManager);
-                                if (mounted) {
-                                  await _autosave();
-                                }
-                              },
-                            ),
-                          if (last && broker) ...[
-                            const SizedBox(height: 12),
-                            const ListedByBrokerBadge(),
-                          ],
-                          if (last && !widget.spec) ...[
-                            const SizedBox(height: 16),
-                            if (gaps.isEmpty)
-                              Text(
-                                homiziText(
-                                  context,
-                                  'Ready to publish. The server still checks the listing.',
-                                ),
-                              )
-                            else ...[
-                              Text(
-                                key: const Key('listing-missing'),
-                                homiziText(
-                                  context,
-                                  'Publish stays off until these are filled:',
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              for (final gap in gaps)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: Text(homiziText(context, '• $gap')),
-                                ),
-                            ],
-                          ],
+                          ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-        ),
+              ),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: _loading
           ? null
@@ -1640,53 +1698,67 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                               ? null
                               : () => unawaited(_continue()),
                         )
-                      else
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                      else ...[
+                        Row(
                           children: [
-                            OutlinedButton(
-                              key: Key(
-                                last ? 'save-listing' : 'listing-save-anytime',
-                              ),
-                              onPressed: _busy
-                                  ? null
-                                  : () => unawaited(_save()),
-                              child: Text(
-                                homiziText(
-                                  context,
-                                  _busy ? 'Saving…' : 'Save draft',
+                            Expanded(
+                              child: HandoffSecondaryCta(
+                                buttonKey: Key(
+                                  last
+                                      ? 'save-listing'
+                                      : 'listing-save-anytime',
                                 ),
-                              ),
-                            ),
-                            if (!last)
-                              FilledButton(
-                                key: const Key('listing-continue'),
+                                label: _busy ? 'Saving…' : 'Save draft',
                                 onPressed: _busy
                                     ? null
-                                    : () => unawaited(_continue()),
-                                child: Text(homiziText(context, 'Continue')),
+                                    : () => unawaited(_save()),
                               ),
-                            if (last) ...[
-                              OutlinedButton(
-                                onPressed: () {
-                                  _persist();
-                                  context.push(RoutePaths.listingPreview);
-                                },
-                                child: Text(
-                                  homiziText(context, 'Preview listing'),
+                            ),
+                            if (!last) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: HandoffCta(
+                                  buttonKey: const Key('listing-continue'),
+                                  label: 'Continue',
+                                  busy: _busy,
+                                  onPressed: _busy
+                                      ? null
+                                      : () => unawaited(_continue()),
                                 ),
-                              ),
-                              FilledButton(
-                                key: const Key('listing-review-publish'),
-                                onPressed: _busy || gaps.isNotEmpty
-                                    ? null
-                                    : () => unawaited(_publish()),
-                                child: Text(homiziText(context, 'Publish')),
                               ),
                             ],
                           ],
                         ),
+                        if (last) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: HandoffSecondaryCta(
+                                  label: 'Preview listing',
+                                  onPressed: () {
+                                    _persist();
+                                    context.push(RoutePaths.listingPreview);
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: HandoffCta(
+                                  buttonKey: const Key(
+                                    'listing-review-publish',
+                                  ),
+                                  label: 'Publish',
+                                  busy: _busy,
+                                  onPressed: _busy || gaps.isNotEmpty
+                                      ? null
+                                      : () => unawaited(_publish()),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ],
                   ),
                 ),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
@@ -125,138 +124,139 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
   Widget build(BuildContext context) {
     final day =
         '${_date.day.toString().padLeft(2, '0')} ${_month(_date.month)} ${_date.year}';
-    return Scaffold(
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, widget.kind.label),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, widget.kind.label)),
       ),
-      body: Column(
+      bottom: HandoffBottomBar(
+        child: HandoffCta(
+          buttonKey: const Key('service-submit'),
+          label: homiziText(context, 'Get a quote'),
+          busy: _busy,
+          onPressed: () => unawaited(_submit()),
+        ),
+      ),
+      body: HandoffPage(
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.skyline,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                children: [
-                  Text(
-                    homiziText(
-                      context,
-                      'A HOMIZI partner will contact you. This request is not a confirmed booking.',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  FormSection(
-                    title: homiziText(context, 'City'),
+          Text(
+            homiziText(
+              context,
+              'A HOMIZI partner will contact you. This request is not a confirmed booking.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          FormSection(
+            title: homiziText(context, 'City'),
+            icon: RealLifeIcons.locality,
+            child: OptionGrid(
+              children: [
+                for (final city in serviceCities)
+                  OptionTile(
+                    label: city,
                     icon: RealLifeIcons.locality,
-                    child: OptionGrid(
-                      children: [
-                        for (final city in serviceCities)
-                          OptionTile(
-                            label: city,
-                            icon: RealLifeIcons.locality,
-                            selected: _city == city,
-                            onTap: () => setState(() => _city = city),
-                          ),
-                      ],
-                    ),
+                    selected: _city == city,
+                    onTap: () => setState(() => _city = city),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('service-from'),
-                    controller: _from,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'From locality'),
-                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('service-from'),
+            controller: _from,
+            decoration: InputDecoration(
+              labelText: homiziText(context, 'From locality'),
+            ),
+          ),
+          if (widget.kind.asksForDestination) ...[
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('service-to'),
+              controller: _to,
+              decoration: InputDecoration(
+                labelText: homiziText(context, 'To locality'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(homiziText(context, 'Date')),
+            subtitle: Text(day),
+            trailing: const Icon(Icons.calendar_today_outlined),
+            onTap: () => unawaited(_pickDate()),
+          ),
+          FormSection(
+            title: homiziText(context, 'Home size'),
+            icon: RealLifeIcons.house,
+            child: OptionGrid(
+              children: [
+                for (final size in homeSizes)
+                  OptionTile(
+                    label: size,
+                    icon: size == 'Villa'
+                        ? RealLifeIcons.house
+                        : RealLifeIcons.privateRoom,
+                    selected: _size == size,
+                    onTap: () => setState(() => _size = size),
                   ),
-                  if (widget.kind.asksForDestination) ...[
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('service-to'),
-                      controller: _to,
-                      decoration: InputDecoration(
-                        labelText: homiziText(context, 'To locality'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _notes,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: homiziText(context, 'Notes'),
+            ),
+          ),
+          CheckboxListTile(
+            key: const Key('service-consent'),
+            contentPadding: EdgeInsets.zero,
+            value: _consent,
+            onChanged: (value) => setState(() => _consent = value ?? false),
+            title: Text(
+              homiziText(
+                context,
+                'A HOMIZI partner may call me about this request',
+              ),
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+          if (_note != null)
+            Text(
+              homiziText(context, _note!),
+              key: const Key('service-note'),
+              style: handoffBody,
+            ),
+          if (_rows.isNotEmpty) ...[
+            Text(
+              homiziText(context, 'Your requests'),
+              style: handoffSectionTitle,
+            ),
+            HandoffSection(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < _rows.length; i++)
+                    HandoffRow(
+                      title: homiziText(context, _rows[i].kind.label),
+                      subtitle: '${_rows[i].fromLocality}, ${_rows[i].city}',
+                      trailing: Text(
+                        homiziText(context, _rows[i].statusLabel),
+                        style: handoffLabel.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(homiziText(context, 'Date')),
-                    subtitle: Text(day),
-                    trailing: const Icon(Icons.calendar_today_outlined),
-                    onTap: () => unawaited(_pickDate()),
-                  ),
-                  FormSection(
-                    title: homiziText(context, 'Home size'),
-                    icon: RealLifeIcons.house,
-                    child: OptionGrid(
-                      children: [
-                        for (final size in homeSizes)
-                          OptionTile(
-                            label: size,
-                            icon: size == 'Villa'
-                                ? RealLifeIcons.house
-                                : RealLifeIcons.privateRoom,
-                            selected: _size == size,
-                            onTap: () => setState(() => _size = size),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _notes,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Notes'),
-                    ),
-                  ),
-                  CheckboxListTile(
-                    key: const Key('service-consent'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _consent,
-                    onChanged: (value) =>
-                        setState(() => _consent = value ?? false),
-                    title: Text(
-                      homiziText(
-                        context,
-                        'I agree that a HOMIZI partner may contact me about this request.',
-                      ),
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                  FilledButton(
-                    key: const Key('service-submit'),
-                    onPressed: _busy ? null : () => unawaited(_submit()),
-                    child: Text(homiziText(context, 'Send request')),
-                  ),
-                  if (_note != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      homiziText(context, _note!),
-                      key: const Key('service-note'),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Text(
-                    homiziText(context, 'Your requests'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (_rows.isEmpty)
-                    Text(homiziText(context, 'No requests yet.')),
-                  for (final lead in _rows)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(homiziText(context, lead.kind.label)),
-                      subtitle: Text('${lead.fromLocality}, ${lead.city}'),
-                      trailing: Text(homiziText(context, lead.statusLabel)),
+                      divider: i < _rows.length - 1,
                     ),
                 ],
               ),
             ),
-          ),
+          ] else
+            Text(homiziText(context, 'No requests yet.'), style: handoffLabel),
         ],
       ),
     );

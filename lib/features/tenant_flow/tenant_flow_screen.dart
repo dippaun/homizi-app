@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/matching/domain/intelligent_match.dart';
@@ -13,6 +16,8 @@ import 'package:homizi/features/tenant_flow/tenant_chrome.dart';
 import 'package:homizi/features/tenant_flow/tenant_explain.dart';
 import 'package:homizi/features/tenant_flow/tenant_journey.dart';
 import 'package:homizi/features/tenant_flow/tenant_order.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 enum TenantFlowStep {
   intro,
@@ -186,14 +191,19 @@ class _TenantFlowScreenState extends ConsumerState<TenantFlowScreen> {
     return KeyedSubtree(
       key: const Key('tenant-flow-screen'),
       child: switch (_step) {
-        TenantFlowStep.intro => TenantIntroPage(
+        TenantFlowStep.intro => _TenantHome(
           onBack: _back,
-          onNext: () {
+          onMatching: () {
             ref
                 .read(matchControllerProvider.notifier)
                 .setSide(MatchSide.tenant);
             _push(TenantFlowStep.priorities);
           },
+          picks: visible.isEmpty ? properties : visible,
+          visits: session.visits,
+          liked: session.liked.length,
+          chats: session.threads.length,
+          onOpen: _openDetail,
         ),
         TenantFlowStep.priorities => TenantPrioritiesExplainPage(
           onBack: _back,
@@ -475,6 +485,259 @@ SwipeMatchCardData _swipeCard(TenantFlowPick pick) {
     reasons: [...pick.reasons, ...pick.differences, ...pick.blockers],
     badges: [if (pick.verified) FlowBadge.identity],
   );
+}
+
+class _TenantHome extends StatelessWidget {
+  const _TenantHome({
+    required this.onBack,
+    required this.onMatching,
+    required this.picks,
+    required this.visits,
+    required this.liked,
+    required this.chats,
+    required this.onOpen,
+  });
+
+  final VoidCallback onBack;
+  final VoidCallback onMatching;
+  final List<TenantFlowPick> picks;
+  final Map<String, String> visits;
+  final int liked;
+  final int chats;
+  final ValueChanged<TenantFlowPick> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final hour = DateTime.now().hour;
+    final hello = hour < 12
+        ? 'Good morning'
+        : hour < 17
+        ? 'Good afternoon'
+        : 'Good evening';
+    final visit = _nextVisit(picks, visits);
+    final showStats = liked > 0 || chats > 0 || visits.isNotEmpty;
+    final fits = picks.take(2).toList();
+    return HandoffScaffold(
+      scaffoldKey: const Key('tenant-flow-intro'),
+      bar: HandoffBar(
+        title: homiziText(context, hello),
+        backgroundColor: HomiziColors.soft,
+        showDivider: false,
+        leading: HomiziBackButton(onPressed: onBack),
+        trailing: HandoffIconButton(
+          label: homiziText(context, 'Notifications'),
+          mark: const Icon(Icons.notifications_none),
+          onPressed: () => context.push(RoutePaths.notifications),
+        ),
+      ),
+      body: HandoffPage(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text(homiziText(context, 'Smart Matching'), style: handoffHeadline),
+          Text(
+            homiziText(context, 'for Better Living'),
+            style: handoffHeadline.copyWith(color: HomiziColors.accent),
+          ),
+          if (visit != null)
+            HandoffSection(
+              onTap: () => onOpen(visit.pick),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: HomiziColors.successWash,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      visit.slot,
+                      textAlign: TextAlign.center,
+                      style: handoffLabel.copyWith(
+                        color: HomiziColors.success,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, 'Visit'),
+                          style: handoffBody.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(visit.pick.title, style: handoffLabel),
+                      ],
+                    ),
+                  ),
+                  const HandoffPill(
+                    label: 'Confirmed',
+                    tone: HandoffTone.success,
+                  ),
+                ],
+              ),
+            ),
+          if (showStats)
+            Row(
+              children: [
+                Expanded(
+                  child: HandoffStat(
+                    value: '$liked',
+                    label: 'Liked',
+                    meaning: IconTileMeaning.likes,
+                    icon: Icons.favorite_border,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: HandoffStat(
+                    value: '$chats',
+                    label: 'Chats',
+                    meaning: IconTileMeaning.chat,
+                    icon: Icons.chat_bubble_outline,
+                    tone: HandoffTone.roommate,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: HandoffStat(
+                    value: '${visits.length}',
+                    label: 'Visits',
+                    meaning: IconTileMeaning.home,
+                    icon: Icons.event_outlined,
+                    tone: HandoffTone.success,
+                  ),
+                ),
+              ],
+            ),
+          Text(
+            homiziText(context, 'Best fits for you'),
+            style: handoffSectionTitle.copyWith(fontSize: 17),
+          ),
+          if (fits.isEmpty)
+            Text(
+              homiziText(
+                context,
+                'Homes show up here after you set priorities.',
+              ),
+              style: handoffLabel,
+            ),
+          for (final pick in fits)
+            HandoffSection(
+              onTap: () => onOpen(pick),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          pick.title,
+                          style: handoffBody.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(pick.place, style: handoffLabel),
+                      ],
+                    ),
+                  ),
+                  HandoffPill(
+                    label: '${pick.percent}% Fit',
+                    tone: HandoffTone.caution,
+                  ),
+                ],
+              ),
+            ),
+          _HomeLink(
+            icon: Icons.search,
+            meaning: IconTileMeaning.home,
+            title: 'Search homes',
+            onTap: () => context.go(RoutePaths.searchMatches),
+          ),
+          _HomeLink(
+            icon: Icons.event_outlined,
+            meaning: IconTileMeaning.alerts,
+            title: 'My visits',
+            onTap: () => context.go(RoutePaths.tenantVisits),
+          ),
+          _HomeLink(
+            icon: Icons.chat_bubble_outline,
+            meaning: IconTileMeaning.chat,
+            title: 'Chats',
+            onTap: () => context.go(RoutePaths.chats),
+          ),
+          _HomeLink(
+            icon: Icons.groups_outlined,
+            meaning: IconTileMeaning.people,
+            title: 'Roommates',
+            onTap: () => context.go(RoutePaths.roommate),
+          ),
+          HandoffCta(
+            buttonKey: const Key('tenant-flow-next'),
+            label: homiziText(context, 'See how matching works'),
+            onPressed: onMatching,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeLink extends StatelessWidget {
+  const _HomeLink({
+    required this.icon,
+    required this.meaning,
+    required this.title,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconTileMeaning meaning;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return HandoffSection(
+      onTap: onTap,
+      child: Row(
+        children: [
+          IconTile(icon: icon, meaning: meaning, label: title),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              homiziText(context, title),
+              style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: HomiziColors.muted),
+        ],
+      ),
+    );
+  }
+}
+
+class _VisitPick {
+  const _VisitPick({required this.pick, required this.slot});
+
+  final TenantFlowPick pick;
+  final String slot;
+}
+
+_VisitPick? _nextVisit(List<TenantFlowPick> picks, Map<String, String> visits) {
+  for (final entry in visits.entries) {
+    for (final pick in picks) {
+      if (pick.id == entry.key && entry.value.trim().isNotEmpty) {
+        return _VisitPick(pick: pick, slot: entry.value.trim());
+      }
+    }
+  }
+  return null;
 }
 
 class _Missing extends StatelessWidget {

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/safety/domain/safety_rules.dart';
 import 'package:homizi/features/safety/safety_gateway.dart';
@@ -105,97 +105,97 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
         widget.blockedUserId != null &&
         safetySubjectIdOk(widget.blockedUserId!);
     return MinTouchScope(
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: const HomiziBackButton(),
-          title: Text(homiziText(context, 'Report')),
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'Report'),
+          onBack: () => handoffLeave(context),
         ),
-        body: PageBackground(
-          variant: pageVariantFor('report'),
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(homiziText(context, 'You are reporting $targetLabel.')),
-              const SizedBox(height: 8),
-              Text(
+        bottom: HandoffBottomBar(
+          child: HandoffCta(
+            buttonKey: const Key('submit-report'),
+            label: homiziText(context, 'Send report'),
+            busy: _busy,
+            onPressed: () => unawaited(_submit()),
+          ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            HandoffBanner(
+              text: homiziText(
+                context,
+                'Reports are private. The $targetLabel you report is not told who filed it.',
+              ),
+              icon: Icons.shield_outlined,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              homiziText(context, 'What happened?'),
+              style: handoffSectionTitle,
+            ),
+            const SizedBox(height: 8),
+            for (final reason in reportReasonValues)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: HandoffChoice(
+                  title: homiziText(context, reportReasonLabel(reason)),
+                  selected: _reason == reason,
+                  onTap: _busy ? () {} : () => setState(() => _reason = reason),
+                ),
+              ),
+            TextField(
+              key: const Key('report-details'),
+              controller: _details,
+              maxLines: 4,
+              maxLength: 1000,
+              style: handoffBody,
+              decoration: InputDecoration(
+                labelText: homiziText(context, 'Details (optional)'),
+                helperText: homiziText(
+                  context,
+                  'Do not include a phone number or an email address.',
+                ),
+                errorText: _detailsError == null
+                    ? null
+                    : homiziText(context, _detailsError!),
+                filled: true,
+                fillColor: HomiziColors.white,
+              ),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: canBlock && _block,
+              onChanged: !canBlock || _busy
+                  ? null
+                  : (value) => setState(() => _block = value ?? false),
+              title: Text(
                 homiziText(
                   context,
-                  'The person you report is not told who filed it. A staff account can review the report. The report is stored for your account, without a phone number, an email address, or a street address.',
+                  canBlock ? 'Also block this account' : 'Also block',
                 ),
               ),
+              subtitle: Text(
+                homiziText(
+                  context,
+                  canBlock
+                      ? 'A block stops new interest, messages, and contact visibility in both directions.'
+                      : 'This report has no account id to block.',
+                ),
+              ),
+            ),
+            if (_detailsError != null)
+              LiveLabel(
+                key: const Key('report-details-error'),
+                message: homiziText(context, _detailsError!),
+              ),
+            if (_confirmation != null) ...[
               const SizedBox(height: 16),
-              FormSection(
-                title: homiziText(context, 'Reason'),
-                icon: RealLifeIcons.shield,
-                child: OptionGrid(
-                  children: [
-                    for (final reason in reportReasonValues)
-                      OptionTile(
-                        label: homiziText(context, reportReasonLabel(reason)),
-                        icon: RealLifeIcons.shield,
-                        selected: _reason == reason,
-                        onTap: _busy
-                            ? () {}
-                            : () => setState(() => _reason = reason),
-                      ),
-                  ],
-                ),
+              LiveNotice(
+                textKey: const Key('report-confirmation'),
+                message: homiziText(context, _confirmation!),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('report-details'),
-                controller: _details,
-                maxLines: 4,
-                maxLength: 1000,
-                decoration: InputDecoration(
-                  labelText: homiziText(context, 'Details (optional)'),
-                  helperText: homiziText(
-                    context,
-                    'Do not include a phone number or an email address.',
-                  ),
-                  errorText: _detailsError == null
-                      ? null
-                      : homiziText(context, _detailsError!),
-                ),
-              ),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: canBlock && _block,
-                onChanged: !canBlock || _busy
-                    ? null
-                    : (value) => setState(() => _block = value ?? false),
-                title: Text(homiziText(context, 'Also block this account')),
-                subtitle: Text(
-                  homiziText(
-                    context,
-                    canBlock
-                        ? 'A block stops new interest, messages, and contact visibility in both directions.'
-                        : 'This report has no account id to block.',
-                  ),
-                ),
-              ),
-              FilledButton(
-                key: const Key('submit-report'),
-                onPressed: _busy ? null : () => unawaited(_submit()),
-                child: Text(
-                  homiziText(context, _busy ? 'Sending…' : 'Submit report'),
-                ),
-              ),
-              if (_detailsError != null)
-                LiveLabel(
-                  key: const Key('report-details-error'),
-                  message: homiziText(context, _detailsError!),
-                ),
-              if (_confirmation != null) ...[
-                const SizedBox(height: 16),
-                LiveNotice(
-                  textKey: const Key('report-confirmation'),
-                  message: homiziText(context, _confirmation!),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

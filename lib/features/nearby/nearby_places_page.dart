@@ -11,9 +11,11 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/maps/listing_area_map.dart';
+import 'package:homizi/features/nearby/nearby_icons.dart';
 import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
-import 'package:homizi/features/nearby/nearby_row.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// Full-screen nearby commute list. One back button.
 ///
@@ -83,73 +85,128 @@ class _NearbyPlacesPageState extends ConsumerState<NearbyPlacesPage> {
       widget.locality.trim(),
       widget.city.trim(),
     ].where((part) => part.isNotEmpty).join(', ');
-    return Scaffold(
-      key: const Key('nearby-places-page'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
+    final loaded = rows;
+    final live = loaded != null && loaded.any((row) => row.live);
+    return HandoffScaffold(
+      scaffoldKey: const Key('nearby-places-page'),
+      bar: HandoffBar(
+        title: homiziText(context, "What's nearby"),
         leading: const HomiziBackButton(),
-        title: Text(
-          homiziText(context, 'Nearby places'),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.zero,
         children: [
-          if (widget.listing != null)
-            ListingAreaMap(listing: widget.listing!, showPin: true)
-          else
-            _NearbyMap(
-              label: place.isEmpty ? 'Approximate area' : place,
-              latitude: widget.latitude,
-              longitude: widget.longitude,
+          SizedBox(
+            height: 200,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (widget.listing != null)
+                  ListingAreaMap(
+                    listing: widget.listing!,
+                    showPin: true,
+                    height: 200,
+                    showCaption: false,
+                  )
+                else
+                  _NearbyMap(
+                    label: place.isEmpty ? 'Approximate area' : place,
+                    latitude: widget.latitude,
+                    longitude: widget.longitude,
+                  ),
+                if (place.isNotEmpty)
+                  Positioned(
+                    left: 12,
+                    bottom: 12,
+                    child: HandoffPill(
+                      label: homiziText(context, place),
+                      icon: Icons.place,
+                    ),
+                  ),
+              ],
             ),
-          const SizedBox(height: 16),
-          Text(
-            homiziText(
-              context,
-              'Approximate distance and time from this area.',
-            ),
-            style: const TextStyle(color: HomiziColors.muted),
           ),
-          if (place.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Chip(
-                avatar: const Icon(
-                  Icons.place,
-                  color: HomiziColors.logoOrange,
-                  size: 18,
-                ),
-                label: Text(homiziText(context, place)),
-                backgroundColor: HomiziColors.white,
-                side: const BorderSide(color: HomiziColors.line),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          if (rows == null)
+          if (loaded == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Center(
-                child: CircularProgressIndicator(
-                  color: HomiziColors.logoOrange,
-                ),
+                child: CircularProgressIndicator(color: HomiziColors.accent),
               ),
             )
-          else
-            for (final row in rows) NearbyCommuteTile(row: row),
+          else if (loaded.isNotEmpty)
+            ColoredBox(
+              color: HomiziColors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < loaded.length; i++)
+                    HandoffRow(
+                      rowKey: Key('nearby-row-${loaded[i].kind}'),
+                      title: homiziText(context, loaded[i].label),
+                      subtitle: _nearbySubtitle(loaded[i]),
+                      leading: IconTile(
+                        icon: nearbyKindIcon(loaded[i].kind),
+                        meaning: _nearbyMeaning(loaded[i].kind),
+                        label: loaded[i].label,
+                      ),
+                      trailing: _nearbyTrailing(context, loaded[i]),
+                      divider: i < loaded.length - 1,
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                    child: Text(
+                      homiziText(
+                        context,
+                        live
+                            ? 'Places and times from Google Maps.'
+                            : 'Approximate distance and time from this area.',
+                      ),
+                      style: handoffLabel.copyWith(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+String? _nearbySubtitle(NearbyCommuteRow row) {
+  final name = row.name.trim();
+  final km = row.kmLabel;
+  if (name.isEmpty && km.isEmpty) {
+    return null;
+  }
+  if (name.isEmpty) {
+    return km;
+  }
+  if (km.isEmpty) {
+    return name;
+  }
+  return '$name, $km';
+}
+
+Widget? _nearbyTrailing(BuildContext context, NearbyCommuteRow row) {
+  final minutes = row.minutesLabel;
+  if (minutes.isEmpty) {
+    return null;
+  }
+  return Text(
+    homiziText(context, minutes),
+    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+  );
+}
+
+IconTileMeaning _nearbyMeaning(String kind) {
+  return switch (kind) {
+    'hospital' => IconTileMeaning.safety,
+    'supermarket' || 'mall' => IconTileMeaning.alerts,
+    'gym' => IconTileMeaning.likes,
+    'bus' || 'metro' || 'train' || 'airport' => IconTileMeaning.people,
+    _ => IconTileMeaning.location,
+  };
 }
 
 class _NearbyMap extends ConsumerWidget {
@@ -168,7 +225,7 @@ class _NearbyMap extends ConsumerWidget {
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         key: const Key('nearby-places-map'),
-        height: 220,
+        height: 200,
         width: double.infinity,
         child: canDraw
             ? HtmlElementView.fromTagName(

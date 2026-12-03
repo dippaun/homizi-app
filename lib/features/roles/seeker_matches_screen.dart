@@ -9,7 +9,6 @@ import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -28,6 +27,7 @@ import 'package:homizi/features/seekers/seeker_preview_screen.dart';
 import 'package:homizi/features/seekers/seeker_score.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class SeekerMatchesScreen extends ConsumerStatefulWidget {
   const SeekerMatchesScreen({
@@ -164,35 +164,56 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
     final shortCount = scored
         .where((row) => deck.shortlisted.contains(row.profile.id))
         .length;
-    return Scaffold(
-      key: const Key('interested-seekers'),
-      backgroundColor: HomiziColors.soft,
-      appBar: HomiziHomeBar(
-        leading: const HomiziBackButton(key: Key('seekers-back')),
-        actions: [
-          if (widget.showBrokerBadge)
-            const Padding(
-              padding: EdgeInsets.only(right: 4),
-              child: Center(child: BrokerChip()),
+    final forHome =
+        property != null && !property.sample && property.label.trim().isNotEmpty
+        ? property.label.trim()
+        : null;
+    return HandoffScaffold(
+      scaffoldKey: const Key('interested-seekers'),
+      bar: HandoffBar(
+        title: 'People looking for a home',
+        subtitle: forHome,
+        titleSize: 19,
+        backgroundColor: HomiziColors.soft,
+        showDivider: false,
+        onBack: () => HomiziBackButton.leave(context),
+        backKey: const Key('seekers-back'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.showBrokerBadge) const BrokerChip(),
+            IconButton(
+              key: const Key('seekers-bell'),
+              tooltip: homiziText(context, 'Notifications'),
+              onPressed: () {
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  router.push(RoutePaths.notifications);
+                }
+              },
+              icon: const Icon(
+                Icons.notifications_none,
+                color: HomiziColors.ink,
+              ),
             ),
-          IconButton(
-            key: const Key('seekers-bell'),
-            tooltip: homiziText(context, 'Notifications'),
-            onPressed: () {
-              final router = GoRouter.maybeOf(context);
-              if (router != null) {
-                router.push(RoutePaths.notifications);
-              }
-            },
-            icon: const Icon(Icons.notifications_none, color: HomiziColors.ink),
-          ),
-          IconButton(
-            key: const Key('seekers-open-shortlist'),
-            tooltip: homiziText(context, 'Shortlisted'),
-            onPressed: () => setState(() => _tab = SeekerTab.shortlisted),
-            icon: const Icon(Icons.favorite_border, color: HomiziColors.ink),
-          ),
-        ],
+            IconButton(
+              key: const Key('seekers-open-shortlist'),
+              tooltip: homiziText(context, 'Shortlisted'),
+              onPressed: () => setState(() => _tab = SeekerTab.shortlisted),
+              icon: const Icon(Icons.favorite_border, color: HomiziColors.ink),
+            ),
+          ],
+        ),
+      ),
+      bottom: const HandoffBottomBar(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Swipe left: skip', style: handoffLabel),
+            Text('Up: save', style: handoffLabel),
+            Text('Right: like', style: handoffLabel),
+          ],
+        ),
       ),
       body: HomiziFrame(
         child: _loading

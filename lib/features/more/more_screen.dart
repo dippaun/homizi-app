@@ -5,7 +5,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -115,15 +114,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   @override
   Widget build(BuildContext context) {
     final signedIn = ref.watch(signedInProvider);
-    return Scaffold(
-      key: const Key('more-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'More')),
+    return HandoffScaffold(
+      scaffoldKey: const Key('more-screen'),
+      bar: HandoffBar(
+        title: homiziText(context, 'More'),
+        onBack: () => handoffLeave(context),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -293,6 +288,95 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             title: 'About Homizi',
             subtitle: 'What this app is for',
             onTap: () => context.push(RoutePaths.about),
+          ),
+          const SizedBox(height: 12),
+          HandoffRowGroup(
+            children: [
+              HandoffRow(
+                title: homiziText(context, 'Homizi Premium'),
+                subtitle: homiziText(
+                  context,
+                  'See who liked you, top placement',
+                ),
+                leading: const IconTile(
+                  icon: Icons.workspace_premium_outlined,
+                  meaning: IconTileMeaning.alerts,
+                  label: 'Homizi Premium',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(RoutePaths.premium),
+              ),
+              HandoffRow(
+                title: homiziText(context, 'Tools'),
+                subtitle: homiziText(
+                  context,
+                  'Agreement, receipts, rent split',
+                ),
+                leading: const IconTile(
+                  icon: Icons.handyman_outlined,
+                  meaning: IconTileMeaning.home,
+                  label: 'Tools',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(RoutePaths.tools),
+              ),
+              HandoffRow(
+                title: homiziText(context, 'Payments'),
+                subtitle: homiziText(context, 'Receipts and plans'),
+                leading: const IconTile(
+                  icon: Icons.payments_outlined,
+                  meaning: IconTileMeaning.money,
+                  label: 'Payments',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(RoutePaths.payments),
+              ),
+              HandoffRow(
+                title: homiziText(context, 'Saved homes'),
+                subtitle: homiziText(context, 'Homes you liked'),
+                leading: const IconTile(
+                  icon: Icons.favorite_border,
+                  meaning: IconTileMeaning.likes,
+                  label: 'Saved homes',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go(RoutePaths.saved),
+              ),
+              HandoffRow(
+                title: homiziText(context, 'Recently viewed'),
+                subtitle: homiziText(context, 'Homes you opened'),
+                leading: const IconTile(
+                  icon: Icons.history,
+                  meaning: IconTileMeaning.alerts,
+                  label: 'Recently viewed',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(RoutePaths.recentlyViewed),
+              ),
+              HandoffRow(
+                title: homiziText(context, 'Host a room in your flat'),
+                subtitle: homiziText(context, 'Find a flatmate'),
+                leading: const IconTile(
+                  icon: Icons.bedroom_parent_outlined,
+                  meaning: IconTileMeaning.people,
+                  label: 'Host a room',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(RoutePaths.postRoom),
+              ),
+              HandoffRow(
+                title: homiziText(context, 'Settings'),
+                subtitle: homiziText(context, 'Language, privacy, account'),
+                leading: const IconTile(
+                  icon: Icons.settings_outlined,
+                  meaning: IconTileMeaning.alerts,
+                  label: 'Settings',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                divider: false,
+                onTap: () => context.push(RoutePaths.settings),
+              ),
+            ],
           ),
         ],
       ),

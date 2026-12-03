@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -221,152 +223,232 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
   @override
   Widget build(BuildContext context) {
     final open = _open;
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    final fraction = open == null || open.depositPaidInr <= 0
+        ? 0.0
+        : (open.refundInr / open.depositPaidInr).clamp(0.0, 1.0);
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Deposit tracker'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Deposit tracker')),
       ),
-      body: Column(
+      body: HandoffPage(
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.skyline,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          Text(
+            homiziText(
+              context,
+              'Record a deposit you already paid. The reminder stays inside HOMIZI.',
+            ),
+            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
+          ),
+          if (open != null && open.depositPaidInr > 0)
+            HandoffSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(open.propertyLabel, style: handoffLabel),
+                  const SizedBox(height: 4),
+                  Text(
+                    formatInr(open.depositPaidInr),
+                    style: handoffHeadline.copyWith(fontSize: 30),
+                  ),
+                  const SizedBox(height: 12),
+                  _PaidBar(fraction: fraction),
+                  const SizedBox(height: 6),
                   Text(
                     homiziText(
                       context,
-                      'Record a deposit you already paid. The reminder stays inside HOMIZI.',
+                      'Paid ${formatInr(open.depositPaidInr)} · deductions ${formatInr(open.deductionsInr)}',
                     ),
+                    style: handoffLabel.copyWith(fontSize: 12.5),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('deposit-label'),
-                    controller: _label,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Home'),
-                      hintText: homiziText(context, 'Koramangala 5th Block'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('deposit-paid'),
-                    controller: _paid,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Deposit paid'),
-                      hintText: '84000',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('deposit-due'),
-                    controller: _due,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Refund due date'),
-                      hintText: '2026-12-01',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    key: const Key('deposit-save'),
-                    onPressed: _busy ? null : () => unawaited(_save()),
-                    child: Text(homiziText(context, 'Save deposit')),
-                  ),
-                  if (_note != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      homiziText(context, _note!),
-                      key: const Key('deposit-note'),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  for (final row in _rows)
-                    Card.outlined(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        key: Key('deposit-${row.id}'),
-                        title: Text(row.propertyLabel),
-                        subtitle: Text(
-                          homiziText(
-                            context,
-                            'Refund due ${formatInr(row.refundInr)}',
-                          ),
-                          key: Key('deposit-refund-${row.id}'),
-                        ),
-                        onTap: () => setState(() => _openId = row.id),
-                      ),
-                    ),
-                  if (open != null) ...[
-                    Text(
-                      open.propertyLabel,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
+                  if (deductionsExceedDeposit(
+                    open.depositPaidInr,
+                    open.deductionsInr,
+                  ))
                     Text(
                       homiziText(
                         context,
-                        'Paid ${formatInr(open.depositPaidInr)} · deductions ${formatInr(open.deductionsInr)}',
+                        'Deductions are higher than the deposit. The refund shown is zero.',
                       ),
+                      style: handoffLabel,
                     ),
-                    if (deductionsExceedDeposit(
-                      open.depositPaidInr,
-                      open.deductionsInr,
-                    ))
-                      Text(
-                        homiziText(
-                          context,
-                          'Deductions are higher than the deposit. The refund shown is zero.',
-                        ),
-                      ),
-                    for (final deduction in open.deductions)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          '${deduction.label} · ${formatInr(deduction.amountInr)}',
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('deduction-label'),
-                      controller: _deductionLabel,
-                      decoration: InputDecoration(
-                        labelText: homiziText(context, 'Deduction'),
-                        hintText: homiziText(context, 'Painting'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('deduction-amount'),
-                      controller: _deductionAmount,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: homiziText(context, 'Amount'),
-                        hintText: '8000',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      key: const Key('deduction-add'),
-                      onPressed: _busy ? null : () => unawaited(_deduct()),
-                      child: Text(homiziText(context, 'Add deduction')),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      key: const Key('deposit-remind'),
-                      onPressed: _busy ? null : () => unawaited(_remind()),
-                      child: Text(homiziText(context, 'Remind me in the app')),
-                    ),
-                  ],
                 ],
               ),
             ),
+          Text(
+            homiziText(context, 'Deductions agreed at move-out'),
+            style: handoffSectionTitle,
           ),
+          if (open == null || open.deductions.isEmpty)
+            HandoffSection(
+              padding: EdgeInsets.zero,
+              child: HandoffRow(
+                title: homiziText(context, 'None yet'),
+                subtitle: homiziText(
+                  context,
+                  "You'll both see and approve any deduction here",
+                ),
+                leading: const IconTile(
+                  icon: Icons.home_outlined,
+                  meaning: IconTileMeaning.home,
+                  label: 'Deductions',
+                ),
+                divider: false,
+              ),
+            )
+          else
+            HandoffSection(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < open.deductions.length; i++)
+                    HandoffRow(
+                      title: open.deductions[i].label,
+                      subtitle: formatInr(open.deductions[i].amountInr),
+                      divider: i < open.deductions.length - 1,
+                    ),
+                ],
+              ),
+            ),
+          HandoffBanner(
+            tone: HandoffTone.caution,
+            icon: Icons.photo_camera_outlined,
+            text: homiziText(
+              context,
+              'Your move-in photos protect your deposit.',
+            ),
+          ),
+          HandoffSecondaryCta(
+            label: homiziText(context, 'Open move-in checklist'),
+            onPressed: () => context.push(RoutePaths.moveInChecklist),
+          ),
+          HandoffSection(
+            child: Column(
+              children: [
+                TextField(
+                  key: const Key('deposit-label'),
+                  controller: _label,
+                  decoration: _box(context, 'Home'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('deposit-paid'),
+                  controller: _paid,
+                  keyboardType: TextInputType.number,
+                  decoration: _box(context, 'Deposit paid'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('deposit-due'),
+                  controller: _due,
+                  decoration: _box(context, 'Refund due date'),
+                ),
+                const SizedBox(height: 12),
+                HandoffCta(
+                  buttonKey: const Key('deposit-save'),
+                  label: homiziText(context, 'Save deposit'),
+                  busy: _busy,
+                  onPressed: () => unawaited(_save()),
+                ),
+              ],
+            ),
+          ),
+          if (_note != null)
+            Text(
+              homiziText(context, _note!),
+              key: const Key('deposit-note'),
+              style: handoffBody,
+            ),
+          for (final row in _rows)
+            HandoffSection(
+              sectionKey: Key('deposit-${row.id}'),
+              onTap: () => setState(() => _openId = row.id),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.propertyLabel,
+                    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    homiziText(
+                      context,
+                      'Refund due ${formatInr(row.refundInr)}',
+                    ),
+                    key: Key('deposit-refund-${row.id}'),
+                    style: handoffLabel,
+                  ),
+                ],
+              ),
+            ),
+          if (open != null) ...[
+            TextField(
+              key: const Key('deduction-label'),
+              controller: _deductionLabel,
+              decoration: _box(context, 'Deduction'),
+            ),
+            TextField(
+              key: const Key('deduction-amount'),
+              controller: _deductionAmount,
+              keyboardType: TextInputType.number,
+              decoration: _box(context, 'Amount'),
+            ),
+            HandoffSecondaryCta(
+              buttonKey: const Key('deduction-add'),
+              label: homiziText(context, 'Add deduction'),
+              onPressed: _busy ? null : () => unawaited(_deduct()),
+            ),
+            HandoffCta(
+              buttonKey: const Key('deposit-remind'),
+              label: homiziText(context, 'Remind me in the app'),
+              busy: _busy,
+              onPressed: () => unawaited(_remind()),
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  InputDecoration _box(BuildContext context, String label) {
+    return InputDecoration(
+      labelText: homiziText(context, label),
+      filled: true,
+      fillColor: HomiziColors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+    );
+  }
+}
+
+class _PaidBar extends StatelessWidget {
+  const _PaidBar({required this.fraction});
+
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: fraction),
+      duration: const Duration(milliseconds: 1100),
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+      builder: (context, value, _) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            height: 10,
+            child: ColoredBox(
+              color: const Color(0xFFF1EFEB),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: value,
+                  child: const ColoredBox(color: HomiziColors.success),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

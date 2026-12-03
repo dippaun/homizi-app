@@ -11,6 +11,7 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/explore/saved_search.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class SavedSearchesScreen extends ConsumerWidget {
   const SavedSearchesScreen({super.key});
@@ -18,14 +19,10 @@ class SavedSearchesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(savedSearchesProvider);
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Saved searches'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Saved searches')),
       ),
       body: saved.when(
         loading: () => const LoadingState(message: 'Opening saved searches…'),
@@ -42,12 +39,25 @@ class SavedSearchesScreen extends ConsumerWidget {
                   'Save a search from Explore and new homes will be counted here.',
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) =>
-                _SavedSearchTile(search: items[index]),
+          return HandoffPage(
+            children: [
+              HandoffSection(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var index = 0; index < items.length; index++)
+                      _SavedSearchTile(
+                        search: items[index],
+                        last: index == items.length - 1,
+                      ),
+                  ],
+                ),
+              ),
+              HandoffSecondaryCta(
+                label: homiziText(context, 'Save the current search'),
+                onPressed: () => context.go(RoutePaths.explore),
+              ),
+            ],
           );
         },
       ),
@@ -56,77 +66,65 @@ class SavedSearchesScreen extends ConsumerWidget {
 }
 
 class _SavedSearchTile extends ConsumerWidget {
-  const _SavedSearchTile({required this.search});
+  const _SavedSearchTile({required this.search, required this.last});
 
   final SavedSearch search;
+  final bool last;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      key: Key('saved-search-${search.id}'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    homiziText(context, search.label),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                if (search.newCount > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      key: Key('saved-search-new-${search.id}'),
-                      homiziText(context, '${search.newCount} new'),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
+    final place = [
+      if (search.locality != null) search.locality,
+      if (search.city != null) search.city,
+    ].whereType<String>().join(', ');
+    return HandoffRow(
+      rowKey: Key('saved-search-${search.id}'),
+      title: homiziText(context, search.label),
+      subtitle: place,
+      divider: !last,
+      leading: const IconTile(
+        icon: Icons.notifications_none,
+        meaning: IconTileMeaning.alerts,
+        label: 'Saved search',
+      ),
+      onTap: () {
+        ref.read(listingFilterProvider.notifier).replace(search.filters);
+        context.go(RoutePaths.explore);
+      },
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (search.newCount > 0)
             Text(
-              homiziText(
-                context,
-                [
-                  if (search.locality != null) search.locality,
-                  if (search.city != null) search.city,
-                ].whereType<String>().join(', '),
+              key: Key('saved-search-new-${search.id}'),
+              homiziText(context, '${search.newCount} new'),
+              style: handoffLabel.copyWith(
+                color: HomiziColors.accent,
+                fontWeight: FontWeight.w700,
               ),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            )
+          else
+            Text(
+              homiziText(context, 'No new'),
+              style: handoffLabel.copyWith(fontSize: 12.5),
             ),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () {
-                    ref
-                        .read(listingFilterProvider.notifier)
-                        .replace(search.filters);
-                    context.go(RoutePaths.explore);
-                  },
-                  child: Text(homiziText(context, 'Show homes')),
-                ),
-                TextButton(
-                  onPressed: () => unawaited(_checked(ref)),
-                  child: Text(homiziText(context, 'Mark checked')),
-                ),
-                IconButton(
-                  tooltip: homiziText(context, 'Delete search'),
-                  onPressed: () => unawaited(_delete(ref)),
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
-            ),
-          ],
-        ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: homiziText(context, 'Mark checked'),
+                onPressed: () => unawaited(_checked(ref)),
+                icon: const Icon(Icons.done_all, size: 18),
+              ),
+              IconButton(
+                tooltip: homiziText(context, 'Delete search'),
+                onPressed: () => unawaited(_delete(ref)),
+                icon: const Icon(Icons.delete_outline, size: 18),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

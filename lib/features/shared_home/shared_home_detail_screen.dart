@@ -12,6 +12,7 @@ import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// "Home & housemate details": rooms, who lives there, the housemate, and
 /// the same match % as the card.
@@ -24,28 +25,26 @@ class SharedHomeDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(sharedHomesProvider);
     final home = state.byId(homeId);
-    return Scaffold(
-      key: const Key('shared-detail-screen'),
-      backgroundColor: HomiziColors.surface,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Home & housemate details')),
-      ),
-      body: SafeArea(
-        top: false,
-        child: home == null
-            ? (state.loading
-                  ? const LoadingState(message: 'Loading this home…')
-                  : EmptyState(
-                      title: 'This home is not available',
-                      message: 'It may have been rented or taken down.',
-                      actionLabel: 'See other homes',
-                      onAction: () =>
-                          context.pushReplacement(SharedHomePaths.results()),
-                    ))
-            : _Body(home: home),
-      ),
+    final missing = home == null;
+    return HandoffScaffold(
+      scaffoldKey: const Key('shared-detail-screen'),
+      bar: missing
+          ? HandoffBar(
+              title: homiziText(context, 'Home & housemate details'),
+              leading: const HomiziBackButton(),
+            )
+          : null,
+      body: missing
+          ? (state.loading
+                ? const LoadingState(message: 'Loading this home…')
+                : EmptyState(
+                    title: 'This home is not available',
+                    message: 'It may have been rented or taken down.',
+                    actionLabel: 'See other homes',
+                    onAction: () =>
+                        context.pushReplacement(SharedHomePaths.results()),
+                  ))
+          : _Body(home: home),
     );
   }
 }
@@ -71,122 +70,197 @@ class _Body extends ConsumerWidget {
     final fit = fitFor(home, need);
     final full = (home.occupancy.freePlaces ?? 1) <= 0;
     final share = home.shareFor(need.occupancy);
-    return ListView(
-      key: const Key('shared-detail-list'),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    final free = home.occupancy.freePlaces;
+    final roomLine = free == null
+        ? home.priceLine
+        : '${free == 1 ? '1 room free' : '$free rooms free'} · ${home.priceLine}';
+    return Column(
       children: [
-        ShHomePhoto(
-          asset: home.listing.photoAssets.isEmpty
-              ? null
-              : home.listing.photoAssets.first,
-          match: match,
-          pillKey: const Key('shared-detail-match'),
-          height: 200,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Flexible(child: ShTag(label: home.tag)),
-            if (home.sample) ...[
-              const SizedBox(width: 8),
-              const ShSampleChip(),
-            ],
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          home.listing.title,
-          style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
-        Text('${home.place} · ${home.priceLine}'),
-        const SizedBox(height: 12),
-        NearbyPlacesPreview(
-          cacheKey: home.listing.id,
-          city: home.listing.city,
-          locality: home.listing.locality,
-          latitude: home.listing.approxLatitude,
-          longitude: home.listing.approxLongitude,
-          listing: home.listing,
-        ),
-        if (home.listing.summary.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(home.listing.summary, style: text.bodyMedium),
-        ],
-        const SizedBox(height: 16),
-        ShSection(
-          title: 'About the home',
-          icon: Icons.home_outlined,
-          child: ShOccupancyTable(
-            occupancy: home.occupancy,
-            shareLine: '${formatInr(share)} / month',
-            tableKey: const Key('shared-detail-occupancy'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        ShSection(
-          title: home.occupancy.housemates.length > 1
-              ? 'Current housemates'
-              : 'Current housemate',
-          icon: Icons.person_outline,
-          child: home.occupancy.housemates.isEmpty
-              ? Text(
-                  homiziText(
-                    context,
-                    home.occupancy.currentlyLiving == 0
-                        ? 'Nobody lives here yet. You would be the first.'
-                        : 'The host has not added who lives here yet.',
-                  ),
-                )
-              : Column(
+        Expanded(
+          child: ListView(
+            key: const Key('shared-detail-list'),
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              SizedBox(
+                height: 300,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    for (final mate in home.occupancy.housemates)
-                      _Housemate(mate: mate),
+                    ShHomePhoto(
+                      asset: home.listing.photoAssets.isEmpty
+                          ? null
+                          : home.listing.photoAssets.first,
+                      match: match,
+                      pillKey: const Key('shared-detail-match'),
+                      height: 300,
+                    ),
+                    const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x00171A21), Color(0xC7171A21)],
+                            stops: [0.4, 1],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: MediaQuery.paddingOf(context).top + 4,
+                      left: 4,
+                      child: const HomiziBackButton(),
+                    ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            homiziText(context, 'Home & housemate details'),
+                            style: handoffLabel.copyWith(
+                              color: HomiziColors.white,
+                            ),
+                          ),
+                          Text(
+                            home.listing.title,
+                            style: handoffHeadline.copyWith(
+                              color: HomiziColors.white,
+                              fontSize: 24,
+                            ),
+                          ),
+                          Text(
+                            roomLine,
+                            style: handoffLabel.copyWith(
+                              color: HomiziColors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Icon(
-              fit.fits ? Icons.check_circle : Icons.info_outline,
-              color: fit.fits ? HomiziColors.success : HomiziColors.warning,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                homiziText(context, fit.line),
-                key: const Key('shared-detail-fit'),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(child: ShTag(label: home.tag)),
+                        if (home.sample) ...[
+                          const SizedBox(width: 8),
+                          const ShSampleChip(),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${home.place} · ${home.priceLine}',
+                        style: handoffBody,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    HandoffSection(
+                      child: Row(
+                        children: [
+                          Icon(
+                            fit.fits ? Icons.check_circle : Icons.info_outline,
+                            color: fit.fits
+                                ? HomiziColors.success
+                                : HomiziColors.warning,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              homiziText(context, fit.line),
+                              key: const Key('shared-detail-fit'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    NearbyPlacesPreview(
+                      cacheKey: home.listing.id,
+                      city: home.listing.city,
+                      locality: home.listing.locality,
+                      latitude: home.listing.approxLatitude,
+                      longitude: home.listing.approxLongitude,
+                      listing: home.listing,
+                    ),
+                    if (home.listing.summary.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(home.listing.summary, style: text.bodyMedium),
+                    ],
+                    const SizedBox(height: 16),
+                    ShSection(
+                      title: 'About the home',
+                      icon: Icons.home_outlined,
+                      child: ShOccupancyTable(
+                        occupancy: home.occupancy,
+                        shareLine: '${formatInr(share)} / month',
+                        tableKey: const Key('shared-detail-occupancy'),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ShSection(
+                      title: 'Who lives here',
+                      icon: Icons.person_outline,
+                      child: home.occupancy.housemates.isEmpty
+                          ? Text(
+                              homiziText(
+                                context,
+                                home.occupancy.currentlyLiving == 0
+                                    ? 'Nobody lives here yet. You would be the first.'
+                                    : 'The host has not added who lives here yet.',
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                for (final mate in home.occupancy.housemates)
+                                  _Housemate(mate: mate),
+                              ],
+                            ),
+                    ),
+                    if (!home.sample) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('shared-full-listing'),
+                        onPressed: () =>
+                            context.push(RoutePaths.listing(home.id)),
+                        icon: const Icon(Icons.open_in_new),
+                        label: Text(homiziText(context, 'View full listing')),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 18),
-        if (open != null)
-          ShGradientButton(
-            buttonKey: const Key('shared-view-request'),
-            icon: Icons.mark_email_read_outlined,
-            label: 'View your join request',
-            onPressed: () => context.push(SharedHomePaths.request(open!.id)),
-          )
-        else
-          ShGradientButton(
-            buttonKey: const Key('shared-request-join'),
-            icon: Icons.send_outlined,
-            label: full ? 'This home is full' : 'Request to join',
-            onPressed: full
-                ? null
-                : () => context.push(SharedHomePaths.join(home.id)),
-          ),
-        if (!home.sample) ...[
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            key: const Key('shared-full-listing'),
-            onPressed: () => context.push(RoutePaths.listing(home.id)),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(homiziText(context, 'View full listing')),
-          ),
-        ],
+        HandoffBottomBar(
+          child: open != null
+              ? ShGradientButton(
+                  buttonKey: const Key('shared-view-request'),
+                  icon: Icons.mark_email_read_outlined,
+                  label: 'View your join request',
+                  onPressed: () =>
+                      context.push(SharedHomePaths.request(open!.id)),
+                )
+              : ShGradientButton(
+                  buttonKey: const Key('shared-request-join'),
+                  icon: Icons.send_outlined,
+                  label: full ? 'This home is full' : 'Ask to join',
+                  onPressed: full
+                      ? null
+                      : () => context.push(SharedHomePaths.join(home.id)),
+                ),
+        ),
       ],
     );
   }

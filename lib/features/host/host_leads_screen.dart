@@ -5,13 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class HostLeadRow {
   const HostLeadRow({required this.lead, required this.place});
@@ -46,6 +45,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
   var _loading = true;
   String? _error;
   String? _busyId;
+  var _tab = 0;
 
   @override
   void initState() {
@@ -121,26 +121,61 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     }
   }
 
+  List<HostLeadRow> _visible() {
+    return [
+      for (final row in _rows)
+        if (_matchesTab(row)) row,
+    ];
+  }
+
+  bool _matchesTab(HostLeadRow row) {
+    final lead = row.lead;
+    return switch (_tab) {
+      1 => lead.kind != 'visit' && lead.status == 'replied',
+      2 => lead.kind == 'visit',
+      3 => lead.status == 'closed',
+      _ => lead.kind != 'visit' && lead.status == 'new',
+    };
+  }
+
+  String _tabLabel(String name, int count) {
+    if (_loading || count <= 0) {
+      return name;
+    }
+    return '$name · $count';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const Key('host-leads-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Lead inbox')),
+    final fresh = _rows.where((row) => row.lead.status == 'new').length;
+    final replied = _rows
+        .where(
+          (row) => row.lead.kind != 'visit' && row.lead.status == 'replied',
+        )
+        .length;
+    final visits = _rows.where((row) => row.lead.kind == 'visit').length;
+    final closed = _rows.where((row) => row.lead.status == 'closed').length;
+    final visible = _loading ? const <HostLeadRow>[] : _visible();
+    return HandoffScaffold(
+      scaffoldKey: const Key('host-leads-screen'),
+      bar: HandoffBar(
+        title: 'Leads and visits',
+        onBack: () => handoffLeave(context),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
-                Text(
-                  homiziText(
-                    context,
-                    'Interests and visit requests on your homes in India. Phone numbers and email addresses stay hidden.',
-                  ),
+                HandoffTabs(
+                  labels: [
+                    _tabLabel('New', fresh),
+                    _tabLabel('Replied', replied),
+                    _tabLabel('Visits', visits),
+                    _tabLabel('Closed', closed),
+                  ],
+                  index: _tab,
+                  onChanged: (index) => setState(() => _tab = index),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -157,11 +192,11 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                     onPressed: () => unawaited(_load()),
                     child: Text(homiziText(context, 'Try again')),
                   ),
-                ] else if (_rows.isEmpty) ...[
+                ] else if (visible.isEmpty) ...[
                   const SizedBox(height: 16),
                   Text(homiziText(context, 'No leads yet.')),
                 ] else
-                  for (final row in _rows) ...[
+                  for (final row in visible) ...[
                     const SizedBox(height: 12),
                     _LeadTile(
                       row: row,
@@ -190,46 +225,94 @@ class _LeadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lead = row.lead;
-    return Card.outlined(
-      key: Key('host-lead-${lead.id}'),
-      color: HomiziColors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              homiziText(context, lead.nameLabel),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(homiziText(context, row.place)),
-            const SizedBox(height: 8),
-            Text(
-              homiziText(
-                context,
-                '${ownerLeadKindLabel(lead.kind)} · ${ownerLeadStatusLabel(lead.status)}',
+    return HandoffSection(
+      sectionKey: Key('host-lead-${lead.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const IconTile(
+                icon: Icons.person_outline,
+                meaning: IconTileMeaning.people,
+                label: 'Lead',
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(homiziText(context, ownerLeadResponseLabel(lead))),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final status in const ['new', 'replied', 'closed'])
-                  OutlinedButton(
-                    key: Key('host-lead-${lead.id}-$status'),
-                    onPressed: busy ? null : () => onStatus(status),
-                    child: Text(
-                      homiziText(context, ownerLeadStatusLabel(status)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, lead.nameLabel),
+                      style: handoffBody.copyWith(fontWeight: FontWeight.w700),
                     ),
-                  ),
-              ],
-            ),
-          ],
-        ),
+                    Text(
+                      homiziText(context, 'Wants: ${row.place}'),
+                      style: handoffLabel,
+                    ),
+                  ],
+                ),
+              ),
+              if (lead.status == 'new') const HandoffPulseDot(),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              HandoffPill(
+                label: ownerLeadStatusLabel(lead.status),
+                tone: lead.status == 'replied'
+                    ? HandoffTone.success
+                    : HandoffTone.caution,
+              ),
+              HandoffPill(label: ownerLeadKindLabel(lead.kind)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            homiziText(context, ownerLeadResponseLabel(lead)),
+            style: handoffLabel,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: HandoffSecondaryCta(
+                  label: 'Offer visit times',
+                  onPressed: busy
+                      ? null
+                      : () => context.push(RoutePaths.hostVisits),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: HandoffCta(
+                  buttonKey: Key('host-lead-${lead.id}-replied'),
+                  label: 'Reply',
+                  busy: busy,
+                  onPressed: busy ? null : () => onStatus('replied'),
+                ),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                key: Key('host-lead-${lead.id}-new'),
+                onPressed: busy ? null : () => onStatus('new'),
+                child: Text(homiziText(context, 'New')),
+              ),
+              TextButton(
+                key: Key('host-lead-${lead.id}-closed'),
+                onPressed: busy ? null : () => onStatus('closed'),
+                child: Text(homiziText(context, 'Closed')),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

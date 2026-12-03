@@ -10,7 +10,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/viewer_city.dart';
@@ -64,23 +63,17 @@ class PrioritiesScreen extends ConsumerWidget {
     final state = ref.watch(priorityStateProvider);
     return RepaintBoundary(
       key: const Key('priority-shot'),
-      child: Scaffold(
-        backgroundColor: HomiziColors.soft,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.soft,
-          foregroundColor: HomiziColors.ink,
-          leading: HomiziBackButton(
-            onPressed: () {
-              final router = GoRouter.of(context);
-              if (router.canPop()) {
-                router.pop();
-              } else {
-                router.go(RoutePaths.home);
-              }
-            },
-          ),
-          title: Text(homiziText(context, 'Set My Priorities')),
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'What matters most to you?'),
+          onBack: () {
+            final router = GoRouter.of(context);
+            if (router.canPop()) {
+              router.pop();
+            } else {
+              router.go(RoutePaths.home);
+            }
+          },
         ),
         body: PageBackground(
           variant: pageVariantFor('priorities'),
@@ -469,8 +462,22 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Header(
-          title: 'Set your priorities',
+          title: 'What matters most to you?',
           roleLine: 'Tenant / Flatmate',
+        ),
+        Text(
+          homiziText(
+            context,
+            'Your answers are already filled in from sign-up. Put the most important at the top and mark anything you will not compromise on.',
+          ),
+          style: handoffLabel.copyWith(fontSize: 14, height: 1.4),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => context.push(RoutePaths.tenantProfile),
+            child: Text(homiziText(context, 'Change my answers')),
+          ),
         ),
         if (saved.saved) const _SavedChangePrompt(),
         PriorityTabs(
@@ -556,11 +563,10 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
                   ],
                 ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: ShGradientButton(
+        HandoffBottomBar(
+          child: HandoffCta(
             buttonKey: const Key('priority-save'),
-            label: 'Save My Priorities',
+            label: homiziText(context, 'Save and show matches'),
             busy: _busy,
             onPressed: () => unawaited(_save(draft)),
           ),
@@ -1135,12 +1141,18 @@ class _LifestyleFormState extends State<_LifestyleForm> {
             'required': 'I have pets',
             'undisclosed': 'Prefer not to say',
           }, (v) => value.copyWith(pets: v)),
-          pick('schedule', 'Sleep schedule', value.schedule, const {
-            'early': 'Early',
-            'flexible': 'Flexible',
-            'night': 'Night',
-            'undisclosed': 'Prefer not to say',
-          }, (v) => value.copyWith(schedule: v)),
+          pick(
+            'schedule',
+            'Sleep schedule',
+            value.schedule,
+            const {
+              'early': 'Early',
+              'flexible': 'Flexible',
+              'night': 'Night',
+              'undisclosed': 'Prefer not to say',
+            },
+            (v) => value.copyWith(schedule: v),
+          ),
           pick('work', 'Work style', value.workStyle, const {
             'office': 'Office',
             'hybrid': 'Hybrid',
@@ -1321,11 +1333,10 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: ShGradientButton(
+        HandoffBottomBar(
+          child: HandoffCta(
             buttonKey: const Key('priority-save'),
-            label: 'Save Priorities',
+            label: homiziText(context, 'Save and show matches'),
             busy: _busy,
             onPressed: () => unawaited(_save(draft)),
           ),

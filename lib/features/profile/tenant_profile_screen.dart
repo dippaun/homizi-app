@@ -10,7 +10,6 @@ import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/verification/identity_verification_gateway.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/range_field.dart';
 import 'package:homizi/core/widgets/state_views.dart';
@@ -265,18 +264,25 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
     final name = _name.text.trim();
     final demo = ref.watch(appConfigProvider).demoSkipLogin;
     const signInCopy = 'Sign in to create your tenant profile.';
+    final areaText = _localities.text.trim();
     return MinTouchScope(
-      child: Scaffold(
-        backgroundColor: HomiziColors.soft,
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'My answers'),
+          onBack: () => handoffLeave(context),
+        ),
+        bottom: _view == ViewStatus.ready
+            ? HandoffBottomBar(
+                child: HandoffCta(
+                  buttonKey: const Key('save-tenant-profile'),
+                  label: homiziText(context, 'Save answers'),
+                  busy: _busy,
+                  onPressed: () => unawaited(_save()),
+                ),
+              )
+            : null,
         body: CustomScrollView(
           slivers: [
-            SliverAppBar.large(
-              automaticallyImplyLeading: false,
-              backgroundColor: HomiziColors.soft,
-              surfaceTintColor: HomiziColors.soft,
-              leading: const HomiziBackButton(),
-              title: Text(homiziText(context, 'My answers')),
-            ),
             if (_view != ViewStatus.ready)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -304,9 +310,52 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const InfoNote(
+                      const HandoffBanner(
                         text:
                             'Change an answer here and it updates your profile, roommate card and Homizi Fit.',
+                        icon: Icons.info_outline,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: HandoffSection(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Budget', style: handoffLabel),
+                                  Text(
+                                    '${formatInr(_budgetMin)}–${formatInr(_budgetMax)}',
+                                    style: handoffBody.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (areaText.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: HandoffSection(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Areas', style: handoffLabel),
+                                    Text(
+                                      areaText,
+                                      style: handoffBody.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Card(
@@ -478,7 +527,12 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                           message: homiziText(context, _occupancyError!),
                         ),
                       const SizedBox(height: 12),
-                      Text(homiziText(context, 'Property types')),
+                      Text(
+                        homiziText(context, 'What you want'),
+                        style: handoffBody.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -544,16 +598,6 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                           message: homiziText(context, _note!),
                         ),
                       const SizedBox(height: 12),
-                      FilledButton(
-                        key: const Key('save-tenant-profile'),
-                        onPressed: _busy ? null : () => unawaited(_save()),
-                        child: Text(
-                          homiziText(
-                            context,
-                            _busy ? 'Saving…' : 'Save profile',
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 8),
                       FilledButton.tonal(
                         onPressed: _busy || !canQueue

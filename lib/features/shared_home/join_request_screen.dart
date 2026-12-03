@@ -9,6 +9,7 @@ import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// "Choose your match" (individual or group), then "Send join request".
 class JoinRequestScreen extends ConsumerStatefulWidget {
@@ -93,28 +94,21 @@ class _JoinRequestScreenState extends ConsumerState<JoinRequestScreen> {
           _back();
         }
       },
-      child: Scaffold(
-        key: const Key('join-screen'),
-        backgroundColor: HomiziColors.surface,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: HomiziBackButton(onPressed: _back),
-          title: Text(
-            homiziText(
-              context,
-              _choosing ? 'Choose your match' : 'Send join request',
-            ),
+      child: HandoffScaffold(
+        scaffoldKey: const Key('join-screen'),
+        bar: HandoffBar(
+          title: homiziText(
+            context,
+            _choosing ? 'Choose your match' : 'Ask to join',
           ),
+          leading: HomiziBackButton(onPressed: _back),
         ),
-        body: SafeArea(
-          top: false,
-          child: home == null
-              ? const EmptyState(
-                  title: 'This home is not available',
-                  message: 'It may have been rented or taken down.',
-                )
-              : (_choosing ? _choose(home, need) : _confirm(home, need)),
-        ),
+        body: home == null
+            ? const EmptyState(
+                title: 'This home is not available',
+                message: 'It may have been rented or taken down.',
+              )
+            : (_choosing ? _choose(home, need) : _confirm(home, need)),
       ),
     );
   }

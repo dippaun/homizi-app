@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/handoff_svg.dart';
 import 'package:homizi/ui/kit/real_life_icons.dart';
 
 /// Icon chip that stays a [FilterChip] or [ChoiceChip]. Multi-select uses
@@ -30,7 +31,7 @@ class IconChoiceChip extends StatelessWidget {
     final wash = post
         ? HomiziColors.homiziLavender
         : HomiziColors.logoOrange.withValues(alpha: 0.10);
-    final avatar = Icon(
+    final avatar = handoffGlyph(
       icon ?? iconForChoice(_labelText(label)),
       size: 18,
       color: color,

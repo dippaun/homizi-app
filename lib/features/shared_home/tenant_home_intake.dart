@@ -11,7 +11,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 const tenantHomeIntakeKey = 'flutter.homizi.tenant_home_intake';
@@ -214,24 +213,26 @@ class _TenantSharedIntakeState extends ConsumerState<TenantSharedIntake> {
   Widget _form({required Key key}) {
     return ListView(
       key: key,
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        Text('Your home brief', style: handoffHeadline.copyWith(fontSize: 22)),
+        const SizedBox(height: 6),
         Text(
           homiziText(context, 'Add complete details'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: HomiziColors.ink,
-          ),
+          style: handoffSectionTitle,
         ),
         const SizedBox(height: 6),
+        Text(
+          'Owners and brokers see this brief and can send you homes. It is built from your answers.',
+          style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
+        ),
+        const SizedBox(height: 8),
         Text(
           homiziText(
             context,
             'Tell us about the home first. Homes and requests open once these details are saved.',
           ),
-          style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          style: handoffLabel,
         ),
         const SizedBox(height: 16),
         PlaceAutocompleteField(
@@ -311,10 +312,9 @@ class _TenantSharedIntakeState extends ConsumerState<TenantSharedIntake> {
           ),
         ],
         const SizedBox(height: 20),
-        ShGradientButton(
+        HandoffCta(
           buttonKey: const Key('tenant-intake-save'),
-          label: 'Save and see homes',
-          icon: Icons.home_outlined,
+          label: 'Publish my brief',
           onPressed: () => unawaited(_save()),
         ),
       ],
@@ -331,14 +331,28 @@ class _TenantSharedIntakeState extends ConsumerState<TenantSharedIntake> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
         Text(
-          homiziText(context, intake.address),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: HomiziColors.ink,
+          homiziText(context, 'Your home brief'),
+          style: handoffHeadline.copyWith(fontSize: 22),
+        ),
+        const SizedBox(height: 8),
+        HandoffSection(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              if (intake.address.trim().isNotEmpty)
+                HandoffRow(title: 'Areas', subtitle: intake.address),
+              if (intake.propertyType.trim().isNotEmpty)
+                HandoffRow(title: 'Looking for', subtitle: intake.propertyType),
+              if (intake.rooms > 0)
+                HandoffRow(
+                  title: 'Rooms',
+                  subtitle: '${intake.rooms}',
+                  divider: false,
+                ),
+            ],
           ),
         ),
+        Text(homiziText(context, intake.address), style: handoffLabel),
         const SizedBox(height: 4),
         Text(
           '${intake.propertyType} · ${intake.rooms} ${intake.rooms == 1 ? 'room' : 'rooms'}',

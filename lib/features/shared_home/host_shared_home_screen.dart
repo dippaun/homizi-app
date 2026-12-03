@@ -140,54 +140,69 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final listings = ref.watch(ownerListingsProvider);
-    final page = Scaffold(
-      key: const Key('host-shared-screen'),
-      backgroundColor: HomiziColors.surface,
-      appBar: widget.postChrome
-          ? const PostPropertyBar()
-          : AppBar(
-              automaticallyImplyLeading: false,
-              leading: const HomiziBackButton(),
-              title: Text(homiziText(context, 'Post a shared home')),
-            ),
-      body: SafeArea(
-        top: false,
-        child: listings.when(
-          loading: () => const LoadingState(message: 'Loading your homes…'),
-          error: (error, _) => ErrorState(
-            title: 'Your homes did not load',
-            message: 'Check your connection and try again.',
-            onRetry: () => ref.invalidate(ownerListingsProvider),
-          ),
-          data: (rows) {
-            if (ref.watch(currentRoleProvider) == HomiziRole.tenant) {
-              return const TenantSharedIntake(key: Key('tenant-shared-intake'));
-            }
-            if (_savedToAccount != null) {
-              return _done(rows);
-            }
-            if (rows.isEmpty) {
-              return EmptyState(
-                title: 'Post your home first',
-                message:
-                    'Add the home as a listing, then come back to add who lives there and the vacant rooms.',
-                actionLabel: 'Post a listing',
-                onAction: () => context.push(
-                  widget.postChrome
-                      ? RoutePaths.postOwner
-                      : '${RoutePaths.listingEditor}?fresh=1',
-                ),
-              );
-            }
-            return _form(rows);
-          },
+    final page = listings.when(
+      loading: () =>
+          _shell(body: const LoadingState(message: 'Loading your homes…')),
+      error: (error, _) => _shell(
+        body: ErrorState(
+          title: 'Your homes did not load',
+          message: 'Check your connection and try again.',
+          onRetry: () => ref.invalidate(ownerListingsProvider),
         ),
       ),
+      data: (rows) {
+        if (ref.watch(currentRoleProvider) == HomiziRole.tenant) {
+          return _shell(
+            body: const TenantSharedIntake(key: Key('tenant-shared-intake')),
+          );
+        }
+        if (_savedToAccount != null) {
+          return _shell(body: _done(rows));
+        }
+        if (rows.isEmpty) {
+          return _shell(
+            body: EmptyState(
+              title: 'Post your home first',
+              message:
+                  'Add the home as a listing, then come back to add who lives there and the vacant rooms.',
+              actionLabel: 'Post a listing',
+              onAction: () => context.push(
+                widget.postChrome
+                    ? RoutePaths.postOwner
+                    : '${RoutePaths.listingEditor}?fresh=1',
+              ),
+            ),
+          );
+        }
+        return _shell(body: _form(rows));
+      },
     );
     if (!widget.postChrome) {
       return page;
     }
     return FlowAccentScope(child: page);
+  }
+
+  Widget _shell({required Widget body, Widget? bottom}) {
+    final footer = bottom == null ? null : HandoffBottomBar(child: bottom);
+    if (widget.postChrome) {
+      return Scaffold(
+        key: const Key('host-shared-screen'),
+        backgroundColor: HomiziColors.soft,
+        appBar: const PostPropertyBar(),
+        body: body,
+        bottomNavigationBar: footer,
+      );
+    }
+    return HandoffScaffold(
+      scaffoldKey: const Key('host-shared-screen'),
+      bar: HandoffBar(
+        title: homiziText(context, 'Find a flatmate for your room'),
+        leading: const HomiziBackButton(),
+      ),
+      bottom: footer,
+      body: body,
+    );
   }
 
   Widget _number({
@@ -224,16 +239,35 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
       key: const Key('host-shared-list'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Text(
-          homiziText(context, 'Add complete details'),
-          style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          homiziText(
+        if (widget.postChrome)
+          PostGradientButton(
+            buttonKey: const Key('host-save'),
+            label: 'Publish room',
+            busy: _busy,
+            showArrow: false,
+            onPressed: _busy ? null : () => _save(rows),
+          )
+        else
+          ShGradientButton(
+            buttonKey: const Key('host-save'),
+            icon: Icons.check,
+            label: 'Publish room',
+            busy: _busy,
+            onPressed: () => _save(rows),
+          ),
+        const SizedBox(height: 12),
+        HandoffBanner(
+          text: homiziText(
             context,
             'Seekers match on the rooms that are actually free, not just BHK.',
           ),
+          tone: HandoffTone.success,
+          icon: Icons.star_outline,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          homiziText(context, 'Add complete details'),
+          style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 16),
         ShSection(
@@ -526,23 +560,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
             style: const TextStyle(color: HomiziColors.error),
           ),
         ],
-        const SizedBox(height: 16),
-        if (widget.postChrome)
-          PostGradientButton(
-            buttonKey: const Key('host-save'),
-            label: 'Save shared home details',
-            busy: _busy,
-            showArrow: false,
-            onPressed: _busy ? null : () => _save(rows),
-          )
-        else
-          ShGradientButton(
-            buttonKey: const Key('host-save'),
-            icon: Icons.check,
-            label: 'Save shared home details',
-            busy: _busy,
-            onPressed: () => _save(rows),
-          ),
         const SizedBox(height: 8),
         TextButton(
           key: const Key('host-open-requests'),

@@ -99,71 +99,92 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    final openCount = _reports
+        .where((report) => report.status == 'open')
+        .length;
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Reports to review'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Review reports')),
-      ),
-      body: ContentBody(
-        pageId: 'moderation-reports',
-        child: _loading
-            ? const LoadingState(message: 'Opening the queue…')
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    homiziText(
-                      context,
-                      'Open reports for a staff account. No phone number or email is shown.',
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      key: const Key('open-service-leads'),
-                      onPressed: () =>
-                          context.push(RoutePaths.staffServiceLeads),
-                      child: Text(homiziText(context, 'Service requests')),
-                    ),
-                  ),
-                  if (_note != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      homiziText(context, _note!),
-                      key: const Key('moderation-note'),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  if (_reports.isEmpty)
-                    Text(homiziText(context, 'No reports are waiting.'))
-                  else
-                    for (final report in _reports) ...[
-                      _ReportCard(
-                        report: report,
-                        busy: _busy,
-                        onReview: (status) => _run(
-                          () => ref
-                              .read(moderationGatewayProvider)
-                              .reviewReport(report.id, status),
-                        ),
-                        onHide: () => _run(
-                          () => ref
-                              .read(moderationGatewayProvider)
-                              .hideListing(report.targetId),
-                        ),
-                        onSuspend: () => _run(
-                          () => ref
-                              .read(moderationGatewayProvider)
-                              .suspendUser(report.targetId),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                ],
+        trailing: openCount == 0
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: HandoffPill(
+                  label: '$openCount open',
+                  tone: HandoffTone.caution,
+                ),
               ),
       ),
+      body: _loading
+          ? const LoadingState(message: 'Opening the queue…')
+          : Column(
+              children: [
+                const _StaffStrip(),
+                Expanded(
+                  child: ContentBody(
+                    pageId: 'moderation-reports',
+                    child: HandoffPage(
+                      children: [
+                        Text(
+                          homiziText(
+                            context,
+                            'Open reports for a staff account. Reports show ids and reasons only. No phone numbers or emails.',
+                          ),
+                          style: handoffLabel.copyWith(
+                            fontSize: 14,
+                            height: 1.45,
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            key: const Key('open-service-leads'),
+                            onPressed: () =>
+                                context.push(RoutePaths.staffServiceLeads),
+                            child: Text(
+                              homiziText(context, 'Service requests'),
+                            ),
+                          ),
+                        ),
+                        if (_note != null)
+                          Text(
+                            homiziText(context, _note!),
+                            key: const Key('moderation-note'),
+                            style: handoffBody,
+                          ),
+                        if (_reports.isEmpty)
+                          Text(
+                            homiziText(context, 'No reports are waiting.'),
+                            style: handoffLabel,
+                          )
+                        else
+                          for (final report in _reports)
+                            _ReportCard(
+                              report: report,
+                              busy: _busy,
+                              onReview: (status) => _run(
+                                () => ref
+                                    .read(moderationGatewayProvider)
+                                    .reviewReport(report.id, status),
+                              ),
+                              onHide: () => _run(
+                                () => ref
+                                    .read(moderationGatewayProvider)
+                                    .hideListing(report.targetId),
+                              ),
+                              onSuspend: () => _run(
+                                () => ref
+                                    .read(moderationGatewayProvider)
+                                    .suspendUser(report.targetId),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -187,61 +208,80 @@ class _ReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final title =
         '${homiziText(context, moderationTargetLabel(report.targetType))} · ${homiziText(context, reportReasonLabel(report.reason))}';
-    return Card.outlined(
-      key: Key('moderation-report-${report.id}'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              homiziText(context, title),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(homiziText(context, _statusLabel(report.status))),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (report.status == 'open')
-                  OutlinedButton(
-                    key: Key('review-report-${report.id}-reviewing'),
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(onReview('reviewing')),
-                    child: Text(homiziText(context, 'Mark reviewing')),
-                  ),
-                FilledButton(
-                  key: Key('review-report-${report.id}-resolved'),
-                  onPressed: busy
-                      ? null
-                      : () => unawaited(onReview('resolved')),
-                  child: Text(homiziText(context, 'Resolve')),
-                ),
+    return HandoffSection(
+      sectionKey: Key('moderation-report-${report.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            homiziText(context, title),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(homiziText(context, _statusLabel(report.status))),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (report.status == 'open')
                 OutlinedButton(
-                  key: Key('review-report-${report.id}-dismissed'),
+                  key: Key('review-report-${report.id}-reviewing'),
                   onPressed: busy
                       ? null
-                      : () => unawaited(onReview('dismissed')),
-                  child: Text(homiziText(context, 'Dismiss')),
+                      : () => unawaited(onReview('reviewing')),
+                  child: Text(homiziText(context, 'Mark reviewing')),
                 ),
-                if (report.canHideListing)
-                  OutlinedButton(
-                    key: Key('hide-listing-${report.id}'),
-                    onPressed: busy ? null : () => unawaited(onHide()),
-                    child: Text(homiziText(context, 'Hide listing')),
-                  ),
-                if (report.canSuspendUser)
-                  OutlinedButton(
-                    key: Key('suspend-user-${report.id}'),
-                    onPressed: busy ? null : () => unawaited(onSuspend()),
-                    child: Text(homiziText(context, 'Suspend account')),
-                  ),
-              ],
+              FilledButton(
+                key: Key('review-report-${report.id}-resolved'),
+                onPressed: busy ? null : () => unawaited(onReview('resolved')),
+                child: Text(homiziText(context, 'Resolve')),
+              ),
+              OutlinedButton(
+                key: Key('review-report-${report.id}-dismissed'),
+                onPressed: busy ? null : () => unawaited(onReview('dismissed')),
+                child: Text(homiziText(context, 'Dismiss')),
+              ),
+              if (report.canHideListing)
+                OutlinedButton(
+                  key: Key('hide-listing-${report.id}'),
+                  onPressed: busy ? null : () => unawaited(onHide()),
+                  child: Text(homiziText(context, 'Hide listing')),
+                ),
+              if (report.canSuspendUser)
+                OutlinedButton(
+                  key: Key('suspend-user-${report.id}'),
+                  onPressed: busy ? null : () => unawaited(onSuspend()),
+                  child: Text(homiziText(context, 'Suspend account')),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StaffStrip extends StatelessWidget {
+  const _StaffStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: HomiziColors.ink,
+      child: SizedBox(
+        height: 36,
+        width: double.infinity,
+        child: Center(
+          child: Text(
+            'STAFF ONLY',
+            style: TextStyle(
+              color: HomiziColors.white,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/locale_controller.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -11,7 +10,6 @@ import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
@@ -22,6 +20,7 @@ import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/push/push_providers.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/roommate_finder_screen.dart';
+import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -162,15 +161,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       AccountRole.both => 'Tenant and host',
       null => 'Not chosen',
     };
+    final dark = ref.watch(personalizationProvider).theme == 'dark';
     return MinTouchScope(
-      child: Scaffold(
-        backgroundColor: HomiziColors.soft,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.soft,
-          surfaceTintColor: HomiziColors.soft,
-          leading: const HomiziBackButton(),
-          title: Text(homiziText(context, 'Settings')),
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'Settings'),
+          onBack: () => handoffLeave(context),
         ),
         body: ColoredBox(
           color: HomiziColors.soft,
@@ -190,11 +186,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: BrandLockup(markSize: 28),
-                  ),
-                  const _SettingsHeading('Account'),
+                  const _SettingsHeading('ACCOUNT'),
                   if (session.contact.trim().isNotEmpty)
                     ListTile(
                       leading: const IconTile(
@@ -405,6 +397,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       homiziText(context, 'Light or dark, on this device.'),
                     ),
                   ),
+                  SwitchListTile(
+                    secondary: const IconTile(
+                      icon: Icons.dark_mode_outlined,
+                      meaning: IconTileMeaning.alerts,
+                      label: 'Dark mode',
+                    ),
+                    title: Text(homiziText(context, 'Dark mode')),
+                    subtitle: Text(
+                      homiziText(context, 'Light or dark, on this device.'),
+                    ),
+                    value: dark,
+                    onChanged: (value) => ref
+                        .read(personalizationProvider.notifier)
+                        .setTheme(value ? 'dark' : 'light'),
+                  ),
                   Padding(
                     key: const Key('settings-appearance'),
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -450,7 +457,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     enabled: !_deleting,
                     onTap: _deleting ? null : () => unawaited(_deleteAccount()),
                   ),
-                  const _SettingsHeading('Verification'),
+                  const _SettingsHeading('PRIVACY'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.verified_outlined,
@@ -461,7 +468,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Verify identity')),
                     onTap: () => context.push(RoutePaths.verifyIdentity),
                   ),
-                  const _SettingsHeading('Notifications'),
+                  const _SettingsHeading('APP'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.notifications_outlined,
@@ -502,7 +509,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       );
                     },
                   ),
-                  const _SettingsHeading('Roommate finder'),
+                  const _SettingsHeading('PRIVACY'),
                   SwitchListTile(
                     secondary: const IconTile(
                       icon: Icons.groups_outlined,
@@ -535,7 +542,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
                     },
                   ),
-                  const _SettingsHeading('Privacy & safety'),
+                  const _SettingsHeading('PRIVACY'),
                   SwitchListTile(
                     secondary: const IconTile(
                       icon: Icons.insights_outlined,
@@ -564,7 +571,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Help and safety')),
                     onTap: () => context.push(RoutePaths.help),
                   ),
-                  const _SettingsHeading('Payments'),
+                  const _SettingsHeading('ACCOUNT'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.payments_outlined,
@@ -584,7 +591,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Rent agreement')),
                     onTap: () => context.push(RoutePaths.agreements),
                   ),
-                  const _SettingsHeading('Help & legal'),
+                  const _SettingsHeading('ACCOUNT'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.help_outline,
@@ -622,7 +629,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Support')),
                     onTap: () => context.push(RoutePaths.support),
                   ),
-                  const _SettingsHeading('App'),
+                  const _SettingsHeading('ACCOUNT'),
+                  HandoffRow(
+                    title: homiziText(context, 'Sign out'),
+                    leading: const IconTile(
+                      icon: Icons.logout,
+                      meaning: IconTileMeaning.people,
+                      label: 'Sign out',
+                    ),
+                    onTap: () => unawaited(confirmLogOut(context, ref)),
+                  ),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.dns_outlined,

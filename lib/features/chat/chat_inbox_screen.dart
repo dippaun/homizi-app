@@ -8,7 +8,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/missing_relation.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/split_section.dart';
 import 'package:homizi/core/widgets/state_views.dart';
@@ -26,6 +25,7 @@ import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Conversations for the signed-in person, or the on-device demo when there
 /// is no session. Opening a row uses the same thread as match chat.
@@ -192,54 +192,23 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     final now = DateTime.now();
     final visible = _visible;
     return MinTouchScope(
-      child: Scaffold(
-        key: const Key('chat-inbox-screen'),
-        backgroundColor: HomiziColors.white,
-        appBar: widget.embedded ? null : const HomiziHomeBar(),
+      child: HandoffScaffold(
+        scaffoldKey: const Key('chat-inbox-screen'),
+        bar: widget.embedded
+            ? null
+            : HandoffBar(title: homiziText(context, 'Messages'), titleSize: 20),
         body: _loading
             ? const LoadingState(message: 'Opening the conversation…')
             : Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: TextField(
-                      key: const Key('chat-inbox-search'),
-                      controller: _search,
-                      decoration: InputDecoration(
-                        hintText: homiziText(context, 'Search conversations'),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: HomiziColors.muted,
-                        ),
-                        filled: true,
-                        fillColor: HomiziColors.mist,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: const BorderSide(
-                            color: HomiziColors.accent,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: Text(
-                      homiziText(
-                        context,
-                        'Messages stay on Homizi. A phone number, an email, or a WhatsApp link is not sent.',
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: HomiziColors.muted,
+                  Material(
+                    color: HomiziColors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                      child: HandoffSearchBox(
+                        fieldKey: const Key('chat-inbox-search'),
+                        controller: _search,
+                        hint: homiziText(context, 'Search by name'),
                       ),
                     ),
                   ),
@@ -249,6 +218,17 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                       child: LiveNotice(message: homiziText(context, _error!)),
                     ),
                   Expanded(child: _sections(context, visible, now)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: HandoffBanner(
+                      text: homiziText(
+                        context,
+                        'Phone numbers are hidden in chat until you both choose to share.',
+                      ),
+                      tone: HandoffTone.roommate,
+                      icon: Icons.lock_outline,
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -307,101 +287,100 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
         row.listingTitle != null && !containsContactText(row.listingTitle!)
         ? row.listingTitle!
         : null;
-    return InkWell(
-      key: Key('chat-thread-${row.matchId}'),
-      onTap: () {
-        final other = row.otherUserId;
-        final direct = row.matchId.startsWith('direct:');
-        if (other != null && other.isNotEmpty && (isUuid(other) || direct)) {
-          unawaited(
-            openProfileChat(
-              context,
-              ref,
-              otherUserId: other,
+    return Material(
+      color: HomiziColors.white,
+      child: InkWell(
+        key: Key('chat-thread-${row.matchId}'),
+        onTap: () {
+          final other = row.otherUserId;
+          final direct = row.matchId.startsWith('direct:');
+          if (other != null && other.isNotEmpty && (isUuid(other) || direct)) {
+            unawaited(
+              openProfileChat(
+                context,
+                ref,
+                otherUserId: other,
+                name: name,
+                avatarUrl: row.avatarUrl,
+                listingId: row.listingId,
+                listingTitle: title,
+              ),
+            );
+            return;
+          }
+          context.push(
+            RoutePaths.inboxChat(
+              row.matchId,
               name: name,
-              avatarUrl: row.avatarUrl,
-              listingId: row.listingId,
-              listingTitle: title,
+              title: title,
+              otherUserId: row.otherUserId,
+              avatar: row.avatarUrl,
             ),
           );
-          return;
-        }
-        context.push(
-          RoutePaths.inboxChat(
-            row.matchId,
-            name: name,
-            title: title,
-            otherUserId: row.otherUserId,
-            avatar: row.avatarUrl,
-          ),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            HostAvatar(name: name, photoRef: row.avatarUrl),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          homiziText(context, name),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w700,
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            children: [
+              HostAvatar(name: name, photoRef: row.avatarUrl, radius: 27),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            homiziText(context, name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: handoffBody.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                      if (row.posterKind != null) ...[
-                        const SizedBox(width: 6),
-                        PosterKindBadge(kind: row.posterKind!),
+                        if (row.posterKind != null) ...[
+                          const SizedBox(width: 6),
+                          PosterKindBadge(kind: row.posterKind!),
+                        ],
                       ],
-                    ],
-                  ),
-                  if (title != null)
+                    ),
+                    if (title != null)
+                      Text(
+                        homiziText(context, title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: handoffLabel,
+                      ),
                     Text(
-                      homiziText(context, title),
+                      homiziText(context, row.lastMessage),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: HomiziColors.muted),
+                      style: handoffLabel.copyWith(color: HomiziColors.ink),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
                   Text(
-                    homiziText(context, row.lastMessage),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: HomiziColors.inkSoft),
+                    formatChatListTime(row.lastAt, now),
+                    style: handoffLabel.copyWith(fontSize: 12),
                   ),
+                  if (row.unread > 0) ...[
+                    const SizedBox(height: 6),
+                    _UnreadBadge(
+                      count: row.unread,
+                      badgeKey: Key('chat-unread-${row.matchId}'),
+                    ),
+                  ],
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatChatListTime(row.lastAt, now),
-                  style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontSize: 12,
-                  ),
-                ),
-                if (row.unread > 0) ...[
-                  const SizedBox(height: 6),
-                  _UnreadBadge(
-                    count: row.unread,
-                    badgeKey: Key('chat-unread-${row.matchId}'),
-                  ),
-                ],
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

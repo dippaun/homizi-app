@@ -16,6 +16,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 /// Phone-width column for the landing page on a wide web window.
 const homeHubMaxWidth = 480.0;
@@ -97,17 +98,49 @@ class _HomeHeading extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(feedCityProvider).trim();
-    final title = city.isEmpty ? 'Homes for you' : 'Homes for you in $city';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_page, 4, _page, 8),
-      child: Text(
-        homiziText(context, title),
-        style: const TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          fontSize: 24,
-          fontWeight: FontWeight.w800,
-          color: HomiziColors.ink,
-        ),
+      padding: const EdgeInsets.fromLTRB(_page, 4, 8, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    city.isEmpty ? 'Homes for you' : 'Homes for you in',
+                  ),
+                  style: handoffLabel.copyWith(fontSize: 12),
+                ),
+                if (city.isNotEmpty)
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 18,
+                        color: HomiziColors.accent,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          city,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: handoffTitle.copyWith(fontSize: 20),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          HandoffPill(
+            label: homiziText(context, 'Filters'),
+            icon: Icons.tune,
+            onTap: () => context.push(RoutePaths.searchStart),
+          ),
+        ],
       ),
     );
   }

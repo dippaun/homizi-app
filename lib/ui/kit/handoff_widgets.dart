@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/handoff_svg.dart';
 
 /// Meaning of a 40×40 gradient icon tile.
 enum IconTileMeaning {
@@ -19,12 +20,16 @@ class IconTile extends StatelessWidget {
     required this.icon,
     required this.meaning,
     required this.label,
+    this.glyph,
     super.key,
   });
 
   final IconData icon;
   final IconTileMeaning meaning;
   final String label;
+
+  /// Exact handoff glyph. When set, it is drawn instead of [icon].
+  final Widget? glyph;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +52,39 @@ class IconTile extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            // CSS linear-gradient(145deg, ...).
+            begin: const Alignment(-0.7, -1),
+            end: const Alignment(0.7, 1),
             colors: colors,
           ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x47171A21),
+              blurRadius: 10,
+              spreadRadius: -3,
+              offset: Offset(0, 4),
+            ),
+          ],
         ),
-        child: Icon(icon, color: HomiziColors.white, size: 20),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x47FFFFFF), Color(0x00FFFFFF)],
+                    stops: [0, 0.55],
+                  ),
+                ),
+              ),
+            ),
+            glyph ?? handoffGlyph(icon, color: HomiziColors.white),
+          ],
+        ),
       ),
     );
   }

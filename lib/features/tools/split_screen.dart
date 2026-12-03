@@ -374,48 +374,34 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Split rent and bills'),
         leading: HomiziBackButton(onPressed: _back),
-        title: Text(homiziText(context, 'Rent split')),
       ),
-      body: Column(
+      body: ListView(
+        key: Key('split-step-${_step.name}'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.soft,
-              child: SafeArea(
-                top: false,
-                child: ListView(
-                  key: Key('split-step-${_step.name}'),
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-                  children: [
-                    if (_step != SplitStep.done) _Steps(step: _step),
-                    ...switch (_step) {
-                      SplitStep.setup => _setup(context),
-                      SplitStep.rooms => _roomsStep(context),
-                      SplitStep.result => _result(context),
-                      SplitStep.review => _review(context),
-                      SplitStep.done => _done(context),
-                    },
-                    if (_note != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        homiziText(context, _note!),
-                        key: const Key('split-note'),
-                        style: const TextStyle(
-                          color: HomiziColors.error,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+          if (_step != SplitStep.done) _Steps(step: _step),
+          ...switch (_step) {
+            SplitStep.setup => _setup(context),
+            SplitStep.rooms => _roomsStep(context),
+            SplitStep.result => _result(context),
+            SplitStep.review => _review(context),
+            SplitStep.done => _done(context),
+          },
+          if (_note != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              homiziText(context, _note!),
+              key: const Key('split-note'),
+              style: const TextStyle(
+                color: HomiziColors.error,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1051,9 +1037,7 @@ class _Steps extends StatelessWidget {
                   Container(
                     height: 4,
                     decoration: BoxDecoration(
-                      color: i <= at
-                          ? HomiziColors.logoOrange
-                          : HomiziColors.line,
+                      color: i <= at ? HomiziColors.accent : HomiziColors.line,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1090,34 +1074,23 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.white,
-      shape: RoundedRectangleBorder(
-        side: const BorderSide(color: HomiziColors.line),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: HomiziColors.logoOrange),
-                const SizedBox(width: 8),
-                Text(
-                  homiziText(context, title),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: HomiziColors.brandRedOrange,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            child,
-          ],
-        ),
+    return HandoffSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: HomiziColors.accent),
+              const SizedBox(width: 8),
+              Text(
+                homiziText(context, title),
+                style: handoffTitle.copyWith(fontSize: 16),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
       ),
     );
   }

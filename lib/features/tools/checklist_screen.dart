@@ -201,228 +201,273 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
   Widget build(BuildContext context) {
     final matches = ref.watch(discoveryProvider).matches;
     final open = _open;
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    final done = open == null
+        ? 0
+        : open.items
+              .where(
+                (item) => item.photoBytes != null || item.photoPath != null,
+              )
+              .length;
+    final total = open?.items.length ?? 0;
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Move-in checklist'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Move-in checklist')),
+        trailing: total == 0
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  '$done of $total',
+                  style: handoffLabel.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
       ),
-      body: Column(
+      body: HandoffPage(
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.soft,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          Text(
+            homiziText(
+              context,
+              'Photograph each room on day one. The other person sees the same photos, so nobody argues about the deposit later.',
+            ),
+            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
+          ),
+          Text(
+            homiziText(
+              context,
+              'Room by room. Link a match if the other person should read this. They cannot edit it.',
+            ),
+            style: handoffLabel,
+          ),
+          TextField(
+            key: const Key('checklist-title'),
+            controller: _title,
+            decoration: InputDecoration(
+              labelText: homiziText(context, 'Checklist title'),
+              filled: true,
+              fillColor: HomiziColors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          KitChoiceField<String?>(
+            key: const Key('checklist-match'),
+            label: 'Share with a match',
+            icon: RealLifeIcons.sharedRoom,
+            dense: true,
+            selected: _matchId,
+            options: [
+              const KitOption(
+                value: null,
+                label: 'Only me',
+                icon: RealLifeIcons.person,
+              ),
+              for (final match in matches)
+                KitOption(
+                  value: match.matchId,
+                  label: match.otherDisplayName,
+                  icon: RealLifeIcons.person,
+                ),
+            ],
+            onChanged: (value) => setState(() => _matchId = value),
+          ),
+          HandoffCta(
+            buttonKey: const Key('checklist-create'),
+            label: homiziText(context, 'Create checklist'),
+            busy: _busy,
+            onPressed: () => unawaited(_create()),
+          ),
+          if (_note != null)
+            Text(
+              homiziText(context, _note!),
+              key: const Key('checklist-note'),
+              style: handoffBody,
+            ),
+          for (final list in _lists)
+            HandoffSection(
+              sectionKey: Key('checklist-${list.id}'),
+              onTap: () => setState(() {
+                _openId = _openId == list.id ? null : list.id;
+              }),
+              child: Row(
                 children: [
-                  Text(
-                    homiziText(
-                      context,
-                      'Room by room. Link a match if the other person should read this. They cannot edit it.',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('checklist-title'),
-                    controller: _title,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Checklist title'),
-                      hintText: homiziText(context, 'Koramangala move-in'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  KitChoiceField<String?>(
-                    key: const Key('checklist-match'),
-                    label: 'Share with a match',
-                    icon: RealLifeIcons.sharedRoom,
-                    dense: true,
-                    selected: _matchId,
-                    options: [
-                      const KitOption(
-                        value: null,
-                        label: 'Only me',
-                        icon: RealLifeIcons.person,
-                      ),
-                      for (final match in matches)
-                        KitOption(
-                          value: match.matchId,
-                          label: match.otherDisplayName,
-                          icon: RealLifeIcons.person,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          list.title,
+                          style: handoffBody.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                    ],
-                    onChanged: (value) => setState(() => _matchId = value),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    key: const Key('checklist-create'),
-                    onPressed: _busy ? null : () => unawaited(_create()),
-                    child: Text(homiziText(context, 'Create checklist')),
-                  ),
-                  if (_note != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      homiziText(context, _note!),
-                      key: const Key('checklist-note'),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  for (final list in _lists)
-                    Card.outlined(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        key: Key('checklist-${list.id}'),
-                        title: Text(list.title),
-                        subtitle: Text(
+                        Text(
                           homiziText(
                             context,
                             list.ownedByMe
                                 ? '${list.items.length} items'
                                 : 'Shared with you, read only',
                           ),
+                          style: handoffLabel,
                         ),
-                        trailing: Icon(
-                          _openId == list.id
-                              ? Icons.expand_less
-                              : Icons.expand_more,
-                        ),
-                        onTap: () => setState(() {
-                          _openId = _openId == list.id ? null : list.id;
-                        }),
-                      ),
+                      ],
                     ),
-                  if (open != null) ...[
-                    Text(
-                      open.title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (!open.ownedByMe)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          homiziText(
-                            context,
-                            'Shared from a match. You can read this checklist.',
-                          ),
-                          key: const Key('checklist-readonly'),
-                        ),
-                      ),
-                    for (final item in open.items)
-                      Card.filled(
-                        margin: const EdgeInsets.only(top: 12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${item.room} · ${item.name}'),
-                              Text(
-                                homiziText(
-                                  context,
-                                  conditionLabel(item.condition),
-                                ),
-                              ),
-                              if (item.notes.isNotEmpty) Text(item.notes),
-                              if (item.photoBytes != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Image.memory(
-                                    Uint8List.fromList(item.photoBytes!),
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  ),
-                                )
-                              else if (item.photoPath != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Text(
-                                    homiziText(context, 'Photo saved'),
-                                    key: Key('photo-${item.id}'),
-                                  ),
-                                ),
-                              if (open.ownedByMe)
-                                TextButton(
-                                  key: Key('photo-button-${item.id}'),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => unawaited(_photo(item)),
-                                  child: Text(homiziText(context, 'Add photo')),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (open.ownedByMe) ...[
-                      const SizedBox(height: 16),
-                      KitChoiceField<String>(
-                        key: const Key('checklist-room'),
-                        label: 'Room',
-                        icon: RealLifeIcons.privateRoom,
-                        dense: true,
-                        selected: _room,
-                        options: [
-                          for (final room in inventoryRooms)
-                            KitOption(
-                              value: room,
-                              label: room,
-                              icon: RealLifeIcons.privateRoom,
-                            ),
-                        ],
-                        onChanged: (value) => setState(() => _room = value),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        key: const Key('checklist-item'),
-                        controller: _item,
-                        decoration: InputDecoration(
-                          labelText: homiziText(context, 'Item'),
-                          hintText: homiziText(context, 'Sofa'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      KitChoiceField<String>(
-                        key: const Key('checklist-condition'),
-                        label: 'Condition',
-                        icon: RealLifeIcons.summary,
-                        dense: true,
-                        selected: _condition,
-                        options: [
-                          for (final condition in inventoryConditions)
-                            KitOption(
-                              value: condition,
-                              label: conditionLabel(condition),
-                              icon: RealLifeIcons.summary,
-                            ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _condition = value),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        key: const Key('checklist-notes'),
-                        controller: _notes,
-                        decoration: InputDecoration(
-                          labelText: homiziText(context, 'Notes'),
-                          hintText: homiziText(
-                            context,
-                            'No stains on the seat',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        key: const Key('checklist-add'),
-                        onPressed: _busy ? null : () => unawaited(_addItem()),
-                        child: Text(homiziText(context, 'Add item')),
-                      ),
-                    ],
-                  ],
+                  ),
+                  Icon(
+                    _openId == list.id ? Icons.expand_less : Icons.expand_more,
+                  ),
                 ],
               ),
             ),
-          ),
+          if (open != null) ...[
+            Text(open.title, style: handoffSectionTitle),
+            if (!open.ownedByMe)
+              Text(
+                homiziText(
+                  context,
+                  'Shared from a match. You can read this checklist.',
+                ),
+                key: const Key('checklist-readonly'),
+                style: handoffLabel,
+              ),
+            if (open.items.isNotEmpty)
+              HandoffSection(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < open.items.length; i++)
+                      _itemRow(open, open.items[i], i == open.items.length - 1),
+                  ],
+                ),
+              ),
+            if (open.ownedByMe) ...[
+              KitChoiceField<String>(
+                key: const Key('checklist-room'),
+                label: 'Room',
+                icon: RealLifeIcons.privateRoom,
+                dense: true,
+                selected: _room,
+                options: [
+                  for (final room in inventoryRooms)
+                    KitOption(
+                      value: room,
+                      label: room,
+                      icon: RealLifeIcons.privateRoom,
+                    ),
+                ],
+                onChanged: (value) => setState(() => _room = value),
+              ),
+              TextField(
+                key: const Key('checklist-item'),
+                controller: _item,
+                decoration: InputDecoration(
+                  labelText: homiziText(context, 'Item'),
+                  filled: true,
+                  fillColor: HomiziColors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              KitChoiceField<String>(
+                key: const Key('checklist-condition'),
+                label: 'Condition',
+                icon: RealLifeIcons.summary,
+                dense: true,
+                selected: _condition,
+                options: [
+                  for (final condition in inventoryConditions)
+                    KitOption(
+                      value: condition,
+                      label: conditionLabel(condition),
+                      icon: RealLifeIcons.summary,
+                    ),
+                ],
+                onChanged: (value) => setState(() => _condition = value),
+              ),
+              TextField(
+                key: const Key('checklist-notes'),
+                controller: _notes,
+                decoration: InputDecoration(
+                  labelText: homiziText(context, 'Notes'),
+                  filled: true,
+                  fillColor: HomiziColors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              HandoffCta(
+                buttonKey: const Key('checklist-add'),
+                label: homiziText(context, 'Add item'),
+                busy: _busy,
+                onPressed: () => unawaited(_addItem()),
+              ),
+            ],
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _itemRow(MoveInChecklist list, InventoryItem item, bool last) {
+    final hasPhoto = item.photoBytes != null || item.photoPath != null;
+    return HandoffRow(
+      title: '${item.room} · ${item.name}',
+      subtitle: [
+        conditionLabel(item.condition),
+        if (item.notes.isNotEmpty) item.notes,
+        if (!hasPhoto) 'Not photographed yet',
+      ].join(' · '),
+      divider: !last,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 56,
+          height: 48,
+          child: item.photoBytes != null
+              ? Image.memory(
+                  Uint8List.fromList(item.photoBytes!),
+                  fit: BoxFit.cover,
+                )
+              : ColoredBox(
+                  color: HomiziColors.soft,
+                  child: Icon(
+                    Icons.photo_outlined,
+                    color: hasPhoto ? HomiziColors.success : HomiziColors.muted,
+                  ),
+                ),
+        ),
+      ),
+      trailing: hasPhoto
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.verified_user, color: HomiziColors.success),
+                if (item.photoPath != null)
+                  Text(
+                    homiziText(context, 'Photo saved'),
+                    key: Key('photo-${item.id}'),
+                    style: handoffLabel.copyWith(fontSize: 11),
+                  ),
+                if (list.ownedByMe)
+                  TextButton(
+                    key: Key('photo-button-${item.id}'),
+                    onPressed: _busy ? null : () => unawaited(_photo(item)),
+                    child: Text(homiziText(context, 'Add photo')),
+                  ),
+              ],
+            )
+          : list.ownedByMe
+          ? HandoffPill(
+              pillKey: Key('photo-button-${item.id}'),
+              label: homiziText(context, 'Add'),
+              tone: HandoffTone.caution,
+              icon: Icons.photo_camera_outlined,
+              onTap: _busy ? null : () => unawaited(_photo(item)),
+            )
+          : null,
     );
   }
 }
