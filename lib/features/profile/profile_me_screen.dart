@@ -15,7 +15,6 @@ import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/engagement_row.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
-import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -25,9 +24,7 @@ import 'package:homizi/features/auth/demo_login.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
-import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/office/saved_office_field.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
@@ -82,6 +79,8 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   ProfileCreateDraft _draft = const ProfileCreateDraft();
   String? _error;
   var _tab = 0;
+  var _manage = false;
+  var _slide = 0;
   var _switching = false;
   var _hostCreated = false;
   var _hasOffice = false;
@@ -427,29 +426,13 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       child: Scaffold(
         key: const Key('profile-me-screen'),
         backgroundColor: HomiziColors.soft,
-        appBar: HomiziHomeBar(
-          actions: [
-            IconButton(
-              key: const Key('profile-me-settings'),
-              tooltip: homiziText(context, 'Settings'),
-              onPressed: () => context.push(RoutePaths.settings),
-              icon: const Icon(Icons.settings_outlined),
-            ),
-            IconButton(
-              key: const Key('profile-me-bell'),
-              tooltip: homiziText(context, 'Notifications'),
-              onPressed: () => context.push(RoutePaths.notifications),
-              icon: const Icon(Icons.notifications_none),
-            ),
-          ],
-        ),
         body: ColoredBox(
           color: HomiziColors.soft,
           child: RefreshIndicator(
             onRefresh: _load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
               children: [
                 if (_error != null)
                   _panel(
@@ -468,27 +451,512 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                       ],
                     ),
                   ),
-                _header(
-                  name,
-                  wire,
-                  host,
-                  media.photo,
-                  stats,
-                  score,
-                  pgOwner: pgOwner,
-                ),
-                const SizedBox(height: 8),
-                _tabs(host),
+                _modeBar(),
                 const SizedBox(height: 12),
-                switch (_tab) {
-                  1 => _listingsPane(host),
-                  2 => _activityPane(host),
-                  3 => _verification(),
-                  _ => _myProfile(host, pgOwner: pgOwner),
-                },
-                const LogOutButton(),
+                if (!_manage)
+                  _previewBody(
+                    name: name,
+                    wire: wire,
+                    host: host,
+                    photo: media.photo,
+                    stats: stats,
+                    score: score,
+                    pgOwner: pgOwner,
+                  )
+                else ...[
+                  _manageIntro(score),
+                  const SizedBox(height: 8),
+                  _tabs(host),
+                  const SizedBox(height: 12),
+                  switch (_tab) {
+                    1 => _listingsPane(host),
+                    2 => _activityPane(host),
+                    3 => _verification(),
+                    _ => _myProfile(host, pgOwner: pgOwner),
+                  },
+                  const LogOutButton(),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeBar() {
+    Widget mode(
+      String label,
+      IconData icon,
+      bool selected,
+      VoidCallback onTap,
+    ) {
+      return Expanded(
+        child: GestureDetector(
+          key: Key(selected ? 'profile-mode-on-$label' : 'profile-mode-$label'),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? HomiziColors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: selected
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x14172033),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 16, color: HomiziColors.ink),
+                const SizedBox(width: 6),
+                Text(
+                  homiziText(context, label),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: selected ? HomiziColors.ink : HomiziColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: HomiziColors.line,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                children: [
+                  mode('Preview', Icons.visibility_outlined, !_manage, () {
+                    setState(() => _manage = false);
+                  }),
+                  mode('Manage', Icons.work_outline, _manage, () {
+                    setState(() => _manage = true);
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        IconButton(
+          key: const Key('profile-me-settings'),
+          tooltip: homiziText(context, 'Settings'),
+          onPressed: () => context.push(RoutePaths.settings),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+        IconButton(
+          key: const Key('profile-me-bell'),
+          tooltip: homiziText(context, 'Notifications'),
+          onPressed: () => context.push(RoutePaths.notifications),
+          icon: const Icon(Icons.notifications_none),
+        ),
+      ],
+    );
+  }
+
+  Widget _previewBody({
+    required String name,
+    required String? wire,
+    required bool host,
+    required Uint8List? photo,
+    required ProfileDashboardStats stats,
+    required ProfileCompleteness score,
+    required bool pgOwner,
+  }) {
+    final about = _aboutText.trim();
+    final occupation = (_draft.occupation ?? _profile.occupation).trim();
+    final city = _draft.city.trim();
+    final facts = <String>[
+      if (occupation.isNotEmpty) occupation,
+      if (city.isNotEmpty) city,
+    ];
+    final live = <(IconData, String)>[
+      if ((_draft.food ?? '').trim().isNotEmpty)
+        (Icons.eco_outlined, _draft.food!.trim()),
+      if ((_draft.smoking ?? '').trim().isNotEmpty)
+        (Icons.smoke_free, _draft.smoking!.trim()),
+      if ((_draft.cleaning ?? '').trim().isNotEmpty)
+        (Icons.auto_awesome_outlined, _draft.cleaning!.trim()),
+    ];
+    final looking = <(IconData, String)>[
+      if (_draft.moveInLabel.trim().isNotEmpty)
+        (Icons.calendar_today_outlined, _draft.moveInLabel.trim()),
+      if (city.isNotEmpty) (Icons.place_outlined, city),
+    ];
+    final slides = <Widget>[
+      _heroIntro(name, photo, facts),
+      if (live.isNotEmpty)
+        _heroFacts('How I live', live, HomiziColors.successWash),
+      if (looking.isNotEmpty)
+        _heroFacts('Looking for', looking, HomiziColors.roommate),
+    ];
+    final index = _slide.clamp(0, slides.length - 1);
+    final office = ref.watch(officeRepositoryProvider).offices;
+    final officeLabel = office.isEmpty ? '' : office.first.label.trim();
+    final languages = _draft.languages.where((item) => item.trim().isNotEmpty);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FadeUp(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: SizedBox(
+              height: 290,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  slides[index],
+                  if (slides.length > 1) ...[
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 120,
+                      child: GestureDetector(
+                        onTap: () => setState(() {
+                          _slide = (index - 1 + slides.length) % slides.length;
+                        }),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 160,
+                      child: GestureDetector(
+                        onTap: () => setState(() {
+                          _slide = (index + 1) % slides.length;
+                        }),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    AnimatedProfilePhoto(
+                      key: const Key('profile-photo'),
+                      name: name,
+                      bytes: photo,
+                      photoRef: _photoRef,
+                      heroTag: ownProfilePhotoHero,
+                      onTap: _openOwnPhoto,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        name,
+                        key: const Key('profile-name'),
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                    ),
+                    if (_aadhaarVerified) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.verified,
+                        key: Key('profile-me-verified'),
+                        color: HomiziColors.success,
+                        size: 18,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    Container(
+                      key: const Key('profile-me-role'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: HomiziColors.cautionWash,
+                        borderRadius: BorderRadius.all(Radius.circular(20)),
+                      ),
+                      child: Text(
+                        homiziText(
+                          context,
+                          pgOwner ? 'PG owner' : profileRoleChip(wire),
+                        ),
+                        style: const TextStyle(
+                          color: HomiziColors.caution,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('profile-role-switch'),
+                      onPressed: _switching
+                          ? null
+                          : () => unawaited(
+                              !host && !_hostCreated
+                                  ? _createHostProfile()
+                                  : _switchRole(),
+                            ),
+                      child: Text(
+                        homiziText(context, 'Role'),
+                        style: const TextStyle(
+                          color: HomiziColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _stats(stats),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _completeness(score),
+        if (about.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          FadeUp(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: const Color(0xFFE4E2DE)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'About',
+                      style: TextStyle(
+                        color: HomiziColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      about,
+                      key: const Key('profile-bio'),
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                        color: HomiziColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (officeLabel.isNotEmpty || languages.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (officeLabel.isNotEmpty)
+                _factChip(Icons.work_outline, officeLabel),
+              if (languages.isNotEmpty)
+                _factChip(Icons.language, languages.join(' · ')),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        TextButton(
+          key: const Key('profile-edit-basic'),
+          onPressed: () => unawaited(_openEdit()),
+          child: Text(homiziText(context, 'Edit profile')),
+        ),
+        TextButton(
+          key: const Key('profile-edit-goals'),
+          onPressed: () => unawaited(_editGoals()),
+          child: Text(homiziText(context, 'Your goals')),
+        ),
+      ],
+    );
+  }
+
+  Widget _heroIntro(String name, Uint8List? photo, List<String> facts) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(
+          color: HomiziColors.ink,
+          child: photo == null
+              ? const SizedBox.expand()
+              : Image.memory(photo, fit: BoxFit.cover),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00171A21), Color(0xCC171A21)],
+              stops: [0.45, 1],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 18,
+          bottom: 16,
+          right: 18,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                homiziText(context, "Hi, I'm $name"),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: HomiziColors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (facts.isNotEmpty)
+                Text(
+                  facts.join(' · '),
+                  style: const TextStyle(
+                    color: HomiziColors.white,
+                    fontSize: 14,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _heroFacts(
+    String title,
+    List<(IconData, String)> rows,
+    Color background,
+  ) {
+    return ColoredBox(
+      color: background,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 34, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              homiziText(context, title),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: HomiziColors.ink,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final row in rows) _factChip(row.$1, row.$2)],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _factChip(IconData icon, String label) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: HomiziColors.ink),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                color: HomiziColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _manageIntro(ProfileCompleteness score) {
+    return FadeUp(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomiziColors.ink,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Text(
+                '${score.percent}%',
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: HomiziColors.brandYellow,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  homiziText(context, score.line),
+                  style: const TextStyle(
+                    color: HomiziColors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -570,168 +1038,6 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       return;
     }
     await _commit(next);
-  }
-
-  Widget _header(
-    String name,
-    String? wire,
-    bool host,
-    Uint8List? photo,
-    ProfileDashboardStats stats,
-    ProfileCompleteness score, {
-    bool pgOwner = false,
-  }) {
-    final about = _aboutText;
-    final createHost = !host && !_hostCreated;
-    final nextRole = host ? 'Tenant' : 'Host';
-    final roleLabel = createHost
-        ? 'Create profile as host'
-        : (_switching ? 'Switching…' : 'Switch to $nextRole');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            AnimatedProfilePhoto(
-              key: const Key('profile-photo'),
-              name: name,
-              bytes: photo,
-              photoRef: _photoRef,
-              heroTag: ownProfilePhotoHero,
-              onTap: _openOwnPhoto,
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: _stats(stats)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Flexible(
-              child: Text(
-                name,
-                key: const Key('profile-name'),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            if (_aadhaarVerified) ...[
-              const SizedBox(width: 6),
-              const Icon(
-                Icons.verified,
-                key: Key('profile-me-verified'),
-                color: HomiziColors.success,
-                size: 20,
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 6),
-        Container(
-          key: const Key('profile-me-role'),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: const BoxDecoration(
-            color: HomiziColors.accentWash,
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-          child: Text(
-            homiziText(context, pgOwner ? 'PG owner' : profileRoleChip(wire)),
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
-          ),
-        ),
-        if (pgOwner) ...[
-          const SizedBox(height: 8),
-          const PosterKindBadge(kind: posterPg),
-        ],
-        const SizedBox(height: 8),
-        if (about.isNotEmpty)
-          Text(
-            about,
-            key: const Key('profile-bio'),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextButton(
-                key: const Key('profile-edit-basic'),
-                style: TextButton.styleFrom(
-                  backgroundColor: HomiziColors.soft,
-                  foregroundColor: HomiziColors.ink,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                ),
-                onPressed: () => unawaited(_openEdit()),
-                child: Text(
-                  homiziText(context, 'Edit profile'),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextButton.icon(
-                key: const Key('profile-role-switch'),
-                style: TextButton.styleFrom(
-                  backgroundColor: HomiziColors.soft,
-                  foregroundColor: HomiziColors.ink,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                ),
-                onPressed: _switching
-                    ? null
-                    : () => unawaited(
-                        createHost ? _createHostProfile() : _switchRole(),
-                      ),
-                icon: Icon(
-                  createHost ? Icons.add_home_outlined : Icons.swap_horiz,
-                  color: HomiziColors.ink,
-                ),
-                label: Text(
-                  homiziText(context, roleLabel),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('profile-edit-goals'),
-            onPressed: () => unawaited(_editGoals()),
-            icon: const Icon(Icons.interests_outlined),
-            label: Text(homiziText(context, 'Your goals')),
-          ),
-        ),
-        _completeness(score),
-      ],
-    );
   }
 
   Widget _stats(ProfileDashboardStats stats) {
@@ -1264,48 +1570,60 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _HabitTile('Smoking', _draft.smoking ?? 'Add', Icons.smoke_free),
-              _HabitTile(
-                'Drinking',
-                _draft.drinking ?? 'Add',
-                Icons.local_bar_outlined,
-              ),
-              _HabitTile(
-                'Food',
-                _draft.food ?? 'Add',
-                Icons.restaurant_outlined,
-              ),
-              _HabitTile(
-                'Cooking',
-                _draft.cooking ?? 'Add',
-                Icons.soup_kitchen_outlined,
-              ),
-              _HabitTile(
-                'Cleaning',
-                _draft.cleaning ?? 'Add',
-                Icons.cleaning_services_outlined,
-              ),
-              _HabitTile('Pets', _draft.pets ?? 'Add', Icons.pets_outlined),
-              _HabitTile(
-                'Languages',
-                _draft.languages.isEmpty ? 'Add' : _draft.languages.join(', '),
-                Icons.translate,
-              ),
-              _HabitTile(
-                'Sleep',
-                _savedAsk(RoommateAskId.sleep),
-                Icons.bedtime_outlined,
-              ),
-              _HabitTile(
-                'Guests',
-                _savedAsk(RoommateAskId.guests),
-                Icons.groups_outlined,
-              ),
-              _HabitTile(
-                'Work style',
-                _savedAsk(RoommateAskId.schedule),
-                Icons.laptop_mac_outlined,
-              ),
+              if ((_draft.smoking ?? '').trim().isNotEmpty)
+                _HabitTile('Smoking', _draft.smoking!.trim(), Icons.smoke_free),
+              if ((_draft.drinking ?? '').trim().isNotEmpty)
+                _HabitTile(
+                  'Drinking',
+                  _draft.drinking!.trim(),
+                  Icons.local_bar_outlined,
+                ),
+              if ((_draft.food ?? '').trim().isNotEmpty)
+                _HabitTile(
+                  'Food',
+                  _draft.food!.trim(),
+                  Icons.restaurant_outlined,
+                ),
+              if ((_draft.cooking ?? '').trim().isNotEmpty)
+                _HabitTile(
+                  'Cooking',
+                  _draft.cooking!.trim(),
+                  Icons.soup_kitchen_outlined,
+                ),
+              if ((_draft.cleaning ?? '').trim().isNotEmpty)
+                _HabitTile(
+                  'Cleaning',
+                  _draft.cleaning!.trim(),
+                  Icons.cleaning_services_outlined,
+                ),
+              if ((_draft.pets ?? '').trim().isNotEmpty)
+                _HabitTile('Pets', _draft.pets!.trim(), Icons.pets_outlined),
+              if (_draft.languages.any((item) => item.trim().isNotEmpty))
+                _HabitTile(
+                  'Languages',
+                  _draft.languages
+                      .where((item) => item.trim().isNotEmpty)
+                      .join(', '),
+                  Icons.translate,
+                ),
+              if (_savedAsk(RoommateAskId.sleep) != 'Add')
+                _HabitTile(
+                  'Sleep',
+                  _savedAsk(RoommateAskId.sleep),
+                  Icons.bedtime_outlined,
+                ),
+              if (_savedAsk(RoommateAskId.guests) != 'Add')
+                _HabitTile(
+                  'Guests',
+                  _savedAsk(RoommateAskId.guests),
+                  Icons.groups_outlined,
+                ),
+              if (_savedAsk(RoommateAskId.schedule) != 'Add')
+                _HabitTile(
+                  'Work style',
+                  _savedAsk(RoommateAskId.schedule),
+                  Icons.laptop_mac_outlined,
+                ),
             ],
           ),
           Material(

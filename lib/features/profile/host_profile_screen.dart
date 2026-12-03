@@ -181,6 +181,11 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               children: [
+                const InfoNote(
+                  text:
+                      'This is the host profile people see with your listing. Only saved answers are shown.',
+                ),
+                const SizedBox(height: 12),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -188,16 +193,17 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ProfilePhotoRow(
-                          name: _displayName.isEmpty ? 'Host' : _displayName,
+                          name: _displayName,
                           photoRef: _avatar,
                           gateway: ref.read(accountGatewayProvider),
                           onSaved: (next) => setState(() => _avatar = next),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          homiziText(context, 'Host profile'),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
+                        if (_displayName.trim().isNotEmpty)
+                          Text(
+                            _displayName,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         const SizedBox(height: 8),
                         VerifiedBadge(label: _hostCategoryLabel(_category)),
                       ],

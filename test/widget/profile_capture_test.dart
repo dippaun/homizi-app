@@ -282,6 +282,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await shoot('17-dashboard-tenant', const Key('profile-me-shot'));
+    await tester.tap(find.byKey(const Key('profile-mode-Manage')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.ensureVisible(find.byKey(const Key('profile-my-priorities')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));

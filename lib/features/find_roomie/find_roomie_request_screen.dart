@@ -7,7 +7,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/find_roomie/find_roomie_catalog.dart';
 import 'package:homizi/features/find_roomie/find_roomie_models.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
@@ -187,11 +186,6 @@ class _Flag extends StatelessWidget {
 Listing? _home(WidgetRef ref, String id) {
   final live = ref.watch(discoveryProvider).listings;
   for (final listing in live) {
-    if (listing.id == id) {
-      return listing;
-    }
-  }
-  for (final listing in sampleFindRoomieHomes) {
     if (listing.id == id) {
       return listing;
     }

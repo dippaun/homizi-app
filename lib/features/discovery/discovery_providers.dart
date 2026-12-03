@@ -182,11 +182,9 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
   }
 }
 
-/// Guests browse without a session, but `properties` has no anon read on
-/// staging, and the Supabase gateway needs a signed-in user. Guests get the
-/// bundled sample catalog (the same one Home already shows) instead of
-/// "Homes could not be loaded". Signed-in people always read Supabase.
-/// Writes still go to Supabase, which asks a guest to sign in.
+/// Guests read published listings when the project allows it. A missing
+/// public read returns an empty feed. Sample catalogs are not mixed in.
+/// Signed-in people always read their own Supabase rows.
 class GuestBrowseDiscovery implements DiscoveryGateway {
   GuestBrowseDiscovery(this._remote, this._local, {required this.signedIn});
 

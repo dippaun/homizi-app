@@ -275,7 +275,7 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
               backgroundColor: HomiziColors.soft,
               surfaceTintColor: HomiziColors.soft,
               leading: const HomiziBackButton(),
-              title: Text(homiziText(context, 'Tenant profile')),
+              title: Text(homiziText(context, 'My answers')),
             ),
             if (_view != ViewStatus.ready)
               SliverFillRemaining(
@@ -304,6 +304,11 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const InfoNote(
+                        text:
+                            'Change an answer here and it updates your profile, roommate card and Homizi Fit.',
+                      ),
+                      const SizedBox(height: 12),
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(20),

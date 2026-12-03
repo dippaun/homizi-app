@@ -285,28 +285,123 @@ void showHomiziToast(BuildContext context, String message) {
     );
 }
 
-/// Sections fade up 12px, 60ms apart.
-class FadeUp extends StatelessWidget {
+/// Handoff `rise`: 12px, 500ms, cubic-bezier(.2,.8,.2,1). Delay is 60ms per section.
+class FadeUp extends StatefulWidget {
   const FadeUp({required this.child, this.delay = Duration.zero, super.key});
 
   final Widget child;
   final Duration delay;
 
   @override
+  State<FadeUp> createState() => _FadeUpState();
+}
+
+class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _curved;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _curved = CurvedAnimation(
+      parent: _controller,
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+    );
+    if (widget.delay == Duration.zero) {
+      _controller.forward();
+    } else {
+      Future<void>.delayed(widget.delay, () {
+        if (mounted) {
+          _controller.forward();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 280) + delay,
-      curve: Curves.easeOut,
-      builder: (context, value, child) {
-        final start = delay.inMilliseconds / 340;
-        final t = ((value - start) / (1 - start)).clamp(0.0, 1.0);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    return AnimatedBuilder(
+      animation: _curved,
+      builder: (context, child) {
+        final t = _curved.value;
         return Opacity(
           opacity: t,
           child: Transform.translate(
             offset: Offset(0, 12 * (1 - t)),
             child: child,
           ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Handoff `pop`: scale from 0.85 with a slight overshoot.
+class HandoffPop extends StatelessWidget {
+  const HandoffPop({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.85, end: 1),
+      duration: const Duration(milliseconds: 400),
+      curve: const Cubic(0.3, 1.4, 0.5, 1),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: ((value - 0.85) / 0.15).clamp(0.0, 1.0),
+          child: Transform.scale(scale: value, child: child),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// Handoff `grow`: a bar scales up from its bottom edge.
+class HandoffGrow extends StatelessWidget {
+  const HandoffGrow({
+    required this.child,
+    this.delay = Duration.zero,
+    super.key,
+  });
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1000) + delay,
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+      builder: (context, value, child) {
+        return Transform.scale(
+          scaleY: value,
+          alignment: Alignment.bottomCenter,
+          child: child,
         );
       },
       child: child,

@@ -383,7 +383,10 @@ class _Inherited extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = value.trim().isEmpty ? 'Add in profile' : value.trim();
+    final shown = value.trim();
+    if (shown.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -402,12 +405,8 @@ class _Inherited extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              shown,
-              style: TextStyle(
-                color: value.trim().isEmpty
-                    ? HomiziColors.muted
-                    : HomiziColors.ink,
-              ),
+              homiziText(context, shown),
+              style: const TextStyle(color: HomiziColors.ink),
             ),
           ),
         ],

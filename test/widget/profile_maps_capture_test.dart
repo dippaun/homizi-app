@@ -186,6 +186,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await shoot('01-profile-complete', const Key('profile-me-shot'));
 
+    await tester.tap(find.byKey(const Key('profile-mode-Manage')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byKey(const Key('profile-edit-basic-card')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
