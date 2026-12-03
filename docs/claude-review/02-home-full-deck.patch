@@ -1,0 +1,953 @@
+diff --git a/lib/features/home/home_screen.dart b/lib/features/home/home_screen.dart
+index 130d9c8..68870fe 100644
+--- a/lib/features/home/home_screen.dart
++++ b/lib/features/home/home_screen.dart
+@@ -20,9 +20,7 @@ import 'package:homizi/features/shell/min_touch.dart';
+ /// Phone-width column for the landing page on a wide web window.
+ const homeHubMaxWidth = 480.0;
+ 
+-const _gap = 12.0;
+ const _page = 16.0;
+-const _tileRadius = 20.0;
+ 
+ /// Landing home. Role homes stay on their own routes and in the menu.
+ class HomeScreen extends ConsumerWidget {
+@@ -68,141 +66,132 @@ class _NotifyButton extends ConsumerWidget {
+ class _HomeBody extends StatelessWidget {
+   const _HomeBody();
+ 
+-  @override
+-  Widget build(BuildContext context) {
+-    return ListView(
+-      key: const Key('home-scroll'),
+-      padding: const EdgeInsets.only(bottom: 28),
+-      children: const [
+-        _Hero(),
+-        SizedBox(height: 8),
+-        Padding(
+-          padding: EdgeInsets.symmetric(horizontal: _page),
+-          child: _ActionGrid(),
+-        ),
+-        SizedBox(height: 8),
+-        Padding(
+-          padding: EdgeInsets.symmetric(horizontal: _page),
+-          child: _RentalStrip(),
+-        ),
+-      ],
+-    );
+-  }
+-}
+-
+-class _Hero extends StatelessWidget {
+-  const _Hero();
+-
+   @override
+   Widget build(BuildContext context) {
+     return LayoutBuilder(
+       builder: (context, constraints) {
+-        final width = constraints.maxWidth;
+-        final photoWidth = width * 0.58;
+-        final heading = width >= 400
+-            ? 28.0
+-            : width >= 360
+-            ? 26.0
+-            : 22.0;
+-        return ConstrainedBox(
+-          constraints: const BoxConstraints(minHeight: 132),
+-          child: Stack(
++        // The deck takes every pixel left under the header and the quick
++        // actions. On short windows the page scrolls with a fixed deck.
++        const chrome = 132.0;
++        final roomy = constraints.maxHeight - chrome >= 470;
++        const deck = Padding(
++          padding: EdgeInsets.fromLTRB(_page, 4, _page, 8),
++          child: _RentalStrip(),
++        );
++        const head = [_HomeHeader(), _QuickActions(), _CustomSlot()];
++        if (roomy) {
++          return const Column(
++            key: Key('home-scroll'),
++            crossAxisAlignment: CrossAxisAlignment.stretch,
+             children: [
+-              Positioned(
+-                top: 0,
+-                right: 0,
+-                bottom: 0,
+-                width: photoWidth,
+-                child: const _HeroPhoto(),
+-              ),
+-              Positioned(
+-                top: 0,
+-                right: 0,
+-                bottom: 0,
+-                width: photoWidth,
+-                child: const DecoratedBox(
+-                  decoration: BoxDecoration(
+-                    gradient: LinearGradient(
+-                      colors: [
+-                        HomiziColors.white,
+-                        HomiziColors.whiteVeil,
+-                        HomiziColors.whiteClear,
+-                      ],
+-                      stops: [0, 0.14, 0.58],
+-                    ),
+-                  ),
+-                ),
+-              ),
+-              Padding(
+-                padding: EdgeInsets.fromLTRB(16, 12, width * 0.28, 8),
+-                child: _HeroCopy(headingSize: heading),
+-              ),
++              ...head,
++              Expanded(child: deck),
+             ],
+-          ),
++          );
++        }
++        return ListView(
++          key: const Key('home-scroll'),
++          padding: const EdgeInsets.only(bottom: 20),
++          children: const [
++            ...head,
++            SizedBox(height: 520, child: deck),
++          ],
+         );
+       },
+     );
+   }
+ }
+ 
+-/// Warm living room, cover-fit on the right and faded into the page.
+-class _HeroPhoto extends StatelessWidget {
+-  const _HeroPhoto();
++/// Keeps the signed-in custom slot on the page (empty for now).
++class _CustomSlot extends ConsumerWidget {
++  const _CustomSlot();
+ 
+   @override
+-  Widget build(BuildContext context) {
+-    return Semantics(
+-      label: homiziText(context, 'Living room'),
+-      image: true,
+-      child: const _CoverPhoto(
+-        asset: 'assets/images/real/living_b.webp',
+-        alignment: Alignment(0.35, 0),
+-      ),
+-    );
++  Widget build(BuildContext context, WidgetRef ref) {
++    return ref.watch(signedInProvider)
++        ? const HomeCustomSection()
++        : const SizedBox.shrink();
+   }
+ }
+ 
+-class _HeroCopy extends StatelessWidget {
+-  const _HeroCopy({required this.headingSize});
+-
+-  final double headingSize;
++/// "Homes for you in Baner, Pune" with a shortcut to the search filters.
++class _HomeHeader extends ConsumerWidget {
++  const _HomeHeader();
+ 
+   @override
+-  Widget build(BuildContext context) {
+-    final heading = TextStyle(
+-      fontFamily: 'PlusJakartaSans',
+-      fontSize: headingSize,
+-      height: 1.05,
+-      fontWeight: FontWeight.w800,
+-      color: HomiziColors.ink,
+-    );
+-    return Column(
+-      crossAxisAlignment: CrossAxisAlignment.start,
+-      mainAxisSize: MainAxisSize.min,
+-      children: [
+-        Text(
+-          homiziText(context, 'Search'),
+-          style: heading.copyWith(color: HomiziColors.accent, fontSize: 14),
+-        ),
+-        const SizedBox(height: 4),
+-        Text(homiziText(context, 'Find a place.'), style: heading),
+-        const SizedBox(height: 2),
+-        Text(
+-          homiziText(context, 'Find your people.'),
+-          style: heading.copyWith(color: HomiziColors.accent),
+-        ),
+-        const SizedBox(height: 8),
+-        Text(
+-          homiziText(context, 'Rent smarter, live better.'),
+-          style: const TextStyle(
+-            fontFamily: 'Inter',
+-            fontSize: 14,
+-            height: 1.3,
+-            fontWeight: FontWeight.w500,
+-            color: HomiziColors.muted,
++  Widget build(BuildContext context, WidgetRef ref) {
++    final city = ref.watch(feedCityProvider);
++    final place = city.isEmpty ? homiziText(context, 'your city') : city;
++    return Padding(
++      key: const Key('home-header'),
++      padding: const EdgeInsets.fromLTRB(_page, 6, 8, 4),
++      child: Row(
++        children: [
++          Expanded(
++            child: Semantics(
++              header: true,
++              label: '${homiziText(context, 'Homes for you in')} $place',
++              child: ExcludeSemantics(
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Text(
++                      homiziText(context, 'Homes for you in'),
++                      style: const TextStyle(
++                        color: HomiziColors.muted,
++                        fontSize: 13,
++                        fontWeight: FontWeight.w600,
++                      ),
++                    ),
++                    const SizedBox(height: 2),
++                    Row(
++                      children: [
++                        const Icon(
++                          Icons.location_on_outlined,
++                          size: 20,
++                          color: HomiziColors.logoOrange,
++                        ),
++                        const SizedBox(width: 4),
++                        Flexible(
++                          child: Text(
++                            place,
++                            maxLines: 1,
++                            overflow: TextOverflow.ellipsis,
++                            style: const TextStyle(
++                              fontFamily: 'PlusJakartaSans',
++                              fontSize: 20,
++                              fontWeight: FontWeight.w800,
++                              color: HomiziColors.ink,
++                            ),
++                          ),
++                        ),
++                      ],
++                    ),
++                  ],
++                ),
++              ),
++            ),
+           ),
+-        ),
+-      ],
++          IconButton(
++            key: const Key('home-see-all'),
++            tooltip: homiziText(context, 'See all homes as a list'),
++            onPressed: () => context.push(RoutePaths.flats),
++            icon: const Icon(Icons.view_list_outlined, color: HomiziColors.ink),
++          ),
++          TextButton.icon(
++            key: const Key('home-filters'),
++            onPressed: () => context.push(RoutePaths.searchStart),
++            icon: const Icon(Icons.tune, size: 18, color: HomiziColors.ink),
++            label: Text(
++              homiziText(context, 'Filters'),
++              style: const TextStyle(
++                color: HomiziColors.ink,
++                fontWeight: FontWeight.w700,
++              ),
++            ),
++          ),
++        ],
++      ),
+     );
+   }
+ }
+@@ -215,6 +204,7 @@ class _HubAction {
+     required this.subtitle,
+     required this.color,
+     required this.path,
++    required this.short,
+     this.image,
+   });
+ 
+@@ -224,6 +214,9 @@ class _HubAction {
+   final String subtitle;
+   final Color color;
+   final String path;
++
++  /// Name on the home quick-action pill.
++  final String short;
+   final String? image;
+ }
+ 
+@@ -235,6 +228,7 @@ const _actions = <_HubAction>[
+     subtitle: 'Get verified and find genuine matches',
+     color: HomiziColors.white,
+     path: RoutePaths.profileCreate,
++    short: 'Create profile',
+     image: 'assets/images/real/living.webp',
+   ),
+   _HubAction(
+@@ -244,6 +238,7 @@ const _actions = <_HubAction>[
+     subtitle: 'List your property and reach verified tenants',
+     color: HomiziColors.white,
+     path: RoutePaths.postProperty,
++    short: 'Post property',
+     image: 'assets/images/real/exterior.webp',
+   ),
+   _HubAction(
+@@ -253,6 +248,7 @@ const _actions = <_HubAction>[
+     subtitle: 'Share a room or the whole house you live in',
+     color: HomiziColors.white,
+     path: RoutePaths.postRoom,
++    short: 'Post a room',
+     image: 'assets/images/real/bedroom.webp',
+   ),
+   _HubAction(
+@@ -262,6 +258,7 @@ const _actions = <_HubAction>[
+     subtitle: 'Connect with like-minded flatmates and search together',
+     color: HomiziColors.white,
+     path: RoutePaths.roommate,
++    short: 'Find a flatmate',
+     image: 'assets/images/real/people.webp',
+   ),
+   _HubAction(
+@@ -271,6 +268,7 @@ const _actions = <_HubAction>[
+     subtitle: 'Find your next home across cities',
+     color: HomiziColors.white,
+     path: RoutePaths.searchStart,
++    short: 'Search homes',
+     image: 'assets/images/real/apartment.webp',
+   ),
+ ];
+@@ -292,8 +290,8 @@ class HomeCustomSection extends StatelessWidget {
+   }
+ }
+ 
+-class _ActionGrid extends ConsumerWidget {
+-  const _ActionGrid();
++class _QuickActions extends ConsumerWidget {
++  const _QuickActions();
+ 
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+@@ -318,271 +316,81 @@ class _ActionGrid extends ConsumerWidget {
+                       role == HomiziRole.roommate))
+                 action,
+           ];
+-    return Column(
+-      crossAxisAlignment: CrossAxisAlignment.stretch,
+-      children: [
+-        if (signedIn) const HomeCustomSection(),
+-        if (actions.length == 1)
+-          _ActionCard(action: actions.first)
+-        else
+-          for (var index = 0; index < actions.length; index += 2) ...[
+-            if (index > 0) const SizedBox(height: _gap),
+-            IntrinsicHeight(
+-              child: Row(
+-                crossAxisAlignment: CrossAxisAlignment.stretch,
+-                children: [
+-                  Expanded(child: _ActionCard(action: actions[index])),
+-                  const SizedBox(width: _gap),
+-                  Expanded(
+-                    child: index + 1 < actions.length
+-                        ? _ActionCard(action: actions[index + 1])
+-                        : const SizedBox.shrink(),
+-                  ),
+-                ],
+-              ),
+-            ),
++    return SizedBox(
++      key: const Key('home-quick-actions'),
++      height: 52,
++      child: SingleChildScrollView(
++        scrollDirection: Axis.horizontal,
++        padding: const EdgeInsets.fromLTRB(_page, 6, _page, 6),
++        child: Row(
++          children: [
++            for (var index = 0; index < actions.length; index++) ...[
++              if (index > 0) const SizedBox(width: 8),
++              _ActionPill(action: actions[index]),
++            ],
+           ],
+-      ],
+-    );
+-  }
+-}
+-
+-class _ActionCard extends StatelessWidget {
+-  const _ActionCard({required this.action});
+-
+-  final _HubAction action;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    const ink = HomiziColors.ink;
+-    final spoken = [
+-      homiziText(context, action.title),
+-      homiziText(context, action.subtitle),
+-    ].join('. ');
+-    const titleStyle = TextStyle(
+-      fontFamily: 'PlusJakartaSans',
+-      fontSize: 15,
+-      height: 1.15,
+-      fontWeight: FontWeight.w800,
+-      color: ink,
+-    );
+-    return DecoratedBox(
+-      decoration: BoxDecoration(
+-        borderRadius: BorderRadius.circular(_tileRadius),
+-        boxShadow: const [
+-          BoxShadow(
+-            color: HomiziColors.shadow,
+-            blurRadius: 16,
+-            offset: Offset(0, 8),
+-          ),
+-        ],
+-      ),
+-      child: Material(
+-        color: action.color,
+-        shape: RoundedRectangleBorder(
+-          borderRadius: BorderRadius.circular(_tileRadius),
+-        ),
+-        clipBehavior: Clip.antiAlias,
+-        child: InkWell(
+-          key: action.cardKey,
+-          onTap: () => context.push(action.path),
+-          child: Semantics(
+-            button: true,
+-            label: spoken,
+-            child: SizedBox(
+-              width: double.infinity,
+-              height: 176,
+-              child: Stack(
+-                children: [
+-                  if (action.image != null) _TilePhoto(action: action),
+-                  Padding(
+-                    padding: const EdgeInsets.fromLTRB(12, 12, 44, 14),
+-                    child: Column(
+-                      crossAxisAlignment: CrossAxisAlignment.start,
+-                      mainAxisSize: MainAxisSize.min,
+-                      children: [
+-                        DecoratedBox(
+-                          decoration: const BoxDecoration(
+-                            color: HomiziColors.white,
+-                            shape: BoxShape.circle,
+-                          ),
+-                          child: SizedBox(
+-                            width: 36,
+-                            height: 36,
+-                            child: Icon(
+-                              action.icon,
+-                              size: 20,
+-                              color: HomiziColors.accent,
+-                            ),
+-                          ),
+-                        ),
+-                        const SizedBox(height: 10),
+-                        Stack(
+-                          children: [
+-                            Text(
+-                              ' \n ',
+-                              maxLines: 2,
+-                              style: titleStyle.copyWith(
+-                                color: HomiziColors.clear,
+-                              ),
+-                            ),
+-                            Text(
+-                              homiziText(context, action.title),
+-                              maxLines: 2,
+-                              overflow: TextOverflow.ellipsis,
+-                              style: titleStyle,
+-                            ),
+-                          ],
+-                        ),
+-                        const SizedBox(height: 4),
+-                        Text(
+-                          homiziText(context, action.subtitle),
+-                          maxLines: 3,
+-                          overflow: TextOverflow.ellipsis,
+-                          style: const TextStyle(
+-                            fontFamily: 'Inter',
+-                            fontSize: 12,
+-                            height: 1.3,
+-                            fontWeight: FontWeight.w500,
+-                            color: HomiziColors.inkSoft,
+-                          ),
+-                        ),
+-                      ],
+-                    ),
+-                  ),
+-                  const Positioned(
+-                    right: 10,
+-                    bottom: 10,
+-                    child: ExcludeSemantics(
+-                      child: DecoratedBox(
+-                        decoration: BoxDecoration(
+-                          color: HomiziColors.white,
+-                          shape: BoxShape.circle,
+-                          boxShadow: [
+-                            BoxShadow(
+-                              color: HomiziColors.shadow,
+-                              blurRadius: 6,
+-                              offset: Offset(0, 2),
+-                            ),
+-                          ],
+-                        ),
+-                        child: SizedBox(
+-                          width: 28,
+-                          height: 28,
+-                          child: Icon(
+-                            Icons.chevron_right,
+-                            size: 20,
+-                            color: HomiziColors.ink,
+-                          ),
+-                        ),
+-                      ),
+-                    ),
+-                  ),
+-                ],
+-              ),
+-            ),
+-          ),
+         ),
+       ),
+     );
+   }
+ }
+ 
+-class _TilePhoto extends StatelessWidget {
+-  const _TilePhoto({required this.action});
++/// One quick action as a rounded pill: coloured icon tile plus a short name.
++class _ActionPill extends StatelessWidget {
++  const _ActionPill({required this.action});
+ 
+   final _HubAction action;
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final asset = action.image;
+-    if (asset == null) {
+-      return const SizedBox.shrink();
+-    }
+-    return _EdgePhoto(asset: asset, fade: action.color);
+-  }
+-}
+-
+-class _EdgePhoto extends StatelessWidget {
+-  const _EdgePhoto({required this.asset, required this.fade});
+-
+-  final String asset;
+-  final Color fade;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return Positioned.fill(
+-      child: IgnorePointer(
+-        child: Stack(
+-          fit: StackFit.expand,
+-          children: [
+-            _CoverPhoto(
+-              asset: asset,
+-              alignment: asset.endsWith('people.webp')
+-                  ? Alignment.center
+-                  : const Alignment(0, -0.15),
+-            ),
+-            DecoratedBox(
+-              decoration: BoxDecoration(
+-                gradient: LinearGradient(
+-                  colors: [
+-                    fade,
+-                    fade,
+-                    fade.withValues(alpha: 0.82),
+-                    fade.withValues(alpha: 0.28),
+-                    fade.withValues(alpha: 0),
+-                  ],
+-                  stops: const [0, 0.32, 0.52, 0.74, 1],
++    final (Color fg, Color bg) = switch (action.path) {
++      RoutePaths.postProperty => (
++        HomiziColors.caution,
++        HomiziColors.cautionWash,
++      ),
++      RoutePaths.roommate => (HomiziColors.roommate, HomiziColors.roommateWash),
++      RoutePaths.profileCreate => (
++        HomiziColors.success,
++        HomiziColors.successWash,
++      ),
++      _ => (HomiziColors.inkSoft, HomiziColors.soft),
++    };
++    return Material(
++      color: HomiziColors.white,
++      shape: const StadiumBorder(side: BorderSide(color: HomiziColors.line)),
++      clipBehavior: Clip.antiAlias,
++      child: InkWell(
++        key: action.cardKey,
++        onTap: () => context.push(action.path),
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(5, 4, 14, 4),
++          child: Row(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              Container(
++                width: 30,
++                height: 30,
++                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
++                alignment: Alignment.center,
++                child: Icon(action.icon, size: 17, color: fg),
++              ),
++              const SizedBox(width: 8),
++              Text(
++                homiziText(context, action.short),
++                style: const TextStyle(
++                  color: HomiziColors.ink,
++                  fontSize: 14,
++                  fontWeight: FontWeight.w700,
+                 ),
+               ),
+-            ),
+-          ],
++            ],
++          ),
+         ),
+       ),
+     );
+   }
+ }
+ 
+-class _CoverPhoto extends StatelessWidget {
+-  const _CoverPhoto({required this.asset, this.alignment = Alignment.center});
+-
+-  final String asset;
+-  final Alignment alignment;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return LayoutBuilder(
+-      builder: (context, constraints) {
+-        final logical = constraints.maxWidth.isFinite
+-            ? constraints.maxWidth
+-            : MediaQuery.sizeOf(context).width;
+-        final height = constraints.maxHeight.isFinite
+-            ? constraints.maxHeight
+-            : 180.0;
+-        if (!logical.isFinite || logical <= 0 || !height.isFinite) {
+-          return const ColoredBox(color: HomiziColors.mist);
+-        }
+-        final cacheWidth = (logical * MediaQuery.devicePixelRatioOf(context))
+-            .round()
+-            .clamp(64, 1600);
+-        return Image.asset(
+-          asset,
+-          fit: BoxFit.cover,
+-          alignment: alignment,
+-          width: double.infinity,
+-          height: double.infinity,
+-          cacheWidth: cacheWidth,
+-          excludeFromSemantics: true,
+-          gaplessPlayback: true,
+-          errorBuilder: (context, error, stackTrace) {
+-            return const ColoredBox(color: HomiziColors.mist);
+-          },
+-        );
+-      },
+-    );
+-  }
+-}
+-
+ class _RentalStrip extends ConsumerWidget {
+   const _RentalStrip();
+ 
+@@ -590,53 +398,26 @@ class _RentalStrip extends ConsumerWidget {
+   Widget build(BuildContext context, WidgetRef ref) {
+     final discovery = ref.watch(discoveryProvider);
+     final listings = homeSwipeListings(ref.watch(locatedListingsProvider));
+-    return Column(
+-      crossAxisAlignment: CrossAxisAlignment.start,
++    return Stack(
+       children: [
+-        if (discovery.sample)
+-          const Padding(
+-            padding: EdgeInsets.only(bottom: 8),
+-            child: _SampleTag(key: Key('home-sample-tag')),
+-          ),
+-        Row(
+-          children: [
+-            Expanded(
+-              child: Text(
+-                homiziText(context, 'Explore rentals'),
+-                style: const TextStyle(
+-                  fontFamily: 'PlusJakartaSans',
+-                  fontSize: 20,
+-                  fontWeight: FontWeight.w800,
+-                  color: HomiziColors.ink,
+-                ),
+-              ),
+-            ),
+-            TextButton(
+-              key: const Key('home-see-all'),
+-              onPressed: () => context.push(RoutePaths.flats),
+-              child: Text(
+-                homiziText(context, 'See all >'),
+-                style: const TextStyle(
+-                  fontFamily: 'Inter',
+-                  color: HomiziColors.accent,
+-                  fontWeight: FontWeight.w700,
+-                ),
+-              ),
++        Positioned.fill(
++          child: KeyedSubtree(
++            key: const Key('home-rentals'),
++            child: FlatsSwipeDeck(
++              listings: listings,
++              returnPath: RoutePaths.home,
++              cardKey: const Key('home-flats-card'),
++              surfaceKey: const Key('home-flats-surface'),
++              hintKey: const Key('home-flats-hint'),
+             ),
+-          ],
+-        ),
+-        const SizedBox(height: 8),
+-        SizedBox(
+-          key: const Key('home-rentals'),
+-          height: 560,
+-          child: FlatsSwipeDeck(
+-            listings: listings,
+-            returnPath: RoutePaths.home,
+-            cardKey: const Key('home-flats-card'),
+-            surfaceKey: const Key('home-flats-surface'),
+-            hintKey: const Key('home-flats-hint'),
+           ),
+         ),
++        if (discovery.sample)
++          const Positioned(
++            top: 10,
++            right: 10,
++            child: _SampleTag(key: Key('home-sample-tag')),
++          ),
+       ],
+     );
+   }
+diff --git a/test/widget/home_cards_test.dart b/test/widget/home_cards_test.dart
+index 1595208..258b637 100644
+--- a/test/widget/home_cards_test.dart
++++ b/test/widget/home_cards_test.dart
+@@ -97,15 +97,13 @@ void main() {
+   ) async {
+     final router = await _pumpHome(tester);
+ 
+-    expect(find.text('Find a place.'), findsOneWidget);
+-    expect(find.text('Find your people.'), findsOneWidget);
+-    expect(find.text('Rent smarter, live better.'), findsOneWidget);
++    expect(find.byKey(const Key('home-header')), findsOneWidget);
+     expect(find.text('Search'), findsWidgets);
+     expect(find.byKey(const Key('home-card-profile')), findsNothing);
+     expect(find.byKey(const Key('home-custom-section')), findsOneWidget);
+-    expect(find.text('Search Properties'), findsOneWidget);
+-    expect(find.text('Post Your Property'), findsOneWidget);
+-    expect(find.text('Find Your Roomie'), findsOneWidget);
++    expect(find.text('Search homes'), findsOneWidget);
++    expect(find.text('Post property'), findsOneWidget);
++    expect(find.text('Find a flatmate'), findsOneWidget);
+ 
+     await _open(
+       tester,
+diff --git a/test/widget/home_hub_test.dart b/test/widget/home_hub_test.dart
+index 4172773..2b84f1d 100644
+--- a/test/widget/home_hub_test.dart
++++ b/test/widget/home_hub_test.dart
+@@ -70,8 +70,7 @@ Finder _nav(String label) {
+ void main() {
+   testWidgets('home and other pages share the tenant bar', (tester) async {
+     await _pumpHome(tester);
+-    expect(find.text('Find a place.'), findsOneWidget);
+-    expect(find.text('Find your people.'), findsOneWidget);
++    expect(find.byKey(const Key('home-header')), findsOneWidget);
+     expect(find.byKey(const Key('home-screen')), findsOneWidget);
+     expect(find.byKey(const Key('home-notifications')), findsOneWidget);
+     expect(find.byKey(const Key('home-menu')), findsNothing);
+@@ -114,7 +113,7 @@ void main() {
+     await tester.tap(_nav('Home'));
+     await tester.pump();
+     await tester.pump(const Duration(milliseconds: 50));
+-    final hero = find.text('Find a place.');
++    final hero = find.byKey(const Key('home-header'));
+     if (hero.evaluate().isEmpty) {
+       await tester.drag(
+         find.byKey(const Key('home-scroll')),
+@@ -204,6 +203,6 @@ void main() {
+       return;
+     }
+     await _pumpHome(tester, size: const Size(390, 844));
+-    expect(find.text('Find a place.'), findsOneWidget);
++    expect(find.byKey(const Key('home-header')), findsOneWidget);
+   });
+ }
+diff --git a/test/widget/home_layout_test.dart b/test/widget/home_layout_test.dart
+index 8e0f2cd..cfc898f 100644
+--- a/test/widget/home_layout_test.dart
++++ b/test/widget/home_layout_test.dart
+@@ -34,88 +34,47 @@ Future<void> _pump(WidgetTester tester, Size size) async {
+   await tester.pump(const Duration(milliseconds: 50));
+ }
+ 
+-String? _assetName(ImageProvider<Object> provider) {
+-  if (provider is AssetImage) {
+-    return provider.assetName;
+-  }
+-  if (provider is ResizeImage) {
+-    final nested = provider.imageProvider;
+-    if (nested is AssetImage) {
+-      return nested.assetName;
+-    }
+-  }
+-  return null;
+-}
+-
+-Finder _asset(String name) {
+-  return find.byWidgetPredicate((widget) {
+-    return widget is Image && _assetName(widget.image) == name;
+-  });
+-}
+-
+ void main() {
+-  testWidgets('the home hero, tiles, and rentals stay borderless', (
++  testWidgets('home shows the header, one row of quick actions, and the deck', (
+     tester,
+   ) async {
+-    await _pump(tester, const Size(390, 1400));
++    await _pump(tester, const Size(390, 844));
+ 
+-    expect(find.text('Find a place.'), findsOneWidget);
+-    expect(find.text('Find your people.'), findsOneWidget);
+-    expect(find.text('Rent smarter, live better.'), findsOneWidget);
+-    expect(find.text('Explore rentals'), findsOneWidget);
+-    expect(find.text('See all >'), findsOneWidget);
++    expect(find.byKey(const Key('home-header')), findsOneWidget);
++    expect(find.byKey(const Key('home-filters')), findsOneWidget);
++    expect(find.byKey(const Key('home-see-all')), findsOneWidget);
++    expect(find.byKey(const Key('home-rentals')), findsOneWidget);
+     expect(find.text('Why Homizi'), findsNothing);
+-    expect(find.byKey(const Key('home-swipe-card')), findsNothing);
+-    expect(
+-      find.byWidgetPredicate((widget) {
+-        return widget is Image &&
+-            _assetName(widget.image) == 'assets/images/real/living_b.webp' &&
+-            widget.alignment == const Alignment(0.35, 0);
+-      }),
+-      findsOneWidget,
+-    );
+-    expect(_asset('assets/images/real/apartment.webp'), findsWidgets);
+-    expect(_asset('assets/images/real/exterior.webp'), findsOneWidget);
+-    expect(_asset('assets/images/real/bedroom.webp'), findsOneWidget);
+-    expect(_asset('assets/images/real/people.webp'), findsOneWidget);
+-
+     expect(find.byKey(const Key('home-card-profile')), findsNothing);
+     expect(find.byKey(const Key('home-custom-section')), findsOneWidget);
++
+     const keys = [
+       'home-card-post',
+       'home-card-post-room',
+       'home-card-roomie',
+       'home-card-search',
+     ];
+-    Size? tile;
++    final top = tester.getTopLeft(find.byKey(Key(keys.first))).dy;
+     for (final key in keys) {
+       final material = tester.widget<Material>(
+         find
+             .ancestor(of: find.byKey(Key(key)), matching: find.byType(Material))
+             .first,
+       );
+-      final shape = material.shape! as RoundedRectangleBorder;
+-      expect(shape.side, BorderSide.none);
+-      expect(material.elevation, 0);
++      expect(material.shape, isA<StadiumBorder>());
+       expect(material.color, HomiziColors.white);
+-      final size = tester.getSize(find.byKey(Key(key)));
+-      tile ??= size;
+-      expect(size.width, closeTo(tile.width, 0.5));
+-      expect(size.height, closeTo(tile.height, 0.5));
++      // Every quick action sits on the same single row.
++      expect(tester.getTopLeft(find.byKey(Key(key))).dy, closeTo(top, 0.5));
++      expect(
++        tester.getSize(find.byKey(Key(key))).height,
++        greaterThanOrEqualTo(38),
++      );
+     }
+ 
+-    final post = tester.getTopLeft(find.byKey(const Key('home-card-post')));
+-    final room = tester.getTopLeft(
+-      find.byKey(const Key('home-card-post-room')),
+-    );
+-    final roomie = tester.getTopLeft(find.byKey(const Key('home-card-roomie')));
+-    final search = tester.getTopLeft(find.byKey(const Key('home-card-search')));
+-    expect(room.dy, closeTo(post.dy, 0.5));
+-    expect(room.dx, greaterThan(post.dx + 80));
+-    expect(roomie.dy, greaterThan(post.dy + 40));
+-    expect(roomie.dx, closeTo(post.dx, 0.5));
+-    expect(search.dy, closeTo(roomie.dy, 0.5));
+-    expect(search.dx, closeTo(room.dx, 0.5));
++    // The deck starts under the quick actions and fills the rest of the page.
++    final deck = tester.getRect(find.byKey(const Key('home-rentals')));
++    expect(deck.top, greaterThan(top));
++    expect(deck.height, greaterThanOrEqualTo(470));
+     expect(tester.takeException(), isNull);
+   });
+ 
+diff --git a/test/widget/home_rental_card_spacing_test.dart b/test/widget/home_rental_card_spacing_test.dart
+index a6e9f52..0319eb2 100644
+--- a/test/widget/home_rental_card_spacing_test.dart
++++ b/test/widget/home_rental_card_spacing_test.dart
+@@ -35,7 +35,8 @@ void main() {
+ 
+     final row = find.byKey(const Key('home-rentals'));
+     expect(row, findsOneWidget);
+-    expect(tester.getSize(row).height, 560);
++    // The deck fills the space left under the header and quick actions.
++    expect(tester.getSize(row).height, greaterThanOrEqualTo(470));
+     expect(find.byKey(const Key('home-flats-card')), findsOneWidget);
+     expect(find.byKey(const Key('match-skip')), findsNothing);
+     expect(find.byKey(const Key('match-interested')), findsNothing);
+diff --git a/test/widget/signed_out_home_swipe_test.dart b/test/widget/signed_out_home_swipe_test.dart
+index 70706d5..f41f658 100644
+--- a/test/widget/signed_out_home_swipe_test.dart
++++ b/test/widget/signed_out_home_swipe_test.dart
+@@ -54,16 +54,15 @@ void main() {
+     await _pump(tester);
+ 
+     expect(find.byKey(const Key('home-screen')), findsOneWidget);
+-    expect(find.text('Find a place.'), findsOneWidget);
+-    expect(find.text('Find your people.'), findsOneWidget);
+-    expect(find.text('Create Your Profile'), findsWidgets);
+-    expect(find.text('Post Your Property'), findsOneWidget);
+-    expect(find.text('Find Your Roomie'), findsOneWidget);
+-    expect(find.text('Explore rentals'), findsOneWidget);
++    expect(find.byKey(const Key('home-header')), findsOneWidget);
++    expect(find.text('Create profile'), findsWidgets);
++    expect(find.text('Post property'), findsOneWidget);
++    expect(find.text('Find a flatmate'), findsOneWidget);
++    expect(find.byKey(const Key('home-rentals')), findsOneWidget);
+     expect(find.byKey(const Key('home-see-all')), findsOneWidget);
+     expect(find.byKey(const Key('home-flats-card')), findsOneWidget);
+     expect(find.byType(GlassyNavigationBar), findsOneWidget);
+-    expect(find.text('Search Properties'), findsNothing);
++    expect(find.text('Search homes'), findsNothing);
+     expect(find.text('Priorities'), findsNothing);
+     expect(find.text('Set My Priorities'), findsNothing);
+     expect(find.textContaining('% Match'), findsNothing);
+diff --git a/test/widget/splash_home_test.dart b/test/widget/splash_home_test.dart
+index f2c222d..794d307 100644
+--- a/test/widget/splash_home_test.dart
++++ b/test/widget/splash_home_test.dart
+@@ -59,9 +59,9 @@ Future<void> _pump(
+ 
+ void _expectHome(WidgetTester tester) {
+   expect(find.byKey(const Key('home-screen')), findsOneWidget);
+-  expect(find.text('Find a place.'), findsOneWidget);
+-  expect(find.text('Create Your Profile'), findsWidgets);
+-  expect(find.text('Explore rentals'), findsOneWidget);
++  expect(find.byKey(const Key('home-header')), findsOneWidget);
++  expect(find.text('Create profile'), findsWidgets);
++  expect(find.byKey(const Key('home-rentals')), findsOneWidget);
+   expect(find.byKey(const Key('splash-search')), findsNothing);
+   expect(find.byKey(const Key('role-onboarding-screen')), findsNothing);
+   expect(find.byKey(const Key('welcome-screen')), findsNothing);

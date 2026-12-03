@@ -1,0 +1,660 @@
+diff --git a/lib/core/theme/homizi_colors.dart b/lib/core/theme/homizi_colors.dart
+index 4ff09ae..c8b5f34 100644
+--- a/lib/core/theme/homizi_colors.dart
++++ b/lib/core/theme/homizi_colors.dart
+@@ -78,6 +78,9 @@ abstract final class HomiziColors {
+   static const Color shadowStrong = Color(0x33172033);
+   static const Color shadowNight = Color(0x66000000);
+ 
++  /// Dark scrim at the foot of photo headers, so white text stays readable.
++  static const Color heroScrim = Color(0xCC172033);
++
+   static const Color accentDisabled = Color(0x7AF47B0B);
+   static const Color accentHover = Color(0x14F47B0B);
+   static const Color inkPressed = Color(0x24172033);
+diff --git a/lib/features/auth/login_screen.dart b/lib/features/auth/login_screen.dart
+index 961a011..c0d90b3 100644
+--- a/lib/features/auth/login_screen.dart
++++ b/lib/features/auth/login_screen.dart
+@@ -22,7 +22,6 @@ import 'package:homizi/features/auth/client_test_login.dart';
+ import 'package:homizi/features/auth/demo_login.dart';
+ import 'package:homizi/features/auth/demo_login_store.dart';
+ import 'package:homizi/features/auth/login_confirm.dart';
+-import 'package:homizi/features/auth/login_skyline.dart';
+ import 'package:homizi/features/auth/otp/captcha_token.dart';
+ import 'package:homizi/features/auth/otp/hcaptcha_field.dart';
+ import 'package:homizi/features/auth/otp/homizi_fields.dart';
+@@ -716,27 +715,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
+ 
+     final creating = _panel == _AuthPanel.signup;
+     final reading = readAuthContact(_contact.text);
++    final showHero = !_codeSent && !_confirmed && !_demoChoice;
+     return MinTouchScope(
+       child: Scaffold(
+         backgroundColor: HomiziColors.white,
+         body: Stack(
+           children: [
+-            const Positioned(
+-              left: 0,
+-              right: 0,
+-              bottom: 0,
+-              child: LoginSkyline(),
+-            ),
+             SafeArea(
++              top: !showHero,
+               child: Padding(
+-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
++                padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+                 child: Column(
+                   crossAxisAlignment: CrossAxisAlignment.stretch,
+                   children: [
+-                    Align(
+-                      alignment: Alignment.centerLeft,
+-                      child: HomiziBackButton(onPressed: _onBack),
+-                    ),
+                     Expanded(
+                       child: AnimatedSwitcher(
+                         duration: const Duration(milliseconds: 280),
+@@ -757,193 +748,247 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
+                                   _codeSent ? 'auth-otp' : 'auth-form',
+                                 ),
+                                 controller: _scroll,
+-                                padding: const EdgeInsets.only(bottom: 156),
++                                padding: const EdgeInsets.only(bottom: 48),
+                                 child: Column(
+                                   crossAxisAlignment:
+                                       CrossAxisAlignment.stretch,
+                                   children: [
+-                                    _BrandLockup(
+-                                      onLongPress: stagingTools
+-                                          ? () => setState(
+-                                              () => _stagingOpen = true,
+-                                            )
+-                                          : null,
+-                                    ),
+-                                    const SizedBox(height: 20),
+-                                    GestureDetector(
+-                                      key: creating
+-                                          ? null
+-                                          : const Key('auth-open-login'),
+-                                      onTap: () => _open(_AuthPanel.login),
+-                                      child: Text(
+-                                        homiziText(
+-                                          context,
+-                                          creating
+-                                              ? 'Create account'
+-                                              : 'Sign in',
+-                                        ),
+-                                        textAlign: TextAlign.center,
+-                                        style: const TextStyle(
+-                                          fontFamily: 'PlusJakartaSans',
+-                                          fontSize: 28,
+-                                          fontWeight: FontWeight.w800,
+-                                          color: HomiziColors.ink,
++                                    if (showHero)
++                                      _LoginHero(
++                                        onLongPress: stagingTools
++                                            ? () => setState(
++                                                () => _stagingOpen = true,
++                                              )
++                                            : null,
++                                      )
++                                    else
++                                      Padding(
++                                        padding: const EdgeInsets.only(top: 56),
++                                        child: _BrandLockup(
++                                          onLongPress: stagingTools
++                                              ? () => setState(
++                                                  () => _stagingOpen = true,
++                                                )
++                                              : null,
+                                         ),
+                                       ),
+-                                    ),
+-                                    const SizedBox(height: 6),
+-                                    Text(
+-                                      homiziText(
+-                                        context,
+-                                        creating
+-                                            ? 'One field. We send a code to confirm it is you.'
+-                                            : 'Find the place which you deserve',
+-                                      ),
+-                                      textAlign: TextAlign.center,
+-                                      style: const TextStyle(
+-                                        color: HomiziColors.inkSoft,
+-                                        height: 1.35,
++                                    Padding(
++                                      padding: const EdgeInsets.symmetric(
++                                        horizontal: 20,
+                                       ),
+-                                    ),
+-                                    const SizedBox(height: 20),
+-                                    AnimatedSwitcher(
+-                                      duration: const Duration(
+-                                        milliseconds: 240,
+-                                      ),
+-                                      layoutBuilder: (current, previous) =>
+-                                          current ?? const SizedBox.shrink(),
+-                                      child: _demoChoice
+-                                          ? _demoChoiceCard()
+-                                          : _codeSent
+-                                          ? _otpCard(
+-                                              reading: reading,
+-                                              hosted: hosted,
+-                                              fieldError: fieldError,
+-                                            )
+-                                          : _entryCard(
+-                                              reading: reading,
+-                                              config: config,
+-                                              fieldError: fieldError,
++                                      child: Column(
++                                        crossAxisAlignment:
++                                            CrossAxisAlignment.stretch,
++                                        children: [
++                                          const SizedBox(height: 20),
++                                          GestureDetector(
++                                            key: creating
++                                                ? null
++                                                : const Key('auth-open-login'),
++                                            onTap: () =>
++                                                _open(_AuthPanel.login),
++                                            child: Text(
++                                              homiziText(
++                                                context,
++                                                creating
++                                                    ? 'Create account'
++                                                    : 'Sign in',
++                                              ),
++                                              textAlign: TextAlign.center,
++                                              style: const TextStyle(
++                                                fontFamily: 'PlusJakartaSans',
++                                                fontSize: 28,
++                                                fontWeight: FontWeight.w800,
++                                                color: HomiziColors.ink,
++                                              ),
+                                             ),
+-                                    ),
+-                                    if (_error != null &&
+-                                        !onPassword &&
+-                                        (!tied || (!_codeSent && onCode))) ...[
+-                                      const SizedBox(height: 12),
+-                                      LiveNotice(
+-                                        key: const Key('login-error'),
+-                                        message: homiziText(context, _error!),
+-                                        isError: true,
+-                                      ),
+-                                    ] else if (_error != null && !onPassword)
+-                                      LiveLabel(
+-                                        key: const Key('login-error'),
+-                                        message: homiziText(context, _error!),
+-                                      ),
+-                                    if (!_codeSent) ...[
+-                                      const SizedBox(height: 18),
+-                                      const _OrDivider(),
+-                                      const SizedBox(height: 14),
+-                                      _googleButton(showGoogle: showGoogle),
+-                                      if (_googleNote != null) ...[
+-                                        const SizedBox(height: 8),
+-                                        Text(
+-                                          key: const Key('google-sign-in-note'),
+-                                          homiziText(context, _googleNote!),
+-                                          textAlign: TextAlign.center,
+-                                          style: const TextStyle(
+-                                            color: HomiziColors.inkSoft,
+                                           ),
+-                                        ),
+-                                      ],
+-                                      const SizedBox(height: 16),
+-                                      creating
+-                                          ? TextButton(
+-                                              key: const Key('auth-open-login'),
+-                                              onPressed: () =>
+-                                                  _open(_AuthPanel.login),
+-                                              child: Text(
++                                          const SizedBox(height: 6),
++                                          Text(
++                                            homiziText(
++                                              context,
++                                              creating
++                                                  ? 'One field. We send a code to confirm it is you.'
++                                                  : 'Find the place which you deserve',
++                                            ),
++                                            textAlign: TextAlign.center,
++                                            style: const TextStyle(
++                                              color: HomiziColors.inkSoft,
++                                              height: 1.35,
++                                            ),
++                                          ),
++                                          if (showHero) ...[
++                                            const SizedBox(height: 14),
++                                            const _TrustChips(),
++                                          ],
++                                          const SizedBox(height: 20),
++                                          AnimatedSwitcher(
++                                            duration: const Duration(
++                                              milliseconds: 240,
++                                            ),
++                                            layoutBuilder:
++                                                (current, previous) =>
++                                                    current ??
++                                                    const SizedBox.shrink(),
++                                            child: _demoChoice
++                                                ? _demoChoiceCard()
++                                                : _codeSent
++                                                ? _otpCard(
++                                                    reading: reading,
++                                                    hosted: hosted,
++                                                    fieldError: fieldError,
++                                                  )
++                                                : _entryCard(
++                                                    reading: reading,
++                                                    config: config,
++                                                    fieldError: fieldError,
++                                                  ),
++                                          ),
++                                          if (_error != null &&
++                                              !onPassword &&
++                                              (!tied ||
++                                                  (!_codeSent && onCode))) ...[
++                                            const SizedBox(height: 12),
++                                            LiveNotice(
++                                              key: const Key('login-error'),
++                                              message: homiziText(
++                                                context,
++                                                _error!,
++                                              ),
++                                              isError: true,
++                                            ),
++                                          ] else if (_error != null &&
++                                              !onPassword)
++                                            LiveLabel(
++                                              key: const Key('login-error'),
++                                              message: homiziText(
++                                                context,
++                                                _error!,
++                                              ),
++                                            ),
++                                          if (!_codeSent) ...[
++                                            const SizedBox(height: 18),
++                                            const _OrDivider(),
++                                            const SizedBox(height: 14),
++                                            _googleButton(
++                                              showGoogle: showGoogle,
++                                            ),
++                                            if (_googleNote != null) ...[
++                                              const SizedBox(height: 8),
++                                              Text(
++                                                key: const Key(
++                                                  'google-sign-in-note',
++                                                ),
+                                                 homiziText(
+                                                   context,
+-                                                  'Already on HOMIZI? Sign in',
++                                                  _googleNote!,
+                                                 ),
++                                                textAlign: TextAlign.center,
+                                                 style: const TextStyle(
+-                                                  color: HomiziColors.ink,
+-                                                  fontWeight: FontWeight.w700,
++                                                  color: HomiziColors.inkSoft,
+                                                 ),
+                                               ),
+-                                            )
+-                                          : TextButton(
++                                            ],
++                                            const SizedBox(height: 16),
++                                            creating
++                                                ? TextButton(
++                                                    key: const Key(
++                                                      'auth-open-login',
++                                                    ),
++                                                    onPressed: () =>
++                                                        _open(_AuthPanel.login),
++                                                    child: Text(
++                                                      homiziText(
++                                                        context,
++                                                        'Already on HOMIZI? Sign in',
++                                                      ),
++                                                      style: const TextStyle(
++                                                        color: HomiziColors.ink,
++                                                        fontWeight:
++                                                            FontWeight.w700,
++                                                      ),
++                                                    ),
++                                                  )
++                                                : TextButton(
++                                                    key: const Key(
++                                                      'auth-open-signup',
++                                                    ),
++                                                    onPressed: () => _open(
++                                                      _AuthPanel.signup,
++                                                    ),
++                                                    child: Text(
++                                                      homiziText(
++                                                        context,
++                                                        'New to HOMIZI? Create account',
++                                                      ),
++                                                      style: const TextStyle(
++                                                        color: HomiziColors.ink,
++                                                        fontWeight:
++                                                            FontWeight.w700,
++                                                      ),
++                                                    ),
++                                                  ),
++                                            const SizedBox(height: 4),
++                                          ],
++                                          if (ref.watch(tenantIntentProvider) ==
++                                              TenantIntent.profile) ...[
++                                            const SizedBox(height: 12),
++                                            Text(
+                                               key: const Key(
+-                                                'auth-open-signup',
++                                                'tenant-profile-signin-prompt',
+                                               ),
+-                                              onPressed: () =>
+-                                                  _open(_AuthPanel.signup),
+-                                              child: Text(
+-                                                homiziText(
+-                                                  context,
+-                                                  'New to HOMIZI? Create account',
++                                              homiziText(
++                                                context,
++                                                'Sign in to create your tenant profile.',
++                                              ),
++                                              textAlign: TextAlign.center,
++                                              style: const TextStyle(
++                                                color: HomiziColors.inkSoft,
++                                              ),
++                                            ),
++                                          ],
++                                          if (stagingTools) ...[
++                                            const SizedBox(height: 8),
++                                            Center(
++                                              child: TextButton(
++                                                key: const Key(
++                                                  'staging-tools-link',
+                                                 ),
+-                                                style: const TextStyle(
+-                                                  color: HomiziColors.ink,
+-                                                  fontWeight: FontWeight.w700,
++                                                onPressed: () => setState(
++                                                  () => _stagingOpen =
++                                                      !_stagingOpen,
++                                                ),
++                                                child: Text(
++                                                  homiziText(
++                                                    context,
++                                                    config.environment ==
++                                                            AppEnvironment
++                                                                .staging
++                                                        ? 'Staging tools'
++                                                        : 'Development tools',
++                                                  ),
++                                                  style: const TextStyle(
++                                                    color: HomiziColors.muted,
++                                                    fontSize: 12,
++                                                    fontWeight: FontWeight.w600,
++                                                  ),
+                                                 ),
+                                               ),
+                                             ),
+-                                      const SizedBox(height: 4),
+-                                    ],
+-                                    if (ref.watch(tenantIntentProvider) ==
+-                                        TenantIntent.profile) ...[
+-                                      const SizedBox(height: 12),
+-                                      Text(
+-                                        key: const Key(
+-                                          'tenant-profile-signin-prompt',
+-                                        ),
+-                                        homiziText(
+-                                          context,
+-                                          'Sign in to create your tenant profile.',
+-                                        ),
+-                                        textAlign: TextAlign.center,
+-                                        style: const TextStyle(
+-                                          color: HomiziColors.inkSoft,
+-                                        ),
+-                                      ),
+-                                    ],
+-                                    if (stagingTools) ...[
+-                                      const SizedBox(height: 8),
+-                                      Center(
+-                                        child: TextButton(
+-                                          key: const Key('staging-tools-link'),
+-                                          onPressed: () => setState(
+-                                            () => _stagingOpen = !_stagingOpen,
+-                                          ),
+-                                          child: Text(
+-                                            homiziText(
+-                                              context,
+-                                              config.environment ==
+-                                                      AppEnvironment.staging
+-                                                  ? 'Staging tools'
+-                                                  : 'Development tools',
+-                                            ),
+-                                            style: const TextStyle(
+-                                              color: HomiziColors.muted,
+-                                              fontSize: 12,
+-                                              fontWeight: FontWeight.w600,
+-                                            ),
+-                                          ),
+-                                        ),
++                                            if (_stagingOpen)
++                                              _stagingPanel(
++                                                config: config,
++                                                demo: demo,
++                                                showPassword: showPassword,
++                                                fieldError: fieldError,
++                                                passwordLive: onPassword
++                                                    ? _error
++                                                    : null,
++                                              ),
++                                          ],
++                                        ],
+                                       ),
+-                                      if (_stagingOpen)
+-                                        _stagingPanel(
+-                                          config: config,
+-                                          demo: demo,
+-                                          showPassword: showPassword,
+-                                          fieldError: fieldError,
+-                                          passwordLive: onPassword
+-                                              ? _error
+-                                              : null,
+-                                        ),
+-                                    ],
++                                    ),
+                                   ],
+                                 ),
+                               ),
+@@ -953,6 +998,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
+                 ),
+               ),
+             ),
++            SafeArea(
++              child: Padding(
++                padding: const EdgeInsets.fromLTRB(12, 4, 0, 0),
++                child: Align(
++                  alignment: Alignment.topLeft,
++                  child: showHero
++                      ? DecoratedBox(
++                          decoration: const BoxDecoration(
++                            color: HomiziColors.white,
++                            shape: BoxShape.circle,
++                            boxShadow: [
++                              BoxShadow(
++                                color: HomiziColors.shadowStrong,
++                                blurRadius: 12,
++                                offset: Offset(0, 4),
++                              ),
++                            ],
++                          ),
++                          child: HomiziBackButton(onPressed: _onBack),
++                        )
++                      : HomiziBackButton(onPressed: _onBack),
++                ),
++              ),
++            ),
+             if (_verifying && !_confirmed)
+               const Positioned.fill(child: OtpVerifyingVeil()),
+           ],
+@@ -1496,6 +1565,158 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
+   }
+ }
+ 
++/// Photo header for the sign-in and create-account panels.
++class _LoginHero extends StatelessWidget {
++  const _LoginHero({this.onLongPress});
++
++  final VoidCallback? onLongPress;
++
++  @override
++  Widget build(BuildContext context) {
++    final top = MediaQuery.paddingOf(context).top;
++    return GestureDetector(
++      key: const Key('login-hero'),
++      onLongPress: onLongPress,
++      child: ClipRRect(
++        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
++        child: SizedBox(
++          height: 248 + top,
++          child: Stack(
++            fit: StackFit.expand,
++            children: [
++              Image.asset(
++                'assets/photos/living_04.webp',
++                fit: BoxFit.cover,
++                semanticLabel: homiziText(
++                  context,
++                  'A bright, furnished living room',
++                ),
++              ),
++              const DecoratedBox(
++                decoration: BoxDecoration(
++                  gradient: LinearGradient(
++                    begin: Alignment.topCenter,
++                    end: Alignment.bottomCenter,
++                    colors: [
++                      HomiziColors.clear,
++                      HomiziColors.shadowNight,
++                      HomiziColors.heroScrim,
++                    ],
++                    stops: [0.25, 0.65, 1],
++                  ),
++                ),
++              ),
++              Positioned(
++                left: 20,
++                right: 20,
++                bottom: 20,
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Row(
++                      children: [
++                        Container(
++                          width: 34,
++                          height: 34,
++                          decoration: BoxDecoration(
++                            color: HomiziColors.white,
++                            borderRadius: BorderRadius.circular(10),
++                          ),
++                          alignment: Alignment.center,
++                          child: const HomiziSquareMark(
++                            size: 20,
++                            color: HomiziColors.logoOrange,
++                          ),
++                        ),
++                        const SizedBox(width: 10),
++                        const Text(
++                          'HOMIZI',
++                          style: TextStyle(
++                            fontFamily: 'PlusJakartaSans',
++                            fontSize: 16,
++                            fontWeight: FontWeight.w800,
++                            letterSpacing: 1.2,
++                            color: HomiziColors.white,
++                          ),
++                        ),
++                      ],
++                    ),
++                    const SizedBox(height: 12),
++                    Text(
++                      homiziText(
++                        context,
++                        'Verified homes and flatmates, matched to how you live',
++                      ),
++                      style: const TextStyle(
++                        fontFamily: 'PlusJakartaSans',
++                        fontSize: 24,
++                        height: 1.2,
++                        fontWeight: FontWeight.w800,
++                        color: HomiziColors.white,
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// Two plain promises shown under the sign-in title.
++class _TrustChips extends StatelessWidget {
++  const _TrustChips();
++
++  @override
++  Widget build(BuildContext context) {
++    Widget chip(IconData icon, String text, Color fg, Color bg) => Container(
++      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
++      decoration: BoxDecoration(
++        color: bg,
++        borderRadius: BorderRadius.circular(999),
++      ),
++      child: Row(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          Icon(icon, size: 15, color: fg),
++          const SizedBox(width: 6),
++          Text(
++            homiziText(context, text),
++            style: TextStyle(
++              color: fg,
++              fontSize: 13,
++              fontWeight: FontWeight.w700,
++            ),
++          ),
++        ],
++      ),
++    );
++    return Wrap(
++      key: const Key('login-trust'),
++      alignment: WrapAlignment.center,
++      spacing: 8,
++      runSpacing: 8,
++      children: [
++        chip(
++          Icons.verified_user_outlined,
++          'Every owner verified',
++          HomiziColors.success,
++          HomiziColors.successWash,
++        ),
++        chip(
++          Icons.lock_outline,
++          'Number stays private',
++          HomiziColors.roommate,
++          HomiziColors.roommateWash,
++        ),
++      ],
++    );
++  }
++}
++
+ class _BrandLockup extends StatelessWidget {
+   const _BrandLockup({this.onLongPress});
+ 
