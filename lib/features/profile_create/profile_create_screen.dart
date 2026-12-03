@@ -47,11 +47,11 @@ import 'package:homizi/features/profile_create/role_questions.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/features/verification/digilocker_kyc.dart';
 import 'package:homizi/features/verification/domain/kyc_rules.dart';
-import 'package:homizi/features/verification/kyc_gateway.dart';
 import 'package:homizi/features/verification/kyc_launcher.dart';
-import 'package:homizi/features/verification/kyc_providers.dart';
 import 'package:homizi/ui/kit/kit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _stepTitles = <String>[
   'Select Your Role',
@@ -119,8 +119,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   final _budgetMinField = TextEditingController();
   final _budgetMaxField = TextEditingController();
   final _moveField = TextEditingController();
-  late final TextInputFormatter _aadhaarFormatter = _AadhaarFormatter(this);
-
   final _errors = <String, String>{};
   final _roles = <String>{};
   final _languages = <String>{};
@@ -157,10 +155,13 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   final _emailAttempts = OtpAttemptGate();
   Timer? _emailResendTimer;
   var _emailSnapshot = '';
-  var _aadhaarDigits = '';
   var _aadhaarVerified = false;
   var _aadhaarLast4 = '';
   var _aadhaarUnavailable = false;
+
+  /// DigiLocker keys are missing, so this step is not shown and nothing is
+  /// written to identity_checks.
+  var _skipIdCheck = false;
   var _selfieVerified = false;
   var _showPhoto = false;
   String? _sampleAvatar;
@@ -195,6 +196,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         unawaited(_finishRegistration());
       });
     }
+    unawaited(_checkDigilocker());
     _prefillAccountEmail();
     _emailSnapshot = _email.text.trim().toLowerCase();
     _email.addListener(_onEmailEdited);
@@ -249,7 +251,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     _aadhaarLast4 = saved.aadhaarLast4;
     if (saved.aadhaarVerified && saved.aadhaarLast4.length == 4) {
       _aadhaar.text = 'XXXX XXXX ${saved.aadhaarLast4}';
-      _aadhaarDigits = saved.aadhaarLast4;
     }
     _selfieVerified = saved.selfieVerified;
     _showPhoto = saved.showPhotoToVerifiedUsers;
@@ -802,7 +803,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _emailCurrent = '';
       _emailAttempts.reset();
       _emailResendTimer?.cancel();
-      _aadhaarDigits = '';
       _aadhaarVerified = false;
       _aadhaarLast4 = '';
       _aadhaarUnavailable = false;
@@ -1238,52 +1238,94 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     }
   }
 
-  /// Asks Digio. A missing configuration stays unverified.
+  Future<void> _checkDigilocker() async {
+    SupabaseClient? client;
+    try {
+      client = Supabase.instance.client;
+    } on Object {
+      client = null;
+    }
+    if (client == null || client.auth.currentSession == null) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _skipIdCheck = true);
+      return;
+    }
+    final status = await digilockerAvailability(client);
+    if (!mounted || !status.keysMissing) {
+      return;
+    }
+    setState(() {
+      _skipIdCheck = true;
+      _aadhaarVerified = false;
+      if (_step == profileStepAadhaar) {
+        _step = _advancePastFilled(_step);
+      }
+    });
+  }
+
+  /// Opens DigiLocker. A missing configuration skips the step and does not
+  /// mark anyone verified.
   Future<void> _runAadhaar() async {
     setState(() => _aadhaarBusy = true);
     try {
-      final gateway = ref.read(kycGatewayProvider);
-      final current = await gateway.current();
-      if (current.aadhaarVerified) {
-        _acceptAadhaar(current);
+      SupabaseClient? client;
+      try {
+        client = Supabase.instance.client;
+      } on Object {
+        client = null;
+      }
+      if (client == null) {
+        setState(() {
+          _skipIdCheck = true;
+          _aadhaarVerified = false;
+          _aadhaarBusy = false;
+          _step = _advancePastFilled(profileStepAadhaar);
+        });
         return;
       }
-      try {
-        await gateway.giveConsent(KycDocumentKind.aadhaarOffline);
-      } on KycFailure {
-        // Consent may already be on the account.
-      }
-      final started = await gateway.start(KycDocumentKind.aadhaarOffline);
+      final status = await digilockerAvailability(client);
       if (!mounted) {
         return;
       }
-      if (started.aadhaarVerified) {
-        _acceptAadhaar(started);
+      if (status.keysMissing) {
+        setState(() {
+          _skipIdCheck = true;
+          _aadhaarVerified = false;
+          _aadhaarBusy = false;
+          _step = _advancePastFilled(profileStepAadhaar);
+        });
         return;
       }
-      final gatewayUrl = started.gatewayUrl;
-      if (gatewayUrl != null) {
-        final uri = kycGatewayUri(gatewayUrl, returnUrl: kycReturnUrl());
-        if (uri != null) {
-          await ref.read(kycLauncherProvider).open(uri);
-        }
-        final again = await gateway.current();
-        if (!mounted) {
-          return;
-        }
-        if (again.aadhaarVerified) {
-          _acceptAadhaar(again);
-          return;
-        }
+      final uri = await digilockerAuthorizeUrl(client);
+      if (!mounted) {
+        return;
       }
+      if (uri == null) {
+        setState(() {
+          _aadhaarVerified = false;
+          _aadhaarUnavailable = true;
+          _aadhaarBusy = false;
+        });
+        return;
+      }
+      await ref.read(kycLauncherProvider).open(uri);
+      final check = await RegistrationRepository.identityCheck();
+      if (!mounted) {
+        return;
+      }
+      final verified =
+          check != null &&
+          check['status'] == 'verified' &&
+          check['name_matches'] == true;
       setState(() {
-        _aadhaarVerified = false;
-        _aadhaarUnavailable = true;
+        _aadhaarVerified = verified;
+        _aadhaarUnavailable = !verified;
         _aadhaarLast4 = '';
         _aadhaarBusy = false;
       });
-      await _alert('Aadhaar Verification', kycComingSoonCopy);
-    } on KycFailure catch (error) {
+    } on Object {
       if (!mounted) {
         return;
       }
@@ -1292,24 +1334,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         _aadhaarUnavailable = true;
         _aadhaarBusy = false;
       });
-      await _alert('Aadhaar Verification', error.message);
-    } finally {
-      if (mounted && _aadhaarBusy) {
-        setState(() => _aadhaarBusy = false);
-      }
     }
-  }
-
-  void _acceptAadhaar(KycSnapshot snapshot) {
-    setState(() {
-      _aadhaarVerified = true;
-      _aadhaarUnavailable = false;
-      _aadhaarLast4 = snapshot.maskedLast4 ?? '';
-      _aadhaarDigits = _aadhaarLast4;
-      if (_aadhaarLast4.length == 4) {
-        _aadhaar.text = 'XXXX XXXX $_aadhaarLast4';
-      }
-    });
   }
 
   Future<void> _captureSelfie() async {
@@ -2496,32 +2521,20 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          key: const Key('profile-create-aadhaar'),
-          controller: _aadhaar,
-          keyboardType: TextInputType.number,
-          inputFormatters: [_aadhaarFormatter],
-          decoration: profileFieldDecoration(
-            context,
-            label: 'Enter Aadhaar number',
-            hint: 'XXXX XXXX 1234',
-          ),
-        ),
-        const SizedBox(height: 8),
         Text(
           homiziText(
             context,
-            'We use secure and government authorised verification.',
+            'Verify with DigiLocker. Homizi stores only whether your name matched, not your Aadhaar number.',
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         if (_aadhaarVerified)
           const ProfileCheckLine(
-            label: 'Aadhaar verified',
+            label: 'Identity checked',
             color: profileVerifiedGreen,
             iconKey: Key('profile-create-aadhaar-check'),
           )
-        else ...[
+        else
           FilledButton(
             key: const Key('profile-create-aadhaar-verify'),
             style: FilledButton.styleFrom(
@@ -2529,25 +2542,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
               foregroundColor: HomiziColors.ink,
             ),
             onPressed: _aadhaarBusy ? null : () => unawaited(_runAadhaar()),
-            child: Text(homiziText(context, 'Verify with OTP')),
+            child: Text(homiziText(context, 'Continue with DigiLocker')),
           ),
-          if (_aadhaarUnavailable) ...[
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, kycComingSoonCopy),
-              key: const Key('profile-aadhaar-unavailable'),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              homiziText(context, aadhaarStatusLabel(KycCheckState.notStarted)),
-              key: const Key('profile-aadhaar-status'),
-            ),
-          ],
-        ],
       ],
     );
   }
@@ -2955,6 +2951,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         return office != null && office.hasCoordinates;
       case profileStepLanguage:
         return draft.languages.isNotEmpty;
+      case profileStepAadhaar:
+        return _skipIdCheck;
       case profileStepLifestyle:
         return (draft.smoking ?? '').isNotEmpty &&
             (draft.food ?? '').isNotEmpty &&
@@ -3121,29 +3119,6 @@ class _InfoCard extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _AadhaarFormatter extends TextInputFormatter {
-  _AadhaarFormatter(this._host);
-
-  final _ProfileCreateScreenState _host;
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final edit = applyAadhaarEdit(
-      digits: _host._aadhaarDigits,
-      previousShown: oldValue.text,
-      nextText: newValue.text,
-    );
-    _host._aadhaarDigits = edit.digits;
-    return TextEditingValue(
-      text: edit.shown,
-      selection: TextSelection.collapsed(offset: edit.shown.length),
     );
   }
 }

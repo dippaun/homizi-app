@@ -18,7 +18,6 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
-import 'package:homizi/features/verification/domain/kyc_rules.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -203,24 +202,6 @@ void main() {
     await tester.tap(find.byKey(const Key('profile-create-email-verify')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('profile-create-email-check')), findsOneWidget);
-    await _continue(tester);
-
-    expect(find.text('Aadhaar Verification'), findsOneWidget);
-    expect(find.text('Enter Aadhaar number'), findsOneWidget);
-    expect(find.text('Verify with OTP'), findsOneWidget);
-    expect(
-      find.text('We use secure and government authorised verification.'),
-      findsOneWidget,
-    );
-    await _continue(tester);
-    expect(find.text(kycComingSoonCopy), findsWidgets);
-    await tester.tap(find.byKey(const Key('profile-create-alert-ok')));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('profile-aadhaar-unavailable')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('profile-create-aadhaar-check')), findsNothing);
     await _continue(tester);
 
     expect(find.text('Selfie Verification'), findsOneWidget);
