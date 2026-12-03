@@ -4,6 +4,17 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Welcome splash holds for a tap and loops photos (4 Dec 2026)
+
+[PR 198](https://github.com/dippaun/homizi-app/pull/198). Signed-out visitors stay on the welcome splash (`#/splash`) until they choose Get started or I already have an account. The background is a Ken Burns cross-fade of bundled room photos (about 4 seconds per slide). Direct `#/login` and `#/home` still open. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
+
+<p>
+<img src="36-welcome-slideshow/01-welcome.png" width="240" alt="Welcome splash, Get started, and the first room photo">
+<img src="36-welcome-slideshow/02-welcome-next.png" width="240" alt="Welcome splash after the slideshow advanced to the next photo">
+<img src="36-welcome-slideshow/03-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+<img src="36-welcome-slideshow/04-home.png" width="240" alt="Signed-out Home still opens at the direct /home route">
+</p>
+
 ## Google button removed from Login (4 Dec 2026)
 
 [PR 197](https://github.com/dippaun/homizi-app/pull/197). The OR divider and Continue with Google button are gone from Sign in and Create account. Get code and Create account stay in the first viewport; the 52px clipped shine is unchanged. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
