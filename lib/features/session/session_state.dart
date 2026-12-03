@@ -95,6 +95,22 @@ const homiziRoleWires = <String>['roommate', 'tenant', 'host', 'broker'];
 bool isHomiziRoleWire(String? value) =>
     value != null && homiziRoleWires.contains(value);
 
+/// App role for a central-registration role (`account_roles.role`).
+///
+/// The server stores `tenant`, `owner`, `pg_owner`, or `broker`. The app
+/// speaks `tenant`, `host`, `broker`, and `roommate`. Without this an owner
+/// or PG owner read back as "no role", and the registration gate sent a
+/// finished account back to the role page on every sign-in.
+String? homiziWireForRegistrationRole(String? role) {
+  return switch (role?.trim()) {
+    'tenant' => 'tenant',
+    'roommate' => 'roommate',
+    'owner' || 'pg_owner' || 'host' => 'host',
+    'broker' => 'broker',
+    _ => null,
+  };
+}
+
 /// Seeker roles stay on the tenant side of the legacy account enum.
 /// Host and broker stay on the lister side.
 AccountRole? accountRoleForPrimaryWire(String wire) {

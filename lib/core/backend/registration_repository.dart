@@ -7,13 +7,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One face from `member_profile`, with a legacy `profiles` fallback.
 class RegistrationGaps {
-  const RegistrationGaps({required this.known, required this.blank});
+  const RegistrationGaps({
+    required this.known,
+    required this.blank,
+    this.uploaded = const {},
+  });
 
   final Set<String> known;
   final Set<String> blank;
 
+  /// Document types already on the server for this role.
+  final Set<String> uploaded;
+
   /// Ask when the plan did not mention the key, or its saved value is blank.
   bool ask(String key) => !known.contains(key) || blank.contains(key);
+
+  /// The server already holds an answer, so the question is hidden.
+  bool answered(String key) => known.contains(key) && !blank.contains(key);
 }
 
 class MemberFace {
@@ -66,6 +76,37 @@ abstract final class RegistrationRepository {
     } on Object catch (error) {
       // The legacy role row is already saved.
       debugPrint('start_role_registration: $error');
+    }
+  }
+
+  /// Starts [role] if needed and makes it the role the app opens as.
+  ///
+  /// Only `is_active_role` changes. The status stays with
+  /// `submit_role_registration`. One active row per account is enforced by
+  /// a unique index, so the old one is cleared first.
+  static Future<void> activateRole(String role) async {
+    await startRole(role);
+    final client = _client;
+    final id = userId;
+    final wire = RegistrationCodec.registrationRole(role);
+    if (client == null || id == null || wire == null) {
+      return;
+    }
+    try {
+      await client
+          .from('account_roles')
+          .update({'is_active_role': false})
+          .eq('user_id', id)
+          .neq('role', wire)
+          .eq('is_active_role', true);
+      await client
+          .from('account_roles')
+          .update({'is_active_role': true})
+          .eq('user_id', id)
+          .eq('role', wire);
+    } on Object catch (error) {
+      // The role row exists. The next sign-in may still open the old role.
+      debugPrint('account_roles active: $error');
     }
   }
 
@@ -151,7 +192,19 @@ abstract final class RegistrationRepository {
         }
       }
     }
-    return RegistrationGaps(known: known, blank: blank);
+    final uploaded = <String>{};
+    final documents = saved['documents'];
+    if (documents is List) {
+      for (final doc in documents) {
+        if (doc is Map && doc['uploaded'] == true) {
+          final type = doc['type']?.toString() ?? '';
+          if (type.isNotEmpty) {
+            uploaded.add(type);
+          }
+        }
+      }
+    }
+    return RegistrationGaps(known: known, blank: blank, uploaded: uploaded);
   }
 
   static void clearPlan() => _plans.clear();
@@ -186,7 +239,8 @@ abstract final class RegistrationRepository {
   /// Set by the sign-up screen so a missing answer can open that step.
   static void Function(List<String> missing)? onMissing;
 
-  static void _showMissing(List<String> missing) {
+  static void _showMissing(List<String> all) {
+    final missing = registrationAnswerableMissing(all);
     if (missing.isEmpty) {
       return;
     }
@@ -197,13 +251,13 @@ abstract final class RegistrationRepository {
       return;
     }
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final answer = onMissing;
     messenger?.showSnackBar(
       SnackBar(
         content: Text('Still needed: ${labels.join(', ')}'),
-        action: SnackBarAction(
-          label: 'Answer',
-          onPressed: () => onMissing?.call(missing),
-        ),
+        action: answer == null
+            ? null
+            : SnackBarAction(label: 'Answer', onPressed: () => answer(missing)),
       ),
     );
   }
@@ -2040,6 +2094,19 @@ ProfileCreateDraft withSavedTenantAnswers(
 }
 
 /// Labels from `registration_fields` and `registration_documents`.
+/// Items the profile wizard can ask for.
+///
+/// Aadhaar, the selfie, their consent, and a verified mobile are finished on
+/// the Verify page and in staff review. Listing them after registration
+/// opened a step that had nothing to answer.
+List<String> registrationAnswerableMissing(List<String> missing) {
+  const later = {'kyc', 'selfie', 'consent_kyc', 'mobile_verified'};
+  return [
+    for (final key in missing)
+      if (!later.contains(key)) key,
+  ];
+}
+
 String registrationMissingLabel(String key) {
   const labels = <String, String>{
     'relation_to_property': 'Your relation to the property',
