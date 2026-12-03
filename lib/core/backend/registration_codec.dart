@@ -282,7 +282,11 @@ abstract final class RegistrationCodec {
   }
 
   static String? occupation(String? raw) {
-    return switch (_norm(raw)) {
+    final value = _norm(raw);
+    if (value == null) {
+      return null;
+    }
+    return switch (value) {
       'student' => 'student',
       'salaried' ||
       'working_professional' ||
@@ -291,7 +295,8 @@ abstract final class RegistrationCodec {
       'homemaker' => 'homemaker',
       'retired' => 'retired',
       'other' => 'other',
-      _ => null,
+      // Free text from the Other tile. The enum has no label column.
+      _ => 'other',
     };
   }
 

@@ -29,5 +29,10 @@ void main() {
     expect(RegistrationCodec.drinkChipLabel('no'), 'Non-Drinker');
     expect(RegistrationCodec.sameSmoke('never', 'no'), isTrue);
     expect(RegistrationCodec.sameSleep('early', 'early_riser'), isTrue);
+    expect(RegistrationCodec.occupation('Student'), 'student');
+    expect(RegistrationCodec.occupation('Salaried'), 'working_professional');
+    expect(RegistrationCodec.occupation('Other'), 'other');
+    expect(RegistrationCodec.occupation('Illustrator'), 'other');
+    expect(RegistrationCodec.occupation(''), isNull);
   });
 }

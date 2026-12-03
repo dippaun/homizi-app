@@ -861,8 +861,18 @@ String wizardGenderLabel(String? stored) {
 }
 
 String? validateOccupation(String? value) {
-  if (value == null || !profileOccupationOptions.contains(value)) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) {
     return 'Choose an occupation.';
+  }
+  if (text == 'Other') {
+    return 'Enter your occupation.';
+  }
+  if (profileOccupationOptions.contains(text)) {
+    return null;
+  }
+  if (text.length > 40) {
+    return 'Occupation is too long.';
   }
   return null;
 }

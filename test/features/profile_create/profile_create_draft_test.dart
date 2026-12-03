@@ -26,7 +26,10 @@ void main() {
     expect(validateGender('Woman'), isNull);
     expect(validateGender(null), isNotNull);
     expect(validateOccupation('Student'), isNull);
-    expect(validateOccupation('Teacher'), isNotNull);
+    expect(validateOccupation('Teacher'), isNull);
+    expect(validateOccupation('Other'), 'Enter your occupation.');
+    expect(validateOccupation('x' * 41), 'Occupation is too long.');
+    expect(validateOccupation(null), 'Choose an occupation.');
     expect(validateIndianMobile('9876543210'), isNull);
     expect(validateIndianMobile('12345'), isNotNull);
     expect(validateEmailAddress('asha@example.com'), isNull);
@@ -35,6 +38,46 @@ void main() {
     expect(validateAadhaarDigits('111111111111'), isNotNull);
     expect(profileOtpMatches('000000'), isTrue);
     expect(profileOtpMatches('123456'), isFalse);
+  });
+
+  test('date of birth follows the 18 to 100 rule and real calendar days', () {
+    final today = DateTime(2026, 12, 3);
+    expect(
+      validateDateOfBirth(day: 29, month: 2, year: 2000, today: today),
+      isNull,
+    );
+    expect(
+      validateDateOfBirth(day: 29, month: 2, year: 2001, today: today),
+      'Enter a valid date of birth.',
+    );
+    expect(
+      validateDateOfBirth(day: 31, month: 4, year: 2000, today: today),
+      'Enter a valid date of birth.',
+    );
+    expect(
+      validateDateOfBirth(day: 3, month: 12, year: 2008, today: today),
+      isNull,
+    );
+    expect(
+      validateDateOfBirth(day: 4, month: 12, year: 2008, today: today),
+      'You need to be 18 or older.',
+    );
+    expect(
+      validateDateOfBirth(day: 1, month: 1, year: 1926, today: today),
+      isNull,
+    );
+    expect(
+      validateDateOfBirth(day: 1, month: 1, year: 1925, today: today),
+      isNotNull,
+    );
+    expect(
+      validateDateOfBirth(day: 1, month: 6, year: null, today: today),
+      'Choose your year of birth.',
+    );
+    expect(
+      validateDateOfBirth(day: null, month: null, year: 2000, today: today),
+      'Enter your date of birth.',
+    );
   });
 
   test('aadhaar field masks every group except the last four', () {
