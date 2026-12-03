@@ -43,7 +43,11 @@ const roommatePostChoiceKey = 'roommate_finder_post';
 ///
 /// `discoverable_as_flatmate` wins. A missing flag falls back to the legacy
 /// flatmate role, the saved ask, the device choice, or the old brief.
-bool roommateSeekerListed({
+/// Saved yes or no. Null means the question was never answered.
+///
+/// A missing flag is not a no. `discoverable_as_flatmate` on `role_tenant`
+/// is the same column signup writes.
+bool? roommateSeekerChoice({
   bool? discoverable,
   bool legacyFlatmate = false,
   bool? briefPosted,
@@ -56,7 +60,30 @@ bool roommateSeekerListed({
   if (legacyFlatmate || briefPosted == true || askPosted) {
     return true;
   }
-  return deviceChoice == 'allow';
+  if (deviceChoice == 'allow') {
+    return true;
+  }
+  if (briefPosted == false || deviceChoice == 'decline') {
+    return false;
+  }
+  return null;
+}
+
+bool roommateSeekerListed({
+  bool? discoverable,
+  bool legacyFlatmate = false,
+  bool? briefPosted,
+  bool askPosted = false,
+  String? deviceChoice,
+}) {
+  return roommateSeekerChoice(
+        discoverable: discoverable,
+        legacyFlatmate: legacyFlatmate,
+        briefPosted: briefPosted,
+        askPosted: askPosted,
+        deviceChoice: deviceChoice,
+      ) ==
+      true;
 }
 
 bool roommatePostTestsSkipPrompt() {
@@ -67,7 +94,9 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   var _askReady = false;
   var _wants = false;
   var _editWant = false;
-  var _post = 'allow';
+
+  /// Null until the saved answer is read. False only when that answer is no.
+  bool? _seeker;
 
   @override
   void initState() {
@@ -98,7 +127,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         if (!mounted) {
           return;
         }
-        final listed = roommateSeekerListed(
+        final choice = roommateSeekerChoice(
           discoverable: flag is bool ? flag : null,
           legacyFlatmate: legacyFlatmate,
           briefPosted: brief?['profilePosted'] == true
@@ -106,11 +135,12 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               : brief?['profilePosted'] == false
               ? false
               : null,
-          askPosted: savedAsk?.profilePosted == true,
+          askPosted:
+              savedAsk?.profilePosted == true && savedAsk?.postAsked == true,
           deviceChoice: saved,
         );
-        setState(() => _post = listed ? 'allow' : 'decline');
-        if (listed && !ref.read(finderProvider).ask.profilePosted) {
+        setState(() => _seeker = choice);
+        if (choice == true && !ref.read(finderProvider).ask.profilePosted) {
           ref
               .read(finderProvider.notifier)
               .saveAsk(
@@ -141,7 +171,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     if (!mounted) {
       return;
     }
-    setState(() => _post = allow ? 'allow' : 'decline');
+    setState(() => _seeker = allow);
   }
 
   Future<RoommateAsk> _withMainProfile(RoommateAsk ask) async {
@@ -250,19 +280,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   @override
   Widget build(BuildContext context) {
     final snapshot = ref.watch(finderProvider);
-    final posted = _post == 'allow';
     return MinTouchScope(
       child: Scaffold(
         key: const Key('roommate-screen'),
         backgroundColor: HomiziColors.soft,
-        floatingActionButton: posted
-            ? FloatingActionButton.extended(
-                key: const Key('roommate-preferences'),
-                onPressed: () => setState(() => _wants = !_wants),
-                icon: const Icon(Icons.tune),
-                label: Text(homiziText(context, 'Roommate preferences')),
-              )
-            : null,
         body: SafeArea(
           child: RepaintBoundary(
             key: const Key('roommate-shot'),
@@ -313,7 +334,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
           person,
     ];
     final deck = snapshot.deck;
-    final optedOut = _signedIn && _post != 'allow';
+    final optedOut = _signedIn && _seeker == false;
     final savedCity = ref.watch(feedCityProvider).trim();
     final subtitle = savedCity.isEmpty
         ? 'People who live like you'
@@ -338,9 +359,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
                 ),
               ),
               HandoffPill(
+                pillKey: const Key('roommate-preferences'),
                 label: homiziText(context, 'Priorities'),
                 icon: Icons.star_outline,
-                onTap: () => context.push(RoutePaths.priorities),
+                onTap: () => setState(() => _wants = !_wants),
               ),
             ],
           ),
@@ -414,6 +436,15 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     final want = snapshot.ask.want;
     return Column(
       children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: HandoffPill(
+            pillKey: const Key('roommate-preferences'),
+            label: homiziText(context, 'Priorities'),
+            icon: Icons.star_outline,
+            onTap: () => setState(() => _wants = false),
+          ),
+        ),
         Align(
           alignment: Alignment.centerRight,
           child: IconButton(

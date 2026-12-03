@@ -200,6 +200,43 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
   }
 
   @override
+  Future<Listing?> listingById(String id) async {
+    if (!isUuid(id)) {
+      return null;
+    }
+    final user = _requireUser();
+    final raw = await _guard(
+      () => _client
+          .from('properties')
+          .select(publicListingColumns.join(', '))
+          .eq('id', id)
+          .maybeSingle(),
+    );
+    if (raw == null) {
+      return null;
+    }
+    final row = _map(raw);
+    final status = row['status']?.toString() ?? '';
+    final host = row['host_user_id']?.toString() ?? '';
+    if (status != 'published' && host != user.id) {
+      return null;
+    }
+    final hosts = await _hostProfiles({if (host.isNotEmpty) host});
+    final badges = await _badges({if (host.isNotEmpty) host});
+    final features = await _features([id]);
+    final photos = await _photoRefs([id]);
+    return listingFromPropertyRow(
+      row,
+      hostName: hosts[host]?.name ?? 'Host',
+      features: features[id] ?? const [],
+      hostVerified: hosts[host]?.verified ?? false,
+      photoCount: photos[id]?.length ?? 0,
+      photoAssets: photos[id] ?? const [],
+      hostAvatarUrl: hosts[host]?.avatar,
+    ).withTrust(badges[host] ?? const UserBadges());
+  }
+
+  @override
   Future<List<Listing>> searchListings(ListingFilters filters) async {
     final user = _requireUser();
     // Verified and unverified hosts stay in search. The badge is painted later.

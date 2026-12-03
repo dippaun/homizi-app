@@ -40,6 +40,9 @@ class _SignedOutSupabase implements DiscoveryGateway {
       _signIn();
 
   @override
+  Future<Listing?> listingById(String id) async => _signIn();
+
+  @override
   Future<PreciseAddress> preciseAddress(String propertyId) async => _signIn();
 
   @override

@@ -510,38 +510,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
                   const _SettingsHeading('PRIVACY'),
-                  SwitchListTile(
-                    secondary: const IconTile(
-                      icon: Icons.groups_outlined,
-                      meaning: IconTileMeaning.people,
-                      label: 'Post as a roommate finder',
-                    ),
-                    key: const Key('settings-roommate-post'),
-                    title: Text(
-                      homiziText(context, 'Post as a roommate finder'),
-                    ),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Other people can see your profile in Find Roomie. Turn this off to stay hidden.',
+                  if (ref.watch(finderProvider).ask.postAsked)
+                    SwitchListTile(
+                      secondary: const IconTile(
+                        icon: Icons.groups_outlined,
+                        meaning: IconTileMeaning.people,
+                        label: 'Post as a roommate finder',
                       ),
-                    ),
-                    value: ref.watch(finderProvider).ask.profilePosted,
-                    onChanged: (value) {
-                      unawaited(
-                        writeDeviceString(
-                          roommatePostChoiceKey,
-                          value ? 'allow' : 'decline',
+                      key: const Key('settings-roommate-post'),
+                      title: Text(
+                        homiziText(context, 'Post as a roommate finder'),
+                      ),
+                      subtitle: Text(
+                        homiziText(
+                          context,
+                          'Other people can see your profile in Find Roomie. Turn this off to stay hidden.',
                         ),
-                      );
-                      final ask = ref
-                          .read(finderProvider)
-                          .ask
-                          .copyWith(profilePosted: value, postAsked: true);
-                      ref.read(finderProvider.notifier).saveAsk(ask);
-                      unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
-                    },
-                  ),
+                      ),
+                      value: ref.watch(finderProvider).ask.profilePosted,
+                      onChanged: (value) {
+                        unawaited(
+                          writeDeviceString(
+                            roommatePostChoiceKey,
+                            value ? 'allow' : 'decline',
+                          ),
+                        );
+                        final ask = ref
+                            .read(finderProvider)
+                            .ask
+                            .copyWith(profilePosted: value, postAsked: true);
+                        ref.read(finderProvider.notifier).saveAsk(ask);
+                        unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
+                      },
+                    ),
                   const _SettingsHeading('PRIVACY'),
                   SwitchListTile(
                     secondary: const IconTile(

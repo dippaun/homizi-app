@@ -61,6 +61,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   List<String>? _galleryLabels;
   int? _commuteMinutes;
   int? _maxCommute;
+  Listing? _fetched;
+  var _lookupDone = false;
 
   @override
   void initState() {
@@ -78,7 +80,30 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       unawaited(_recordView());
       unawaited(_loadReply());
       unawaited(_loadGalleryLabels());
+      unawaited(_loadById());
     });
+  }
+
+  Future<void> _loadById() async {
+    try {
+      final row = await ref
+          .read(discoveryGatewayProvider)
+          .listingById(widget.listingId);
+      if (!mounted) {
+        return;
+      }
+      if (row != null) {
+        ref.read(discoveryProvider.notifier).remember(row);
+      }
+      setState(() {
+        _fetched = row;
+        _lookupDone = true;
+      });
+    } on Object {
+      if (mounted) {
+        setState(() => _lookupDone = true);
+      }
+    }
   }
 
   Future<void> _loadGalleryLabels() async {
@@ -248,23 +273,30 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   Widget build(BuildContext context) {
     final discovery = ref.watch(discoveryProvider);
     final published = ref.watch(publishedSearchProvider);
-    if (discovery.loading && discovery.byId(widget.listingId) == null) {
-      return const Scaffold(
-        body: LoadingState(message: 'Opening the listing…'),
-      );
+    final located = ref.watch(locatedListingsProvider);
+    Listing? fromFeed;
+    for (final item in located) {
+      if (item.id == widget.listingId) {
+        fromFeed = item;
+      }
     }
-    final listing = discovery.byId(widget.listingId);
     PublishedHome? publishedHome;
     for (final home in published) {
       if (home.listing.id == widget.listingId) {
         publishedHome = home;
       }
     }
-    final city = ref.watch(feedCityProvider);
-    if (listing == null ||
-        (city.trim().isNotEmpty &&
-            listing.city.trim().isNotEmpty &&
-            !samePlaceCity(listing.city, city))) {
+    final listing =
+        discovery.byId(widget.listingId) ??
+        publishedHome?.listing ??
+        fromFeed ??
+        _fetched;
+    if (listing == null && (discovery.loading || !_lookupDone)) {
+      return const Scaffold(
+        body: LoadingState(message: 'Opening the listing…'),
+      );
+    }
+    if (listing == null) {
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,

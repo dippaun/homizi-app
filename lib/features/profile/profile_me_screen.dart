@@ -1680,29 +1680,32 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                 ),
             ],
           ),
-          Material(
-            color: HomiziColors.white,
-            child: SwitchListTile(
-              key: const Key('profile-roommate-post'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(homiziText(context, 'List me as a roommate seeker')),
-              value: ref.watch(finderProvider).ask.profilePosted,
-              onChanged: (value) {
-                unawaited(
-                  writeDeviceString(
-                    roommatePostChoiceKey,
-                    value ? 'allow' : 'decline',
-                  ),
-                );
-                final ask = ref
-                    .read(finderProvider)
-                    .ask
-                    .copyWith(profilePosted: value, postAsked: true);
-                ref.read(finderProvider.notifier).saveAsk(ask);
-                unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
-              },
+          if (ref.watch(finderProvider).ask.postAsked)
+            Material(
+              color: HomiziColors.white,
+              child: SwitchListTile(
+                key: const Key('profile-roommate-post'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  homiziText(context, 'List me as a roommate seeker'),
+                ),
+                value: ref.watch(finderProvider).ask.profilePosted,
+                onChanged: (value) {
+                  unawaited(
+                    writeDeviceString(
+                      roommatePostChoiceKey,
+                      value ? 'allow' : 'decline',
+                    ),
+                  );
+                  final ask = ref
+                      .read(finderProvider)
+                      .ask
+                      .copyWith(profilePosted: value, postAsked: true);
+                  ref.read(finderProvider.notifier).saveAsk(ask);
+                  unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
+                },
+              ),
             ),
-          ),
         ],
       ),
     );

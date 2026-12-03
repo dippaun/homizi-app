@@ -125,6 +125,11 @@ class DemoDiscoveryGateway implements DiscoveryGateway {
   }
 
   @override
+  Future<Listing?> listingById(String id) async {
+    return DemoCatalog.byId(id);
+  }
+
+  @override
   Future<PreciseAddress> preciseAddress(String propertyId) async {
     return const PreciseAddress.hidden();
   }

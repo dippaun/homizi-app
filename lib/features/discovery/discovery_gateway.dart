@@ -37,6 +37,10 @@ abstract interface class DiscoveryGateway {
   /// query. Demo mode uses [ListingFilters.matches].
   Future<List<Listing>> searchListings(ListingFilters filters);
 
+  /// One published home by id, including a home posted by someone else.
+  /// Null when the id is not a readable published row.
+  Future<Listing?> listingById(String id);
+
   /// Street line only after a visit is agreed. Hidden otherwise, including demo.
   Future<PreciseAddress> preciseAddress(String propertyId);
 

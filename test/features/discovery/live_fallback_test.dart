@@ -60,6 +60,9 @@ class _MissingTable implements DiscoveryGateway {
       _missing();
 
   @override
+  Future<Listing?> listingById(String id) async => _missing();
+
+  @override
   Future<PreciseAddress> preciseAddress(String propertyId) async => _missing();
 
   @override
@@ -116,6 +119,9 @@ class _ReadyTable implements DiscoveryGateway {
       const [];
 
   @override
+  Future<Listing?> listingById(String id) async => null;
+
+  @override
   Future<PreciseAddress> preciseAddress(String propertyId) async =>
       const PreciseAddress.hidden();
 
@@ -156,6 +162,9 @@ class _Denied implements DiscoveryGateway {
   @override
   Future<List<Listing>> searchListings(ListingFilters filters) async =>
       _denied();
+
+  @override
+  Future<Listing?> listingById(String id) async => _denied();
 
   @override
   Future<PreciseAddress> preciseAddress(String propertyId) async => _denied();
