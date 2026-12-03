@@ -8,7 +8,6 @@ import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/office/remember_office.dart';
 import 'package:homizi/features/personalize/personalization.dart';
-import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -198,7 +197,6 @@ Future<void> publishSharedAnswers(
     final next = _prioritiesFromDraft(draft, current);
     ref.read(searchPrioritiesProvider.notifier).replace(next);
     _mirrorHabits(ref, next);
-    unawaited(ref.read(priorityRepositoryProvider).saveTenant(next));
     unawaited(RegistrationRepository.persistDraft(draft));
     unawaited(
       RegistrationRepository.mirrorLifestyle(
@@ -253,16 +251,8 @@ SearchPriorities _prioritiesFromDraft(
   final sleep = profileTagged(draft.tags, 'sleep');
   final guests = profileTagged(draft.tags, 'guests');
   final work = profileTagged(draft.tags, 'work');
-  final answered =
-      draft.smoking != null ||
-      draft.drinking != null ||
-      draft.food != null ||
-      draft.pets != null ||
-      city.length >= 2 ||
-      draft.budgetMin != null ||
-      sleep != null;
   return current.copyWith(
-    saved: current.saved || answered,
+    saved: current.saved,
     city: city.length >= 2 ? city : current.city,
     budgetMinInr: draft.budgetMin ?? current.budgetMinInr,
     budgetMaxInr: draft.budgetMax ?? current.budgetMaxInr,

@@ -219,7 +219,9 @@ bool profileTagIsInternal(String tag) {
       tag.startsWith('stay:') ||
       tag.startsWith('flex:') ||
       tag.startsWith('household:') ||
-      tag.startsWith('occupants:');
+      tag.startsWith('occupants:') ||
+      tag.startsWith('owner_') ||
+      tag.startsWith('broker_');
 }
 
 String? profileTagged(List<String> tags, String prefix) {

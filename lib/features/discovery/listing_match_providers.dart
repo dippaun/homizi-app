@@ -67,6 +67,9 @@ final listingScorerProvider = Provider<ListingMatch Function(Listing)>((ref) {
   if (!ref.watch(signedInProvider)) {
     return (_) => const ListingMatch.hidden();
   }
+  if (!ref.watch(searchPrioritiesProvider).saved) {
+    return (_) => const ListingMatch.hidden();
+  }
   final seeker = _seeker(ref);
   final hosts = ref.watch(hostMatchFactsProvider).asData?.value ?? const {};
   final computedAt = DateTime.now();

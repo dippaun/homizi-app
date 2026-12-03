@@ -7,13 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
-import 'package:homizi/core/location/location_models.dart';
-import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/browse/viewer_city.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/priorities/host_priority_providers.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
@@ -127,89 +126,6 @@ class _SavedChangePrompt extends StatelessWidget {
           color: HomiziColors.ink,
           fontWeight: FontWeight.w700,
         ),
-      ),
-    );
-  }
-}
-
-class _CityQuestion extends StatefulWidget {
-  const _CityQuestion({required this.city, required this.onCity});
-
-  final String city;
-  final ValueChanged<String> onCity;
-
-  @override
-  State<_CityQuestion> createState() => _CityQuestionState();
-}
-
-class _CityQuestionState extends State<_CityQuestion> {
-  late final TextEditingController _city = TextEditingController(
-    text: widget.city,
-  );
-
-  @override
-  void didUpdateWidget(covariant _CityQuestion oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.city != widget.city && _city.text != widget.city) {
-      _city.text = widget.city;
-    }
-  }
-
-  @override
-  void dispose() {
-    _city.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final point = cityCentreFor(widget.city);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            homiziText(context, 'City'),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            homiziText(
-              context,
-              'Ahmedabad is selected. Change it, then pick localities inside that city.',
-            ),
-            style: const TextStyle(color: HomiziColors.inkSoft, fontSize: 13),
-          ),
-          const SizedBox(height: 8),
-          PlaceAutocompleteField(
-            controller: _city,
-            fieldKey: const Key('priority-city'),
-            labelText: 'City',
-            hintText: 'Search a city',
-            stackedLabel: true,
-            pickOnly: true,
-            includedPrimaryTypes: const ['locality'],
-            nearbyLocalities: catalogCitySuggestions(),
-            biasPoint: point,
-            prefixIcon: const Icon(
-              Icons.location_city_outlined,
-              color: HomiziColors.logoOrange,
-            ),
-            onSelected: (place) {
-              final name = pickedCityName(place);
-              if (name.isEmpty) {
-                return;
-              }
-              widget.onCity(name);
-            },
-          ),
-        ],
       ),
     );
   }
@@ -481,6 +397,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     });
     final saved = ref.watch(searchPrioritiesProvider);
     final search = ref.watch(savedPropertySearchProvider).asData?.value;
+    final accountCity = ref.watch(viewerCityProvider).trim();
     if (_draft == null) {
       final seeded = saved.saved
           ? saved
@@ -488,9 +405,14 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
               requirement: ref.read(activeRequirementProvider),
               search: search,
             );
-      _draft = seeded.city.trim().isEmpty
-          ? seeded.copyWith(city: 'Ahmedabad')
-          : seeded;
+      final city = seeded.city.trim().isNotEmpty
+          ? seeded.city.trim()
+          : accountCity;
+      _draft = seeded.copyWith(city: city);
+    } else if (_draft!.city.trim().isEmpty &&
+        accountCity.length >= 2 &&
+        !_edited) {
+      _draft = _draft!.copyWith(city: accountCity);
     }
     final draft = _draft!;
     _openFocus(draft);
@@ -505,18 +427,6 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         const _Header(
           title: 'Set your priorities',
           roleLine: 'Tenant / Flatmate',
-        ),
-        _CityQuestion(
-          city: draft.city.trim().isEmpty ? 'Ahmedabad' : draft.city,
-          onCity: (city) {
-            final same = samePlaceName(city, draft.city);
-            _update(
-              draft.copyWith(
-                city: city,
-                locations: same ? draft.locations : const [],
-              ),
-            );
-          },
         ),
         if (saved.saved) const _SavedChangePrompt(),
         PriorityTabs(
@@ -617,20 +527,16 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
 
   Future<void> _save(SearchPriorities draft) async {
     setState(() => _busy = true);
-    final next = draft.copyWith(saved: true);
+    final accountCity = ref.read(viewerCityProvider).trim();
+    final city = draft.city.trim().isNotEmpty ? draft.city.trim() : accountCity;
+    final next = draft.copyWith(saved: true, city: city);
     // The shared listing scorer (#75) reads this right away.
     ref.read(searchPrioritiesProvider.notifier).replace(next);
-    unawaited(
-      ref
-          .read(priorityStateProvider.notifier)
-          .saveOrder(host: false, order: legacyTenantOrder(next)),
-    );
-    // The device copy and account sync finish in the background; the
-    // summary's "where" line updates when they do.
+    await ref
+        .read(priorityStateProvider.notifier)
+        .saveOrder(host: false, order: legacyTenantOrder(next));
     final syncs = ref.read(prioritySyncProvider.notifier)..set(null);
-    unawaited(
-      ref.read(priorityRepositoryProvider).saveTenant(next).then(syncs.set),
-    );
+    syncs.set(await ref.read(priorityRepositoryProvider).saveTenant(next));
     _mirrorHabits(next);
     if (!mounted) {
       return;
@@ -849,8 +755,7 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
       next = next.copyWith(budgetMinInr: low, budgetMaxInr: high);
     }
     if (widget.criterion == PriorityCriterion.location) {
-      final city = _value.city.trim().isEmpty ? 'Ahmedabad' : _value.city;
-      next = _value.copyWith(city: city);
+      next = _value;
     }
     if (widget.criterion == PriorityCriterion.propertyType &&
         next.propertyTypes.isEmpty) {
@@ -966,15 +871,14 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
           localitiesOnly: true,
           localityKey: const Key('priority-places'),
           addKey: const Key('priority-add-locality'),
-          city: _value.city.trim().isEmpty ? 'Ahmedabad' : _value.city,
+          city: _value.city.trim(),
           localities: [
             for (final name in _value.locations) PickedPlace(label: name),
           ],
           onChanged: (selection) => setState(() {
+            final picked = selection.city.trim();
             _value = _value.copyWith(
-              city: selection.city.trim().isEmpty
-                  ? 'Ahmedabad'
-                  : selection.city,
+              city: picked.isEmpty ? _value.city : picked,
               locations: [
                 for (final place in selection.localities) place.label,
               ],
@@ -1187,12 +1091,18 @@ class _LifestyleFormState extends State<_LifestyleForm> {
             'required': 'I have pets',
             'undisclosed': 'Prefer not to say',
           }, (v) => value.copyWith(pets: v)),
-          pick('schedule', 'Sleep schedule', value.schedule, const {
-            'early': 'Early',
-            'flexible': 'Flexible',
-            'night': 'Night',
-            'undisclosed': 'Prefer not to say',
-          }, (v) => value.copyWith(schedule: v)),
+          pick(
+            'schedule',
+            'Sleep schedule',
+            value.schedule,
+            const {
+              'early': 'Early',
+              'flexible': 'Flexible',
+              'night': 'Night',
+              'undisclosed': 'Prefer not to say',
+            },
+            (v) => value.copyWith(schedule: v),
+          ),
           pick('work', 'Work style', value.workStyle, const {
             'office': 'Office',
             'hybrid': 'Hybrid',

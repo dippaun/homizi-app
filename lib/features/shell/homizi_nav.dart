@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -65,7 +66,11 @@ class HomiziBottomNav extends ConsumerWidget {
         ? partnerLiveDestinations
         : isPartnerDesk(path)
         ? partnerDestinations
-        : destinationsFor(ref.watch(currentRoleProvider), signedIn: signedIn);
+        : destinationsFor(
+            ref.watch(currentRoleProvider),
+            signedIn: signedIn,
+            showPriorities: !ref.watch(searchPrioritiesProvider).saved,
+          );
     final selected = selectedNavIndex(destinations, path);
     // The bar paints its own surface into the bottom inset. An outer
     // SafeArea would leave a gap under that surface.
