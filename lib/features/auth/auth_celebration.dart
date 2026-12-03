@@ -8,6 +8,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/host/host_intent.dart';
@@ -106,13 +107,17 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
   bool _firstTime() {
     final session = ref.read(sessionProvider);
     final gate = ref.read(registrationGateProvider);
+    if (ref.read(adminAccessProvider).asData?.value ?? false) {
+      return false;
+    }
     if (session.phase == SessionPhase.needsRole) {
       return true;
     }
-    if (!isHomiziRoleWire(session.homiziWire)) {
-      return true;
+    final answer = gate.asData?.value;
+    if (answer != null) {
+      return answer;
     }
-    return gate.asData?.value == true;
+    return !isHomiziRoleWire(session.homiziWire);
   }
 
   void _finishBurst() {
@@ -204,10 +209,16 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final gate = ref.watch(registrationGateProvider);
-    final first =
-        session.phase == SessionPhase.needsRole ||
-        !isHomiziRoleWire(session.homiziWire) ||
-        gate.asData?.value == true;
+    // Once the gate has answered, it decides. Until then only an account
+    // with no role at all counts as new.
+    final staff = ref.watch(adminAccessProvider).asData?.value ?? false;
+    final first = staff
+        ? false
+        : gate.isLoading
+        ? session.phase == SessionPhase.needsRole
+        : (gate.asData?.value ??
+              (session.phase == SessionPhase.needsRole ||
+                  !isHomiziRoleWire(session.homiziWire)));
     final name = _name;
     if (first && !_left) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
