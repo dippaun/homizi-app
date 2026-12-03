@@ -4,6 +4,18 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Login shine fix (3 Dec 2026)
+
+[PR 190](https://github.com/dippaun/homizi-app/pull/190). The login shine is clipped to the 52px button so Get code, Continue with Google, and Create account stay on screen. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are all visible in the first viewport; no scroll was needed.
+
+<p>
+<img src="29-login-fix/01-sign-in.png" width="240" alt="Live Sign in with Get code, Google, and Create account visible">
+<img src="29-login-fix/02-home.png" width="240" alt="Home swipe deck">
+<img src="29-login-fix/03-explore.png" width="240" alt="Explore empty state">
+<img src="29-login-fix/04-roommates.png" width="240" alt="Find a flatmate empty state, one photo">
+<img src="29-login-fix/05-profile.png" width="240" alt="Profile locked preview">
+</p>
+
 ## Claude design-review fixes (3 Dec 2026)
 
 [PR 189](https://github.com/dippaun/homizi-app/pull/189). Full-height Home swipe deck, redesigned Login (photo header, trust chips, +91 prefix), one 5-tab bar (Home, Search, Roommates, Chats, Profile), Explore Filters/Sort/Saved and Change city empty state, and locked blurred previews on Chats, Profile, and Likes. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs). On the Login shot the Get code CTA, legal line, and Create account link are not in the first viewport under the new photo header.
