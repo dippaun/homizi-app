@@ -1,3 +1,6 @@
+// The previous editors stay in this file for the Edit flow and tests.
+// ignore_for_file: unused_element
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -39,6 +42,7 @@ import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/edit_profile_screen.dart';
 import 'package:homizi/features/profile/occupation_picker.dart';
 import 'package:homizi/features/profile/profile_dashboard_model.dart';
+import 'package:homizi/features/profile/profile_deep_page.dart';
 import 'package:homizi/features/profile/profile_gaps_screen.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
@@ -57,7 +61,6 @@ import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/roommate_finder_screen.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
-import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/verification/domain/kyc_rules.dart';
 import 'package:homizi/features/verification/kyc_providers.dart';
@@ -84,6 +87,8 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   var _switching = false;
   var _hostCreated = false;
   var _hasOffice = false;
+  var _seeingPublic = false;
+  String? _roleChoice;
 
   @override
   void initState() {
@@ -421,67 +426,129 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final score = _score();
     final name = _displayName();
     final media = ref.watch(profileMediaProvider);
+    final office = ref.watch(officeRepositoryProvider).primary;
+    final city = _profile.preferences.city.trim().isNotEmpty
+        ? _profile.preferences.city.trim()
+        : _draft.city.trim();
+    final role =
+        _roleChoice ??
+        (host || pgOwner
+            ? 'owner'
+            : (wire == 'broker' || wire == 'partner' ? 'broker' : 'tenant'));
+    final life = <String>[
+      if ((_draft.food ?? '').trim().isNotEmpty) _draft.food!.trim(),
+      if ((_draft.smoking ?? '').trim().isNotEmpty) _draft.smoking!.trim(),
+      if ((_draft.drinking ?? '').trim().isNotEmpty) _draft.drinking!.trim(),
+      if ((_draft.cooking ?? '').trim().isNotEmpty) _draft.cooking!.trim(),
+      for (final tag in _profile.preferences.lifestyle)
+        tenantLifestyleLabel(tag),
+    ];
+    final budgetMin = _draft.budgetMin ?? _profile.preferences.budgetMinInr;
+    final budgetMax = _draft.budgetMax ?? _profile.preferences.budgetMaxInr;
+    final areas = [
+      ..._draft.localities,
+      ..._profile.preferences.localities,
+    ].where((item) => item.trim().isNotEmpty).toSet().join(', ');
+    final types = [
+      ..._draft.lookingFor,
+      ..._profile.preferences.propertyTypes.map(tenantPropertyTypeLabel),
+    ].where((item) => item.trim().isNotEmpty).toSet().join(', ');
     return RepaintBoundary(
       key: const Key('profile-me-shot'),
       child: Scaffold(
         key: const Key('profile-me-screen'),
         backgroundColor: HomiziColors.soft,
-        body: ColoredBox(
-          color: HomiziColors.soft,
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-              children: [
-                if (_error != null)
-                  _panel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          homiziText(context, _error!),
-                          key: const Key('profile-me-error'),
-                        ),
-                        TextButton(
-                          key: const Key('profile-me-retry'),
-                          onPressed: () => unawaited(_load()),
-                          child: Text(homiziText(context, 'Try again')),
-                        ),
-                      ],
-                    ),
-                  ),
-                _modeBar(),
-                const SizedBox(height: 12),
-                if (!_manage)
-                  _previewBody(
-                    name: name,
-                    wire: wire,
-                    host: host,
-                    photo: media.photo,
-                    stats: stats,
-                    score: score,
-                    pgOwner: pgOwner,
-                  )
-                else ...[
-                  _manageIntro(score),
-                  const SizedBox(height: 8),
-                  _tabs(host),
-                  const SizedBox(height: 12),
-                  switch (_tab) {
-                    1 => _listingsPane(host),
-                    2 => _activityPane(host),
-                    3 => _verification(),
-                    _ => _myProfile(host, pgOwner: pgOwner),
-                  },
-                  const LogOutButton(),
-                ],
-              ],
-            ),
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: ProfileDeepPage(
+            own: true,
+            seeingPublic: _seeingPublic,
+            onSeePublic: (value) => setState(() => _seeingPublic = value),
+            name: name,
+            occupation: (_draft.occupation ?? _profile.occupation).trim(),
+            city: city,
+            office: office?.label.trim() ?? '',
+            photoRef: _photoRef,
+            photoBytes: media.photo,
+            idVerified: _aadhaarVerified,
+            phoneOnFile:
+                ref.watch(sessionProvider).phoneVerified ||
+                _draft.mobileVerified ||
+                _draft.mobile.trim().isNotEmpty,
+            emailOnFile:
+                ref.watch(sessionProvider).emailVerified ||
+                _draft.emailVerified ||
+                _draft.email.trim().isNotEmpty,
+            numberPrivate: _draft.mobile.trim().isNotEmpty,
+            role: role,
+            brokerAdded:
+                wire == 'broker' ||
+                wire == 'partner' ||
+                _draft.roles.contains('partner'),
+            percent: score.total == 0 ? null : score.percent,
+            gaps: [for (final gap in score.gaps) profileGapTitle(gap)],
+            onAnswer: () => unawaited(_openMissing()),
+            budgetMin: budgetMin,
+            budgetMax: budgetMax,
+            moveIn: _draft.moveInLabel.trim(),
+            commute: office == null
+                ? ''
+                : '${office.maxCommuteMinutes} min · ${office.transport.label}',
+            homeType: types,
+            areas: areas,
+            homes: _listings,
+            life: life,
+            quote: _aboutText,
+            ageLabel: _draft.age == null ? '' : '${_draft.age}',
+            moving: _draft.moveInLabel.trim(),
+            budgetLabel: budgetMin == null && budgetMax == null
+                ? ''
+                : _money(budgetMin, budgetMax),
+            matches: stats.matches,
+            saved: stats.saved,
+            views: stats.views,
+            inquiries: stats.inquiries,
+            error: _error,
+            onEdit: () => unawaited(_openEdit()),
+            onBell: () => context.push(RoutePaths.notifications),
+            onRole: (id) {
+              if (id == 'broker-start') {
+                unawaited(context.push(RoutePaths.partnerSetup));
+                return;
+              }
+              setState(() => _roleChoice = id);
+            },
+            onListHome: () => context.push(RoutePaths.postProperty),
+            onDashboard: () => context.push(RoutePaths.ownerDashboard),
+            onMenu: (id) {
+              final path = switch (id) {
+                'answers' => RoutePaths.priorities,
+                'visits' => RoutePaths.tenantVisits,
+                'saved' => RoutePaths.savedSearches,
+                'tools' => RoutePaths.tools,
+                'privacy' => RoutePaths.settings,
+                'help' => RoutePaths.help,
+                _ => RoutePaths.profileMe,
+              };
+              context.push(path);
+            },
           ),
         ),
       ),
     );
+  }
+
+  String _money(int? min, int? max) {
+    if (min != null && max != null) {
+      return '${formatInr(min)}–${formatInr(max)}';
+    }
+    if (max != null) {
+      return 'Up to ${formatInr(max)}';
+    }
+    if (min != null) {
+      return 'From ${formatInr(min)}';
+    }
+    return '';
   }
 
   Widget _modeBar() {

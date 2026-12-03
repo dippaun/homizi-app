@@ -140,6 +140,7 @@ bool isPublicBrowse(String path) {
     RoutePaths.explore,
     RoutePaths.flats,
     RoutePaths.searchStart,
+    RoutePaths.deepSearch,
     RoutePaths.searchMatches,
     RoutePaths.filters,
     RoutePaths.more,

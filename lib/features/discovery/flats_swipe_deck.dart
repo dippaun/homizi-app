@@ -66,6 +66,8 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
     this.cardKey = const Key('flats-swipe-card'),
     this.surfaceKey = const Key('flats-swipe-surface'),
     this.hintKey = const Key('flats-swipe-hint'),
+    this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 4),
+    this.showHint = true,
     super.key,
   });
 
@@ -74,6 +76,8 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
   final Key cardKey;
   final Key surfaceKey;
   final Key hintKey;
+  final EdgeInsets padding;
+  final bool showHint;
 
   @override
   ConsumerState<FlatsSwipeDeck> createState() => _FlatsSwipeDeckState();
@@ -500,7 +504,8 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
                 ? const _Done()
                 : _card(listing!),
           ),
-          if (listing != null) _Hint(hintKey: widget.hintKey),
+          if (listing != null && widget.showHint)
+            _Hint(hintKey: widget.hintKey),
         ],
       ),
     );
@@ -533,7 +538,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     );
     final stamp = _stamp(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      padding: widget.padding,
       child: Stack(
         clipBehavior: Clip.none,
         fit: StackFit.expand,
