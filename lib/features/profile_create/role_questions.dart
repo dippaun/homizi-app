@@ -140,7 +140,9 @@ bool brokerRegistrationReady(ProfileCreateDraft draft) {
     if (profileTagged(draft.tags, 'broker_rera_state') == null) {
       return false;
     }
-    if (DateTime.tryParse(profileTagged(draft.tags, 'broker_rera_till') ?? '') ==
+    if (DateTime.tryParse(
+          profileTagged(draft.tags, 'broker_rera_till') ?? '',
+        ) ==
         null) {
       return false;
     }
