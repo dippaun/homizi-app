@@ -4,6 +4,17 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Search swipe completes and the next card stays upright (4 Dec 2026)
+
+[PR 202](https://github.com/dippaun/homizi-app/pull/202). A drag past the threshold flies the Search card off the deck, and the next card starts upright. A signed-out skip swipe went from “Studio in Vastrapur” to an upright “Studio near Navrangpura”. An interested swipe still opens the sign-in gate. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
+
+<p>
+<img src="39-swipe-fix/01-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+<img src="39-swipe-fix/02-search-deck.png" width="240" alt="Search deck first card, Studio in Vastrapur, upright">
+<img src="39-swipe-fix/03-skip-drag.png" width="240" alt="Search card flying off to the left with a SKIP stamp">
+<img src="39-swipe-fix/04-next-card.png" width="240" alt="Next Search card upright, Studio near Navrangpura">
+</p>
+
 ## Typeable signup dates and Other occupation (4 Dec 2026)
 
 [PR 201](https://github.com/dippaun/homizi-app/pull/201). Date of birth is three typeable day/month/year boxes (the calendar still fills them), Other occupation has a free-text field, and Move-in is picker-only. Those fields live on `/profile/create`, which redirects signed-out visitors to Login, so the new inputs were not captured in headless Chrome; the widget tests cover typing, the Other field, and the Move-in picker. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
