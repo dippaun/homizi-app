@@ -165,7 +165,7 @@ void main() {
     );
   });
 
-  testWidgets('visitors browse rentals before they register', (tester) async {
+  testWidgets('visitors see home without the rentals deck', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -181,22 +181,11 @@ void main() {
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.text('Why Homizi'), findsNothing);
-    expect(find.byKey(const Key('home-rentals')), findsOneWidget);
+    expect(find.text('Explore rentals'), findsNothing);
+    expect(find.byKey(const Key('home-rentals')), findsNothing);
+    expect(find.byKey(const Key('home-see-all')), findsNothing);
+    expect(find.text('Create Your Profile'), findsOneWidget);
     expect(find.text('Sign in'), findsNothing);
-
-    await tester.ensureVisible(find.byKey(const Key('home-see-all')));
-    await tester.tap(find.byKey(const Key('home-see-all')));
-    await _until(tester, find.byKey(const Key('flats-swipe-screen')));
-
-    expect(find.byKey(const Key('flats-swipe-screen')), findsOneWidget);
-    expect(find.byKey(const Key('flats-swipe-card')), findsOneWidget);
-    expect(
-      GoRouter.of(
-        tester.element(find.byKey(const Key('flats-swipe-screen'))),
-      ).state.uri.path,
-      RoutePaths.flats,
-    );
-    expect(find.byKey(const Key('search-properties-screen')), findsNothing);
     expect(find.textContaining('% Match'), findsNothing);
   });
 }

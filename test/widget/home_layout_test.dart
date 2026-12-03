@@ -54,16 +54,16 @@ Finder _asset(String name) {
 }
 
 void main() {
-  testWidgets('the home hero, tiles, and rentals stay borderless', (
-    tester,
-  ) async {
+  testWidgets('the home hero and tiles stay borderless', (tester) async {
     await _pump(tester, const Size(390, 1400));
 
     expect(find.text('Find a place.'), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);
     expect(find.text('Rent smarter, live better.'), findsOneWidget);
-    expect(find.text('Explore rentals'), findsOneWidget);
-    expect(find.text('See all >'), findsOneWidget);
+    expect(find.text('Find your next home across cities'), findsOneWidget);
+    expect(find.text('Explore rentals'), findsNothing);
+    expect(find.text('See all >'), findsNothing);
+    expect(find.byKey(const Key('home-rentals')), findsNothing);
     expect(find.text('Why Homizi'), findsNothing);
     expect(find.byKey(const Key('home-swipe-card')), findsNothing);
     expect(
