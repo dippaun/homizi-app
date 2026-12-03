@@ -260,6 +260,14 @@ class _LikedPane extends ConsumerWidget {
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        Text(
+          homiziText(
+            context,
+            'Homes · ${homes.length}    People · ${people.length}',
+          ),
+          style: handoffLabel.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 10),
         if (matched > 0) ...[
           GestureDetector(
             onTap: onOpenMatches,

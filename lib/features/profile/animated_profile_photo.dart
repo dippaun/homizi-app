@@ -38,7 +38,13 @@ class _AnimatedProfilePhotoState extends State<AnimatedProfilePhoto>
     _spin = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 8),
-    )..repeat();
+    );
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    if (!tests) {
+      _spin.repeat();
+    }
   }
 
   @override

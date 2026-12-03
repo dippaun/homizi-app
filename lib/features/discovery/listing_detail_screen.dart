@@ -560,6 +560,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 context,
                                 listing.restrictions[i],
                               ),
+                              trailing: _RuleChip(
+                                rule: listing.restrictions[i],
+                              ),
                               divider: i < listing.restrictions.length - 1,
                             ),
                         ],
@@ -675,6 +678,26 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RuleChip extends StatelessWidget {
+  const _RuleChip({required this.rule});
+
+  final String rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final lower = rule.toLowerCase();
+    final blocked =
+        lower.startsWith('no ') ||
+        lower.contains('not allowed') ||
+        lower.contains('do not') ||
+        lower.contains("don't");
+    return HandoffPill(
+      label: homiziText(context, blocked ? 'Not allowed' : 'House rule'),
+      tone: blocked ? HandoffTone.caution : HandoffTone.success,
     );
   }
 }

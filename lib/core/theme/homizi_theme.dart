@@ -59,6 +59,22 @@ abstract final class HomiziTheme {
 
   static const _radius = BorderRadius.all(Radius.circular(14));
 
+  /// Every Material button shrinks to 0.97 while it is held.
+  static Widget _pressLayer(
+    BuildContext context,
+    Set<WidgetState> states,
+    Widget? child,
+  ) {
+    final pressed = states.contains(WidgetState.pressed);
+    final off = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedScale(
+      scale: off || !pressed ? 1 : 0.97,
+      duration: off ? Duration.zero : const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      child: child,
+    );
+  }
+
   static final ButtonStyle _filled =
       FilledButton.styleFrom(
         backgroundColor: HomiziColors.primary,
@@ -91,6 +107,7 @@ abstract final class HomiziTheme {
           }
           return BorderSide.none;
         }),
+        backgroundBuilder: _pressLayer,
       );
 
   static final ButtonStyle _outlined =
@@ -123,6 +140,7 @@ abstract final class HomiziTheme {
           }
           return const BorderSide(color: HomiziColors.accent, width: 1.5);
         }),
+        backgroundBuilder: _pressLayer,
       );
 
   static final ButtonStyle _text =
@@ -141,6 +159,7 @@ abstract final class HomiziTheme {
           }
           return BorderSide.none;
         }),
+        backgroundBuilder: _pressLayer,
       );
 
   static final ButtonStyle _icon =
@@ -155,6 +174,7 @@ abstract final class HomiziTheme {
           }
           return BorderSide.none;
         }),
+        backgroundBuilder: _pressLayer,
       );
 
   static ThemeData light() {

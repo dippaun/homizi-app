@@ -97,7 +97,7 @@ void main() {
   ) async {
     final router = await _pumpHome(tester);
 
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);
     expect(find.text('Rent smarter, live better.'), findsOneWidget);
     expect(find.text('Search'), findsWidgets);

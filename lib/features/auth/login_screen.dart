@@ -705,6 +705,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final creating = _panel == _AuthPanel.signup;
     final reading = readAuthContact(_contact.text);
     final showHero = !_codeSent && !_confirmed && !_demoChoice;
+    if (_codeSent && reading.isPhone && !_confirmed && !_demoChoice) {
+      return _phoneCodePage(
+        reading: reading,
+        hosted: hosted,
+        fieldError: fieldError,
+      );
+    }
     return MinTouchScope(
       child: Scaffold(
         backgroundColor: HomiziColors.soft,
@@ -1198,6 +1205,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             label: const Text('Create new profile'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _phoneCodePage({
+    required AuthContactReading reading,
+    required bool hosted,
+    required String? Function(_LoginField field) fieldError,
+  }) {
+    return MinTouchScope(
+      child: Scaffold(
+        backgroundColor: HomiziColors.white,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HandoffBar(
+              title: homiziText(context, 'Verify your number'),
+              onBack: _onBack,
+              backKey: const Key('otp-back'),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: [
+                  _otpCard(
+                    reading: reading,
+                    hosted: hosted,
+                    fieldError: fieldError,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

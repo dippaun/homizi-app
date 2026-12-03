@@ -352,15 +352,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           slivers: [
             if (featured != null)
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                  child: _SavedSearchCard(
-                    search: featured,
-                    onTap: () {
-                      ref
-                          .read(listingFilterProvider.notifier)
-                          .replace(featured.filters);
-                    },
+                child: FadeUp(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: _SavedSearchCard(
+                      search: featured,
+                      onTap: () {
+                        ref
+                            .read(listingFilterProvider.notifier)
+                            .replace(featured.filters);
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -634,36 +636,39 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ),
               ),
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                  child: _ExploreBrowse(
-                    cityName: cityName,
-                    areas: areas,
-                    homeCount: (place) => source
-                        .where(
-                          (listing) =>
+                child: FadeUp(
+                  delay: const Duration(milliseconds: 60),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: _ExploreBrowse(
+                      cityName: cityName,
+                      areas: areas,
+                      homeCount: (place) => source
+                          .where(
+                            (listing) =>
+                                samePlaceCity(listing.city, place.city) &&
+                                listing.locality.trim().toLowerCase() ==
+                                    place.name.trim().toLowerCase(),
+                          )
+                          .length,
+                      photoFor: (place) {
+                        for (final listing in source) {
+                          final same =
                               samePlaceCity(listing.city, place.city) &&
                               listing.locality.trim().toLowerCase() ==
-                                  place.name.trim().toLowerCase(),
-                        )
-                        .length,
-                    photoFor: (place) {
-                      for (final listing in source) {
-                        final same =
-                            samePlaceCity(listing.city, place.city) &&
-                            listing.locality.trim().toLowerCase() ==
-                                place.name.trim().toLowerCase();
-                        if (same && listing.photoAssets.isNotEmpty) {
-                          return listing.photoAssets.first;
+                                  place.name.trim().toLowerCase();
+                          if (same && listing.photoAssets.isNotEmpty) {
+                            return listing.photoAssets.first;
+                          }
                         }
-                      }
-                      return null;
-                    },
-                    onArea: (place) => unawaited(_chooseLocality(place)),
-                    onHomes: () => _openBrowse(chip: 'full_house'),
-                    onRooms: () => _openBrowse(propertyType: 'private_room'),
-                    onPgs: () => _openBrowse(chip: 'pg'),
-                    onFlatmates: () => context.push(RoutePaths.roommate),
+                        return null;
+                      },
+                      onArea: (place) => unawaited(_chooseLocality(place)),
+                      onHomes: () => _openBrowse(chip: 'full_house'),
+                      onRooms: () => _openBrowse(propertyType: 'private_room'),
+                      onPgs: () => _openBrowse(chip: 'pg'),
+                      onFlatmates: () => context.push(RoutePaths.roommate),
+                    ),
                   ),
                 ),
               ),

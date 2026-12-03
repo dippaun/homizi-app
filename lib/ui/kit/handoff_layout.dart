@@ -1241,7 +1241,12 @@ class HandoffBubble extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: mine ? null : Border.all(color: HomiziColors.line),
           ),
-          child: Text(text, style: handoffBody),
+          child: Text(
+            text,
+            style: mine
+                ? handoffBody.copyWith(color: HomiziColors.onPrimary)
+                : handoffBody,
+          ),
         ),
       ),
     );

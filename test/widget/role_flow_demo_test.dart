@@ -156,7 +156,7 @@ void main() {
     expect(find.text('Sign in'), findsNothing);
     expect(find.textContaining('Sign in to '), findsNothing);
     expect(find.textContaining('Sign in before'), findsNothing);
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);
     expect(find.text('Everything for your next home'), findsNothing);
     expect(find.byType(HostHomeScreen), findsNothing);
@@ -290,10 +290,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await _home(tester, container);
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.textContaining('Sign in before'), findsNothing);
 
-    await _role(tester, 'tenant', find.text('Find a place.'));
+    await _role(tester, 'tenant', find.text('Homes for you'));
     expect(find.byKey(const Key('home-card-profile')), findsNothing);
     expect(find.byKey(const Key('home-custom-section')), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);

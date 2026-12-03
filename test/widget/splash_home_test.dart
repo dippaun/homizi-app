@@ -59,7 +59,7 @@ Future<void> _pump(
 
 void _expectHome(WidgetTester tester) {
   expect(find.byKey(const Key('home-screen')), findsOneWidget);
-  expect(find.text('Find a place.'), findsOneWidget);
+  expect(find.text('Homes for you'), findsOneWidget);
   expect(find.text('Create Your Profile'), findsWidgets);
   expect(find.text('Explore rentals'), findsOneWidget);
   expect(find.byKey(const Key('splash-search')), findsNothing);

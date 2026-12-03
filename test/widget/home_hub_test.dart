@@ -70,7 +70,7 @@ Finder _nav(String label) {
 void main() {
   testWidgets('home and other pages share the tenant bar', (tester) async {
     await _pumpHome(tester);
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.byKey(const Key('home-notifications')), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
     await tester.tap(_nav('Home'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    final hero = find.text('Find a place.');
+    final hero = find.text('Homes for you');
     if (hero.evaluate().isEmpty) {
       await tester.drag(
         find.byKey(const Key('home-scroll')),
@@ -204,6 +204,6 @@ void main() {
       return;
     }
     await _pumpHome(tester, size: const Size(390, 844));
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
   });
 }

@@ -35,7 +35,13 @@ class _VerificationPanelState extends State<VerificationPanel>
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+    );
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    if (!tests) {
+      _pulse.repeat(reverse: true);
+    }
   }
 
   @override

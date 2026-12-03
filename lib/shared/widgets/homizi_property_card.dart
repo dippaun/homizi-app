@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/listing_photo_flight.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
@@ -288,7 +289,10 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
           itemCount: photos.length,
           itemBuilder: (context, i) {
             return GestureDetector(
-              onTap: widget.onTap,
+              onTap: () {
+                ListingPhotoFlight.capture(context, widget.data.id);
+                widget.onTap?.call();
+              },
               child: ListingPhoto(
                 asset: photos[i].ref,
                 heroTag: i == 0 ? 'listing-photo-${widget.data.id}' : null,

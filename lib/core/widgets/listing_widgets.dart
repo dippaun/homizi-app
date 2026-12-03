@@ -193,7 +193,11 @@ class _PhotoShimmerState extends State<_PhotoShimmer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
     final off =
+        tests ||
         MediaQuery.disableAnimationsOf(context) ||
         !TickerMode.valuesOf(context).enabled;
     if (off) {

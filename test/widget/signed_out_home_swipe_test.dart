@@ -54,7 +54,7 @@ void main() {
     await _pump(tester);
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);
     expect(find.text('Create Your Profile'), findsWidgets);
     expect(find.text('Post Your Property'), findsOneWidget);
