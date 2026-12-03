@@ -9,14 +9,14 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_tab_header.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
-/// Orange blended into purple for Post Property heroes.
+/// Solid brand fill. Primary actions stay one orange with dark text.
 const postPropertyGradient = LinearGradient(
-  colors: [HomiziColors.logoOrange, HomiziColors.homiziPurple],
+  colors: [HomiziColors.accent, HomiziColors.accent],
 );
 
-/// Continue gradient. The orange end is deep enough for white type.
+/// Solid brand fill for continue actions.
 const postContinueGradient = LinearGradient(
-  colors: [HomiziColors.brandRedOrange, HomiziColors.homiziPurple],
+  colors: [HomiziColors.accent, HomiziColors.accent],
 );
 
 /// Round back, centred Homizi mark, round home. One back control per page.
@@ -217,7 +217,7 @@ class PostGradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tappable = onPressed != null && !busy;
     final filled = tappable && ready;
-    final labelColor = filled ? HomiziColors.white : HomiziColors.muted;
+    final labelColor = filled ? HomiziColors.ink : HomiziColors.muted;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: filled ? postContinueGradient : null,

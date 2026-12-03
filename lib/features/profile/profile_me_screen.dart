@@ -2678,16 +2678,7 @@ class _StatTile extends StatelessWidget {
               Icon(icon, size: 16, color: accent),
               const SizedBox(height: 4),
               value == 0
-                  ? Text(
-                      '0',
-                      key: Key(statKey),
-                      style: TextStyle(
-                        color: accent,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 19,
-                        fontFamily: 'PlusJakartaSans',
-                      ),
-                    )
+                  ? SizedBox(key: Key(statKey), height: 23)
                   : TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: value.toDouble()),
                       duration: const Duration(milliseconds: 600),

@@ -229,53 +229,68 @@ class _RegistrationFinishScreenState
       'roommate' => 'Flatmate matches around $place are ready.',
       _ => 'Homes in $place are ready on your feed.',
     };
-    return ColoredBox(
-      color: HomiziColors.white,
-      child: Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
-              child: Column(
-                children: [
-                  const HandoffPop(
-                    child: Icon(
-                      Icons.check_circle,
-                      color: HomiziColors.success,
-                      size: 96,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset('assets/photos/living_04.webp', fit: BoxFit.cover),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [HomiziColors.shadowNight, HomiziColors.heroScrim],
+            ),
+          ),
+        ),
+        Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+                child: Column(
+                  children: [
+                    const HandoffPop(
+                      child: Icon(
+                        Icons.check_circle,
+                        color: HomiziColors.white,
+                        size: 96,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    homiziText(context, "You're all set"),
-                    key: const Key('registration-success'),
-                    textAlign: TextAlign.center,
-                    style: handoffHeadline.copyWith(fontSize: 26),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    homiziText(
-                      context,
-                      'Your answers are saved once and used everywhere: your profile, roommate card and Homizi Fit.',
+                    const SizedBox(height: 16),
+                    Text(
+                      homiziText(context, "You're all set"),
+                      key: const Key('registration-success'),
+                      textAlign: TextAlign.center,
+                      style: handoffHeadline.copyWith(
+                        fontSize: 26,
+                        color: HomiziColors.white,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                    style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
-                  ),
-                  const SizedBox(height: 16),
-                  HandoffSection(child: Text(detail, style: handoffBody)),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      homiziText(
+                        context,
+                        'Your answers are saved once and used everywhere: your profile, roommate card and Homizi Fit.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
+                    ),
+                    const SizedBox(height: 16),
+                    HandoffSection(child: Text(detail, style: handoffBody)),
+                  ],
+                ),
               ),
             ),
-          ),
-          HandoffBottomBar(
-            child: HandoffCta(
-              buttonKey: const Key('registration-home'),
-              label: homiziText(context, 'Show my matches'),
-              onPressed: _home,
+            HandoffBottomBar(
+              child: HandoffCta(
+                buttonKey: const Key('registration-home'),
+                label: homiziText(context, 'Show my matches'),
+                onPressed: _home,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }

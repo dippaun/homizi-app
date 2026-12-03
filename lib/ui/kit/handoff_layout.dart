@@ -350,7 +350,8 @@ class HandoffRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return PressScale(
+      child: InkWell(
       key: rowKey,
       onTap: onTap,
       child: Container(
@@ -388,6 +389,7 @@ class HandoffRow extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -758,6 +760,7 @@ class HandoffCta extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.buttonKey,
+    this.icon,
     this.busy = false,
     super.key,
   });
@@ -765,6 +768,7 @@ class HandoffCta extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final Key? buttonKey;
+  final IconData? icon;
   final bool busy;
 
   @override
@@ -790,10 +794,33 @@ class HandoffCta extends StatelessWidget {
             ),
           ),
           child: Stack(
+            fit: StackFit.expand,
             alignment: Alignment.center,
             children: [
-              Text(busy ? 'Please wait' : label),
-              const Positioned.fill(child: _Shine()),
+              Center(
+                child: busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: HomiziColors.ink,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (icon != null) ...[
+                            Icon(icon, color: HomiziColors.ink, size: 20),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(
+                            child: Text(label, overflow: TextOverflow.ellipsis),
+                          ),
+                        ],
+                      ),
+              ),
+              const HandoffButtonShine(),
             ],
           ),
         ),
@@ -856,13 +883,14 @@ class _PressableState extends State<_Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
     return Listener(
-      onPointerDown: (_) => setState(() => _down = true),
-      onPointerUp: (_) => setState(() => _down = false),
-      onPointerCancel: (_) => setState(() => _down = false),
+      onPointerDown: still ? null : (_) => setState(() => _down = true),
+      onPointerUp: still ? null : (_) => setState(() => _down = false),
+      onPointerCancel: still ? null : (_) => setState(() => _down = false),
       child: AnimatedScale(
-        scale: _down ? 0.97 : 1,
-        duration: const Duration(milliseconds: 80),
+        scale: still || !_down ? 1 : 0.97,
+        duration: still ? Duration.zero : const Duration(milliseconds: 80),
         child: widget.child,
       ),
     );
@@ -870,8 +898,8 @@ class _PressableState extends State<_Pressable> {
 }
 
 /// Sheen that travels across a button. Idle when motion is off.
-class _Shine extends StatelessWidget {
-  const _Shine();
+class HandoffButtonShine extends StatelessWidget {
+  const HandoffButtonShine({super.key});
 
   @override
   Widget build(BuildContext context) {

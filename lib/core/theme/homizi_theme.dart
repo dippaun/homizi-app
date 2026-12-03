@@ -493,7 +493,11 @@ const _transitions = PageTransitionsTheme(
 class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
   const HomiziPageTransitionsBuilder();
 
-  static const _zoom = ZoomPageTransitionsBuilder();
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 320);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
 
   @override
   Widget buildTransitions<T>(
@@ -506,12 +510,31 @@ class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
     if (MediaQuery.disableAnimationsOf(context)) {
       return FadeTransition(opacity: animation, child: child);
     }
-    return _zoom.buildTransitions(
-      route,
-      context,
-      animation,
-      secondaryAnimation,
-      child,
+    const enter = Cubic(0.2, 0.8, 0.2, 1);
+    final incoming = CurvedAnimation(
+      parent: animation,
+      curve: enter,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final outgoing = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeInOutCubic,
+    );
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0.08, 0),
+        end: Offset.zero,
+      ).animate(incoming),
+      child: FadeTransition(
+        opacity: incoming,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset.zero,
+            end: const Offset(-0.04, 0),
+          ).animate(outgoing),
+          child: child,
+        ),
+      ),
     );
   }
 }

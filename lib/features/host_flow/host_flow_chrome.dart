@@ -279,14 +279,9 @@ class FlowContinueButton extends StatelessWidget {
         height: 52,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                HomiziColors.logoOrange,
-                onPressed == null
-                    ? HomiziColors.accentDisabled
-                    : HomiziColors.brandVermilion,
-              ],
-            ),
+            color: onPressed == null
+                ? HomiziColors.accentDisabled
+                : HomiziColors.accent,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Material(

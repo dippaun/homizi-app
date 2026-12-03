@@ -8,6 +8,8 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/format/place_label.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/homizi_map_view.dart';
+import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
@@ -474,6 +476,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   height: 88,
                                   child: ListingPhoto(
                                     asset: listing.photoAssets[index],
+                                    heroTag: index == 0
+                                        ? 'listing-photo-${listing.id}'
+                                        : null,
                                     semanticLabel: label,
                                   ),
                                 ),
@@ -559,6 +564,16 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   verifiedHost: badges.hostVerified || badges.verified,
                   replyLabel: hours == null ? null : replyWithinLabel(hours),
                 ),
+                const SizedBox(height: 12),
+                HomiziMapView(
+                  mapsEnabled: ref.watch(locationServiceProvider).mapsEnabled,
+                  apiKey: ref.watch(appConfigProvider).mapsApiKey,
+                  latitude: listing.approxLatitude,
+                  longitude: listing.approxLongitude,
+                  label: listing.locality.trim().isEmpty
+                      ? listing.city
+                      : listing.locality,
+                ),
                 if (listing.trust.any) ...[
                   const SizedBox(height: 8),
                   TrustBadgeRow(badges: listing.trust),
@@ -575,7 +590,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                ListingWhyMatch(listing: listing, match: matchScore),
+                if (showFit)
+                  ListingWhyMatch(listing: listing, match: matchScore),
                 const SizedBox(height: 8),
                 if (!_summaryIsBoilerplate(listing.summary)) ...[
                   Text(

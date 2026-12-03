@@ -142,16 +142,6 @@ class HomiziPropertyCard extends StatefulWidget {
 }
 
 class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
-  var _photo = 0;
-
-  @override
-  void didUpdateWidget(covariant HomiziPropertyCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.data.id != widget.data.id) {
-      _photo = 0;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final compact = widget.variant == HomiziPropertyCardVariant.compact;
@@ -275,18 +265,6 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
         for (final detail in data.details.take(2)) HomiziCardChip(detail.label),
         for (final name in data.amenities.take(1)) HomiziCardChip(name),
       ],
-      footer: data.matchPercent == null && widget.onWhy != null
-          ? Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('set-preferences-for-match'),
-                onPressed: widget.onWhy,
-                child: Text(
-                  homiziText(context, 'Set preferences to see your match'),
-                ),
-              ),
-            )
-          : null,
       actions: [
         if (widget.onSave != null)
           HomiziCardAction(
@@ -339,7 +317,6 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
 
   Widget _photos(BuildContext context, {required double height}) {
     final photos = _frames();
-    final index = _photo.clamp(0, photos.length - 1);
     final full = widget.variant == HomiziPropertyCardVariant.full;
     final badges = Wrap(
       spacing: 6,
@@ -347,15 +324,7 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (widget.data.matchPercent != null)
-          _MatchBadge(percent: widget.data.matchPercent!, onTap: widget.onWhy)
-        else if (widget.onWhy != null)
-          TextButton(
-            key: const Key('set-preferences-for-match'),
-            onPressed: widget.onWhy,
-            child: Text(
-              homiziText(context, 'Set preferences to see your match'),
-            ),
-          ),
+          _MatchBadge(percent: widget.data.matchPercent!, onTap: widget.onWhy),
         if (widget.data.verifiedListing && !widget.data.person)
           const _VerifiedListing(),
       ],
@@ -381,12 +350,12 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
           PageView.builder(
             key: Key('property-photos-${widget.data.id}'),
             itemCount: photos.length,
-            onPageChanged: (next) => setState(() => _photo = next),
             itemBuilder: (context, i) {
               return GestureDetector(
                 onTap: widget.onTap,
                 child: ListingPhoto(
                   asset: photos[i].ref,
+                  heroTag: i == 0 ? 'listing-photo-${widget.data.id}' : null,
                   fallbackAsset: homiziFallbackPhoto(widget.data.id),
                   semanticLabel: photos[i].caption,
                   alignment: widget.photoAlignment,
@@ -398,36 +367,6 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
             Positioned(left: 12, top: 12, right: 64, child: badges)
           else
             Positioned(left: 12, right: 12, bottom: 12, child: badges),
-          if (photos.length > 1 && full)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 10,
-              child: _FullPhotoMeta(
-                index: index,
-                total: photos.length,
-                caption: photos[index].caption,
-              ),
-            ),
-          if (photos.length > 1 && !full)
-            Positioned(
-              left: 12,
-              bottom: widget.data.matchPercent == null ? 12 : 48,
-              child: _PhotoCount(
-                index: index + 1,
-                total: photos.length,
-                caption: photos[index].caption,
-              ),
-            ),
-          Positioned(
-            top: 8,
-            right: 8,
-            child: _SaveButton(
-              saved: widget.data.saved,
-              busy: widget.busy,
-              onPressed: widget.onSave,
-            ),
-          ),
           if (widget.onContact != null)
             Positioned(
               top: 56,
@@ -528,6 +467,14 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
               ),
             ),
           ),
+          if (widget.onSave != null) ...[
+            const SizedBox(width: 4),
+            _SaveButton(
+              saved: widget.data.saved,
+              busy: widget.busy,
+              onPressed: widget.onSave,
+            ),
+          ],
         ],
       ),
     );
@@ -1123,79 +1070,6 @@ class _VerifiedListing extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FullPhotoMeta extends StatelessWidget {
-  const _FullPhotoMeta({
-    required this.index,
-    required this.total,
-    required this.caption,
-  });
-
-  final int index;
-  final int total;
-  final String caption;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _PhotoCount(index: index + 1, total: total, caption: caption),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          key: const Key('property-photo-dots'),
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < total; i++)
-              Container(
-                width: i == index ? 7 : 5,
-                height: i == index ? 7 : 5,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                decoration: BoxDecoration(
-                  color: i == index ? HomiziColors.white : HomiziColors.line,
-                  shape: BoxShape.circle,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _PhotoCount extends StatelessWidget {
-  const _PhotoCount({
-    required this.index,
-    required this.total,
-    required this.caption,
-  });
-
-  final int index;
-  final int total;
-  final String caption;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: HomiziColors.night,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        homiziText(context, '$index/$total  $caption'),
-        style: const TextStyle(
-          color: HomiziColors.nightInk,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

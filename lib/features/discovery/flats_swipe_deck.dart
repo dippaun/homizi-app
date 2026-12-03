@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +27,7 @@ import 'package:homizi/features/search_properties/best_matches_deck.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/shared/widgets/homizi_property_card.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 /// Full-screen flats deck. Home's See all and the signed-out Homes tab
 /// both open this. Gestures match the best-matches deck, with no buttons.
@@ -36,7 +38,8 @@ class FlatsSwipeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final source = ref.watch(locatedListingsProvider);
     final listings = homeSwipeListings(source, limit: source.length);
-    return Scaffold(
+    return FadeUp(
+      child: Scaffold(
       key: const Key('flats-swipe-screen'),
       backgroundColor: HomiziColors.white,
       appBar: AppBar(
@@ -47,6 +50,7 @@ class FlatsSwipeScreen extends ConsumerWidget {
         title: Text(homiziText(context, 'Explore rentals')),
       ),
       body: FlatsSwipeDeck(listings: listings, returnPath: RoutePaths.flats),
+    ),
     );
   }
 }
@@ -85,6 +89,8 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   var _busy = false;
   var _fromPhoto = false;
   var _origin = Offset.zero;
+  var _vx = 0.0;
+  var _liked = false;
   String? _trackedId;
   String? _note;
   List<NearbyCommuteRow>? _nearbyRows;
@@ -195,6 +201,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     if (_busy) {
       return;
     }
+    _vx = event.delta.dx;
     final delta = event.position - _origin;
     if (_fromPhoto && delta.dx.abs() > delta.dy.abs() && delta.dx.abs() > 8) {
       return;
@@ -218,18 +225,61 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       unawaited(_commit(BestMatchSwipe.later));
       return;
     }
-    if (!_fromPhoto && _dx > 110) {
+    if (!_fromPhoto && (_dx > 110 || _vx > 14)) {
       unawaited(_commit(BestMatchSwipe.interested));
       return;
     }
-    if (!_fromPhoto && _dx < -110) {
+    if (!_fromPhoto && (_dx < -110 || _vx < -14)) {
       unawaited(_commit(BestMatchSwipe.skip));
       return;
     }
-    setState(() {
-      _dx = 0;
-      _dy = 0;
-    });
+    final startX = _dx;
+    final startY = _dy;
+    unawaited(_springBack(startX, startY));
+  }
+
+  Future<void> _springBack(double startX, double startY) async {
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) {
+      setState(() {
+        _dx = 0;
+        _dy = 0;
+      });
+      return;
+    }
+    const spring = SpringDescription(mass: 1, stiffness: 420, damping: 26);
+    final simX = SpringSimulation(spring, startX, 0, _vx * 40);
+    final simY = SpringSimulation(spring, startY, 0, 0);
+    void tick() {
+      if (!mounted) {
+        return;
+      }
+      final seconds =
+          (_motion.lastElapsedDuration ?? Duration.zero).inMicroseconds /
+          1000000;
+      setState(() {
+        _dx = simX.x(seconds);
+        _dy = simY.x(seconds);
+      });
+      if (simX.isDone(seconds) && simY.isDone(seconds)) {
+        _motion.stop();
+      }
+    }
+
+    _motion.addListener(tick);
+    try {
+      _motion.duration = const Duration(milliseconds: 900);
+      await _motion.forward(from: 0);
+    } on TickerCanceled {
+      // The deck left mid-spring.
+    } finally {
+      _motion.removeListener(tick);
+    }
+    if (mounted) {
+      setState(() {
+        _dx = 0;
+        _dy = 0;
+      });
+    }
   }
 
   Future<void> _commit(BestMatchSwipe decision) async {
@@ -253,6 +303,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     setState(() {
       _busy = true;
       _note = null;
+      _liked = decision == BestMatchSwipe.interested;
     });
     await _glide(decision);
     if (!mounted) {
@@ -269,6 +320,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       _dx = 0;
       _dy = 0;
       _busy = false;
+      _liked = false;
       _fromPhoto = false;
       _trackedId = null;
       _nearbyRows = null;
@@ -461,14 +513,17 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
         fit: StackFit.expand,
         children: [
           if (_index + 1 < widget.listings.length)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: HomiziColors.white,
-                  borderRadius: BorderRadius.all(Radius.circular(24)),
-                  border: Border.fromBorderSide(
-                    BorderSide(color: HomiziColors.line),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Transform.scale(
+                scale: 0.95 + 0.05 * (_dx.abs() / 160).clamp(0.0, 1.0),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: HomiziColors.white,
+                    borderRadius: BorderRadius.all(Radius.circular(24)),
+                    border: Border.fromBorderSide(
+                      BorderSide(color: HomiziColors.line),
+                    ),
                   ),
                 ),
               ),
@@ -478,33 +533,54 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
             onPointerDown: _pointerDown,
             onPointerMove: _pointerMove,
             onPointerUp: _pointerUp,
-            child: Transform.translate(
-              offset: Offset(_dx, _dy),
-              child: Transform.rotate(
-                angle: (_dx / 1800).clamp(-0.12, 0.12),
-                child: Stack(
-                  key: widget.cardKey,
-                  fit: StackFit.expand,
-                  children: [
-                    HomiziPropertyCard(
-                      data: data,
-                      busy: _busy,
-                      scrollController: _scroll,
-                      onTap: () => context.push(RoutePaths.listing(listing.id)),
-                      onSave: () => unawaited(_heart(listing)),
-                      onWhy: () {
-                        if (!match.showBadge) {
-                          context.push(RoutePaths.priorities);
-                          return;
-                        }
-                        showMatchBreakdown(context, match: match);
-                      },
-                      onContact: () => unawaited(_contact(listing)),
-                      onNearby: () => _openNearby(listing),
-                    ),
-                    if (stamp != null)
-                      Positioned.fill(child: IgnorePointer(child: stamp)),
-                  ],
+            child: HandoffNudge(
+              child: Transform.translate(
+                offset: Offset(_dx, _dy),
+                child: Transform.rotate(
+                  angle: ((_dx / 20) * 0.0174533 + _vx * 0.002).clamp(
+                    -0.25,
+                    0.25,
+                  ),
+                  child: Stack(
+                    key: widget.cardKey,
+                    fit: StackFit.expand,
+                    children: [
+                      HomiziPropertyCard(
+                        data: data,
+                        busy: _busy,
+                        scrollController: _scroll,
+                        onTap: () =>
+                            context.push(RoutePaths.listing(listing.id)),
+                        onSave: () => unawaited(_heart(listing)),
+                        onWhy: () {
+                          if (!match.showBadge) {
+                            context.push(RoutePaths.priorities);
+                            return;
+                          }
+                          showMatchBreakdown(context, match: match);
+                        },
+                        onContact: () => unawaited(_contact(listing)),
+                        onNearby: () => _openNearby(listing),
+                      ),
+                      if (stamp != null)
+                        Positioned.fill(child: IgnorePointer(child: stamp)),
+                      if (match.showBadge && match.score > 0)
+                        Positioned(
+                          top: 16,
+                          right: 16,
+                          child: IgnorePointer(
+                            child: _FitRing(score: match.score),
+                          ),
+                        ),
+                      if (_liked)
+                        const Positioned(
+                          top: 28,
+                          left: 0,
+                          right: 0,
+                          child: _LikedBanner(),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -653,6 +729,78 @@ class _Stamp extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FitRing extends StatelessWidget {
+  const _FitRing({required this.score});
+
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        HandoffRing(progress: score / 100, size: 36),
+        const SizedBox(height: 2),
+        TweenAnimationBuilder<int>(
+          tween: IntTween(begin: still ? score : 0, end: score),
+          duration: still ? Duration.zero : const Duration(milliseconds: 1100),
+          curve: const Cubic(0.2, 0.8, 0.2, 1),
+          builder: (context, value, _) {
+            return Text(
+              '$value%',
+              style: const TextStyle(
+                color: HomiziColors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+                shadows: [
+                  Shadow(blurRadius: 6, color: HomiziColors.shadowNight),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _LikedBanner extends StatelessWidget {
+  const _LikedBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: HandoffPop(
+        child: DecoratedBox(
+          key: const Key('flats-liked-banner'),
+          decoration: BoxDecoration(
+            color: HomiziColors.accent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.favorite, color: HomiziColors.ink, size: 18),
+                SizedBox(width: 6),
+                Text(
+                  'Liked',
+                  style: TextStyle(
+                    color: HomiziColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

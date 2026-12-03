@@ -41,7 +41,6 @@ import 'package:homizi/features/profile_create/profile_create_widgets.dart';
 import 'package:homizi/features/profile_create/profile_email_auth.dart';
 import 'package:homizi/features/profile_create/profile_email_otp.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
-import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/profile_create/public_profile.dart';
 import 'package:homizi/features/profile_create/role_questions.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -90,6 +89,31 @@ enum _EmailBusy { none, send, verify }
 /// Nine-step Create Your Profile flow from the spec.
 ///
 /// Aadhaar is the live Digio check. This screen never marks it verified.
+/// The role picker lives on /register/finish. This step only sends people there.
+class _RoleRedirect extends StatefulWidget {
+  const _RoleRedirect();
+
+  @override
+  State<_RoleRedirect> createState() => _RoleRedirectState();
+}
+
+class _RoleRedirectState extends State<_RoleRedirect> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.go(RoutePaths.registerFinish);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(key: Key('profile-role-redirect'));
+  }
+}
+
 class ProfileCreateScreen extends ConsumerStatefulWidget {
   const ProfileCreateScreen({this.registrationFinish = false, super.key});
 
@@ -1545,7 +1569,10 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
                       ? _roommateAskBody()
                       : _showDone
                       ? _doneBody()
-                      : _stepBody(media),
+                      : FadeUp(
+                          key: ValueKey('signup-step-$_step'),
+                          child: _stepBody(media),
+                        ),
                 ),
               ),
               if (!_showDone && !_askRoommate) ...[
@@ -1589,7 +1616,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
 
   Widget _stepBody(ProfileMediaState media) {
     return switch (_step) {
-      profileStepRole => _roleStep(),
+      profileStepRole => const _RoleRedirect(),
       profileStepBasic => _basicStep(),
       profileStepOffice => _officeStep(),
       profileStepLanguage => _languageStep(),
@@ -1603,19 +1630,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       profileStepListing => _listingStep(),
       _ => _termsStep(),
     };
-  }
-
-  Widget _roleStep() {
-    return ProfileRoleSelect(
-      selected: _roles,
-      error: _errors['roles'],
-      onToggle: (id) => setState(() {
-        if (!_roles.add(id)) {
-          _roles.remove(id);
-        }
-        _errors.remove('roles');
-      }),
-    );
   }
 
   Widget _basicStep() {
@@ -1636,7 +1650,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           fieldKey: const Key('profile-create-nickname'),
           label: 'Nick Name',
           controller: _nickname,
-          hint: 'Shown on your public profile',
+          hint: 'Priya',
+          helper: 'People see this name. It is not used for verification.',
           error: _errors['nickname'],
           icon: RealLifeIcons.badge,
           textCapitalization: TextCapitalization.words,
@@ -1645,7 +1660,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           fieldKey: const Key('profile-create-surname'),
           label: 'Surname',
           controller: _surname,
-          hint: 'Shown on your public profile',
+          hint: 'Shah',
+          helper: 'Shown with your nick name on your public profile.',
           error: _errors['surname'],
           icon: RealLifeIcons.person,
           textCapitalization: TextCapitalization.words,
@@ -1745,36 +1761,22 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           },
         ),
         if (_errors['city'] != null) _error(_errors['city']!),
-        const SizedBox(height: 16),
-        const _InfoCard(
-          title: 'Key Profile Fields',
-          lines: [
-            'Full Name — for verification & records only (not visible publicly)',
-            'Nick Name + Surname — shown on your public profile',
-            'Date of Birth — DD / MM / YYYY (Year is mandatory)',
-            'Gender & Occupation',
-            'Language Known — Hindi / English / Marathi / Gujarati / Others',
-            'Mobile & Email — OTP verification',
-            'Aadhaar Verification — secure & authorised',
-            'Live Selfie — mandatory (private)',
-            'Profile Photo — appear in public profile',
-            'Terms, Privacy Policy & Consent — mandatory',
-          ],
-        ),
       ],
     );
   }
 
   Widget _dobField(String hint, TextEditingController controller, String key) {
+    final year = hint == 'YYYY';
     return TextField(
       key: Key(key),
       controller: controller,
-      readOnly: true,
-      enableInteractiveSelection: false,
-      showCursor: false,
-      keyboardType: TextInputType.none,
-      onTap: () => _pickDob(),
-      decoration: profileFieldDecoration(context, label: hint),
+      keyboardType: TextInputType.number,
+      maxLength: year ? 4 : 2,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: profileFieldDecoration(
+        context,
+        label: hint,
+      ).copyWith(counterText: ''),
     );
   }
 

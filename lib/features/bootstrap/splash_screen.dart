@@ -5,6 +5,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 /// Path chosen on the splash search start. The router opens it once the
 /// demo session is ready.
@@ -97,26 +98,32 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              const HomiziMark(size: 72),
+              const FadeUp(child: HomiziMark(size: 72)),
               const SizedBox(height: 16),
-              const Text(
-                'Homizi',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: HomiziColors.ink,
+              const FadeUp(
+                delay: Duration(milliseconds: 60),
+                child: Text(
+                  'Homizi',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    color: HomiziColors.ink,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Find a home. Find your people.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.4,
-                  color: HomiziColors.muted,
+              const FadeUp(
+                delay: Duration(milliseconds: 120),
+                child: Text(
+                  'Find a home. Find your people.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.4,
+                    color: HomiziColors.muted,
+                  ),
                 ),
               ),
               const Spacer(),

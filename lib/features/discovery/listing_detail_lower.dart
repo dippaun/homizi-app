@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/auth/login_skyline.dart';
 import 'package:homizi/features/discovery/contact_gate_panel.dart';
 import 'package:homizi/features/discovery/domain/contact_gate.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Cost, facts, privacy, and message. Skyline stays a faint backdrop.
 class ListingLowerSection extends StatelessWidget {
@@ -36,40 +36,28 @@ class ListingLowerSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final facts = listingFactTiles(listing);
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            child: Opacity(opacity: 0.18, child: LoginSkyline()),
-          ),
+        ListingCostCard(cost: cost, detailed: detailed),
+        if (facts.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          ListingFactGrid(facts: facts),
+        ],
+        const SizedBox(height: 16),
+        ListingPrivacyCard(
+          addressShown: addressShown,
+          addressLine: addressLine,
+          landmark: landmark,
+          gate: gate,
+          matchId: matchId,
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListingCostCard(cost: cost, detailed: detailed),
-            if (facts.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              ListingFactGrid(facts: facts),
-            ],
-            const SizedBox(height: 16),
-            ListingPrivacyCard(
-              addressShown: addressShown,
-              addressLine: addressLine,
-              landmark: landmark,
-              gate: gate,
-              matchId: matchId,
-            ),
-            const SizedBox(height: 16),
-            ListingMessageButton(
-              buttonKey: Key('open-chat-${matchId ?? listing.id}'),
-              onPressed: onMessage,
-            ),
-            const SizedBox(height: 28),
-          ],
+        const SizedBox(height: 16),
+        ListingMessageButton(
+          buttonKey: Key('open-chat-${matchId ?? listing.id}'),
+          onPressed: onMessage,
         ),
+        const SizedBox(height: 28),
       ],
     );
   }
@@ -592,49 +580,11 @@ class ListingMessageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [HomiziColors.brandRedOrange, HomiziColors.homiziPurple],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: HomiziColors.shadow,
-            blurRadius: 12,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: HomiziColors.clear,
-        child: InkWell(
-          key: buttonKey,
-          borderRadius: BorderRadius.circular(16),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 52,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.chat_bubble_outline,
-                  color: HomiziColors.white,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  homiziText(context, 'Message'),
-                  style: const TextStyle(
-                    color: HomiziColors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return HandoffCta(
+      buttonKey: buttonKey,
+      label: homiziText(context, 'Message'),
+      icon: Icons.chat_bubble_outline,
+      onPressed: onPressed,
     );
   }
 }

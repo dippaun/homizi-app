@@ -45,8 +45,7 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
     super.initState();
     final random = math.Random(7);
     const colors = <Color>[
-      HomiziColors.logoOrange,
-      HomiziColors.homiziPurple,
+      HomiziColors.accent, HomiziColors.accent,
       HomiziColors.brandYellow,
       HomiziColors.brandGolden,
       HomiziColors.brandDeepOrange,
@@ -440,7 +439,7 @@ class _PrimaryButton extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [HomiziColors.logoOrange, HomiziColors.brandDeepOrange],
+          colors: [HomiziColors.accent, HomiziColors.accent],
         ),
         borderRadius: BorderRadius.circular(14),
       ),
@@ -496,8 +495,7 @@ class _BlastPainter extends CustomPainter {
   final List<_Bit> bits;
 
   static const _streamerColors = <Color>[
-    HomiziColors.logoOrange,
-    HomiziColors.homiziPurple,
+    HomiziColors.accent, HomiziColors.accent,
     HomiziColors.brandYellow,
     HomiziColors.brandGolden,
   ];

@@ -31,6 +31,7 @@ class OccupationPicker extends StatelessWidget {
     final stored = selected;
     return KitChoiceField<String>(
       key: const Key('profile-occupation-tiles'),
+      boxed: true,
       label: 'Occupation',
       icon: RealLifeIcons.work,
       error: error,

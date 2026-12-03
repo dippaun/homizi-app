@@ -23,7 +23,6 @@ import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
-import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/maps/listing_area_map.dart';
 import 'package:homizi/features/nearby/nearby_models.dart';
@@ -1541,45 +1540,6 @@ String _whyFocus(String label) => switch (label) {
   _ => '',
 };
 
-class ListingCostSection extends StatelessWidget {
-  const ListingCostSection({
-    required this.cost,
-    required this.detailed,
-    super.key,
-  });
-
-  final RentingCost cost;
-  final bool detailed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: HomiziColors.clear),
-      child: ExpansionTile(
-        key: const Key('listing-cost-section'),
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(top: 4),
-        iconColor: HomiziColors.ink,
-        collapsedIconColor: HomiziColors.ink,
-        title: Text(
-          homiziText(context, 'Cost of renting'),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        subtitle: Text(
-          homiziText(context, 'Move-in ${formatInr(cost.moveInTotal)}'),
-          style: const TextStyle(color: HomiziColors.muted),
-        ),
-        children: [
-          RentCostBreakdown(cost: cost, detailed: detailed, showIntro: false),
-        ],
-      ),
-    );
-  }
-}
-
 class ListingActionBar extends StatelessWidget {
   const ListingActionBar({
     required this.saved,
@@ -1712,7 +1672,7 @@ class _InterestButton extends StatelessWidget {
           child: Ink(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [HomiziColors.logoOrange, HomiziColors.brandDeepOrange],
+                colors: [HomiziColors.accent, HomiziColors.accent],
               ),
             ),
             child: SizedBox(

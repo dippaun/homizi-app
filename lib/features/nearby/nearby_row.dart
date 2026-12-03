@@ -32,8 +32,6 @@ class NearbyCommuteTile extends StatelessWidget {
                 if (row.name.trim().isNotEmpty)
                   Text(
                     row.name.trim(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: HomiziColors.muted,
                       fontSize: 12,

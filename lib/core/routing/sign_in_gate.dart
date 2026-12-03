@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Where sign-in should return when the login URL loses its query.
 ///
@@ -134,7 +137,17 @@ class SignInGate extends ConsumerWidget {
     if (router != null && router.state.uri.path != path) {
       return const SizedBox.shrink();
     }
-    return SignInContinuePage(returnTo: location);
+    return Stack(
+      children: [
+        IgnorePointer(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: child,
+          ),
+        ),
+        SignInContinuePage(returnTo: location),
+      ],
+    );
   }
 }
 
@@ -160,11 +173,11 @@ class SignInContinuePage extends ConsumerWidget {
     return MinTouchScope(
       child: Scaffold(
         key: const Key('sign-in-gate'),
-        backgroundColor: HomiziColors.white,
+        backgroundColor: const Color(0xB3FFFFFF),
         appBar: AppBar(
           automaticallyImplyLeading: false,
           leading: const HomiziBackButton(),
-          backgroundColor: HomiziColors.white,
+          backgroundColor: const Color(0x00FFFFFF),
           surfaceTintColor: HomiziColors.white,
           elevation: 0,
         ),
@@ -200,7 +213,7 @@ class SignInContinuePage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 32),
-                _GradientCta(
+                HandoffCta(
                   buttonKey: const Key('sign-in-gate-login'),
                   label: homiziText(context, 'Login'),
                   onPressed: () => _open(context, ref, signup: false),
@@ -252,7 +265,7 @@ class _GateMark extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
+            colors: [HomiziColors.accent, HomiziColors.accent],
           ),
           shape: BoxShape.circle,
         ),
@@ -260,51 +273,6 @@ class _GateMark extends StatelessWidget {
           Icons.lock_outline,
           color: HomiziColors.ink,
           size: 36,
-        ),
-      ),
-    );
-  }
-}
-
-class _GradientCta extends StatelessWidget {
-  const _GradientCta({
-    required this.buttonKey,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final Key buttonKey;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
-        ),
-        borderRadius: BorderRadius.all(Radius.circular(16)),
-      ),
-      child: Material(
-        color: HomiziColors.clear,
-        child: InkWell(
-          key: buttonKey,
-          onTap: onPressed,
-          borderRadius: const BorderRadius.all(Radius.circular(16)),
-          child: SizedBox(
-            height: 52,
-            child: Center(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

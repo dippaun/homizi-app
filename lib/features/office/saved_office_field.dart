@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/homizi_map_view.dart';
 import 'package:homizi/core/location/location_models.dart';
+import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -27,6 +30,9 @@ class SavedOfficeField extends ConsumerStatefulWidget {
 class _SavedOfficeFieldState extends ConsumerState<SavedOfficeField> {
   final _place = TextEditingController();
   var _editing = false;
+  PlaceSuggestion? _picked;
+  TransportMode? _mode;
+  int? _minutes;
 
   @override
   void initState() {
@@ -52,7 +58,12 @@ class _SavedOfficeFieldState extends ConsumerState<SavedOfficeField> {
   }
 
   Future<void> _save(PlaceSuggestion place) async {
-    await rememberWorkplace(ref, place);
+    await rememberWorkplace(
+      ref,
+      place,
+      transport: _mode,
+      maxCommuteMinutes: _minutes,
+    );
     if (!mounted) {
       return;
     }
@@ -90,18 +101,84 @@ class _SavedOfficeFieldState extends ConsumerState<SavedOfficeField> {
         const SizedBox(height: 8),
         if (office != null && !_editing)
           _saved(office)
-        else
+        else ...[
+          HomiziMapView(
+            mapsEnabled: ref.watch(locationServiceProvider).mapsEnabled,
+            apiKey: ref.watch(appConfigProvider).mapsApiKey,
+            latitude: _picked?.latitude ?? office?.latitude,
+            longitude: _picked?.longitude ?? office?.longitude,
+            label: (_picked?.label ?? office?.label ?? '').trim().isEmpty
+                ? 'Office'
+                : (_picked?.label ?? office!.label),
+          ),
+          const SizedBox(height: 12),
           PlaceAutocompleteField(
             controller: _place,
             fieldKey: const Key('registration-office'),
-            labelText: homiziText(context, 'Office or workplace'),
-            hintText: homiziText(context, 'Search your office'),
+            labelText: homiziText(context, 'Office or college address'),
+            hintText: homiziText(context, 'Search, or type it yourself'),
+            manualOption: true,
             prefixIcon: const Icon(
               Icons.apartment_outlined,
               color: HomiziColors.logoOrange,
             ),
-            onSelected: (place) => unawaited(_save(place)),
+            onSelected: (place) {
+              setState(() => _picked = place);
+              unawaited(_save(place));
+            },
           ),
+          const SizedBox(height: 8),
+          Text(
+            homiziText(context, 'How do you usually travel?'),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final mode in TransportMode.values)
+                ChoiceChip(
+                  key: Key('office-mode-${mode.wire}'),
+                  label: Text(mode.label),
+                  selected:
+                      (_mode ?? office?.transport) == mode && _mode != null,
+                  onSelected: (_) {
+                    setState(() => _mode = mode);
+                    final picked = _picked;
+                    if (picked != null) {
+                      unawaited(_save(picked));
+                    }
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            homiziText(context, "Longest trip you're happy with"),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final minutes in commuteMinuteChoices)
+                ChoiceChip(
+                  key: Key('office-minutes-$minutes'),
+                  label: Text('$minutes min'),
+                  selected: _minutes == minutes,
+                  onSelected: (_) {
+                    setState(() => _minutes = minutes);
+                    final picked = _picked;
+                    if (picked != null) {
+                      unawaited(_save(picked));
+                    }
+                  },
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

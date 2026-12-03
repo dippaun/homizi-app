@@ -7,9 +7,17 @@ import 'package:homizi/features/profile_create/profile_create_store.dart';
 
 /// Writes the workplace captured in registration or search so commute
 /// screens can reuse it. A later "Change office" is the only re-prompt.
-Future<void> rememberWorkplace(WidgetRef ref, PlaceSuggestion place) async {
+Future<void> rememberWorkplace(
+  WidgetRef ref,
+  PlaceSuggestion place, {
+  TransportMode? transport,
+  int? maxCommuteMinutes,
+}) async {
   final label = place.label.trim();
-  if (label.length < 2 || !place.hasCoordinates) {
+  if (label.length < 2) {
+    return;
+  }
+  if (!place.hasCoordinates && !place.manual) {
     return;
   }
   final repo = ref.read(officeRepositoryProvider);
@@ -35,8 +43,9 @@ Future<void> rememberWorkplace(WidgetRef ref, PlaceSuggestion place) async {
         placeId: place.placeId ?? current?.placeId,
         latitude: place.latitude ?? current?.latitude,
         longitude: place.longitude ?? current?.longitude,
-        transport: current?.transport ?? TransportMode.car,
-        maxCommuteMinutes: current?.maxCommuteMinutes ?? 45,
+        transport: transport ?? current?.transport ?? TransportMode.car,
+        maxCommuteMinutes:
+            maxCommuteMinutes ?? current?.maxCommuteMinutes ?? 45,
         primary: true,
       ),
     );

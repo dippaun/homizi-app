@@ -79,7 +79,6 @@ import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
 import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_flow.dart';
-import 'package:homizi/features/roles/role_onboarding_screen.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/role_ready_screen.dart';
 import 'package:homizi/features/roles/role_setup_screens.dart';
@@ -122,6 +121,7 @@ import 'package:homizi/features/tools/smart_move_screen.dart';
 import 'package:homizi/features/tools/split_screen.dart';
 import 'package:homizi/features/tools/tools_screen.dart';
 import 'package:homizi/features/verification/kyc_screen.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionRefresh();
@@ -136,6 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: RoutePaths.splash,
     refreshListenable: refresh,
+    observers: [HomiziToastRouteObserver()],
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
       final path = state.uri.path;
@@ -299,7 +300,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: RoutePaths.splash,
-        builder: (context, state) => const SplashScreen(),
+        builder: (context, state) => const FadeUp(child: SplashScreen()),
       ),
       GoRoute(
         path: RoutePaths.demoDone,
@@ -325,12 +326,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.login,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => const FadeUp(child: LoginScreen()),
       ),
       GoRoute(
         path: RoutePaths.registerFinish,
-        builder: (context, state) => RegistrationFinishScreen(
-          ready: state.uri.queryParameters['ready'] == '1',
+        builder: (context, state) => FadeUp(
+          child: RegistrationFinishScreen(
+            ready: state.uri.queryParameters['ready'] == '1',
+          ),
         ),
       ),
       GoRoute(
@@ -348,7 +351,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.role,
-        builder: (context, state) => const RoleOnboardingScreen(),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.personalize,
@@ -424,17 +427,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/listing/:id',
         builder: (context, state) =>
-            ListingDetailScreen(listingId: state.pathParameters['id'] ?? ''),
+            FadeUp(
+              child: ListingDetailScreen(
+                listingId: state.pathParameters['id'] ?? '',
+              ),
+            ),
       ),
       GoRoute(
         path: RoutePaths.likes,
         builder: (context, state) =>
-            guardPrivateRoute(state, const TenantLikesScreen()),
+            guardPrivateRoute(
+              state,
+              const FadeUp(child: TenantLikesScreen()),
+            ),
       ),
       GoRoute(
         path: RoutePaths.chats,
         builder: (context, state) =>
-            guardPrivateRoute(state, const ChatInboxScreen()),
+            guardPrivateRoute(
+              state,
+              const FadeUp(child: ChatInboxScreen()),
+            ),
         routes: [
           GoRoute(
             path: 'with',
@@ -601,8 +614,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Agent B replaces this line.
       GoRoute(
         path: RoutePaths.profileCreate,
-        builder: (context, state) => ProfileCreateScreen(
-          registrationFinish: state.uri.queryParameters['registration'] == '1',
+        builder: (context, state) => FadeUp(
+          child: ProfileCreateScreen(
+            registrationFinish: state.uri.queryParameters['registration'] == '1',
+          ),
         ),
       ),
       GoRoute(
@@ -701,7 +716,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.profileRole,
-        redirect: (context, state) => RoutePaths.role,
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.hostProfile,
@@ -1016,7 +1031,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.home,
-                builder: (context, state) => const HomeScreen(),
+                builder: (context, state) => const FadeUp(child: HomeScreen()),
               ),
             ],
           ),
@@ -1024,7 +1039,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.explore,
-                builder: (context, state) => const ExploreScreen(),
+                builder: (context, state) =>
+                    const FadeUp(child: ExploreScreen()),
               ),
             ],
           ),
@@ -1032,7 +1048,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.roommate,
-                builder: (context, state) => const RoommateScreen(),
+                builder: (context, state) =>
+                    const FadeUp(child: RoommateScreen()),
               ),
             ],
           ),
