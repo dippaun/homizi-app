@@ -4,6 +4,22 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Claude design-review fixes (3 Dec 2026)
+
+[PR 189](https://github.com/dippaun/homizi-app/pull/189). Full-height Home swipe deck, redesigned Login (photo header, trust chips, +91 prefix), one 5-tab bar (Home, Search, Roommates, Chats, Profile), Explore Filters/Sort/Saved and Change city empty state, and locked blurred previews on Chats, Profile, and Likes. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs). On the Login shot the Get code CTA, legal line, and Create account link are not in the first viewport under the new photo header.
+
+<p>
+<img src="28-claude-fixes/01-sign-in.png" width="240" alt="Redesigned Sign in with photo header, trust chips, and +91">
+<img src="28-claude-fixes/02-home.png" width="240" alt="Home full-height swipe deck and 5-tab bar">
+<img src="28-claude-fixes/03-search.png" width="240" alt="Explore with Filters, Sort, Saved and Change city empty state">
+<img src="28-claude-fixes/04-roommates.png" width="240" alt="Find a flatmate with the new tab bar">
+<img src="28-claude-fixes/05-chats.png" width="240" alt="Chats locked preview over a blurred inbox">
+<img src="28-claude-fixes/06-profile.png" width="240" alt="Profile locked preview over a blurred screen">
+<img src="28-claude-fixes/07-likes.png" width="240" alt="Likes locked preview over a blurred screen">
+<img src="28-claude-fixes/08-post-property.png" width="240" alt="List a property chooser">
+<img src="28-claude-fixes/09-explore-start.png" width="240" alt="Search Properties signed-out tenant gate">
+</p>
+
 ## Live roommate feed and listing detail (3 Dec 2026)
 
 [PR 188](https://github.com/dippaun/homizi-app/pull/188). The roommate banner only appears when the saved answer is explicitly no, the Preferences FAB is gone (Priorities opens the saved preference editor), same-city live feeds refetch on foreground, and listing detail loads a property by id when it is not already in the in-memory feed. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs). The live cross-account feed, the opt-in banner, and listing-detail-by-id were not captured.
