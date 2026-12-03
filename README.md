@@ -4,6 +4,18 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## GO design package (4 Dec 2026)
+
+[PR 191](https://github.com/dippaun/homizi-app/pull/191). Primary fills are #D63E12 with white text, the Home card is full-bleed, and Explore has no Back button. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are all visible in the first viewport; no scroll was needed.
+
+<p>
+<img src="30-go-package/01-sign-in.png" width="240" alt="Live Sign in with red Get code, Google, and Create account visible">
+<img src="30-go-package/02-home.png" width="240" alt="Home full-bleed swipe card">
+<img src="30-go-package/03-explore.png" width="240" alt="Explore with Change city and no Back button">
+<img src="30-go-package/04-roommates.png" width="240" alt="Find a flatmate empty state">
+<img src="30-go-package/05-profile.png" width="240" alt="Profile locked preview with red Login">
+</p>
+
 ## Login shine fix (3 Dec 2026)
 
 [PR 190](https://github.com/dippaun/homizi-app/pull/190). The login shine is clipped to the 52px button so Get code, Continue with Google, and Create account stay on screen. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are all visible in the first viewport; no scroll was needed.
