@@ -9,47 +9,26 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/host_public_profile.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/features/profile/profile_deep_page.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 
 /// Opens the public profile for the person who posted [listing].
 void openHostPublicProfile(BuildContext context, Listing listing) {
-  Navigator.of(context).push<void>(_HostProfileRoute(listing));
-}
-
-class _HostProfileRoute extends PageRouteBuilder<void> {
-  _HostProfileRoute(Listing listing)
-    : super(
-        transitionDuration: const Duration(milliseconds: 420),
-        reverseTransitionDuration: const Duration(milliseconds: 320),
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return ListingHostPage(listing: listing);
-        },
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.03),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      );
+  Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (context) => ListingPersonProfile(listing: listing),
+    ),
+  );
 }
 
 class ListingHostPage extends ConsumerWidget {
@@ -1286,6 +1265,72 @@ class _Verification extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Public card for the person who posted a home. Hidden outside the viewer's city.
+class ListingPersonProfile extends ConsumerWidget {
+  const ListingPersonProfile({required this.listing, super.key});
+
+  final Listing listing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final city = ref.watch(feedCityProvider).trim();
+    final same = city.isNotEmpty && samePlaceCity(city, listing.city);
+    return Scaffold(
+      backgroundColor: HomiziColors.soft,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const HomiziBackButton(),
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
+        title: Text(homiziText(context, 'Profile')),
+      ),
+      body: same
+          ? ProfileDeepPage(
+              own: false,
+              name: listing.hostDisplayName.trim(),
+              city: listing.city,
+              photoRef: listing.hostAvatarUrl,
+              role: 'owner',
+              homes: [
+                OwnerListing(
+                  id: listing.id,
+                  title: listing.title,
+                  locality: listing.locality,
+                  city: listing.city,
+                  rentInr: listing.rentInr,
+                  status: 'published',
+                  chip: 'live',
+                  views: 0,
+                  saves: 0,
+                  interests: 0,
+                  visitRequests: 0,
+                ),
+              ],
+              onMessage: () => unawaited(
+                openProfileChat(
+                  context,
+                  ref,
+                  otherUserId: listing.hostUserId,
+                  name: listing.hostDisplayName,
+                  avatarUrl: listing.hostAvatarUrl,
+                  listingId: listing.id,
+                  listingTitle: listing.title,
+                ),
+              ),
+            )
+          : const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'This profile is outside your city.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
     );
   }
 }
