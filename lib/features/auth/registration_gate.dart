@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 
@@ -40,7 +41,8 @@ final registrationHomePassProvider =
 /// Completeness is the saved row for [session.userId], which must be
 /// `auth.uid()`. A blank `first_name` does not count when `public_name` is
 /// already stored. A missing profile read does not trap an existing account
-/// that already has both. A network failure does not either.
+/// that already has both. A network failure does not either. Staff are
+/// never sent through registration.
 final registrationGateProvider = FutureProvider<bool>((ref) async {
   if (ref.watch(registrationBypassProvider)) {
     return false;
@@ -50,7 +52,22 @@ final registrationGateProvider = FutureProvider<bool>((ref) async {
   if (uid == null || uid.isEmpty || !session.hasAccount) {
     return false;
   }
+  // Staff run the app. They are never asked to register or pick a role.
+  // Waiting here keeps the router on its current page until staff status is
+  // known, so a reload or a deep link cannot land on the role page first.
+  if (await ref.watch(adminAccessProvider.future)) {
+    return false;
+  }
   final account = await RegistrationRepository.accountForSession(uid);
+  // The server already says whether this person has an active or submitted
+  // role and a name. That outranks the device's own copy.
+  if (accountIsRegistered(account)) {
+    final savedWire = registrationRoleWire(account);
+    if (savedWire != null && !isHomiziRoleWire(session.homiziWire)) {
+      ref.read(sessionProvider.notifier).noteSavedRole(savedWire);
+    }
+    return false;
+  }
   final savedWire = registrationRoleWire(account);
   if (savedWire != null && !isHomiziRoleWire(session.homiziWire)) {
     ref.read(sessionProvider.notifier).noteSavedRole(savedWire);
@@ -108,4 +125,16 @@ String? forcedRegistrationPath({
     return null;
   }
   return RoutePaths.registerFinish;
+}
+
+/// True when the account row from the server shows a finished registration:
+/// an active or submitted role and a public name. Anything unclear is false,
+/// so the usual checks decide.
+bool accountIsRegistered(Map<String, dynamic>? account) {
+  if (account == null || account['next'] != 'home') {
+    return false;
+  }
+  final identity = account['identity'];
+  final name = identity is Map ? identity['public_name']?.toString() : null;
+  return (name ?? '').trim().length >= 2;
 }

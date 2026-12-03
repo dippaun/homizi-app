@@ -8,6 +8,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/host/host_intent.dart';
@@ -106,12 +107,14 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
   bool _firstTime() {
     final session = ref.read(sessionProvider);
     final gate = ref.read(registrationGateProvider);
+    if (ref.read(adminAccessProvider).asData?.value ?? false) {
+      return false;
+    }
     if (session.phase == SessionPhase.needsRole) {
       return true;
     }
-    if (!isHomiziRoleWire(session.homiziWire)) {
-      return true;
-    }
+    // A previous account's `true` stays while this user's check reloads.
+    // That stale value used to open the role page for a finished profile.
     return !gate.isLoading && gate.asData?.value == true;
   }
 
@@ -204,13 +207,16 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final gate = ref.watch(registrationGateProvider);
-    // A previous account's `true` stays while this user's check reloads.
-    // That stale value used to open the role page for a finished profile.
+    // Staff never see the role page. A previous account's `true` stays
+    // while this user's check reloads; that stale value used to open
+    // the role page for a finished profile. Until the gate answers,
+    // only SessionPhase.needsRole counts as new — a finished account
+    // may not have its role wire on the session yet.
+    final staff = ref.watch(adminAccessProvider).asData?.value ?? false;
     final gateSaysNew = !gate.isLoading && gate.asData?.value == true;
-    final first =
-        session.phase == SessionPhase.needsRole ||
-        !isHomiziRoleWire(session.homiziWire) ||
-        gateSaysNew;
+    final first = staff
+        ? false
+        : session.phase == SessionPhase.needsRole || gateSaysNew;
     final name = _name;
     if (first && !_left) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
