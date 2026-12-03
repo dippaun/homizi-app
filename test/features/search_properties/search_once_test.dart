@@ -355,6 +355,12 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
+        final splash = find.byKey(const Key('splash-search'));
+        if (splash.evaluate().isNotEmpty) {
+          GoRouter.of(tester.element(splash)).go(RoutePaths.home);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+        }
       }
 
       Finder searchTab() {

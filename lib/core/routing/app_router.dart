@@ -132,6 +132,7 @@ final homiziNavigatorKey = GlobalKey<NavigatorState>();
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionRefresh();
   ref.listen(sessionProvider, (previous, next) => refresh.ping());
+  ref.listen(splashDestinationProvider, (previous, next) => refresh.ping());
   ref.listen(loginConfirmHoldProvider, (previous, next) => refresh.ping());
   ref.listen(registrationGateProvider, (previous, next) => refresh.ping());
   ref.listen(signOutHomeProvider, (previous, next) => refresh.ping());
@@ -194,34 +195,37 @@ final routerProvider = Provider<GoRouter>((ref) {
         ref.read(signInReturnPathProvider.notifier).clear();
         return remembered;
       }
-      // Splash is only the opening mark. Home is the next page for everyone.
-      if (state.uri.path == RoutePaths.splash || state.uri.path == '/') {
-        if (session.phase == SessionPhase.booting) {
-          return state.uri.path == RoutePaths.splash ? null : RoutePaths.splash;
-        }
-        final opening = ref.read(splashDestinationProvider);
-        if (opening != null && opening.isNotEmpty) {
-          return opening;
-        }
-        return RoutePaths.home;
-      }
       final skipLogin = stagingWebSkipsLogin(
         ref.read(appConfigProvider),
         isWeb: kIsWeb,
       );
+      // Guests stay on the welcome splash until they choose. Signed-in
+      // sessions still open Home.
+      if (path == RoutePaths.splash || path == '/') {
+        if (session.phase == SessionPhase.booting) {
+          return path == RoutePaths.splash ? null : RoutePaths.splash;
+        }
+        if (session.hasAccount) {
+          return RoutePaths.home;
+        }
+        final opening = ref.read(splashDestinationProvider);
+        if (opening != null &&
+            opening.isNotEmpty &&
+            path == RoutePaths.splash) {
+          return opening;
+        }
+        return sessionRedirect(
+          phase: session.phase,
+          location: path,
+          hasConsent: session.hasConsent,
+          demoSkipLogin: ref.read(appConfigProvider).demoSkipLogin,
+          skipLogin: skipLogin,
+        );
+      }
       if (skipLogin &&
           (session.phase == SessionPhase.signedOut ||
               session.phase == SessionPhase.needsConsent)) {
         unawaited(ref.read(sessionProvider.notifier).enterForcedDemo());
-      }
-      final choice = ref.read(splashDestinationProvider);
-      if (choice != null &&
-          choice.isNotEmpty &&
-          state.uri.path == RoutePaths.splash) {
-        if (session.phase == SessionPhase.ready) {
-          return choice;
-        }
-        return null;
       }
       final pending = ref.read(flatmateReturnProvider);
       final roommate = session.homiziWire == 'roommate';

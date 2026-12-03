@@ -178,6 +178,11 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+    GoRouter.of(
+      tester.element(find.byKey(const Key('splash-search'))),
+    ).go(RoutePaths.home);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.text('Why Homizi'), findsNothing);

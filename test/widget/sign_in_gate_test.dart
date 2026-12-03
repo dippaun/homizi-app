@@ -68,6 +68,12 @@ Future<ProviderContainer> _pump(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
+  final splash = find.byKey(const Key('splash-search'));
+  if (splash.evaluate().isNotEmpty) {
+    container.read(routerProvider).go(RoutePaths.home);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+  }
   return container;
 }
 

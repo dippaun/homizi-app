@@ -65,6 +65,17 @@ Future<void> _pump(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
+  await _openHomeFromWelcome(tester);
+}
+
+Future<void> _openHomeFromWelcome(WidgetTester tester) async {
+  final splash = find.byKey(const Key('splash-search'));
+  if (splash.evaluate().isEmpty) {
+    return;
+  }
+  GoRouter.of(tester.element(splash)).go(RoutePaths.home);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
 }
 
 Finder _nav(String label) {
@@ -336,6 +347,7 @@ Future<void> _capture(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
+  await _openHomeFromWelcome(tester);
   expect(find.byKey(const Key('home-screen')), findsOneWidget);
   if (name.contains('signed-in')) {
     expect(find.byKey(const Key('profile-nav-avatar')), findsOneWidget);

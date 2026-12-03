@@ -6,7 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/app.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/auth/auth_contact_mode.dart';
 import 'package:homizi/features/auth/login_screen.dart';
@@ -132,6 +134,12 @@ void main() {
         child: const HomiziApp(),
       ),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // Guests wait on the welcome screen. This test checks Home itself.
+    GoRouter.of(
+      tester.element(find.byKey(const Key('splash-search'))),
+    ).go(RoutePaths.home);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 

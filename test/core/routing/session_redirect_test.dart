@@ -358,7 +358,7 @@ void main() {
     );
   });
 
-  test('staging web opens Home before sign-in', () {
+  test('staging web does not skip login, and a guest stays on the splash', () {
     final config = AppConfig.parse(
       rawEnvironment: 'staging',
       supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
@@ -373,7 +373,7 @@ void main() {
         location: RoutePaths.splash,
         hasConsent: true,
       ),
-      RoutePaths.home,
+      isNull,
     );
   });
 
@@ -439,7 +439,7 @@ void main() {
           location: RoutePaths.splash,
           hasConsent: false,
         ),
-        RoutePaths.home,
+        isNull,
       );
       expect(
         sessionRedirect(
@@ -447,7 +447,7 @@ void main() {
           location: RoutePaths.splash,
           hasConsent: false,
         ),
-        RoutePaths.home,
+        isNull,
       );
       expect(
         sessionRedirect(

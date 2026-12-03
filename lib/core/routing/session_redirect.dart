@@ -15,10 +15,10 @@ bool stagingWebSkipsLogin(AppConfig config, {required bool isWeb}) {
 /// Client-side route guard. This never replaces Row Level Security.
 ///
 /// [demoSkipLogin] holds other launch routes until the demo session is ready.
-/// The splash itself always opens Home once boot finishes, even when a role
-/// is still unset. [skipLogin] is an optional bypass that never returns the
-/// sign-in route. Signing in from the login page can still open the role
-/// page. [holdLogin] keeps
+/// Guests stay on the splash until they tap through. A signed-in session
+/// still opens Home, even when a role is unset. [skipLogin] is an optional
+/// bypass that never returns the sign-in route. Signing in from the login
+/// page can still open the role page. [holdLogin] keeps
 /// `/login` on screen after a successful code so the confirmation can show.
 String? sessionRedirect({
   required SessionPhase phase,
@@ -51,14 +51,20 @@ String? sessionRedirect({
       path.startsWith('/post-property')) {
     return null;
   }
-  // Cold start is the splash. Once boot finishes, Home is next for every
-  // visitor: signed out, first visit, signed in, or still without a role.
-  // Login, the role page, and onboarding open only when someone asks for them.
+  // Cold start is the splash. Guests wait there until they choose. A
+  // signed-in session, including one whose role is still unset, still
+  // opens Home. Login and onboarding open only when someone asks for them.
   if (path == RoutePaths.splash || path.isEmpty || path == '/') {
     if (phase == SessionPhase.booting) {
       return path == RoutePaths.splash ? null : RoutePaths.splash;
     }
-    return RoutePaths.home;
+    if (skipLogin) {
+      return RoutePaths.home;
+    }
+    if (phase == SessionPhase.needsRole || phase == SessionPhase.ready) {
+      return RoutePaths.home;
+    }
+    return path == RoutePaths.splash ? null : RoutePaths.splash;
   }
   switch (phase) {
     case SessionPhase.booting:
@@ -74,7 +80,7 @@ String? sessionRedirect({
         return null;
       }
       if (path == RoutePaths.splash) {
-        return RoutePaths.home;
+        return null;
       }
       // Terms are recorded on sign-in. Login stays reachable without the
       // welcome checkbox, and every other gated page opens sign-in directly.
@@ -92,7 +98,7 @@ String? sessionRedirect({
         return _demoLaunchOrStay(path, resume: resume);
       }
       if (path == RoutePaths.splash) {
-        return RoutePaths.home;
+        return null;
       }
       if (isPublicBrowse(path) || isPrivateScreen(path)) {
         return null;
