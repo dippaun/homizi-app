@@ -17,7 +17,7 @@ class PageBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
+    return Material(
       color: HomiziColors.white,
       child: Stack(
         fit: StackFit.expand,

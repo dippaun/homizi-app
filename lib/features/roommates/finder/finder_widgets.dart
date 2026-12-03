@@ -502,7 +502,7 @@ class _RoommateFilterSheetState extends State<RoommateFilterSheet> {
               FilledButton(
                 key: const Key('roommate-apply-filters'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: HomiziColors.logoOrange,
+                  backgroundColor: HomiziColors.primary,
                   foregroundColor: HomiziColors.ink,
                   minimumSize: const Size.fromHeight(48),
                   shape: const StadiumBorder(),

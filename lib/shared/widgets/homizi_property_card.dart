@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
-import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 
 enum HomiziPropertyCardVariant { full, compact }
@@ -170,67 +168,7 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
   }
 
   Widget _full(BuildContext context) {
-    final data = widget.data;
-    return Column(
-      children: [
-        _photos(context, height: 210),
-        Expanded(
-          child: ListView(
-            controller: widget.scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            children: [
-              _titleRow(context),
-              if (data.cityNote != null) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: HomiziChipView(
-                    chip: HomiziCardChip(
-                      data.cityNote!,
-                      icon: Icons.location_city_outlined,
-                      chipKey: Key('different-city-${data.id}'),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              _details(context),
-              if (data.amenities.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _amenityWrap(context),
-              ],
-              if (data.topReasons.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _why(context),
-              ],
-              if (!data.person && data.hostName.trim().isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _host(context),
-              ],
-              if (data.nearby.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _nearby(context),
-              ],
-              if (data.commuteLabel != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  homiziText(context, data.commuteLabel!),
-                  key: const Key('property-commute'),
-                  style: const TextStyle(
-                    color: HomiziColors.inkSoft,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-              if (widget.onSkip != null || widget.onInterested != null) ...[
-                const SizedBox(height: 16),
-                _actions(context),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
+    return _photos(context, height: double.infinity);
   }
 
   Widget _compact(BuildContext context) {
@@ -342,666 +280,134 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
         ),
       );
     }
-    return SizedBox(
-      height: height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          PageView.builder(
-            key: Key('property-photos-${widget.data.id}'),
-            itemCount: photos.length,
-            itemBuilder: (context, i) {
-              return GestureDetector(
-                onTap: widget.onTap,
-                child: ListingPhoto(
-                  asset: photos[i].ref,
-                  heroTag: i == 0 ? 'listing-photo-${widget.data.id}' : null,
-                  fallbackAsset: homiziFallbackPhoto(widget.data.id),
-                  semanticLabel: photos[i].caption,
-                  alignment: widget.photoAlignment,
-                ),
-              );
-            },
-          ),
-          if (full)
-            Positioned(left: 12, top: 12, right: 64, child: badges)
-          else
-            Positioned(left: 12, right: 12, bottom: 12, child: badges),
-          if (full)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.data.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      color: HomiziColors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${widget.data.place} · ${widget.data.rentLabel}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: HomiziColors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+    final stack = Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          key: Key('property-photos-${widget.data.id}'),
+          itemCount: photos.length,
+          itemBuilder: (context, i) {
+            return GestureDetector(
+              onTap: widget.onTap,
+              child: ListingPhoto(
+                asset: photos[i].ref,
+                heroTag: i == 0 ? 'listing-photo-${widget.data.id}' : null,
+                fallbackAsset: homiziFallbackPhoto(widget.data.id),
+                semanticLabel: photos[i].caption,
+                alignment: widget.photoAlignment,
               ),
-            ),
-          if (widget.onContact != null)
-            Positioned(
-              top: 56,
-              right: 8,
-              child: Material(
-                color: HomiziColors.white,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  key: const Key('property-card-contact'),
-                  tooltip: homiziText(context, 'Contact'),
-                  onPressed: widget.busy ? null : widget.onContact,
-                  icon: const Icon(
-                    Icons.chat_bubble_outline,
-                    color: HomiziColors.ink,
-                  ),
+            );
+          },
+        ),
+        if (full)
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 200,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0xEB171A21)],
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _titleRow(BuildContext context) {
-    return InkWell(
-      onTap: widget.onTap,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, widget.data.title),
-                  textAlign: widget.data.person
-                      ? TextAlign.center
-                      : TextAlign.start,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                  ),
-                ),
-                if ((widget.data.badge ?? '').trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    key: Key('property-badge-${widget.data.id}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: HomiziColors.accentWash,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      homiziText(context, widget.data.badge!),
-                      style: const TextStyle(
-                        color: HomiziColors.ink,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 16,
-                      color: HomiziColors.muted,
-                    ),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, widget.data.place),
-                        style: const TextStyle(
-                          color: HomiziColors.muted,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              homiziText(context, widget.data.rentLabel),
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: HomiziColors.logoOrange,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          if (widget.onSave != null) ...[
-            const SizedBox(width: 4),
-            _SaveButton(
+        if (full)
+          Positioned(left: 12, top: 12, right: 64, child: badges)
+        else
+          Positioned(left: 12, right: 12, bottom: 12, child: badges),
+        if (full && widget.onSave != null)
+          Positioned(
+            top: 8,
+            right: 8,
+            child: _SaveButton(
               saved: widget.data.saved,
               busy: widget.busy,
               onPressed: widget.onSave,
             ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _details(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      children: [
-        for (final detail in widget.data.details)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(_detailIcon(detail.icon), size: 16, color: HomiziColors.ink),
-              const SizedBox(width: 4),
-              Text(
-                homiziText(context, detail.label),
-                style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
           ),
-      ],
-    );
-  }
-
-  Widget _amenityWrap(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final name in widget.data.amenities)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: HomiziColors.successWash,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(_amenityIcon(name), size: 14, color: HomiziColors.success),
-                const SizedBox(width: 4),
-                Text(
-                  homiziText(context, name),
-                  style: const TextStyle(
-                    color: HomiziColors.success,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _why(BuildContext context) {
-    final reasons = <String>[];
-    final seen = <String>{};
-    for (final line in widget.data.topReasons) {
-      final trimmed = line.trim();
-      if (trimmed.isEmpty) {
-        continue;
-      }
-      if (seen.add(trimmed.toLowerCase())) {
-        reasons.add(trimmed);
-      }
-    }
-    if (widget.data.person) {
-      return _personWhy(context, reasons);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(
-            context,
-            widget.data.person
-                ? 'Why this match'
-                : 'Why this is a great match for you (Top 5)',
-          ),
-          style: const TextStyle(
-            color: HomiziColors.success,
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            key: Key('property-why-${widget.data.id}'),
-            onPressed: widget.onWhy ?? widget.onTap,
-            style: TextButton.styleFrom(
-              foregroundColor: HomiziColors.logoOrange,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(homiziText(context, 'View Match Details >')),
-          ),
-        ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < reasons.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 22,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: HomiziColors.success,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    style: const TextStyle(
-                      color: HomiziColors.onSuccess,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    homiziText(context, reasons[i]),
-                    style: const TextStyle(
-                      color: HomiziColors.ink,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _personWhy(BuildContext context, List<String> reasons) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(context, 'Why this match'),
-          style: const TextStyle(
-            color: HomiziColors.success,
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            key: Key('property-why-${widget.data.id}'),
-            onPressed: widget.onWhy ?? widget.onTap,
-            style: TextButton.styleFrom(
-              foregroundColor: HomiziColors.logoOrange,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(homiziText(context, 'View Match Details >')),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < reasons.length; index++)
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 220 + index * 40),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) {
-                  return Opacity(
-                    opacity: value,
-                    child: Transform.translate(
-                      offset: Offset((1 - value) * 8, 0),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Container(
-                  key: Key('roommate-why-$index'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: HomiziColors.successWash,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: HomiziColors.success),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check_circle,
-                        size: 16,
-                        color: HomiziColors.success,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          homiziText(context, reasons[index]),
-                          style: const TextStyle(
-                            color: HomiziColors.ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _host(BuildContext context) {
-    final data = widget.data;
-    final initial = data.hostName.trim().isEmpty
-        ? '?'
-        : data.hostName.trim()[0].toUpperCase();
-    return InkWell(
-      onTap: widget.onTap,
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: HomiziColors.soft,
-            child: _avatar(data.hostAvatarRef, initial),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
+        if (full)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  homiziText(context, data.hostName),
+                  widget.data.title,
+                  key: const Key('property-card-title'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: HomiziColors.ink,
+                    fontFamily: 'PlusJakartaSans',
+                    color: HomiziColors.white,
+                    fontSize: 23,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (data.hostIdentityVerified)
-                      const Row(
-                        key: Key('property-card-aadhaar-verified'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.verified,
-                            size: 16,
-                            color: HomiziColors.success,
-                          ),
-                          SizedBox(width: 2),
-                          Text(
-                            'Aadhaar verified',
-                            style: TextStyle(
-                              color: HomiziColors.success,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      )
-                    else if (data.hostVerified || data.verifiedListing)
-                      const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.verified,
-                            size: 16,
-                            color: HomiziColors.success,
-                          ),
-                          SizedBox(width: 2),
-                          Text(
-                            'Verified Host',
-                            style: TextStyle(
-                              color: HomiziColors.success,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Container(
-                        key: const Key('property-card-verification-pending'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: HomiziColors.warningWash,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'Verification pending',
-                          style: TextStyle(
-                            color: HomiziColors.warning,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    if (data.person)
-                      const _RoommateBadge()
-                    else if (data.hostRole.isNotEmpty)
-                      PosterKindBadge(kind: data.hostRole),
-                  ],
+                Text(
+                  widget.data.place,
+                  key: const Key('property-card-place'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: HomiziColors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                if (data.responseLabel != null)
+                Text(
+                  widget.data.rentLabel,
+                  key: const Key('property-card-rent'),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: HomiziColors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (widget.data.commuteLabel != null)
                   Text(
-                    homiziText(context, data.responseLabel!),
-                    style: const TextStyle(
-                      color: HomiziColors.muted,
-                      fontSize: 12,
-                    ),
+                    homiziText(context, widget.data.commuteLabel!),
+                    key: const Key('property-commute'),
+                    style: const TextStyle(color: HomiziColors.white),
+                  ),
+                if (widget.data.cityNote != null)
+                  Text(
+                    homiziText(context, widget.data.cityNote!),
+                    key: Key('different-city-${widget.data.id}'),
                   ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: HomiziColors.muted),
-        ],
-      ),
-    );
-  }
-
-  Widget _avatar(String? ref, String initial) {
-    final kind = photoKind(ref);
-    final cacheWidth = (44 * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(48, 256)
-        .toInt();
-    if (kind == PhotoKind.asset && ref != null) {
-      return ClipOval(
-        child: Image.asset(
-          ref,
-          width: 44,
-          height: 44,
-          fit: BoxFit.cover,
-          cacheWidth: cacheWidth,
-        ),
-      );
-    }
-    if (kind == PhotoKind.network && ref != null) {
-      return ClipOval(
-        child: Image.network(
-          ref,
-          width: 44,
-          height: 44,
-          fit: BoxFit.cover,
-          cacheWidth: cacheWidth,
-        ),
-      );
-    }
-    return Text(
-      initial,
-      style: const TextStyle(
-        color: HomiziColors.ink,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
-
-  Widget _nearby(BuildContext context) {
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(context, widget.data.placesTitle),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            for (final place in widget.data.nearby)
-              Expanded(
-                child: Column(
-                  children: [
-                    Icon(
-                      _nearbyIcon(place.kind),
-                      size: 22,
-                      color: HomiziColors.inkSoft,
-                    ),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        place.distanceLabel,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: HomiziColors.ink,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        homiziText(context, place.label),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: HomiziColors.muted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
+        if (widget.onContact != null)
+          Positioned(
+            top: 56,
+            right: 8,
+            child: Material(
+              color: HomiziColors.white,
+              shape: const CircleBorder(),
+              child: IconButton(
+                key: const Key('property-card-contact'),
+                tooltip: homiziText(context, 'Contact'),
+                onPressed: widget.busy ? null : widget.onContact,
+                icon: const Icon(
+                  Icons.chat_bubble_outline,
+                  color: HomiziColors.ink,
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
       ],
     );
-    final open = widget.onNearby;
-    if (open == null) {
-      return body;
+    if (!height.isFinite) {
+      return stack;
     }
-    return InkWell(
-      key: Key('property-nearby-${widget.data.id}'),
-      onTap: open,
-      child: body,
-    );
-  }
-
-  Widget _actions(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('match-skip'),
-            onPressed: widget.busy ? null : widget.onSkip,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: HomiziColors.logoOrange,
-              side: const BorderSide(
-                color: HomiziColors.logoOrange,
-                width: 1.5,
-              ),
-              minimumSize: const Size(48, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-            ),
-            icon: const Icon(Icons.close),
-            label: Text(homiziText(context, 'Skip')),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 2,
-          child: FilledButton.icon(
-            key: const Key('match-interested'),
-            onPressed: widget.busy ? null : widget.onInterested,
-            style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.logoOrange,
-              foregroundColor: HomiziColors.ink,
-              minimumSize: const Size(48, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-            ),
-            icon: const Icon(Icons.favorite),
-            label: Text(homiziText(context, "I'm Interested")),
-          ),
-        ),
-      ],
-    );
+    return SizedBox(height: height, child: stack);
   }
 }
 
@@ -1037,39 +443,6 @@ class _MatchBadge extends StatelessWidget {
       onTap: tap,
       behavior: HitTestBehavior.opaque,
       child: badge,
-    );
-  }
-}
-
-class _RoommateBadge extends StatelessWidget {
-  const _RoommateBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      key: const Key('roommate-seeker-badge'),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE4E0FF),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.groups_outlined, size: 14, color: Color(0xFF3D2E8C)),
-            SizedBox(width: 4),
-            Text(
-              'Roommate',
-              style: TextStyle(
-                color: Color(0xFF3D2E8C),
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -1135,52 +508,3 @@ class _SaveButton extends StatelessWidget {
     );
   }
 }
-
-IconData _detailIcon(HomiziDetailIcon icon) => switch (icon) {
-  HomiziDetailIcon.room => Icons.bed_outlined,
-  HomiziDetailIcon.bhk => Icons.apartment_outlined,
-  HomiziDetailIcon.area => Icons.square_foot,
-  HomiziDetailIcon.floor => Icons.stairs_outlined,
-  HomiziDetailIcon.person => Icons.cake_outlined,
-  HomiziDetailIcon.work => Icons.work_outline,
-  HomiziDetailIcon.calendar => Icons.calendar_month_outlined,
-};
-
-IconData _amenityIcon(String name) {
-  final lower = name.toLowerCase();
-  if (lower.contains('furnish')) {
-    return Icons.chair_outlined;
-  }
-  if (lower == 'ac') {
-    return Icons.ac_unit;
-  }
-  if (lower.contains('wifi') || lower.contains('wi-fi')) {
-    return Icons.wifi;
-  }
-  if (lower.contains('smok')) {
-    return Icons.smoke_free;
-  }
-  if (lower.contains('bachelor')) {
-    return Icons.person_outline;
-  }
-  if (lower.contains('lift')) {
-    return Icons.elevator_outlined;
-  }
-  return Icons.check_circle_outline;
-}
-
-IconData _nearbyIcon(String kind) => switch (kind) {
-  'metro' => Icons.subway_outlined,
-  'station' || 'train' => Icons.train_outlined,
-  'supermarket' => Icons.local_grocery_store_outlined,
-  'hospital' => Icons.local_hospital_outlined,
-  'gym' => Icons.fitness_center,
-  'food' => Icons.eco_outlined,
-  'smoke' => Icons.smoke_free,
-  'drink' => Icons.local_bar_outlined,
-  'pet' => Icons.pets,
-  'work' => Icons.laptop_mac_outlined,
-  'sleep' => Icons.bedtime_outlined,
-  'clean' => Icons.cleaning_services_outlined,
-  _ => Icons.place_outlined,
-};

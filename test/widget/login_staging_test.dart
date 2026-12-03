@@ -79,7 +79,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('send-code')));
     await tester.pump();
-    expect(find.text('Resend in 60s'), findsOneWidget);
+    expect(find.text('Resend in 01:00'), findsOneWidget);
     final button = tester.widget<FilledButton>(
       find.byKey(const Key('send-code')),
     );

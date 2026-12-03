@@ -134,7 +134,7 @@ class _ListingCostCardState extends State<ListingCostCard> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        homiziText(context, 'Cost of renting'),
+                        homiziText(context, 'What you pay each month'),
                         style: const TextStyle(
                           color: HomiziColors.ink,
                           fontWeight: FontWeight.w800,

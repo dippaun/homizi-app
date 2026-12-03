@@ -109,7 +109,7 @@ class _MapPlaceholder extends StatelessWidget {
                 const HandoffPinDrop(
                   child: Icon(
                     Icons.location_on,
-                    color: HomiziColors.logoOrange,
+                    color: HomiziColors.primary,
                     size: 36,
                   ),
                 ),

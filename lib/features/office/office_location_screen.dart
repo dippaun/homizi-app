@@ -334,7 +334,7 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
                         ),
                         const SizedBox(height: 20),
                         const Text(
-                          'Preferred Transport Mode',
+                          'How do you usually travel?',
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontWeight: FontWeight.w800,
@@ -363,7 +363,7 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
                         ),
                         const SizedBox(height: 18),
                         const Text(
-                          'Max Commute Time (One Way)',
+                          "Longest trip you're happy with",
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontWeight: FontWeight.w800,

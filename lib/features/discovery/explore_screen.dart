@@ -8,6 +8,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -338,7 +339,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       bar: HandoffBar(
         title: homiziText(context, exploreTitle),
         titleSize: 20,
-        onBack: () => handoffLeave(context),
         trailing: HandoffPill(
           label: homiziText(context, 'Change city'),
           icon: Icons.place_outlined,
@@ -647,6 +647,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   place.name.trim().toLowerCase(),
                         )
                         .length,
+                    photoFor: (place) {
+                      for (final listing in source) {
+                        final same =
+                            samePlaceCity(listing.city, place.city) &&
+                            listing.locality.trim().toLowerCase() ==
+                                place.name.trim().toLowerCase();
+                        if (same && listing.photoAssets.isNotEmpty) {
+                          return listing.photoAssets.first;
+                        }
+                      }
+                      return null;
+                    },
                     onArea: (place) => unawaited(_chooseLocality(place)),
                     onHomes: () => _openBrowse(chip: 'full_house'),
                     onRooms: () => _openBrowse(propertyType: 'private_room'),
@@ -922,13 +934,25 @@ class _SavedSearchCard extends StatelessWidget {
             const SizedBox(width: 8),
             const HandoffPulseDot(),
             const SizedBox(width: 6),
-            Text(
-              homiziText(context, '${search.newCount} new'),
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: HomiziColors.ink,
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                color: HomiziColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Text(
+                  homiziText(context, '${search.newCount} new'),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: HomiziColors.onPrimary,
+                  ),
+                ),
               ),
             ),
           ],
@@ -955,6 +979,7 @@ class _ExploreBrowse extends StatelessWidget {
     required this.cityName,
     required this.areas,
     required this.homeCount,
+    required this.photoFor,
     required this.onArea,
     required this.onHomes,
     required this.onRooms,
@@ -965,6 +990,7 @@ class _ExploreBrowse extends StatelessWidget {
   final String cityName;
   final List<Locality> areas;
   final int Function(Locality place) homeCount;
+  final String? Function(Locality place) photoFor;
   final ValueChanged<Locality> onArea;
   final VoidCallback onHomes;
   final VoidCallback onRooms;
@@ -983,13 +1009,13 @@ class _ExploreBrowse extends StatelessWidget {
                 child: Text(
                   homiziText(
                     context,
-                    cityName.isEmpty ? 'Areas' : 'Areas in $cityName',
+                    cityName.isEmpty ? 'Areas' : 'Areas near your office',
                   ),
                   style: handoffSectionTitle,
                 ),
               ),
               Text(
-                homiziText(context, 'by locality'),
+                homiziText(context, 'with homes'),
                 style: handoffLabel.copyWith(fontSize: 12.5),
               ),
             ],
@@ -1056,9 +1082,13 @@ class _ExploreBrowse extends StatelessWidget {
   Widget _area(BuildContext context, Locality place) {
     final count = homeCount(place);
     final detail = count == 1 ? '1 home' : '$count homes';
+    final photo = photoFor(place);
     return HandoffAreaCard(
       name: homiziText(context, place.name),
       detail: homiziText(context, detail),
+      photo: photo == null
+          ? null
+          : ListingPhoto(asset: photo, semanticLabel: place.name),
       onTap: () => onArea(place),
     );
   }

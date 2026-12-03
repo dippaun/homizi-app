@@ -109,7 +109,7 @@ class HostTrustRecord extends ConsumerWidget {
             child: TextButton.icon(
               key: const Key('host-get-verified'),
               style: TextButton.styleFrom(
-                foregroundColor: HomiziColors.logoOrange,
+                foregroundColor: HomiziColors.primary,
               ),
               icon: const Icon(Icons.verified_user_outlined),
               onPressed: () async {

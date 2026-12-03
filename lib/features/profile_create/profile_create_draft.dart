@@ -83,6 +83,7 @@ List<String> rolesForGoals(Iterable<String> goals) {
       case 'sharer':
         stored.add('sharer');
       case 'host':
+      case 'pg':
         stored.add('host');
       case 'partner':
         stored.add('partner');

@@ -338,6 +338,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         onSkip: () => unawaited(_skip(listing)),
         onSave: () => unawaited(_toggleSave(listing.id)),
         onInterested: () => unawaited(_like(listing)),
+        price: formatInr(listing.rentInr),
       ),
       body: ListView(
         padding: EdgeInsets.zero,
@@ -442,7 +443,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          homiziText(context, 'About this home'),
+                          homiziText(context, 'About this room'),
                           style: handoffSectionTitle,
                         ),
                         const SizedBox(height: 10),

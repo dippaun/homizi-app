@@ -1017,7 +1017,38 @@ class HandoffScanLine extends StatelessWidget {
   }
 }
 
-/// Office pin. Drops 30px in 800ms with a slight overshoot.
+/// Ring under a map pin. Spreads from 0.3 to 1 and fades, over 2.4s.
+class HandoffPinRing extends StatelessWidget {
+  const HandoffPinRing({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepeatingAnimation(
+        duration: const Duration(milliseconds: 2400),
+        builder: (context, t) {
+          final scale = 0.3 + 0.7 * t;
+          return Opacity(
+            opacity: 0.6 * (1 - t),
+            child: Transform.scale(
+              scale: scale,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: HomiziColors.primary.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Office pin. Drops 30px in 800ms with a slight overshoot, over a pulsing ring.
 class HandoffPinDrop extends StatelessWidget {
   const HandoffPinDrop({required this.child, super.key});
 
@@ -1026,21 +1057,28 @@ class HandoffPinDrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final still = handoffMotionOff(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: still ? 1 : 0, end: 1),
-      duration: still ? Duration.zero : const Duration(milliseconds: 800),
-      curve: const Cubic(0.3, 1.5, 0.5, 1),
-      builder: (context, t, child) {
-        final travel = t.clamp(0.0, 1.0);
-        return Opacity(
-          opacity: travel,
-          child: Transform.translate(
-            offset: Offset(0, -30 * (1 - travel)),
-            child: child,
-          ),
-        );
-      },
-      child: child,
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        const HandoffPinRing(),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? 1 : 0, end: 1),
+          duration: still ? Duration.zero : const Duration(milliseconds: 800),
+          curve: const Cubic(0.3, 1.5, 0.5, 1),
+          builder: (context, t, child) {
+            final travel = t.clamp(0.0, 1.0);
+            return Opacity(
+              opacity: travel,
+              child: Transform.translate(
+                offset: Offset(0, -30 * (1 - travel)),
+                child: child,
+              ),
+            );
+          },
+          child: child,
+        ),
+      ],
     );
   }
 }

@@ -133,17 +133,21 @@ class _SavedOfficeFieldState extends ConsumerState<SavedOfficeField> {
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          OptionGrid(
             children: [
               for (final mode in TransportMode.values)
-                ChoiceChip(
+                OptionTile(
                   key: Key('office-mode-${mode.wire}'),
-                  label: Text(mode.label),
+                  label: mode.label,
+                  icon: switch (mode) {
+                    TransportMode.car => RealLifeIcons.car,
+                    TransportMode.twoWheeler => RealLifeIcons.bike,
+                    TransportMode.publicTransport => RealLifeIcons.bus,
+                    TransportMode.walk => RealLifeIcons.walk,
+                  },
                   selected:
                       (_mode ?? office?.transport) == mode && _mode != null,
-                  onSelected: (_) {
+                  onTap: () {
                     setState(() => _mode = mode);
                     final picked = _picked;
                     if (picked != null) {
@@ -159,16 +163,15 @@ class _SavedOfficeFieldState extends ConsumerState<SavedOfficeField> {
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          OptionGrid(
             children: [
               for (final minutes in commuteMinuteChoices)
-                ChoiceChip(
+                OptionTile(
                   key: Key('office-minutes-$minutes'),
-                  label: Text('$minutes min'),
+                  label: '$minutes min',
+                  icon: RealLifeIcons.calendar,
                   selected: _minutes == minutes,
-                  onSelected: (_) {
+                  onTap: () {
                     setState(() => _minutes = minutes);
                     final picked = _picked;
                     if (picked != null) {

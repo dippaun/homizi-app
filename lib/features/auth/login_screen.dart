@@ -15,7 +15,6 @@ import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/account/auth_failure.dart';
-import 'package:homizi/features/auth/auth_celebration.dart';
 import 'package:homizi/features/auth/auth_contact_mode.dart';
 import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/client_test_login.dart';
@@ -729,13 +728,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         layoutBuilder: (current, previous) =>
                             current ?? const SizedBox.shrink(),
                         child: _confirmed
-                            ? KeyedSubtree(
-                                key: const ValueKey('auth-confirmed'),
-                                child: AuthCelebration(
-                                  contact: _confirmedContact,
-                                  givenName: _name.text,
-                                ),
-                              )
+                            ? _LeaveToRole(contact: _confirmedContact)
                             : SingleChildScrollView(
                                 key: ValueKey(
                                   _codeSent ? 'auth-otp' : 'auth-form',
@@ -746,7 +739,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (showHero)
+                                    if (showHero && !_codeSent)
                                       _LoginHero(
                                         onLongPress: stagingTools
                                             ? () => setState(
@@ -754,7 +747,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               )
                                             : null,
                                       )
-                                    else
+                                    else if (!_codeSent)
                                       _BrandLockup(
                                         onLongPress: stagingTools
                                             ? () => setState(
@@ -762,33 +755,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               )
                                             : null,
                                       ),
-                                    if (showHero) ...[
+                                    if (showHero && !_codeSent) ...[
                                       const SizedBox(height: 16),
                                       const _TrustChips(),
                                     ],
                                     const SizedBox(height: 20),
-                                    GestureDetector(
-                                      key: creating
-                                          ? null
-                                          : const Key('auth-open-login'),
-                                      onTap: () => _open(_AuthPanel.login),
-                                      child: Text(
-                                        homiziText(
-                                          context,
-                                          creating
-                                              ? 'Create account'
-                                              : 'Sign in',
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontFamily: 'PlusJakartaSans',
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w800,
-                                          color: HomiziColors.ink,
+                                    if (_codeSent)
+                                      const SizedBox.shrink()
+                                    else
+                                      GestureDetector(
+                                        key: creating
+                                            ? null
+                                            : const Key('auth-open-login'),
+                                        onTap: () => _open(_AuthPanel.login),
+                                        child: Text(
+                                          homiziText(
+                                            context,
+                                            creating
+                                                ? 'Create account'
+                                                : 'Sign in',
+                                          ),
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w800,
+                                            color: HomiziColors.ink,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    if (!showHero || creating) ...[
+                                    if (!_codeSent &&
+                                        (!showHero || creating)) ...[
                                       const SizedBox(height: 6),
                                       Text(
                                         homiziText(
@@ -1165,7 +1162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           FilledButton.icon(
             key: const Key('demo-continue-profile'),
             style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.logoOrange,
+              backgroundColor: HomiziColors.primary,
               foregroundColor: HomiziColors.white,
               minimumSize: const Size.fromHeight(52),
             ),
@@ -1217,17 +1214,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (phone)
-            Text(
-              homiziText(context, 'Verify your number'),
-              style: const TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontWeight: FontWeight.w800,
-                fontSize: 17,
-                color: HomiziColors.ink,
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: HomiziColors.cautionWash,
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                  ),
+                  child: Icon(
+                    Icons.phone_iphone,
+                    color: HomiziColors.primary,
+                    size: 28,
+                  ),
+                ),
               ),
-            ),
-          const SizedBox(height: 14),
-          const Center(child: OtpHeroBadge(size: 72)),
+            )
+          else
+            const Center(child: OtpHeroBadge(size: 72)),
           const SizedBox(height: 14),
           Text(
             homiziText(
@@ -1237,14 +1243,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontWeight: FontWeight.w800,
-              fontSize: 16,
+              fontSize: 24,
               color: HomiziColors.ink,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            _contact.text.trim(),
-            style: const TextStyle(color: HomiziColors.inkSoft),
+          Text.rich(
+            TextSpan(
+              style: const TextStyle(color: HomiziColors.muted, fontSize: 15),
+              children: [
+                TextSpan(
+                  text: phone ? 'We sent it by SMS to ' : 'We sent it to ',
+                ),
+                TextSpan(
+                  text: _contact.text.trim(),
+                  style: const TextStyle(
+                    color: HomiziColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const TextSpan(text: '. '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: GestureDetector(
+                    key: const Key('otp-change-number'),
+                    onTap: _onBack,
+                    child: const Text(
+                      'Change number',
+                      style: TextStyle(
+                        color: HomiziColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (_deliveryNote != null) ...[
             const SizedBox(height: 8),
@@ -1260,18 +1295,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             showBoxes: true,
             autofocus: true,
             errorText: fieldError(_LoginField.code),
-            helperText: phone
-                ? homiziText(
-                    context,
-                    _phoneChannel == PhoneOtpChannel.whatsapp
-                        ? 'Enter the 6-digit code from WhatsApp.'
-                        : 'Enter the 6-digit code from the text message.',
-                  )
-                : hosted
-                ? homiziText(context, 'Enter the 6-digit code from the email.')
-                : null,
           ),
           const SizedBox(height: 16),
+          Row(
+            children: [
+              const Icon(
+                Icons.lock_outline,
+                size: 16,
+                color: HomiziColors.inkSoft,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  homiziText(
+                    context,
+                    'We never show your number to other people.',
+                  ),
+                  style: const TextStyle(
+                    color: HomiziColors.inkSoft,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           _GradientButton(
             buttonKey: const Key('verify-code'),
             onPressed: _busy ? null : () => unawaited(_verify()),
@@ -1281,18 +1330,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: HomiziColors.ink,
+                      color: HomiziColors.onPrimary,
                     ),
                   )
                 : Text(homiziText(context, 'Verify and continue')),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            homiziText(
-              context,
-              'Your number stays private. We only use it to send this code.',
-            ),
-            style: const TextStyle(color: HomiziColors.muted, fontSize: 13),
           ),
           const SizedBox(height: 10),
           const _LegalLine(),
@@ -1306,7 +1347,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               homiziText(
                 context,
                 !_resend.canResend
-                    ? 'Resend in ${_resend.remaining}s'
+                    ? 'Resend in ${otpClock(_resend.remaining)}'
                     : phone &&
                           phoneWhatsappOtp &&
                           _phoneChannel == PhoneOtpChannel.whatsapp
@@ -1613,12 +1654,14 @@ class _TrustChips extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: fg),
           const SizedBox(width: 6),
-          Text(
-            homiziText(context, text),
-            style: TextStyle(
-              color: fg,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              homiziText(context, text),
+              style: TextStyle(
+                color: fg,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -1867,6 +1910,38 @@ class _GradientButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Leaves the code screen for the role picker without showing a welcome card.
+class _LeaveToRole extends ConsumerStatefulWidget {
+  const _LeaveToRole({required this.contact});
+
+  final String contact;
+
+  @override
+  ConsumerState<_LeaveToRole> createState() => _LeaveToRoleState();
+}
+
+class _LeaveToRoleState extends ConsumerState<_LeaveToRole> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      ref.read(loginConfirmHoldProvider.notifier).release();
+      context.go(RoutePaths.registerFinish);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: widget.contact,
+      child: const SizedBox(key: Key('signup-confirmed')),
     );
   }
 }

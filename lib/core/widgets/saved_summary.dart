@@ -150,7 +150,7 @@ class SavedSummaryCard extends StatelessWidget {
       child: FilledButton.icon(
         key: editKey,
         style: FilledButton.styleFrom(
-          backgroundColor: HomiziColors.logoOrange,
+          backgroundColor: HomiziColors.primary,
           foregroundColor: HomiziColors.ink,
           minimumSize: const Size.fromHeight(52),
         ),

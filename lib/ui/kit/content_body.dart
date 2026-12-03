@@ -98,7 +98,7 @@ class ContentScaffold extends StatelessWidget {
         pageId: pageId,
         maxWidth: maxWidth,
         variant: PageBackgroundVariant.plain,
-        child: ColoredBox(color: HomiziColors.soft, child: body),
+        child: Material(color: HomiziColors.soft, child: body),
       ),
       bottomNavigationBar: label == null
           ? null
