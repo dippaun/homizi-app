@@ -494,6 +494,12 @@ class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
   const HomiziPageTransitionsBuilder();
 
   @override
+  Duration get transitionDuration => const Duration(milliseconds: 320);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
+
+  @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
     BuildContext context,
