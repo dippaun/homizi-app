@@ -6,6 +6,7 @@ import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
+import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
@@ -36,14 +37,24 @@ class SearchDeckScreen extends ConsumerWidget {
         actions: [if (signedIn) const _NotifyButton()],
       ),
       body: HomiziErrorBoundary(
-        child: FlatsSwipeDeck(
-          listings: listings,
-          returnPath: RoutePaths.explore,
-          padding: EdgeInsets.zero,
-          showHint: false,
-          cardKey: const Key('search-deck-card'),
-          surfaceKey: const Key('search-deck-surface'),
-          hintKey: const Key('search-deck-hint'),
+        child: Column(
+          children: [
+            const OfficialPostsStrip(
+              padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+              max: 1,
+            ),
+            Expanded(
+              child: FlatsSwipeDeck(
+                listings: listings,
+                returnPath: RoutePaths.explore,
+                padding: EdgeInsets.zero,
+                showHint: false,
+                cardKey: const Key('search-deck-card'),
+                surfaceKey: const Key('search-deck-surface'),
+                hintKey: const Key('search-deck-hint'),
+              ),
+            ),
+          ],
         ),
       ),
     );
