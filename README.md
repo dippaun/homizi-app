@@ -4,6 +4,15 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Google button removed from Login (4 Dec 2026)
+
+[PR 197](https://github.com/dippaun/homizi-app/pull/197). The OR divider and Continue with Google button are gone from Sign in and Create account. Get code and Create account stay in the first viewport; the 52px clipped shine is unchanged. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
+
+<p>
+<img src="35-no-google/01-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+<img src="35-no-google/02-home.png" width="240" alt="Signed-out Home without Explore rentals">
+</p>
+
 ## Likes, matches, and interest (4 Dec 2026)
 
 [PR 196](https://github.com/dippaun/homizi-app/pull/196). Likes, matches, and I'm-interested prompts now use the live tables. Signed-out `/likes` and `/matches` show the lock gate (headless Chrome cannot complete demo login on CanvasKit), so the live lists and interest popups were not captured. PR 194 Search and PR 195 Home (no Explore rentals) are unchanged. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are visible.
