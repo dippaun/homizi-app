@@ -4,7 +4,7 @@ Date: 3 Dec 2026. Compared with `docs/handoff/screens/*.html` and `docs/handoff/
 
 This file maps each HTML artifact to the Flutter route that a signed-in person actually opens, names the animations in that HTML, and says what Flutter does with them.
 
-**layout replaced: yes** means that screen's widget tree was rebuilt to the HTML structure. Yes so far: Splash, Login, OTP (the code step on the login screen), RoleSelect, Office title and page, Kyc title, ProfileGaps page, and the earlier MyProfile preview. Every other row is **layout replaced: no**.
+**layout replaced: yes** means that screen's widget tree was rebuilt toward the HTML structure. Yes so far: Splash, Login, OTP, RoleSelect, the sign-up finish page, Personalize, Office, Kyc, ProfileGaps, MyProfile preview, Home, Search, Visits, Saved, Recent, SavedSearches. Every other row is **layout replaced: no**.
 
 ## How to read the HTML animations
 
@@ -39,20 +39,20 @@ Status **partial** means the route exists, data bindings stay, and shared motion
 | RoleSelect | `features/profile_create/profile_role_select.dart` (also `registration_finish_screen.dart`) | sign-up step and `/register/finish` | **layout replaced: yes** | vertical cards, rise stagger, selected pulse via `RepeatingAnimation`. Old 2×2 and skyline removed. |
 | SignUp | `features/profile_create/profile_create_screen.dart` | `/profile/create` | partial | rise. Step fill/tick not a copy of the HTML |
 | Office | `features/office/office_location_screen.dart` | `/office` | **layout replaced: yes** | title and page match the handoff. Pin drop not copied |
-| Personalize | `features/personalize/personalize_screen.dart` | `/personalize` | partial | rise |
+| Personalize | `features/personalize/personalize_screen.dart` | `/personalize` | **layout replaced: yes** | saved city shown as From sign-up; city question hidden |
 | Kyc | `features/verification/kyc_screen.dart` | `/verify` | **layout replaced: yes** | title is Verify your identity. Scan line not copied. DigiLocker stays hidden until keys exist |
-| SignupDone | `features/auth/registration_finish_screen.dart` | `/register/finish` | partial | rise |
+| SignupDone | `features/auth/registration_finish_screen.dart` | `/register/finish` | **layout replaced: yes** | You're all set plus the real next step. No sample name |
 | ProfileGaps | `features/profile/profile_gaps_screen.dart` | opened from profile | **layout replaced: yes** | soft page, percent, missing answers |
 | Home | `features/home/home_screen.dart`, `flats_swipe_deck.dart` | `/home`, `/flats` | **layout replaced: yes** | heading uses the saved city. Swipe deck stays. Nudge ring not copied |
 | TenantHome | `features/tenant_flow/tenant_flow_screen.dart` | `/flow/tenant` | partial | rise |
-| Search | `features/search_properties/search_properties_screen.dart` | `/search/matches` | partial | rise |
+| Search | `features/search_properties/search_properties_screen.dart` | `/search/matches` | **layout replaced: yes** | title Search homes, soft page. Steps stay |
 | Explore | `features/discovery/explore_screen.dart` | `/explore` | partial | rise |
 | Listing | `features/discovery/listing_detail_screen.dart` | `/listing/:id` | partial | rise. Listing pulse ring not copied |
 | Nearby | `features/nearby/nearby_places_page.dart` | from a listing | partial | rise |
-| Visits | `features/tenant/tenant_visits_screen.dart` | `/tenant/visits` | partial | rise |
-| Saved | `features/saved/saved_screen.dart` | `/saved` | partial | rise |
-| Recent | `features/explore/recently_viewed_screen.dart` | `/recently-viewed` | partial | rise |
-| SavedSearches | `features/explore/saved_searches_screen.dart` | `/saved-searches` | partial | rise |
+| Visits | `features/tenant/tenant_visits_screen.dart` | `/tenant/visits` | **layout replaced: yes** | title My visits |
+| Saved | `features/saved/saved_screen.dart` | `/saved` | **layout replaced: yes** | note about price and availability changes |
+| Recent | `features/explore/recently_viewed_screen.dart` | `/recently-viewed` | **layout replaced: yes** | title Recent |
+| SavedSearches | `features/explore/saved_searches_screen.dart` | `/saved-searches` | **layout replaced: yes** | soft page, existing saved rows |
 | Chat | `features/chat/chat_screen.dart` | `/matches/:matchId/chat` | partial | rise. Typing dots not copied |
 | Inbox | `features/chat/chat_inbox_screen.dart` | `/chats` | partial | rise |
 | Matches | `features/matches/matches_screen.dart` | `/matches` | partial | rise |

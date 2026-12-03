@@ -226,7 +226,7 @@ void main() {
     );
     router.go(RoutePaths.searchStart);
     await _until(tester, find.byKey(const Key('search-properties-screen')));
-    expect(find.text('Search Properties'), findsWidgets);
+    expect(find.text('Search homes'), findsWidgets);
     expect(find.text('Step 1 of 5'), findsOneWidget);
     expect(find.text('Property Requirements'), findsOneWidget);
     expect(find.text('Continue to Location & Connectivity'), findsOneWidget);
@@ -277,7 +277,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('search-edit')));
     await _until(tester, find.byType(SearchPropertiesScreen));
-    expect(find.text('Search Properties'), findsWidgets);
+    expect(find.text('Search homes'), findsWidgets);
     expect(find.text('2 BHK'), findsWidgets);
     expect(find.textContaining('₹5,000'), findsWidgets);
     expect(find.byKey(const Key('search-clear')), findsOneWidget);

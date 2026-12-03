@@ -18,11 +18,13 @@ class RecentlyViewedScreen extends ConsumerWidget {
     final recent = ref.watch(recentlyViewedProvider);
     final hasHomes = recent.asData?.value.isNotEmpty ?? false;
     return Scaffold(
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Recently viewed')),
+        title: Text(homiziText(context, 'Recent')),
         actions: [
           if (hasHomes)
             TextButton(

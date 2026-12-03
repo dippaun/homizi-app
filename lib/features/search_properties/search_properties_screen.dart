@@ -918,12 +918,13 @@ class _SearchPropertiesScreenState
     final last = _step == searchConfirmStep;
     return Scaffold(
       key: const Key('search-properties-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
-        title: const Text('Search Properties'),
+        title: const Text('Search homes'),
         actions: [
           TextButton(
             key: const Key('search-clear'),

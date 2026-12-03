@@ -142,7 +142,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Recently viewed'), findsWidgets);
+    expect(find.text('Recent'), findsWidgets);
     expect(
       find.byKey(const Key('listing-card-lst_koramangala')),
       findsOneWidget,

@@ -38,7 +38,7 @@ class SavedScreen extends ConsumerWidget {
 
     return MinTouchScope(
       child: Scaffold(
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           leading: const HomiziBackButton(),
@@ -78,6 +78,17 @@ class SavedScreen extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          "We'll tell you if a saved home changes price or gets taken.",
+                          style: TextStyle(
+                            color: HomiziColors.muted,
+                            fontSize: 13,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
                       for (final listing in listings) ...[
                         ListingCard(listing: listing),
                         const SizedBox(height: 12),

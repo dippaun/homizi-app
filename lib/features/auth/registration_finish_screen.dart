@@ -260,9 +260,16 @@ class _RegistrationFinishScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            homiziText(context, detail),
+            homiziText(
+              context,
+              'Your answers are saved once and used on your profile, roommate card and Homizi Fit.',
+            ),
             textAlign: TextAlign.center,
             style: const TextStyle(color: HomiziColors.inkSoft, height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          FadeUp(
+            child: InfoNote(text: detail),
           ),
           const Spacer(),
           ShGradientButton(

@@ -147,15 +147,21 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     final prefs = ref.watch(personalizationProvider);
     return RoleFlowScaffold(
       screenKey: const Key('personalize-screen'),
-      title: 'Personalize',
+      title: 'How should the app look?',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           const RoleFlowIntro(
-            'Tell HOMIZI what you are looking for. Language and appearance stay in Settings.',
+            'You can change these anytime in Settings.',
           ),
           const SizedBox(height: 20),
-          const RoleFlowLabel('Preferred city'),
+          if (_accepted.isNotEmpty) ...[
+            FadeUp(
+              child: InfoNote(text: 'City · $_accepted · From sign-up'),
+            ),
+            const SizedBox(height: 12),
+          ] else ...[
+          const RoleFlowLabel('City'),
           const SizedBox(height: 8),
           PlaceAutocompleteField(
             controller: _city,
@@ -212,6 +218,7 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
               homiziText(context, prefs.locationNote),
               style: const TextStyle(color: HomiziColors.inkSoft),
             ),
+          ],
           ],
           const SizedBox(height: 20),
           const RoleFlowLabel('What are you looking for?'),

@@ -61,11 +61,13 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
     final visits = _activity?.visits ?? const <ActivityVisit>[];
     return Scaffold(
       key: const Key('tenant-visits-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Visits')),
+        title: Text(homiziText(context, 'My visits')),
       ),
       body: HomiziFrame(
         child: _loading
