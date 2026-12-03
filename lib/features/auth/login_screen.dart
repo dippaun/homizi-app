@@ -789,8 +789,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       homiziText(
                                         context,
                                         creating
-                                              ? 'One field. We send a code to confirm it is you.'
-                                              : 'Verified homes and flatmates, matched to how you live',
+                                            ? 'One field. We send a code to confirm it is you.'
+                                            : 'Verified homes and flatmates, matched to how you live',
                                       ),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
@@ -1033,7 +1033,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             decoration: homiziFieldDecoration(
               labelText: homiziText(
                 context,
-                reading.isPhone ? 'Your mobile number' : 'Email or mobile number',
+                reading.isPhone
+                    ? 'Your mobile number'
+                    : 'Email or mobile number',
               ),
               hintText: reading.isPhone
                   ? homiziText(context, '98765 43210')
