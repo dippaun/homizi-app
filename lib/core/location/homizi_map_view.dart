@@ -36,12 +36,32 @@ class HomiziMapView extends StatelessWidget {
         height: 180,
         width: double.infinity,
         child: _canDraw
-            ? HtmlElementView.fromTagName(
-                key: const Key('office-map-google'),
-                tagName: 'div',
-                onElementCreated: (element) {
-                  mountOfficeMap(element, apiKey, latitude!, longitude!, label);
-                },
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  HtmlElementView.fromTagName(
+                    key: const Key('office-map-google'),
+                    tagName: 'div',
+                    onElementCreated: (element) {
+                      mountOfficeMap(
+                        element,
+                        apiKey,
+                        latitude!,
+                        longitude!,
+                        label,
+                      );
+                    },
+                  ),
+                  const Center(
+                    child: HandoffPinDrop(
+                      child: Icon(
+                        Icons.location_on,
+                        color: HomiziColors.accent,
+                        size: 36,
+                      ),
+                    ),
+                  ),
+                ],
               )
             : _MapPlaceholder(
                 label: label,

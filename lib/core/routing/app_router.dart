@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/homizi_page.dart';
 import 'package:homizi/core/routing/role_gate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
@@ -192,6 +193,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (session.phase == SessionPhase.booting) {
           return state.uri.path == RoutePaths.splash ? null : RoutePaths.splash;
         }
+        final opening = ref.read(splashDestinationProvider);
+        if (opening != null && opening.isNotEmpty) {
+          return opening;
+        }
         return RoutePaths.home;
       }
       final skipLogin = stagingWebSkipsLogin(
@@ -300,15 +305,19 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: RoutePaths.splash,
-        builder: (context, state) => const FadeUp(child: SplashScreen()),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const FadeUp(child: SplashScreen())),
       ),
       GoRoute(
         path: RoutePaths.demoDone,
-        builder: (context, state) => DemoSuccessScreen(
-          title: state.uri.queryParameters['title'] ?? 'Saved',
-          detail:
-              state.uri.queryParameters['detail'] ??
-              'This step is done for the demo.',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          DemoSuccessScreen(
+            title: state.uri.queryParameters['title'] ?? 'Saved',
+            detail:
+                state.uri.queryParameters['detail'] ??
+                'This step is done for the demo.',
+          ),
         ),
       ),
       GoRoute(
@@ -326,27 +335,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.login,
-        builder: (context, state) => const FadeUp(child: LoginScreen()),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const FadeUp(child: LoginScreen())),
       ),
       GoRoute(
         path: RoutePaths.registerFinish,
-        builder: (context, state) => FadeUp(
-          child: RegistrationFinishScreen(
-            ready: state.uri.queryParameters['ready'] == '1',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          FadeUp(
+            child: RegistrationFinishScreen(
+              ready: state.uri.queryParameters['ready'] == '1',
+            ),
           ),
         ),
       ),
       GoRoute(
         path: RoutePaths.loginPhone,
-        builder: (context, state) => const ContactOtpScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ContactOtpScreen()),
       ),
       GoRoute(
         path: RoutePaths.verifyContact,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final channel = state.uri.queryParameters['channel'] == 'email'
               ? ContactChannel.email
               : ContactChannel.phone;
-          return ContactOtpScreen(channel: channel, link: true);
+          return homiziTransitionPage(
+            state,
+            ContactOtpScreen(channel: channel, link: true),
+          );
         },
       ),
       GoRoute(
@@ -355,7 +372,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.personalize,
-        builder: (context, state) => const PersonalizeScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PersonalizeScreen()),
       ),
       GoRoute(
         path: RoutePaths.ownerSetup,
@@ -363,52 +381,65 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.partnerSetup,
-        builder: (context, state) => const PartnerSetupScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PartnerSetupScreen()),
       ),
       GoRoute(
         path: RoutePaths.sharerSetup,
-        builder: (context, state) => const SharerSetupScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const SharerSetupScreen()),
       ),
       GoRoute(
         path: RoutePaths.roleReady,
-        builder: (context, state) => RoleReadyScreen(
-          role: state.uri.queryParameters['role'] ?? 'tenant',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          RoleReadyScreen(role: state.uri.queryParameters['role'] ?? 'tenant'),
         ),
       ),
       GoRoute(
         path: RoutePaths.partnerHome,
-        builder: (context, state) => const PartnerDashboardScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PartnerDashboardScreen()),
       ),
       GoRoute(
         path: RoutePaths.more,
-        builder: (context, state) => const MoreScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const MoreScreen()),
       ),
       GoRoute(
         path: RoutePaths.about,
-        builder: (context, state) => const AboutHomiziScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AboutHomiziScreen()),
       ),
       GoRoute(
         path: RoutePaths.office,
-        builder: (context, state) => const OfficeLocationScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const OfficeLocationScreen()),
       ),
       GoRoute(
         path: RoutePaths.officeSaved,
-        builder: (context, state) => OfficeSavedScreen(
-          label: state.uri.queryParameters['label'] ?? 'Office',
-          mode: state.uri.queryParameters['mode'] ?? '',
-          minutes: state.uri.queryParameters['minutes'] ?? '',
-          remote: state.uri.queryParameters['remote'] == '1',
-          mapsEnabled: state.uri.queryParameters['maps'] == '1',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          OfficeSavedScreen(
+            label: state.uri.queryParameters['label'] ?? 'Office',
+            mode: state.uri.queryParameters['mode'] ?? '',
+            minutes: state.uri.queryParameters['minutes'] ?? '',
+            remote: state.uri.queryParameters['remote'] == '1',
+            mapsEnabled: state.uri.queryParameters['maps'] == '1',
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.searchStart,
-        builder: (context, state) =>
-            SearchEntry(editing: state.uri.queryParameters['edit'] == '1'),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          SearchEntry(editing: state.uri.queryParameters['edit'] == '1'),
+        ),
       ),
       GoRoute(
         path: RoutePaths.searchMatches,
-        builder: (context, state) => const SearchMatchesScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const SearchMatchesScreen()),
       ),
       GoRoute(
         path: RoutePaths.filters,
@@ -416,61 +447,74 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.recentlyViewed,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const RecentlyViewedScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const RecentlyViewedScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.savedSearches,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const SavedSearchesScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const SavedSearchesScreen()),
+        ),
       ),
       GoRoute(
         path: '/listing/:id',
-        builder: (context, state) => FadeUp(
-          child: ListingDetailScreen(
-            listingId: state.pathParameters['id'] ?? '',
-          ),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ListingDetailScreen(listingId: state.pathParameters['id'] ?? ''),
         ),
       ),
       GoRoute(
         path: RoutePaths.likes,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const FadeUp(child: TenantLikesScreen())),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const FadeUp(child: TenantLikesScreen())),
+        ),
       ),
       GoRoute(
         path: RoutePaths.chats,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const FadeUp(child: ChatInboxScreen())),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const FadeUp(child: ChatInboxScreen())),
+        ),
         routes: [
           GoRoute(
             path: 'with',
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final query = state.uri.queryParameters;
-              return guardPrivateRoute(
+              return homiziTransitionPage(
                 state,
-                DirectChatScreen(
-                  otherUserId: query['user'] ?? '',
-                  otherName: query['name'] ?? 'Chat',
-                  avatarUrl: query['avatar'],
-                  listingId: query['listing'],
-                  listingTitle: query['title'],
-                  place: query['place'],
-                  suggestGreeting: query['greet'] == '1',
-                  profilePath: query['profile'],
+                guardPrivateRoute(
+                  state,
+                  DirectChatScreen(
+                    otherUserId: query['user'] ?? '',
+                    otherName: query['name'] ?? 'Chat',
+                    avatarUrl: query['avatar'],
+                    listingId: query['listing'],
+                    listingTitle: query['title'],
+                    place: query['place'],
+                    suggestGreeting: query['greet'] == '1',
+                    profilePath: query['profile'],
+                  ),
                 ),
               );
             },
           ),
           GoRoute(
             path: ':matchId',
-            builder: (context, state) => guardPrivateRoute(
+            pageBuilder: (context, state) => homiziTransitionPage(
               state,
-              ChatScreen(
-                matchId: state.pathParameters['matchId'] ?? '',
-                otherName: state.uri.queryParameters['name'] ?? 'Match',
-                listingTitle: state.uri.queryParameters['title'],
-                otherUserId: state.uri.queryParameters['user'],
-                avatarUrl: state.uri.queryParameters['avatar'],
+              guardPrivateRoute(
+                state,
+                ChatScreen(
+                  matchId: state.pathParameters['matchId'] ?? '',
+                  otherName: state.uri.queryParameters['name'] ?? 'Match',
+                  listingTitle: state.uri.queryParameters['title'],
+                  otherUserId: state.uri.queryParameters['user'],
+                  avatarUrl: state.uri.queryParameters['avatar'],
+                ),
               ),
             ),
           ),
@@ -478,14 +522,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/matches/:matchId/chat',
-        builder: (context, state) => guardPrivateRoute(
+        pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          ChatScreen(
-            matchId: state.pathParameters['matchId'] ?? '',
-            otherName: state.uri.queryParameters['name'] ?? 'Match',
-            listingTitle: state.uri.queryParameters['title'],
-            otherUserId: state.uri.queryParameters['user'],
-            avatarUrl: state.uri.queryParameters['avatar'],
+          guardPrivateRoute(
+            state,
+            ChatScreen(
+              matchId: state.pathParameters['matchId'] ?? '',
+              otherName: state.uri.queryParameters['name'] ?? 'Match',
+              listingTitle: state.uri.queryParameters['title'],
+              otherUserId: state.uri.queryParameters['user'],
+              avatarUrl: state.uri.queryParameters['avatar'],
+            ),
           ),
         ),
       ),
@@ -495,94 +542,117 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.notifications,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const NotificationsScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const NotificationsScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.help,
-        builder: (context, state) => const HelpScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const HelpScreen()),
       ),
       GoRoute(
         path: RoutePaths.tools,
-        builder: (context, state) => const ToolsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ToolsScreen()),
       ),
       GoRoute(
         path: RoutePaths.rentReceipt,
-        builder: (context, state) => const ReceiptScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ReceiptScreen()),
       ),
       GoRoute(
         path: RoutePaths.rentSplit,
-        builder: (context, state) => guardPrivateRoute(
+        pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          SplitScreen(
-            roommates: splitRoommatesFromQuery(
-              state.uri.queryParameters['with'],
-            ),
-            initialBhk: state.uri.queryParameters['bhk'],
-            initialLocality: state.uri.queryParameters['place'],
-            initialRentInr: int.tryParse(
-              state.uri.queryParameters['rent'] ?? '',
+          guardPrivateRoute(
+            state,
+            SplitScreen(
+              roommates: splitRoommatesFromQuery(
+                state.uri.queryParameters['with'],
+              ),
+              initialBhk: state.uri.queryParameters['bhk'],
+              initialLocality: state.uri.queryParameters['place'],
+              initialRentInr: int.tryParse(
+                state.uri.queryParameters['rent'] ?? '',
+              ),
             ),
           ),
         ),
       ),
       GoRoute(
         path: RoutePaths.rentAgreement,
-        builder: (context, state) => const AgreementScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AgreementScreen()),
       ),
       GoRoute(
         path: RoutePaths.moveInChecklist,
-        builder: (context, state) => const ChecklistScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ChecklistScreen()),
       ),
       GoRoute(
         path: RoutePaths.depositTracker,
-        builder: (context, state) => const DepositScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const DepositScreen()),
       ),
       GoRoute(
         path: RoutePaths.smartLiver,
-        builder: (context, state) => const SmartLiverScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const SmartLiverScreen()),
       ),
       GoRoute(
         path: RoutePaths.smartMove,
-        builder: (context, state) => const SmartMoveScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const SmartMoveScreen()),
       ),
       GoRoute(
         path: RoutePaths.privacy,
-        builder: (context, state) => const PrivacyPolicyPage(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PrivacyPolicyPage()),
       ),
       GoRoute(
         path: RoutePaths.terms,
-        builder: (context, state) => const TermsPage(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const TermsPage()),
       ),
       GoRoute(
         path: RoutePaths.support,
-        builder: (context, state) => const SupportSafetyPage(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const SupportSafetyPage()),
       ),
       GoRoute(
         path: RoutePaths.deleteAccount,
-        builder: (context, state) => const DeleteAccountPage(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const DeleteAccountPage()),
       ),
       GoRoute(
         path: RoutePaths.tenantProfile,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const TenantProfileScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const TenantProfileScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.tenantSetup,
-        builder: (context, state) => const TenantSetupScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const TenantSetupScreen()),
       ),
       GoRoute(
         path: RoutePaths.tenantVisits,
-        builder: (context, state) => const TenantVisitsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const TenantVisitsScreen()),
       ),
       GoRoute(
         path: RoutePaths.tenantSearch,
-        builder: (context, state) => const TenantSearchScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const TenantSearchScreen()),
       ),
       // Agent B replaces this line with the tenant flow.
       GoRoute(
         path: RoutePaths.flowTenant,
-        builder: (context, state) => const TenantFlowScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const TenantFlowScreen()),
       ),
       GoRoute(
         path: RoutePaths.flowBroker,
@@ -594,10 +664,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.flowListing,
-        builder: (context, state) => ListingFlow(
-          propertyId: state.uri.queryParameters['id'],
-          fresh: state.uri.queryParameters['fresh'] != '0',
-          brokerMode: state.uri.queryParameters['broker'] == '1',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ListingFlow(
+            propertyId: state.uri.queryParameters['id'],
+            fresh: state.uri.queryParameters['fresh'] != '0',
+            brokerMode: state.uri.queryParameters['broker'] == '1',
+          ),
         ),
       ),
       GoRoute(
@@ -607,105 +680,142 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Agent B replaces this line.
       GoRoute(
         path: RoutePaths.profileCreate,
-        builder: (context, state) => FadeUp(
-          child: ProfileCreateScreen(
-            registrationFinish:
-                state.uri.queryParameters['registration'] == '1',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          FadeUp(
+            child: ProfileCreateScreen(
+              registrationFinish:
+                  state.uri.queryParameters['registration'] == '1',
+            ),
           ),
         ),
       ),
       GoRoute(
         path: RoutePaths.profileMe,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const ProfileMeScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const ProfileMeScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.profileInquiries,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const ProfileInquiriesScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const ProfileInquiriesScreen()),
+        ),
       ),
       // Agent D replaces this line.
       GoRoute(
         path: RoutePaths.listStart,
-        builder: (context, state) => ListingFlow(
-          propertyId: state.uri.queryParameters['id'],
-          fresh: state.uri.queryParameters['fresh'] != '0',
-          brokerMode: state.uri.queryParameters['broker'] == '1',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ListingFlow(
+            propertyId: state.uri.queryParameters['id'],
+            fresh: state.uri.queryParameters['fresh'] != '0',
+            brokerMode: state.uri.queryParameters['broker'] == '1',
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.postProperty,
-        builder: (context, state) => const PostPropertyEntry(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PostPropertyEntry()),
       ),
       GoRoute(
         path: RoutePaths.postOwner,
-        builder: (context, state) => ListingFlow(
-          postFlow: true,
-          brokerMode: state.uri.queryParameters['broker'] == '1',
-          fresh: state.uri.queryParameters['fresh'] != '0',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ListingFlow(
+            postFlow: true,
+            brokerMode: state.uri.queryParameters['broker'] == '1',
+            fresh: state.uri.queryParameters['fresh'] != '0',
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.postPg,
-        builder: (context, state) => state.uri.queryParameters['list'] == '1'
-            ? const ListingFlow(postFlow: true, pgMode: true)
-            : const PgOwnerHome(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          state.uri.queryParameters['list'] == '1'
+              ? const ListingFlow(postFlow: true, pgMode: true)
+              : const PgOwnerHome(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.postRoom,
-        builder: (context, state) => const RoomShareStart(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const RoomShareStart()),
       ),
       GoRoute(
         path: RoutePaths.postRoomList,
-        builder: (context, state) => ListingFlow(
-          postFlow: true,
-          roomSharerMode: true,
-          initialIntent: state.uri.queryParameters['kind'] == 'full'
-              ? 'whole_flat'
-              : 'shared_space',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ListingFlow(
+            postFlow: true,
+            roomSharerMode: true,
+            initialIntent: state.uri.queryParameters['kind'] == 'full'
+                ? 'whole_flat'
+                : 'shared_space',
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.postOwnerDone,
-        builder: (context, state) => const OwnerPostedScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const OwnerPostedScreen()),
       ),
       GoRoute(
         path: RoutePaths.postPartner,
-        builder: (context, state) => const PartnerFlowScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PartnerFlowScreen()),
       ),
       GoRoute(
         path: RoutePaths.postPartnerOtp,
-        builder: (context, state) => const PostOtpScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PostOtpScreen()),
       ),
       GoRoute(
         path: RoutePaths.postPartnerDone,
-        builder: (context, state) => const PartnerSuccessScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PartnerSuccessScreen()),
       ),
       GoRoute(
         path: RoutePaths.postPartnerHome,
-        builder: (context, state) =>
-            const post_partner.PartnerDashboardScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const post_partner.PartnerDashboardScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.postPartnerListings,
-        builder: (context, state) => const post_partner.PartnerListingsScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const post_partner.PartnerListingsScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.postPartnerEnquiries,
-        builder: (context, state) =>
-            const post_partner.PartnerEnquiriesScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const post_partner.PartnerEnquiriesScreen(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.postShared,
-        builder: (context, state) =>
-            const HostSharedHomeScreen(postChrome: true),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const HostSharedHomeScreen(postChrome: true),
+        ),
       ),
       // Agent F: Set My Priorities. The saved confirmation is in priorityRoutes.
       GoRoute(
         path: RoutePaths.priorities,
-        builder: (context, state) => PrioritiesScreen(
-          side: state.uri.queryParameters['side'],
-          editing: state.uri.queryParameters['edit'] == '1',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          PrioritiesScreen(
+            side: state.uri.queryParameters['side'],
+            editing: state.uri.queryParameters['edit'] == '1',
+          ),
         ),
       ),
       GoRoute(
@@ -714,8 +824,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.hostProfile,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const HostProfileScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const HostProfileScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.hostOnboard,
@@ -723,36 +835,51 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.requirement,
-        builder: (context, state) => guardPrivateRoute(
+        pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          RequirementFormScreen(seekerKind: state.uri.queryParameters['kind']),
+          guardPrivateRoute(
+            state,
+            RequirementFormScreen(
+              seekerKind: state.uri.queryParameters['kind'],
+            ),
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.flatmateMutual,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const MutualInterestScreen()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const MutualInterestScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.flatmateRooms,
-        builder: (context, state) => SharedRoomsScreen(
-          entry: state.uri.queryParameters['entry'] == 'occupancy'
-              ? OccupancyEntry.occupancy
-              : OccupancyEntry.roomie,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          SharedRoomsScreen(
+            entry: state.uri.queryParameters['entry'] == 'occupancy'
+                ? OccupancyEntry.occupancy
+                : OccupancyEntry.roomie,
+          ),
         ),
       ),
       GoRoute(
         path: '/flatmate/person/:id',
-        builder: (context, state) =>
-            RoommateDetailScreen(seekerId: state.pathParameters['id'] ?? ''),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          RoommateDetailScreen(seekerId: state.pathParameters['id'] ?? ''),
+        ),
       ),
       ...roommateFinderRoutes(),
       ...findRoomieRoutes(),
       ...sharedHomeRoutes(),
       GoRoute(
         path: RoutePaths.prioritiesSaved,
-        builder: (context, state) => PrioritiesSavedScreen(
-          host: state.uri.queryParameters['side'] == 'host',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          PrioritiesSavedScreen(
+            host: state.uri.queryParameters['side'] == 'host',
+          ),
         ),
       ),
       // Agent G owns RoutePaths.matchSwipe inside intelligentMatchRoutes.
@@ -767,64 +894,82 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.hostLeads,
-        builder: (context, state) => guardPrivateRoute(
+        pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          const RoleGate(
-            allowed: {HomiziRole.host, HomiziRole.broker},
-            title: 'Host leads',
-            message:
-                'Leads are for hosts and brokers. Switch role to open this desk.',
-            child: HostLeadsScreen(),
+          guardPrivateRoute(
+            state,
+            const RoleGate(
+              allowed: {HomiziRole.host, HomiziRole.broker},
+              title: 'Host leads',
+              message:
+                  'Leads are for hosts and brokers. Switch role to open this desk.',
+              child: HostLeadsScreen(),
+            ),
           ),
         ),
       ),
       GoRoute(
         path: RoutePaths.hostVisits,
-        builder: (context, state) => const RoleGate(
-          allowed: {HomiziRole.host, HomiziRole.broker},
-          title: 'Host visits',
-          message:
-              'Visit requests are for hosts and brokers. Switch role to open this desk.',
-          child: HostVisitsScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const RoleGate(
+            allowed: {HomiziRole.host, HomiziRole.broker},
+            title: 'Host visits',
+            message:
+                'Visit requests are for hosts and brokers. Switch role to open this desk.',
+            child: HostVisitsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.hostSeekers,
-        builder: (context, state) =>
-            guardPrivateRoute(state, const HostMatchDeck()),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const HostMatchDeck()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.hostTopMatches,
-        builder: (context, state) => guardPrivateRoute(
+        pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          const SeekerMatchesScreen(
-            title: 'Top match profiles',
-            topMatches: true,
+          guardPrivateRoute(
+            state,
+            const SeekerMatchesScreen(
+              title: 'Top match profiles',
+              topMatches: true,
+            ),
           ),
         ),
       ),
       GoRoute(
         path: '/seekers/preview/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = state.extra;
-          return guardPrivateRoute(
+          return homiziTransitionPage(
             state,
-            SeekerPreviewScreen(
-              requirementId: state.pathParameters['id'] ?? '',
-              args: extra is SeekerPreviewArgs ? extra : null,
+            guardPrivateRoute(
+              state,
+              SeekerPreviewScreen(
+                requirementId: state.pathParameters['id'] ?? '',
+                args: extra is SeekerPreviewArgs ? extra : null,
+              ),
             ),
           );
         },
       ),
       GoRoute(
         path: RoutePaths.brokerRegister,
-        builder: (context, state) => const BrokerRegistrationScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const BrokerRegistrationScreen()),
       ),
       GoRoute(
         path: RoutePaths.brokerSeekers,
-        builder: (context, state) => const SeekerMatchesScreen(
-          title: 'Interested Seekers',
-          showBrokerBadge: true,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const SeekerMatchesScreen(
+            title: 'Interested Seekers',
+            showBrokerBadge: true,
+          ),
         ),
       ),
       GoRoute(
@@ -833,188 +978,243 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.brokerBriefs,
-        builder: (context, state) => const BrokerBriefsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const BrokerBriefsScreen()),
       ),
       GoRoute(
         path: '/broker/briefs/:requirementId',
-        builder: (context, state) => BrokerBriefScreen(
-          requirementId: state.pathParameters['requirementId'] ?? '',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          BrokerBriefScreen(
+            requirementId: state.pathParameters['requirementId'] ?? '',
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.brokerListings,
-        builder: (context, state) => const BrokerListingsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const BrokerListingsScreen()),
       ),
       GoRoute(
         path: '/broker/listings/:listingId',
-        builder: (context, state) => BrokerListingScreen(
-          listingId: state.pathParameters['listingId'] ?? '',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          BrokerListingScreen(
+            listingId: state.pathParameters['listingId'] ?? '',
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.brokerLeads,
-        builder: (context, state) => const RoleGate(
-          allowed: {HomiziRole.broker},
-          title: 'Broker leads',
-          message: 'This desk is for brokers. Switch role to open it.',
-          child: BrokerLeadsScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const RoleGate(
+            allowed: {HomiziRole.broker},
+            title: 'Broker leads',
+            message: 'This desk is for brokers. Switch role to open it.',
+            child: BrokerLeadsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/broker/leads/:leadId',
-        builder: (context, state) =>
-            BrokerLeadScreen(leadId: state.pathParameters['leadId'] ?? ''),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          BrokerLeadScreen(leadId: state.pathParameters['leadId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: RoutePaths.brokerChats,
-        builder: (context, state) => const RoleGate(
-          allowed: {HomiziRole.broker},
-          title: 'Broker chats',
-          message:
-              'Broker chats are for the broker role. Switch role to open them.',
-          child: BrokerChatsScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const RoleGate(
+            allowed: {HomiziRole.broker},
+            title: 'Broker chats',
+            message:
+                'Broker chats are for the broker role. Switch role to open them.',
+            child: BrokerChatsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.brokerVisits,
-        builder: (context, state) => const RoleGate(
-          allowed: {HomiziRole.broker},
-          title: 'Broker visits',
-          message:
-              'Broker visits are for the broker role. Switch role to open them.',
-          child: BrokerVisitsScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const RoleGate(
+            allowed: {HomiziRole.broker},
+            title: 'Broker visits',
+            message:
+                'Broker visits are for the broker role. Switch role to open them.',
+            child: BrokerVisitsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/broker/visits/:visitId',
-        builder: (context, state) =>
-            BrokerVisitScreen(visitId: state.pathParameters['visitId'] ?? ''),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          BrokerVisitScreen(visitId: state.pathParameters['visitId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: RoutePaths.listingEditor,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final id = state.uri.queryParameters['id'];
           final fresh = state.uri.queryParameters['fresh'] == '1';
-          return ListingFlow(
-            propertyId: id,
-            fresh: fresh,
-            brokerMode: state.uri.queryParameters['broker'] == '1',
-            showMarketing: fresh && id == null,
+          return homiziTransitionPage(
+            state,
+            ListingFlow(
+              propertyId: id,
+              fresh: fresh,
+              brokerMode: state.uri.queryParameters['broker'] == '1',
+              showMarketing: fresh && id == null,
+            ),
           );
         },
       ),
       GoRoute(
         path: RoutePaths.forOwners,
-        builder: (context, state) => const ForOwnersScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ForOwnersScreen()),
       ),
       GoRoute(
         path: RoutePaths.ownerDashboard,
-        builder: (context, state) => const RoleGate(
-          allowed: {HomiziRole.host, HomiziRole.broker},
-          title: 'Owner dashboard',
-          message:
-              'The owner dashboard is for hosts and brokers. Switch role to open it.',
-          child: OwnerDashboardScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const RoleGate(
+            allowed: {HomiziRole.host, HomiziRole.broker},
+            title: 'Owner dashboard',
+            message:
+                'The owner dashboard is for hosts and brokers. Switch role to open it.',
+            child: OwnerDashboardScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.ownerOverview,
-        builder: (context, state) => const RoleGate(
-          allowed: {HomiziRole.host, HomiziRole.broker},
-          title: 'Owner overview',
-          message:
-              'Owner tools are for hosts and brokers. Switch role to open them.',
-          child: OwnerOverviewScreen(),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          const RoleGate(
+            allowed: {HomiziRole.host, HomiziRole.broker},
+            title: 'Owner overview',
+            message:
+                'Owner tools are for hosts and brokers. Switch role to open them.',
+            child: OwnerOverviewScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/owner/stats/:id',
-        builder: (context, state) =>
-            ListingStatsScreen(propertyId: state.pathParameters['id'] ?? ''),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ListingStatsScreen(propertyId: state.pathParameters['id'] ?? ''),
+        ),
       ),
       GoRoute(
         path: RoutePaths.photoManager,
-        builder: (context, state) => const PhotoManagerScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PhotoManagerScreen()),
       ),
       GoRoute(
         path: RoutePaths.listingPreview,
-        builder: (context, state) => const ListingPreviewScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ListingPreviewScreen()),
       ),
       GoRoute(
         path: RoutePaths.moderation,
-        builder: (context, state) => const ModerationScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ModerationScreen()),
       ),
       GoRoute(
         path: RoutePaths.adminHome,
-        builder: (context, state) => const AdminHomeScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AdminHomeScreen()),
       ),
       GoRoute(
         path: RoutePaths.adminUsers,
-        builder: (context, state) => const AdminUsersScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AdminUsersScreen()),
       ),
       GoRoute(
         path: RoutePaths.adminReview,
-        builder: (context, state) => const AdminReviewScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AdminReviewScreen()),
       ),
       GoRoute(
         path: RoutePaths.services,
-        builder: (context, state) => const ServicesHubScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const ServicesHubScreen()),
       ),
       GoRoute(
         path: RoutePaths.serviceInfo,
-        builder: (context, state) => ServiceInfoScreen(
-          id: state.uri.queryParameters['id'] ?? 'appliance',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ServiceInfoScreen(id: state.uri.queryParameters['id'] ?? 'appliance'),
         ),
       ),
       GoRoute(
         path: RoutePaths.myServices,
-        builder: (context, state) => const MyServicesScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const MyServicesScreen()),
       ),
       GoRoute(
         path: '${RoutePaths.plans}/:kind',
-        builder: (context, state) => ServiceInfoScreen(
-          id: state.pathParameters['kind'] ?? 'residential',
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ServiceInfoScreen(id: state.pathParameters['kind'] ?? 'residential'),
         ),
       ),
       GoRoute(
         path: RoutePaths.serviceRequest,
-        builder: (context, state) => ServiceRequestScreen(
-          kind:
-              serviceKindFromWire(state.uri.queryParameters['kind']) ??
-              ServiceKind.cleaning,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ServiceRequestScreen(
+            kind:
+                serviceKindFromWire(state.uri.queryParameters['kind']) ??
+                ServiceKind.cleaning,
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.payments,
-        builder: (context, state) => const PaymentsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PaymentsScreen()),
       ),
       GoRoute(
         path: RoutePaths.premium,
-        builder: (context, state) => const PremiumScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PremiumScreen()),
       ),
       GoRoute(
         path: RoutePaths.agreements,
-        builder: (context, state) => const AgreementsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AgreementsScreen()),
       ),
       GoRoute(
         path: RoutePaths.verifyIdentity,
-        builder: (context, state) => const KycScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const KycScreen()),
       ),
       GoRoute(
         path: RoutePaths.staffServiceLeads,
-        builder: (context, state) => const StaffServiceLeadsScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const StaffServiceLeadsScreen()),
       ),
       GoRoute(
         path: RoutePaths.report,
-        builder: (context, state) => ReportBlockScreen(
-          targetType: state.uri.queryParameters['targetType'] ?? 'listing',
-          targetId: state.uri.queryParameters['targetId'] ?? '',
-          blockedUserId: state.uri.queryParameters['blockedUserId'],
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          ReportBlockScreen(
+            targetType: state.uri.queryParameters['targetType'] ?? 'listing',
+            targetId: state.uri.queryParameters['targetId'] ?? '',
+            blockedUserId: state.uri.queryParameters['blockedUserId'],
+          ),
         ),
       ),
       GoRoute(
         path: RoutePaths.flats,
-        builder: (context, state) => const FlatsSwipeScreen(),
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const FlatsSwipeScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -1025,7 +1225,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.home,
-                builder: (context, state) => const FadeUp(child: HomeScreen()),
+                pageBuilder: (context, state) =>
+                    homiziTransitionPage(state, const HomeScreen()),
               ),
             ],
           ),
@@ -1033,8 +1234,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.explore,
-                builder: (context, state) =>
-                    const FadeUp(child: ExploreScreen()),
+                pageBuilder: (context, state) =>
+                    homiziTransitionPage(state, const ExploreScreen()),
               ),
             ],
           ),
@@ -1042,8 +1243,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.roommate,
-                builder: (context, state) =>
-                    const FadeUp(child: RoommateScreen()),
+                pageBuilder: (context, state) =>
+                    homiziTransitionPage(state, const RoommateScreen()),
               ),
             ],
           ),
@@ -1051,7 +1252,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.discover,
-                builder: (context, state) => const SwipeScreen(),
+                pageBuilder: (context, state) =>
+                    homiziTransitionPage(state, const SwipeScreen()),
               ),
             ],
           ),
@@ -1059,8 +1261,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.matches,
-                builder: (context, state) =>
-                    guardPrivateRoute(state, const MatchesScreen()),
+                pageBuilder: (context, state) => homiziTransitionPage(
+                  state,
+                  guardPrivateRoute(state, const MatchesScreen()),
+                ),
               ),
             ],
           ),
@@ -1068,8 +1272,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.saved,
-                builder: (context, state) =>
-                    guardPrivateRoute(state, const SavedScreen()),
+                pageBuilder: (context, state) => homiziTransitionPage(
+                  state,
+                  guardPrivateRoute(state, const SavedScreen()),
+                ),
               ),
             ],
           ),
@@ -1077,8 +1283,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.seekers,
-                builder: (context, state) =>
-                    guardPrivateRoute(state, const BrokerSeekersGate()),
+                pageBuilder: (context, state) => homiziTransitionPage(
+                  state,
+                  guardPrivateRoute(state, const BrokerSeekersGate()),
+                ),
               ),
             ],
           ),
@@ -1086,7 +1294,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.listings,
-                builder: (context, state) => const BrokerListingsGate(),
+                pageBuilder: (context, state) =>
+                    homiziTransitionPage(state, const BrokerListingsGate()),
               ),
             ],
           ),
@@ -1094,8 +1303,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.profile,
-                builder: (context, state) =>
-                    guardPrivateRoute(state, const ProfileEntry()),
+                pageBuilder: (context, state) => homiziTransitionPage(
+                  state,
+                  guardPrivateRoute(state, const ProfileEntry()),
+                ),
               ),
             ],
           ),

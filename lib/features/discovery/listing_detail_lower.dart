@@ -7,6 +7,7 @@ import 'package:homizi/features/discovery/domain/contact_gate.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// Cost, facts, privacy, and message. Skyline stays a faint backdrop.
 class ListingLowerSection extends StatelessWidget {
@@ -148,10 +149,14 @@ class _ListingCostCardState extends State<ListingCostCard> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                _CountUp(
-                  value: widget.cost.moveInTotal,
-                  reduce: reduce,
-                  label: 'Move-in',
+                const HandoffPulseDot(),
+                const SizedBox(height: 6),
+                HandoffGrow(
+                  child: _CountUp(
+                    value: widget.cost.moveInTotal,
+                    reduce: reduce,
+                    label: 'Move-in',
+                  ),
                 ),
                 AnimatedSize(
                   duration: reduce

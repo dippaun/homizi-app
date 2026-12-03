@@ -94,29 +94,12 @@ class _HomeHeading extends ConsumerWidget {
                 Text(
                   homiziText(
                     context,
-                    city.isEmpty ? 'Homes for you' : 'Homes for you in',
+                    city.isEmpty ? 'Homes for you' : 'Homes in $city',
                   ),
-                  style: handoffLabel.copyWith(fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: handoffTitle.copyWith(fontSize: 20),
                 ),
-                if (city.isNotEmpty)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: HomiziColors.accent,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          city,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: handoffTitle.copyWith(fontSize: 20),
-                        ),
-                      ),
-                    ],
-                  ),
               ],
             ),
           ),
@@ -148,43 +131,49 @@ class _RentalStrip extends ConsumerWidget {
           ),
         FadeUp(
           delay: const Duration(milliseconds: 60),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  homiziText(context, 'Explore rentals'),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    homiziText(context, 'Explore rentals'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: HomiziColors.ink,
+                    ),
                   ),
                 ),
-              ),
-              TextButton(
-                key: const Key('home-see-all'),
-                onPressed: () => context.push(RoutePaths.flats),
-                child: Text(
-                  homiziText(context, 'See all >'),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    color: HomiziColors.accent,
-                    fontWeight: FontWeight.w700,
+                TextButton(
+                  key: const Key('home-see-all'),
+                  onPressed: () => context.push(RoutePaths.flats),
+                  child: Text(
+                    homiziText(context, 'See all >'),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: HomiziColors.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 8),
         Expanded(
           key: const Key('home-rentals'),
-          child: FlatsSwipeDeck(
-            listings: listings,
-            returnPath: RoutePaths.home,
-            cardKey: const Key('home-flats-card'),
-            surfaceKey: const Key('home-flats-surface'),
-            hintKey: const Key('home-flats-hint'),
+          child: FadeUp(
+            delay: const Duration(milliseconds: 120),
+            child: FlatsSwipeDeck(
+              listings: listings,
+              returnPath: RoutePaths.home,
+              cardKey: const Key('home-flats-card'),
+              surfaceKey: const Key('home-flats-surface'),
+              hintKey: const Key('home-flats-hint'),
+            ),
           ),
         ),
       ],

@@ -252,6 +252,7 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
             'Complete your preferences, or try a wider budget or another city.',
         actionLabel: 'Fill preferences',
         onAction: widget.onPreferences,
+        pictureOnly: true,
       );
     }
     return EmptyState(
@@ -259,6 +260,7 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
       message: 'Likes wait for a mutual match. Contact stays hidden.',
       actionLabel: 'Review again',
       onAction: widget.onReview,
+      pictureOnly: true,
     );
   }
 

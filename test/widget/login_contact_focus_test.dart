@@ -27,7 +27,8 @@ void main() {
       await _replace(tester, '997');
       await _type(tester, 'a', append: true);
       expect(_text(tester), '997a');
-      expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
+      expect(find.byKey(const Key('auth-phone-prefix')), findsOneWidget);
+      expect(find.text('+91'), findsOneWidget);
     },
   );
 

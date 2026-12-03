@@ -2981,7 +2981,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.check_circle, color: profileVerifiedGreen, size: 72),
+        const DrawnTick(color: profileVerifiedGreen),
         const SizedBox(height: 12),
         Text(
           homiziText(context, profile.publicName),

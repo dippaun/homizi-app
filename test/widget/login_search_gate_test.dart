@@ -82,7 +82,7 @@ void main() {
     expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
     expect(find.text('Get code'), findsWidgets);
     expect(find.text('+91'), findsNothing);
-    expect(find.byKey(const Key('login-skyline')), findsOneWidget);
+    expect(find.byKey(const Key('login-skyline')), findsNothing);
     await _shoot(tester, '04-email');
 
     await tester.enterText(find.byKey(const Key('contact-field')), 'dp@a.c');
@@ -107,7 +107,7 @@ void main() {
 
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('login-skyline')), findsOneWidget);
+    expect(find.byKey(const Key('login-skyline')), findsNothing);
     await _shoot(tester, '07-desktop');
   });
 
@@ -131,9 +131,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Find a place.'), findsOneWidget);
-    expect(find.text('Create Your Profile'), findsWidgets);
-    expect(find.text('Post Your Property'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.text('Explore rentals'), findsOneWidget);
     expect(find.byKey(const Key('home-rentals')), findsOneWidget);
     expect(find.byKey(const Key('home-flats-card')), findsOneWidget);

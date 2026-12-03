@@ -1067,3 +1067,84 @@ class HandoffCaret extends StatelessWidget {
     );
   }
 }
+
+/// Confirmation tick drawn along its stroke.
+class DrawnTick extends StatefulWidget {
+  const DrawnTick({this.size = 72, this.color = HomiziColors.white, super.key});
+
+  final double size;
+  final Color color;
+
+  @override
+  State<DrawnTick> createState() => _DrawnTickState();
+}
+
+class _DrawnTickState extends State<DrawnTick>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  var _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) {
+      return;
+    }
+    _started = true;
+    if (handoffMotionOff(context)) {
+      _motion.value = 1;
+    } else {
+      _motion.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _motion,
+      builder: (context, _) {
+        return CustomPaint(
+          size: Size.square(widget.size),
+          painter: _TickPainter(progress: _motion.value, color: widget.color),
+        );
+      },
+    );
+  }
+}
+
+class _TickPainter extends CustomPainter {
+  const _TickPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * 0.18, size.height * 0.52)
+      ..lineTo(size.width * 0.4, size.height * 0.74)
+      ..lineTo(size.width * 0.82, size.height * 0.28);
+    final metric = path.computeMetrics().first;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.08
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(metric.extractPath(0, metric.length * progress), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TickPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
+  }
+}

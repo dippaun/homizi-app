@@ -507,34 +507,44 @@ class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return FadeTransition(opacity: animation, child: child);
-    }
-    const enter = Cubic(0.2, 0.8, 0.2, 1);
-    final incoming = CurvedAnimation(
-      parent: animation,
-      curve: enter,
-      reverseCurve: Curves.easeInCubic,
-    );
-    final outgoing = CurvedAnimation(
-      parent: secondaryAnimation,
-      curve: Curves.easeInOutCubic,
-    );
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(0.08, 0),
-        end: Offset.zero,
-      ).animate(incoming),
-      child: FadeTransition(
-        opacity: incoming,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: Offset.zero,
-            end: const Offset(-0.04, 0),
-          ).animate(outgoing),
-          child: child,
-        ),
-      ),
-    );
+    return buildHomiziTransition(context, animation, secondaryAnimation, child);
   }
+}
+
+/// Slide 8% and fade. The route is non-opaque so the page underneath stays.
+Widget buildHomiziTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  if (MediaQuery.disableAnimationsOf(context)) {
+    return FadeTransition(opacity: animation, child: child);
+  }
+  const enter = Cubic(0.2, 0.8, 0.2, 1);
+  final incoming = CurvedAnimation(
+    parent: animation,
+    curve: enter,
+    reverseCurve: Curves.easeInCubic,
+  );
+  final outgoing = CurvedAnimation(
+    parent: secondaryAnimation,
+    curve: Curves.easeInOutCubic,
+  );
+  return SlideTransition(
+    position: Tween<Offset>(
+      begin: const Offset(0.08, 0),
+      end: Offset.zero,
+    ).animate(incoming),
+    child: FadeTransition(
+      opacity: incoming,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset.zero,
+          end: const Offset(-0.04, 0),
+        ).animate(outgoing),
+        child: child,
+      ),
+    ),
+  );
 }

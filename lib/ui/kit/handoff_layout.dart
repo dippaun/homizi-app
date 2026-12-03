@@ -777,52 +777,51 @@ class HandoffCta extends StatelessWidget {
       child: SizedBox(
         height: 52,
         width: double.infinity,
-        child: FilledButton(
-          key: buttonKey,
-          onPressed: busy ? null : onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: HomiziColors.accent,
-            foregroundColor: HomiziColors.ink,
-            disabledBackgroundColor: HomiziColors.accentDisabled,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            textStyle: const TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            alignment: Alignment.center,
-            children: [
-              Center(
-                child: busy
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: HomiziColors.ink,
-                        ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (icon != null) ...[
-                            Icon(icon, color: HomiziColors.ink, size: 20),
-                            const SizedBox(width: 8),
-                          ],
-                          Flexible(
-                            child: Text(label, overflow: TextOverflow.ellipsis),
-                          ),
-                        ],
-                      ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FilledButton(
+              key: buttonKey,
+              onPressed: busy ? null : onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: HomiziColors.accent,
+                foregroundColor: HomiziColors.ink,
+                disabledBackgroundColor: HomiziColors.accentDisabled,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                textStyle: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
               ),
-              const HandoffButtonShine(),
-            ],
-          ),
+              child: busy
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: HomiziColors.ink,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(icon, color: HomiziColors.ink, size: 20),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(label, overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                    ),
+            ),
+            const Positioned.fill(
+              child: IgnorePointer(child: HandoffButtonShine()),
+            ),
+          ],
         ),
       ),
     );
@@ -904,37 +903,53 @@ class HandoffButtonShine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: RepeatingAnimation(
-          duration: const Duration(milliseconds: 3600),
-          builder: (context, t) {
-            // 0–60% holds at left -60%, then eases to 130%.
-            final travel = t <= 0.6
-                ? 0.0
-                : Curves.easeInOut.transform((t - 0.6) / 0.4);
-            final x = -0.6 + (1.3 - -0.6) * travel;
-            return Align(
-              alignment: Alignment(x, 0),
-              child: FractionallySizedBox(
-                widthFactor: 0.4,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        HomiziColors.white.withValues(alpha: 0),
-                        HomiziColors.white.withValues(alpha: 0.28),
-                        HomiziColors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight;
+          final width = constraints.maxWidth;
+          if (!height.isFinite ||
+              !width.isFinite ||
+              height <= 0 ||
+              width <= 0) {
+            return const SizedBox.shrink();
+          }
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(width: width, height: height, child: _shine()),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _shine() {
+    return RepeatingAnimation(
+      duration: const Duration(milliseconds: 3600),
+      builder: (context, t) {
+        // 0–60% holds at left -60%, then eases to 130%.
+        final travel = t <= 0.6
+            ? 0.0
+            : Curves.easeInOut.transform((t - 0.6) / 0.4);
+        final x = -0.6 + (1.3 - -0.6) * travel;
+        return Align(
+          alignment: Alignment(x, 0),
+          child: FractionallySizedBox(
+            widthFactor: 0.4,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    HomiziColors.white.withValues(alpha: 0),
+                    HomiziColors.white.withValues(alpha: 0.28),
+                    HomiziColors.white.withValues(alpha: 0),
+                  ],
                 ),
               ),
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

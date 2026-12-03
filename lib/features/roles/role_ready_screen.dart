@@ -6,6 +6,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_onboarding_widgets.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 class RoleReadyScreen extends ConsumerWidget {
   const RoleReadyScreen({required this.role, super.key});
@@ -44,7 +45,7 @@ class RoleReadyScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
         children: [
-          const Icon(Icons.check_circle, color: HomiziColors.success, size: 56),
+          const DrawnTick(size: 56, color: HomiziColors.success),
           const SizedBox(height: 16),
           const Text(
             "You're all set",

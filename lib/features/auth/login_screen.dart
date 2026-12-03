@@ -1819,33 +1819,33 @@ class _GradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     return PressScale(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: enabled ? HomiziColors.accent : HomiziColors.accentWash,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: FilledButton(
-          key: buttonKey,
-          style: FilledButton.styleFrom(
-            backgroundColor: HomiziColors.clear,
-            disabledBackgroundColor: HomiziColors.clear,
-            foregroundColor: HomiziColors.ink,
-            disabledForegroundColor: HomiziColors.ink,
-            shadowColor: HomiziColors.clear,
-            surfaceTintColor: HomiziColors.clear,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: 52,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FilledButton(
+              key: buttonKey,
+              style: FilledButton.styleFrom(
+                backgroundColor: enabled
+                    ? HomiziColors.accent
+                    : HomiziColors.accentWash,
+                disabledBackgroundColor: HomiziColors.accentWash,
+                foregroundColor: HomiziColors.ink,
+                disabledForegroundColor: HomiziColors.ink,
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: onPressed,
+              child: child,
             ),
-          ),
-          onPressed: onPressed,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              child,
-              const IgnorePointer(child: HandoffButtonShine()),
-            ],
-          ),
+            const Positioned.fill(
+              child: IgnorePointer(child: HandoffButtonShine()),
+            ),
+          ],
         ),
       ),
     );

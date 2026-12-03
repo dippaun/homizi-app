@@ -72,7 +72,7 @@ void main() {
         location: RoutePaths.login,
         hasConsent: false,
       ),
-      RoutePaths.welcome,
+      isNull,
     );
   });
 
