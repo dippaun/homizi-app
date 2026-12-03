@@ -88,15 +88,8 @@ class RoutingThreadGateway implements ThreadGateway {
   }
 
   @override
-  Future<List<ConversationPreview>> listConversations() async {
-    final remote = await _remote.listConversations();
-    final local = await _local.listConversations();
-    final seen = {for (final row in remote) row.matchId};
-    return [
-      ...remote,
-      for (final row in local)
-        if (!isUuid(row.matchId) && seen.add(row.matchId)) row,
-    ];
+  Future<List<ConversationPreview>> listConversations() {
+    return _remote.listConversations();
   }
 
   @override

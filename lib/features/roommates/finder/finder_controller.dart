@@ -329,24 +329,12 @@ class FinderController extends Notifier<FinderSnapshot> {
     }
     try {
       final source = ref.read(finderSourceProvider);
-      var people = await source.load();
-      var sample = source is LiveFinderSource && source.usedSample;
-      if (people.isEmpty) {
-        people = finderPeople;
-        sample = true;
-      }
-      final interested = state.interested.isNotEmpty
-          ? state.interested
-          : {
-              for (final person in people)
-                if (person.seeker.likesYou) person.id,
-            };
+      final people = await source.load();
+      final sample = source is LiveFinderSource && source.usedSample;
       state = state.copyWith(
         loading: false,
         people: people,
-        interested: interested.isEmpty && people.isNotEmpty
-            ? {people.first.id}
-            : interested,
+        interested: state.interested,
         index: silent ? state.index : 0,
         sample: sample || source is CatalogFinderSource,
       );

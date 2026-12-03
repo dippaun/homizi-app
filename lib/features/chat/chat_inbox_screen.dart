@@ -126,18 +126,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     }
     try {
       final remote = await repo.listConversations();
-      final local = await gateway.listConversations();
-      final seen = <String>{
-        for (final row in remote)
-          if (row.otherUserId != null) row.otherUserId!,
-      };
-      return _withOpened([
-        ...remote,
-        for (final row in local)
-          if (!isUuid(row.matchId) &&
-              (row.otherUserId == null || seen.add(row.otherUserId!)))
-            row,
-      ]);
+      return _withOpened(remote);
     } on ChatFailure catch (error) {
       if (isMissingRelation(error) || error.message == unavailableYetMessage) {
         return _withOpened(await gateway.listConversations());
@@ -147,7 +136,16 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
   }
 
   List<ConversationPreview> _withOpened(List<ConversationPreview> rows) {
-    return mergeOpenedDirectChats(rows, ref.read(openedDirectChatsProvider));
+    return [
+      for (final row in mergeOpenedDirectChats(
+        rows,
+        ref.read(openedDirectChatsProvider),
+      ))
+        if (isUuid(row.matchId) ||
+            (row.matchId.startsWith('direct:') &&
+                isUuid(row.otherUserId ?? '')))
+          row,
+    ];
   }
 
   void _bind() {

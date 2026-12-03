@@ -20,6 +20,8 @@ RoommateScore roommateCompatibility(RoommateTraits a, RoommateTraits b) {
         _pref(b.food, b.foods),
         _foodPairConflict,
       ),
+      unanswered:
+          _pref(a.food, a.foods).isEmpty || _pref(b.food, b.foods).isEmpty,
       deal: a.foodDealbreaker || b.foodDealbreaker,
       okDetail: 'Food habits fit.',
       badDetail: 'A food dealbreaker conflicts.',
@@ -32,6 +34,9 @@ RoommateScore roommateCompatibility(RoommateTraits a, RoommateTraits b) {
         _pref(b.smoking, b.smokings),
         _smokingPairConflict,
       ),
+      unanswered:
+          _pref(a.smoking, a.smokings).isEmpty ||
+          _pref(b.smoking, b.smokings).isEmpty,
       deal: a.smokingDealbreaker || b.smokingDealbreaker,
       okDetail: 'Smoking habits fit.',
       badDetail: 'A smoking dealbreaker conflicts.',
@@ -44,6 +49,9 @@ RoommateScore roommateCompatibility(RoommateTraits a, RoommateTraits b) {
         _pref(b.pets, b.petChoices),
         _petsPairConflict,
       ),
+      unanswered:
+          _pref(a.pets, a.petChoices).isEmpty ||
+          _pref(b.pets, b.petChoices).isEmpty,
       deal: a.petsDealbreaker || b.petsDealbreaker,
       okDetail: 'Pet habits fit.',
       badDetail: 'A pet dealbreaker conflicts.',
@@ -126,7 +134,9 @@ RoommateScore roommateCompatibility(RoommateTraits a, RoommateTraits b) {
     ),
     _thoughtsRow(a.thoughts, b.thoughts),
   ];
-  final score = rows.fold(0, (sum, row) => sum + row.points);
+  final possible = rows.fold(0, (sum, row) => sum + row.maxPoints);
+  final earned = rows.fold(0, (sum, row) => sum + row.points);
+  final score = possible == 0 ? 0 : ((earned * 100) / possible).round();
   return RoommateScore(
     score: score.clamp(0, 100),
     rows: rows,
@@ -155,6 +165,9 @@ RoommateScoreRow _row({
 }
 
 RoommateScoreRow _cityRow(RoommateTraits a, RoommateTraits b) {
+  if (_norm(a.city).isEmpty || _norm(b.city).isEmpty) {
+    return _unanswered('city', 'City', 'City is not set.');
+  }
   final points = _cityPoints(a.city, b.city);
   return _row(
     key: 'city',
@@ -166,6 +179,9 @@ RoommateScoreRow _cityRow(RoommateTraits a, RoommateTraits b) {
 }
 
 RoommateScoreRow _localityRow(RoommateTraits a, RoommateTraits b) {
+  if (_tokens(a.localities).isEmpty || _tokens(b.localities).isEmpty) {
+    return _unanswered('locality', 'Locality', 'Locality is not set.');
+  }
   final points = _localityPoints(a, b);
   final detail = switch (points) {
     10 => 'Shared locality.',
@@ -185,10 +201,11 @@ RoommateScoreRow _localityRow(RoommateTraits a, RoommateTraits b) {
 RoommateScoreRow _budgetRow(RoommateTraits a, RoommateTraits b) {
   final left = _span(a.budgetMinInr, a.budgetMaxInr);
   final right = _span(b.budgetMinInr, b.budgetMaxInr);
+  if (left == null || right == null) {
+    return _unanswered('budget', 'Budget', 'Budgets are not set.');
+  }
   final points = _budgetPoints(left, right);
-  final detail = left == null || right == null
-      ? 'Budgets are not set.'
-      : points == 12
+  final detail = points == 12
       ? 'Budgets overlap.'
       : points == 6
       ? 'Budgets are close.'
@@ -203,6 +220,9 @@ RoommateScoreRow _budgetRow(RoommateTraits a, RoommateTraits b) {
 }
 
 RoommateScoreRow _moveInRow(RoommateTraits a, RoommateTraits b) {
+  if (a.moveIn == null || b.moveIn == null) {
+    return _unanswered('move_in', 'Move-in', 'Move-in is not set.');
+  }
   final points = _moveInPoints(a.moveIn, b.moveIn);
   final detail = a.moveIn == null || b.moveIn == null
       ? 'Move-in is flexible.'
@@ -221,6 +241,13 @@ RoommateScoreRow _moveInRow(RoommateTraits a, RoommateTraits b) {
 }
 
 RoommateScoreRow _genderRow(RoommateTraits a, RoommateTraits b) {
+  if (_norm(a.genderPreference).isEmpty || _norm(b.genderPreference).isEmpty) {
+    return _unanswered(
+      'gender',
+      'Gender preference',
+      'Gender preference is not set.',
+    );
+  }
   final points = _genderPoints(a, b);
   return _row(
     key: 'gender',
@@ -234,6 +261,9 @@ RoommateScoreRow _genderRow(RoommateTraits a, RoommateTraits b) {
 }
 
 RoommateScoreRow _occupancyRow(RoommateTraits a, RoommateTraits b) {
+  if (_norm(a.occupancy).isEmpty || _norm(b.occupancy).isEmpty) {
+    return _unanswered('occupancy', 'Occupancy', 'Occupancy is not set.');
+  }
   final points = _occupancyPoints(a.occupancy, b.occupancy);
   return _row(
     key: 'occupancy',
@@ -246,14 +276,22 @@ RoommateScoreRow _occupancyRow(RoommateTraits a, RoommateTraits b) {
   );
 }
 
+RoommateScoreRow _unanswered(String key, String label, String detail) {
+  return _row(key: key, label: label, points: 0, maxPoints: 0, detail: detail);
+}
+
 RoommateScoreRow _dealRow({
   required String key,
   required String label,
   required bool conflict,
   required bool deal,
+  required bool unanswered,
   required String okDetail,
   required String badDetail,
 }) {
+  if (unanswered) {
+    return _unanswered(key, label, 'Not answered.');
+  }
   final points = conflict && deal ? 0 : 2;
   return _row(
     key: key,
@@ -278,6 +316,9 @@ RoommateScoreRow _scaleRow({
   required String closeDetail,
   required String missDetail,
 }) {
+  if (a.isEmpty || b.isEmpty) {
+    return _unanswered(key, label, 'Not answered.');
+  }
   final points = _scale(a, b, order, full, near, far, unknown);
   return _row(
     key: key,
@@ -293,6 +334,9 @@ RoommateScoreRow _scaleRow({
 }
 
 RoommateScoreRow _cleanRow(int? a, int? b) {
+  if (a == null || b == null || a < 1 || a > 5 || b < 1 || b > 5) {
+    return _unanswered('cleanliness', 'Cleanliness', 'Cleanliness is not set.');
+  }
   final points = _cleanPoints(a, b);
   return _row(
     key: 'cleanliness',
@@ -308,6 +352,9 @@ RoommateScoreRow _cleanRow(int? a, int? b) {
 }
 
 RoommateScoreRow _wfhRow(String? a, String? b) {
+  if (_norm(a).isEmpty || _norm(b).isEmpty) {
+    return _unanswered('wfh', 'Work from home', 'Work style is not set.');
+  }
   final points = _wfhPoints(a, b);
   return _row(
     key: 'wfh',
@@ -333,6 +380,9 @@ RoommateScoreRow _overlapRow({
 }) {
   final left = _tokens(a);
   final right = _tokens(b);
+  if (left.isEmpty || right.isEmpty) {
+    return _unanswered(key, label, emptyDetail);
+  }
   final points = _overlapPoints(left, right);
   final detail = left.isEmpty || right.isEmpty
       ? emptyDetail
@@ -351,6 +401,13 @@ RoommateScoreRow _overlapRow({
 RoommateScoreRow _thoughtsRow(String a, String b) {
   final left = _thoughtTokens(a);
   final right = _thoughtTokens(b);
+  if (left.isEmpty || right.isEmpty) {
+    return _unanswered(
+      'thoughts',
+      'Flatmate notes',
+      'Flatmate notes are not set.',
+    );
+  }
   final points = _thoughtPoints(left, right);
   final detail = left.isEmpty || right.isEmpty
       ? 'Flatmate notes are not set.'

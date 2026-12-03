@@ -47,32 +47,33 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   int _budgetMin = InrRangeScale.presetMin;
   int _budgetMax = InrRangeScale.presetMax;
   String? _id;
-  String _city = 'Bengaluru';
+  String _city = '';
   DateTime? _moveIn;
-  int _occupancy = 1;
-  final List<String> _furnishings = ['semi_furnished'];
+  int _occupancy = 0;
+  final List<String> _furnishings = [];
   String _kind = 'tenant';
-  int _lease = 11;
-  final List<String> _rooms = ['2bhk'];
-  final List<String> _parking = ['either'];
-  final List<String> _floors = ['any'];
+  int _lease = 0;
+  final List<String> _rooms = [];
+  final List<String> _parking = [];
+  final List<String> _floors = [];
   var _lift = false;
-  final List<String> _pets = ['no_pets'];
-  final List<String> _foods = ['veg'];
-  final List<String> _smoking = ['no'];
-  final List<String> _drinking = ['no'];
-  String _gender = 'any';
-  String _occupancyPreference = 'just_me';
-  final List<String> _professions = ['working'];
-  final List<String> _guests = ['occasional'];
+  final List<String> _pets = [];
+  final List<String> _foods = [];
+  final List<String> _smoking = [];
+  final List<String> _drinking = [];
+  String _gender = '';
+  String _occupancyPreference = '';
+  final List<String> _professions = [];
+  final List<String> _guests = [];
   final Set<String> _amenities = {};
   var _discoverable = true;
-  final List<String> _sleeps = ['flexible'];
-  int _cleanliness = 3;
-  final List<String> _socials = ['balanced'];
+  final List<String> _sleeps = [];
+  int _cleanliness = 0;
+  final List<String> _socials = [];
   var _wfh = false;
-  final List<String> _cooking = ['sometimes'];
-  final Set<String> _languages = {'Hindi', 'English'};
+  var _wfhChosen = false;
+  final List<String> _cooking = [];
+  final Set<String> _languages = {};
   final Set<String> _hobbies = {};
   List<String> _errors = const [];
   String? _note;
@@ -202,6 +203,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     _cleanliness = loaded.cleanliness;
     _replace(_socials, loaded.socialStyles);
     _wfh = loaded.workFromHome;
+    _wfhChosen = loaded.workFromHomeChosen;
     _replace(_cooking, loaded.cooking);
     if (loaded.languages.isNotEmpty) {
       _languages
@@ -250,9 +252,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       localities: List<String>.from(_localities),
       moveInDate: _moveIn,
       occupancy: _occupancy,
-      propertyType: _rooms.isEmpty
-          ? 'apartment'
-          : propertyTypeForRoom(_rooms.first),
+      propertyType: _rooms.isEmpty ? '' : propertyTypeForRoom(_rooms.first),
       furnishings: List<String>.from(_furnishings),
       seekerKind: _kind,
       leaseMonths: _lease,
@@ -277,6 +277,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       cleanliness: _cleanliness,
       socialStyles: List<String>.from(_socials),
       workFromHome: _wfh,
+      workFromHomeChosen: _wfhChosen,
       cooking: List<String>.from(_cooking),
       languages: _languages.toList(),
       hobbies: _hobbies.toList(),
@@ -1114,13 +1115,19 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          homiziText(context, 'Cleanliness $_cleanliness of 5'),
+          homiziText(
+            context,
+            _cleanliness < 1 ? 'Cleanliness' : 'Cleanliness $_cleanliness of 5',
+          ),
           key: const Key('requirement-cleanliness'),
         ),
         Semantics(
-          label: homiziText(context, 'Cleanliness $_cleanliness of 5'),
+          label: homiziText(
+            context,
+            _cleanliness < 1 ? 'Cleanliness' : 'Cleanliness $_cleanliness of 5',
+          ),
           child: Slider(
-            value: _cleanliness.toDouble(),
+            value: (_cleanliness < 1 ? 1 : _cleanliness).toDouble(),
             min: 1,
             max: 5,
             divisions: 4,
@@ -1143,7 +1150,10 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           contentPadding: EdgeInsets.zero,
           title: Text(homiziText(context, 'I work from home')),
           value: _wfh,
-          onChanged: (value) => setState(() => _wfh = value),
+          onChanged: (value) => setState(() {
+            _wfh = value;
+            _wfhChosen = true;
+          }),
         ),
         Text(homiziText(context, 'Cooking')),
         const SizedBox(height: 8),

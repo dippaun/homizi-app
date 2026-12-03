@@ -214,7 +214,12 @@ bool profileTagIsInternal(String tag) {
       tag.startsWith('allow:') ||
       tag.startsWith('sleep:') ||
       tag.startsWith('guests:') ||
-      tag.startsWith('work:');
+      tag.startsWith('work:') ||
+      tag.startsWith('bhk:') ||
+      tag.startsWith('stay:') ||
+      tag.startsWith('flex:') ||
+      tag.startsWith('household:') ||
+      tag.startsWith('occupants:');
 }
 
 String? profileTagged(List<String> tags, String prefix) {

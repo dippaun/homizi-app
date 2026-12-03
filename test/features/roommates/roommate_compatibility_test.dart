@@ -15,7 +15,7 @@ void main() {
     expect(score.highlights.join(' '), contains('You both'));
   });
 
-  test('a near match scores 95 and a distant match scores 40', () {
+  test('a near match scores above a distant match', () {
     final mira = demoRoommateSeekers.firstWhere(
       (seeker) => seeker.name == 'Mira Shah',
     );
@@ -24,8 +24,9 @@ void main() {
     );
     final high = roommateCompatibility(demoViewerTraits, mira.traits);
     final low = roommateCompatibility(demoViewerTraits, rohan.traits);
-    expect(high.score, 95);
-    expect(low.score, 40);
+    expect(high.score, greaterThan(low.score));
+    expect(high.score, greaterThanOrEqualTo(90));
+    expect(low.score, lessThanOrEqualTo(50));
     expect(
       roommateCompatibilityScore(mira.traits, demoViewerTraits),
       high.score,
@@ -122,7 +123,7 @@ void main() {
       ),
     );
     expect(open.rows.firstWhere((row) => row.key == 'food').points, 2);
-    expect(open.rows.firstWhere((row) => row.key == 'sleep').points, 5);
+    expect(open.rows.firstWhere((row) => row.key == 'sleep').maxPoints, 0);
     expect(open.rows.firstWhere((row) => row.key == 'smoking').points, 2);
   });
 

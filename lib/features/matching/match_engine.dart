@@ -299,9 +299,9 @@ class MatchSubject {
 
 /// Scores [subject] against [seeker].
 ///
-/// Earned points add up to the raw total. A must-have miss then caps that
-/// total in the low band, so the home leaves the top band. Missing data
-/// stays at zero and is not scaled back up to 100.
+/// Earned points add up over the factors the person actually answered.
+/// An unanswered factor is left out of the percent. A must-have miss then
+/// caps that total in the low band, so the home leaves the top band.
 MatchReport scoreMatch({
   required SeekerMatchInput seeker,
   required MatchSubject subject,
@@ -325,7 +325,16 @@ MatchReport scoreMatch({
   ];
   final ordered = _orderFactors(scored, seeker.priorityRank);
   final factors = _scaleToRank(ordered, seeker.priorityRank);
-  final raw = factors.fold<int>(0, (sum, factor) => sum + factor.points);
+  final comparable = [
+    for (final factor in factors)
+      if (factor.gap != MatchGap.seeker) factor,
+  ];
+  final possible = comparable.fold<int>(
+    0,
+    (sum, factor) => sum + factor.maxPoints,
+  );
+  final earned = comparable.fold<int>(0, (sum, factor) => sum + factor.points);
+  final raw = possible == 0 ? 0 : (earned * 100 / possible).round();
   final hard = factors
       .where((factor) => _hardMiss(factor, seeker, mustHave))
       .length;

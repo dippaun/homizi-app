@@ -185,7 +185,7 @@ Map<String, dynamic> _requirementFields(RequirementDraft draft) {
     'sleep_schedule': _choices(draft.sleepSchedules, requirementSleep),
     'cleanliness': draft.cleanliness,
     'social_style': _choices(draft.socialStyles, requirementSocial),
-    'work_from_home': draft.workFromHome,
+    if (draft.workFromHomeChosen) 'work_from_home': draft.workFromHome,
     'cooking': _choices(draft.cooking, requirementCooking),
     'languages': draft.languages,
     'hobbies': draft.hobbies,
@@ -206,20 +206,16 @@ RequirementDraft requirementDraftFromRow(Map<String, dynamic> row) {
     locality: localities.isEmpty ? '' : localities.first,
     localities: localities,
     moveInDate: parseIsoDate(row['move_in_date']),
-    occupancy: occupancy == null || occupancy < 1 ? 1 : occupancy,
+    occupancy: occupancy == null || occupancy < 1 ? 0 : occupancy,
     propertyType: requirementPropertyTypes.contains(propertyType)
         ? propertyType
-        : 'apartment',
-    furnishings: _choicesFrom(
-      row['furnishing'],
-      requirementFurnishings,
-      fallback: const ['semi_furnished'],
-    ),
+        : '',
+    furnishings: _choicesFrom(row['furnishing'], requirementFurnishings),
     lifestyle: _lifestyle(row['lifestyle']),
     seekerKind: _text(row['seeker_kind']) == 'roommate' ? 'roommate' : 'tenant',
     leaseMonths: requirementLeaseMonths.contains(_asInt(row['lease_months']))
         ? _asInt(row['lease_months'])!
-        : 11,
+        : 0,
     roomTypes: _choicesFrom(row['room_type'], requirementRoomTypes),
     parkingNeeds: _choicesFrom(row['parking_need'], requirementParkingNeeds),
     preferredFloors: _choicesFrom(row['preferred_floor'], requirementFloors),
@@ -244,9 +240,16 @@ RequirementDraft requirementDraftFromRow(Map<String, dynamic> row) {
     aboutMe: _text(row['about_me']),
     discoverable: row['discoverable'] != false,
     sleepSchedules: _choicesFrom(row['sleep_schedule'], requirementSleep),
-    cleanliness: _bounded(_asInt(row['cleanliness']), fallback: 3),
+    cleanliness: () {
+      final clean = _asInt(row['cleanliness']);
+      if (clean == null || clean < 1 || clean > 5) {
+        return 0;
+      }
+      return clean;
+    }(),
     socialStyles: _choicesFrom(row['social_style'], requirementSocial),
     workFromHome: row['work_from_home'] == true,
+    workFromHomeChosen: row['work_from_home'] == true,
     cooking: _choicesFrom(row['cooking'], requirementCooking),
     languages: _texts(row['languages']),
     hobbies: _texts(row['hobbies']),
