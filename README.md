@@ -4,6 +4,15 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Typeable signup dates and Other occupation (4 Dec 2026)
+
+[PR 201](https://github.com/dippaun/homizi-app/pull/201). Date of birth is three typeable day/month/year boxes (the calendar still fills them), Other occupation has a free-text field, and Move-in is picker-only. Those fields live on `/profile/create`, which redirects signed-out visitors to Login, so the new inputs were not captured in headless Chrome; the widget tests cover typing, the Other field, and the Move-in picker. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
+
+<p>
+<img src="38-signup-inputs/01-welcome.png" width="240" alt="Welcome splash still holds for a tap">
+<img src="38-signup-inputs/02-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+</p>
+
 ## Demo persona login with 123456 (4 Dec 2026)
 
 [PR 199](https://github.com/dippaun/homizi-app/pull/199). On DEMO_LOGIN builds, seeded demo accounts can sign in with 123456 (no email or text is sent). `demo@homizi.in` is not a seeded persona; it still uses the fresh demo-login path, which also accepts 123456 and shows “Demo login. Enter 123456. No email was sent, and there is no wait.” The SQL in `docs/staging_apply_DEMO_PERSONA_LOGIN.sql` was merged as a file only and was not applied. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible, with no Google button. Headless Chrome typed `demo@homizi.in` and 123456; Verify and continue was not confirmed to complete in this run.
