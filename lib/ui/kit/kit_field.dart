@@ -74,6 +74,7 @@ class KitTextField extends StatelessWidget {
     this.onChanged,
     this.readOnly = false,
     this.onTap,
+    this.onIconTap,
     this.enabled = true,
     this.autofocus = false,
     this.prefixText,
@@ -98,6 +99,9 @@ class KitTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool readOnly;
   final VoidCallback? onTap;
+
+  /// Tap on the leading icon. The icon itself stays the same size and colour.
+  final VoidCallback? onIconTap;
   final bool enabled;
   final bool autofocus;
   final String? prefixText;
@@ -144,11 +148,23 @@ class KitTextField extends StatelessWidget {
               prefixText: prefixText,
               prefixIcon: leading == null
                   ? null
-                  : Icon(leading, color: HomiziColors.logoOrange),
+                  : _leadingIcon(leading, onIconTap),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+Widget _leadingIcon(IconData icon, VoidCallback? onTap) {
+  final glyph = Icon(icon, color: HomiziColors.logoOrange);
+  if (onTap == null) {
+    return glyph;
+  }
+  return GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: glyph,
+  );
 }

@@ -133,6 +133,9 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   final _day = TextEditingController();
   final _month = TextEditingController();
   final _year = TextEditingController();
+  final _dayFocus = FocusNode();
+  final _monthFocus = FocusNode();
+  final _yearFocus = FocusNode();
   final _mobile = TextEditingController();
   final _email = TextEditingController();
   final _mobileOtp = TextEditingController();
@@ -206,6 +209,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_dobBackspace);
     _apply(ref.read(profileCreateStoreProvider).draft);
     RegistrationRepository.onMissing = _jumpToMissing;
     unawaited(_bootstrap());
@@ -334,6 +338,10 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     _fullName.dispose();
     _nickname.dispose();
     _surname.dispose();
+    HardwareKeyboard.instance.removeHandler(_dobBackspace);
+    _dayFocus.dispose();
+    _monthFocus.dispose();
+    _yearFocus.dispose();
     _day.dispose();
     _month.dispose();
     _year.dispose();
@@ -403,6 +411,15 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     return value;
   }
 
+  /// A typed Other job replaces the word Other. Blank stays unset.
+  String? _savedOccupation(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return null;
+    }
+    return text;
+  }
+
   ProfileCreateDraft _draft() {
     final legal = splitProfileLegalName(_fullName.text);
     return ProfileCreateDraft(
@@ -419,7 +436,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       birthYear: _parsePart(_year.text),
       gender: _gender,
       companyName: _savedCompany(),
-      occupation: _occupation,
+      occupation: _savedOccupation(_occupation),
       mobile: _mobile.text.replaceAll(RegExp(r'\D'), ''),
       mobileOtpSent: _mobileOtpSent,
       mobileVerified: _mobileVerified,
@@ -1677,15 +1694,34 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: _dobField('DD', _day, 'profile-create-dob-day')),
+            Expanded(
+              child: _dobField(
+                'DD',
+                _day,
+                'profile-create-dob-day',
+                _dayFocus,
+                next: _monthFocus,
+              ),
+            ),
             const SizedBox(width: 8),
             Expanded(
-              child: _dobField('MM', _month, 'profile-create-dob-month'),
+              child: _dobField(
+                'MM',
+                _month,
+                'profile-create-dob-month',
+                _monthFocus,
+                next: _yearFocus,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
-              child: _dobField('YYYY', _year, 'profile-create-dob-year'),
+              child: _dobField(
+                'YYYY',
+                _year,
+                'profile-create-dob-year',
+                _yearFocus,
+              ),
             ),
             IconButton(
               key: const Key('profile-create-dob-pick'),
@@ -1765,19 +1801,51 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     );
   }
 
-  Widget _dobField(String hint, TextEditingController controller, String key) {
-    final year = hint == 'YYYY';
+  Widget _dobField(
+    String hint,
+    TextEditingController controller,
+    String key,
+    FocusNode focus, {
+    FocusNode? next,
+  }) {
+    final max = hint == 'YYYY' ? 4 : 2;
     return TextField(
       key: Key(key),
       controller: controller,
+      focusNode: focus,
       keyboardType: TextInputType.number,
-      maxLength: year ? 4 : 2,
+      maxLength: max,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: (value) {
+        if (next != null && value.length >= max) {
+          next.requestFocus();
+        }
+      },
       decoration: profileFieldDecoration(
         context,
         label: hint,
       ).copyWith(counterText: ''),
     );
+  }
+
+  /// Backspace in an empty box moves to the previous one. A box that still
+  /// has digits keeps the normal delete.
+  bool _dobBackspace(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return false;
+    }
+    if (event.logicalKey != LogicalKeyboardKey.backspace) {
+      return false;
+    }
+    if (_monthFocus.hasFocus && _month.text.isEmpty) {
+      _dayFocus.requestFocus();
+      return true;
+    }
+    if (_yearFocus.hasFocus && _year.text.isEmpty) {
+      _monthFocus.requestFocus();
+      return true;
+    }
+    return false;
   }
 
   Future<void> _pickDob() async {
@@ -1802,6 +1870,28 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _day.text = picked.day.toString().padLeft(2, '0');
       _month.text = picked.month.toString().padLeft(2, '0');
       _year.text = picked.year.toString();
+    });
+  }
+
+  Future<void> _pickMoveIn() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await pickHomiziDate(
+      context,
+      initial: parseHomiziDay(_moveField.text),
+      firstDate: today,
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    final text = formatHomiziDay(picked);
+    setState(() {
+      _moveField.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      _moveIn = text;
+      _tags = profileWithTag(_tags, 'flex', 'exact_date');
     });
   }
 
@@ -1843,14 +1933,9 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           controller: _moveField,
           hint: '1 Dec 2026',
           icon: Icons.event_outlined,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (value) {
-            if (moveInFlexibility(value) != 'exact_date') {
-              setState(() {});
-              return;
-            }
-            setState(() => _tags = profileWithTag(_tags, 'flex', 'exact_date'));
-          },
+          readOnly: true,
+          onTap: () => unawaited(_pickMoveIn()),
+          onIconTap: () => unawaited(_pickMoveIn()),
         ),
         KitMultiChoice(
           label: 'Home size',
@@ -2903,7 +2988,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       case profileStepBasic:
         return profilePublicName(draft).length >= 2 &&
             draft.city.trim().isNotEmpty &&
-            (draft.occupation ?? '').trim().isNotEmpty;
+            validateOccupation(draft.occupation) == null;
       case profileStepOffice:
         final office = ref.read(officeRepositoryProvider).primary;
         return office != null && office.hasCoordinates;

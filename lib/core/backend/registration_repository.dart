@@ -566,6 +566,31 @@ abstract final class RegistrationRepository {
       debugPrint('role_tenant: $error');
       return;
     }
+    await _saveOccupationLabel(client, id, occupation, job);
+  }
+
+  /// `role_tenant.occupation_type` is a fixed list. A typed job is kept on
+  /// `profiles.occupation`, which is already free text.
+  static Future<void> _saveOccupationLabel(
+    SupabaseClient client,
+    String id,
+    String? occupation,
+    String? job,
+  ) async {
+    final label = occupation?.trim() ?? '';
+    final folded = label.toLowerCase().replaceAll(RegExp(r'[\s-]+'), '_');
+    if (job != 'other' || label.isEmpty || folded == 'other') {
+      return;
+    }
+    final clipped = label.length > 80 ? label.substring(0, 80) : label;
+    try {
+      await client
+          .from('profiles')
+          .update({'occupation': clipped})
+          .eq('user_id', id);
+    } on Object catch (error) {
+      debugPrint('profiles.occupation: $error');
+    }
   }
 
   static Future<void> mirrorLifestyle({
