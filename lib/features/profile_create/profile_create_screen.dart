@@ -2727,6 +2727,15 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
 
   Future<void> _answerRoommate(bool yes) async {
     setState(() => _saving = true);
+    if (yes && !_tags.contains(roommateGoalTag)) {
+      _tags = [..._tags, roommateGoalTag];
+    }
+    if (!yes) {
+      _tags = [
+        for (final tag in _tags)
+          if (tag != roommateGoalTag) tag,
+      ];
+    }
     final ask = ref
         .read(finderProvider)
         .ask
