@@ -231,26 +231,12 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
     }
     try {
       final state = await _remote.load();
-      final local = await _local.load();
       _sample = false;
-      return state.copyWith(
-        listings: mergeDemoListings(state.listings, local.listings),
-        savedIds: {
-          ...state.savedIds,
-          for (final id in local.savedIds)
-            if (!isUuid(id)) id,
-        },
-        likedIds: {
-          ...state.likedIds,
-          for (final id in local.likedIds)
-            if (!isUuid(id)) id,
-        },
-      );
+      return state;
     } catch (error) {
       if (isMissingRelation(error)) {
-        _sample = true;
-        final local = await _local.load();
-        return local.copyWith(sample: true);
+        _sample = false;
+        return const DiscoveryState();
       }
       rethrow;
     }
@@ -279,11 +265,10 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
     if (!signedIn()) {
       return _local.searchListings(filters);
     }
-    return _liveOrSample(() async {
-      final live = await _remote.searchListings(filters);
-      final demo = await _local.searchListings(filters);
-      return mergeDemoListings(live, demo);
-    }, () => _local.searchListings(filters));
+    return _liveOrSample(
+      () => _remote.searchListings(filters),
+      () async => const [],
+    );
   }
 
   @override
