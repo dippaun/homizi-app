@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:homizi/core/location/map_mount.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// Map preview. Google Maps JavaScript draws the pin on the web when a key
 /// and a real point exist. Every other case is a placeholder, with no route
@@ -85,10 +86,12 @@ class _MapPlaceholder extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.location_on,
-                  color: HomiziColors.logoOrange,
-                  size: 36,
+                const HandoffPinDrop(
+                  child: Icon(
+                    Icons.location_on,
+                    color: HomiziColors.logoOrange,
+                    size: 36,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Container(

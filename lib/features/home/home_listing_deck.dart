@@ -16,6 +16,7 @@ import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// Homes shown on the landing deck. Photo listings only, capped at [limit].
 /// A couple-friendly home is kept in the second slot when the catalog has one.
@@ -253,33 +254,52 @@ class _HomeListingDeckState extends ConsumerState<HomeListingDeck>
               .savedIds
               .contains(listing.id);
           final scored = ref.watch(listingScorerProvider)(listing);
-          return SizedBox(
-            height: height,
-            child: Transform.translate(
-              offset: Offset(_dx, 0),
-              child: Transform.rotate(
-                angle: _dx / 1800,
-                child: _SwipeCard(
-                  listing: listing,
-                  viewerCity: widget.viewerCity,
-                  saved: saved,
-                  busy: _busy,
-                  match: scored.showBadge
-                      ? HomiziPhotoMatch(
-                          percent: scored.score,
-                          matchKey: Key('home-swipe-match-${listing.id}'),
-                          onTap: () =>
-                              showMatchBreakdown(context, match: scored),
-                        )
-                      : null,
-                  canRewind: _index > 0,
-                  onDrag: (delta) => setState(() => _dx += delta),
-                  onRelease: _release,
-                  onOpen: () => context.push(RoutePaths.listing(listing.id)),
-                  onRewind: _rewind,
-                  onSkip: () => unawaited(_commit(_DeckMove.skip)),
-                  onShortlist: () => unawaited(_commit(_DeckMove.shortlist)),
-                  onChat: () => _openChat(listing),
+          return HandoffNudge(
+            child: SizedBox(
+              height: height,
+              child: Transform.translate(
+                offset: Offset(_dx, 0),
+                child: Transform.rotate(
+                  angle: _dx / 1800,
+                  child: Stack(
+                    children: [
+                      _SwipeCard(
+                        listing: listing,
+                        viewerCity: widget.viewerCity,
+                        saved: saved,
+                        busy: _busy,
+                        match: scored.showBadge
+                            ? HomiziPhotoMatch(
+                                percent: scored.score,
+                                matchKey: Key('home-swipe-match-${listing.id}'),
+                                onTap: () =>
+                                    showMatchBreakdown(context, match: scored),
+                              )
+                            : null,
+                        canRewind: _index > 0,
+                        onDrag: (delta) => setState(() => _dx += delta),
+                        onRelease: _release,
+                        onOpen: () =>
+                            context.push(RoutePaths.listing(listing.id)),
+                        onRewind: _rewind,
+                        onSkip: () => unawaited(_commit(_DeckMove.skip)),
+                        onShortlist: () =>
+                            unawaited(_commit(_DeckMove.shortlist)),
+                        onChat: () => _openChat(listing),
+                      ),
+                      if (scored.showBadge)
+                        Positioned(
+                          top: 16,
+                          right: 16,
+                          child: IgnorePointer(
+                            child: HandoffRing(
+                              progress: scored.score / 100,
+                              size: 36,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

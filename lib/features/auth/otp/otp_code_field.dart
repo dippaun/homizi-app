@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/auth/otp/otp_attempt.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// A 6-digit code field. Paste lands in the one text field.
 ///
@@ -237,11 +238,20 @@ class _OtpBox extends StatelessWidget {
         children: [
           TweenAnimationBuilder<double>(
             key: ValueKey('digit-$digit'),
-            tween: Tween(begin: digit.isEmpty ? 1 : 0.4, end: 1),
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutBack,
-            builder: (context, scale, child) =>
-                Transform.scale(scale: scale, child: child),
+            tween: Tween(begin: digit.isEmpty ? 1 : 0, end: 1),
+            duration: digit.isEmpty
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            builder: (context, t, child) {
+              return Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, -8 * (1 - t)),
+                  child: child,
+                ),
+              );
+            },
             child: Text(
               digit,
               key: boxKey,
@@ -251,16 +261,7 @@ class _OtpBox extends StatelessWidget {
               ),
             ),
           ),
-          if (caret && digit.isEmpty)
-            Container(
-              key: const Key('otp-caret'),
-              width: 2,
-              height: 22,
-              decoration: BoxDecoration(
-                color: HomiziColors.logoOrange,
-                borderRadius: BorderRadius.circular(1),
-              ),
-            ),
+          if (caret && digit.isEmpty) const HandoffCaret(),
         ],
       ),
     );

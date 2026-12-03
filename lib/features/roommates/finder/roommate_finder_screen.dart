@@ -12,6 +12,7 @@ import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
@@ -313,10 +314,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     ];
     final deck = snapshot.deck;
     final optedOut = _signedIn && _post != 'allow';
-    final city = snapshot.city.trim();
-    final subtitle = city.isEmpty
-        ? 'People looking for a home'
-        : 'People who live like you, in $city';
+    final savedCity = ref.watch(feedCityProvider).trim();
+    final subtitle = savedCity.isEmpty
+        ? 'People who live like you'
+        : 'People who live like you, in $savedCity';
     return Column(
       key: const Key('roommate-scroll'),
       children: [

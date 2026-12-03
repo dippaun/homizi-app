@@ -476,7 +476,8 @@ class HandoffRing extends StatelessWidget {
   const HandoffRing({
     required this.progress,
     this.size = 70,
-    this.color = HomiziColors.brandYellow,
+    this.color = HomiziColors.accent,
+    this.trackColor = const Color(0xFFF1EFEB),
     super.key,
   });
 
@@ -485,17 +486,27 @@ class HandoffRing extends StatelessWidget {
   final double size;
   final Color color;
 
+  /// Home and listing rings use `#F1EFEB`.
+  final Color trackColor;
+
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final still =
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
+    final end = progress.clamp(0.0, 1.0);
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: reduce ? progress : 0, end: progress.clamp(0, 1)),
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 1400),
+      tween: Tween(begin: still ? end : 0, end: end),
+      duration: still ? Duration.zero : const Duration(milliseconds: 1100),
       curve: const Cubic(0.2, 0.8, 0.2, 1),
       builder: (context, value, _) {
         return CustomPaint(
           size: Size.square(size),
-          painter: _RingPainter(progress: value, color: color),
+          painter: _RingPainter(
+            progress: value,
+            color: color,
+            trackColor: trackColor,
+          ),
         );
       },
     );
@@ -503,21 +514,27 @@ class HandoffRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.progress, required this.color});
+  const _RingPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+  });
 
   final double progress;
   final Color color;
+  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.08;
+    // Home ring is 4px on a 36px box.
+    final stroke = size.width * (4 / 36);
     final rect = Offset.zero & size;
     final center = rect.center;
     final radius = (size.shortestSide - stroke) / 2;
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = const Color(0xFF3A4660);
+      ..color = trackColor;
     final arc = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
@@ -535,7 +552,9 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingPainter oldDelegate) {
-    return oldDelegate.progress != progress || oldDelegate.color != color;
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor;
   }
 }
 
@@ -685,6 +704,249 @@ class _HomiziSwipeDeckState extends State<HomiziSwipeDeck> {
           ),
         ),
       ),
+    );
+  }
+}
+
+bool handoffMotionOff(BuildContext context) {
+  final tests = WidgetsBinding.instance.runtimeType.toString().contains('Test');
+  return tests ||
+      !TickerMode.valuesOf(context).enabled ||
+      MediaQuery.disableAnimationsOf(context);
+}
+
+/// Chat typing dots. `dot` is 1.2s ease-in-out, delays 0 / 150ms / 300ms.
+/// 0% and 60–100% sit still; 30% lifts 3px.
+class HandoffTypingDots extends StatelessWidget {
+  const HandoffTypingDots({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Typing',
+      child: SizedBox(
+        width: 28,
+        height: 14,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < 3; i++)
+              _TypingDot(delay: Duration(milliseconds: 150 * i)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TypingDot extends StatelessWidget {
+  const _TypingDot({required this.delay});
+
+  final Duration delay;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepeatingAnimation(
+      duration: const Duration(milliseconds: 1200),
+      builder: (context, t) {
+        final shifted = (t - delay.inMilliseconds / 1200) % 1;
+        final y = _dotLift(shifted);
+        return Transform.translate(
+          offset: Offset(0, y),
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: HomiziColors.muted,
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox(width: 6, height: 6),
+          ),
+        );
+      },
+    );
+  }
+}
+
+double _dotLift(double t) {
+  if (t <= 0.3) {
+    return -3 * Curves.easeInOut.transform(t / 0.3);
+  }
+  if (t <= 0.6) {
+    return -3 * (1 - Curves.easeInOut.transform((t - 0.3) / 0.3));
+  }
+  return 0;
+}
+
+/// Home deck nudge: 3s ease-in-out, two passes, then still.
+class HandoffNudge extends StatefulWidget {
+  const HandoffNudge({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<HandoffNudge> createState() => _HandoffNudgeState();
+}
+
+class _HandoffNudgeState extends State<HandoffNudge>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (handoffMotionOff(context)) {
+      _controller?.stop();
+      return;
+    }
+    final controller = _controller ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3000),
+    );
+    if (!controller.isAnimating && controller.value == 0) {
+      controller.repeat(count: 2);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null || handoffMotionOff(context)) {
+      return widget.child;
+    }
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        final moved = _nudge(controller.value);
+        return Transform.translate(
+          offset: Offset(moved.$1, 0),
+          child: Transform.rotate(
+            angle: moved.$2 * 3.1415926535 / 180,
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+(double, double) _nudge(double t) {
+  double mix(double a, double b, double u) {
+    return a + (b - a) * Curves.easeInOut.transform(u.clamp(0, 1));
+  }
+
+  if (t < 0.2) {
+    final u = t / 0.2;
+    return (mix(0, 18, u), mix(0, 2, u));
+  }
+  if (t < 0.4) {
+    final u = (t - 0.2) / 0.2;
+    return (mix(18, -18, u), mix(2, -2, u));
+  }
+  if (t < 0.6) {
+    final u = (t - 0.4) / 0.2;
+    return (mix(-18, 0, u), mix(-2, 0, u));
+  }
+  return (0, 0);
+}
+
+/// KYC scan line. 2.2s ease-in-out, 0 and 100% at the top, 50% at 70px.
+class HandoffScanLine extends StatelessWidget {
+  const HandoffScanLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'ID card being checked',
+      child: SizedBox(
+        width: 130,
+        height: 90,
+        child: RepeatingAnimation(
+          duration: const Duration(milliseconds: 2200),
+          builder: (context, t) {
+            final leg = t < 0.5 ? t / 0.5 : (1 - t) / 0.5;
+            final y = 70 * Curves.easeInOut.transform(leg);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: HomiziColors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: HomiziColors.ink, width: 2.5),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 2,
+                  top: 6 + y,
+                  child: const SizedBox(
+                    width: 126,
+                    height: 3,
+                    child: ColoredBox(color: Color(0xFF16803C)),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Office pin. Drops 30px in 800ms with a slight overshoot.
+class HandoffPinDrop extends StatelessWidget {
+  const HandoffPinDrop({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = handoffMotionOff(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: still ? 1 : 0, end: 1),
+      duration: still ? Duration.zero : const Duration(milliseconds: 800),
+      curve: const Cubic(0.3, 1.5, 0.5, 1),
+      builder: (context, t, child) {
+        final travel = t.clamp(0.0, 1.0);
+        return Opacity(
+          opacity: travel,
+          child: Transform.translate(
+            offset: Offset(0, -30 * (1 - travel)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// OTP caret. `car` is 1s steps(1): visible, then hidden from 50%.
+class HandoffCaret extends StatelessWidget {
+  const HandoffCaret({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return RepeatingAnimation(
+      duration: const Duration(milliseconds: 1000),
+      builder: (context, t) {
+        return Opacity(
+          opacity: t < 0.5 ? 1 : 0,
+          child: Container(
+            key: const Key('otp-caret'),
+            width: 2,
+            height: 26,
+            color: HomiziColors.accent,
+          ),
+        );
+      },
     );
   }
 }

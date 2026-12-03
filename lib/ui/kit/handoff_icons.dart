@@ -114,7 +114,7 @@ abstract final class HandoffIcons {
 
   /// Chat.html
   static const typing =
-      r'''<svg width="28" height="8" viewBox="0 0 28 8" role="img" aria-label="Rohan is typing"><circle class="d1" cx="5" cy="4" r="3" fill="#57606A"></circle><circle class="d2" cx="14" cy="4" r="3" fill="#57606A"></circle><circle class="d3" cx="23" cy="4" r="3" fill="#57606A"></circle></svg>''';
+      r'''<svg width="28" height="8" viewBox="0 0 28 8"><circle class="d1" cx="5" cy="4" r="3" fill="#57606A"></circle><circle class="d2" cx="14" cy="4" r="3" fill="#57606A"></circle><circle class="d3" cx="23" cy="4" r="3" fill="#57606A"></circle></svg>''';
 
   /// Chat.html
   static const send =

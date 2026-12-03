@@ -638,7 +638,6 @@ class _FitCard extends StatelessWidget {
                     HandoffRing(
                       progress: match.score / 100,
                       size: 72,
-                      color: HomiziColors.accent,
                     ),
                     Text(
                       '${match.score}%',

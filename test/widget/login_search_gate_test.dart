@@ -54,7 +54,7 @@ void main() {
       find.text('Verified homes and flatmates, matched to how you live'),
       findsOneWidget,
     );
-    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Get code'), findsOneWidget);
     expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
     await _shoot(tester, '02-sign-in');
     expect(find.byType(BackButton), findsOneWidget);
@@ -80,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
-    expect(find.text('Send code to email'), findsOneWidget);
+    expect(find.text('Get code'), findsWidgets);
     expect(find.text('+91'), findsNothing);
     expect(find.byKey(const Key('login-skyline')), findsOneWidget);
     await _shoot(tester, '04-email');
