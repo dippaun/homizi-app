@@ -4,6 +4,16 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Per-user profile isolation (4 Dec 2026)
+
+[PR 204](https://github.com/dippaun/homizi-app/pull/204). Each signed-in profile stays on its own account: demo login signs the previous user out, and caches are cleared on sign-out or switch. The isolation behaviour is covered by `test/features/account/account_isolation_test.dart`; headless Chrome cannot complete a second demo session, so the live shots are signed-out. `docs/not_applied_seed_profile_cleanup.sql` was merged as a file only and was not applied. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
+
+<p>
+<img src="40-separate-sessions/01-welcome.png" width="240" alt="Welcome splash still holds for a tap">
+<img src="40-separate-sessions/02-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+<img src="40-separate-sessions/03-profile.png" width="240" alt="Signed-out Profile lock gate">
+</p>
+
 ## Search swipe completes and the next card stays upright (4 Dec 2026)
 
 [PR 202](https://github.com/dippaun/homizi-app/pull/202). A drag past the threshold flies the Search card off the deck, and the next card starts upright. A signed-out skip swipe went from “Studio in Vastrapur” to an upright “Studio near Navrangpura”. An interested swipe still opens the sign-in gate. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
