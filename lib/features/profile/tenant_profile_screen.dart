@@ -262,17 +262,18 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
     final canQueue =
         _status == VerificationStatus.notStarted ||
         _status == VerificationStatus.rejected;
-    final scheme = Theme.of(context).colorScheme;
     final name = _name.text.trim();
     final demo = ref.watch(appConfigProvider).demoSkipLogin;
     const signInCopy = 'Sign in to create your tenant profile.';
     return MinTouchScope(
       child: Scaffold(
-        backgroundColor: scheme.surface,
+        backgroundColor: HomiziColors.soft,
         body: CustomScrollView(
           slivers: [
             SliverAppBar.large(
               automaticallyImplyLeading: false,
+              backgroundColor: HomiziColors.soft,
+              surfaceTintColor: HomiziColors.soft,
               leading: const HomiziBackButton(),
               title: Text(homiziText(context, 'Tenant profile')),
             ),

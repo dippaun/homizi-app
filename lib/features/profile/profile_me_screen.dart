@@ -426,9 +426,15 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       key: const Key('profile-me-shot'),
       child: Scaffold(
         key: const Key('profile-me-screen'),
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         appBar: HomiziHomeBar(
           actions: [
+            IconButton(
+              key: const Key('profile-me-settings'),
+              tooltip: homiziText(context, 'Settings'),
+              onPressed: () => context.push(RoutePaths.settings),
+              icon: const Icon(Icons.settings_outlined),
+            ),
             IconButton(
               key: const Key('profile-me-bell'),
               tooltip: homiziText(context, 'Notifications'),
@@ -437,8 +443,8 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             ),
           ],
         ),
-        body: PageBackground(
-          variant: PageBackgroundVariant.soft,
+        body: ColoredBox(
+          color: HomiziColors.soft,
           child: RefreshIndicator(
             onRefresh: _load,
             child: ListView(
@@ -854,10 +860,14 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       ('Activity', Icons.history),
       ('Verification', Icons.verified_outlined),
     ];
-    return Column(
-      children: [
-        const Divider(height: 1, thickness: 0.5, color: HomiziColors.line),
-        Row(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: HomiziColors.line,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
           children: [
             for (var i = 0; i < tabs.length; i++)
               Expanded(
@@ -867,26 +877,31 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                     key: Key('profile-tab-${tabs[i].$1}'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => _tab = i),
-                    child: SizedBox(
-                      height: 46,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Icon(
-                            tabs[i].$2,
-                            size: 24,
-                            color: _tab == i
-                                ? HomiziColors.logoOrange
-                                : HomiziColors.muted,
-                          ),
-                          const SizedBox(height: 8),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            height: 2,
-                            width: _tab == i ? 36 : 0,
-                            color: HomiziColors.logoOrange,
-                          ),
-                        ],
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _tab == i
+                            ? HomiziColors.white
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: _tab == i
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x14172033),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Icon(
+                        tabs[i].$2,
+                        size: 20,
+                        color: _tab == i
+                            ? HomiziColors.ink
+                            : HomiziColors.muted,
                       ),
                     ),
                   ),
@@ -894,7 +909,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
               ),
           ],
         ),
-      ],
+      ),
     );
   }
 
@@ -2132,12 +2147,19 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: _panel(
+      child: HandoffCard(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
+                IconTile(
+                  icon: Icons.person_outline,
+                  meaning: iconMeaning(Icons.person_outline),
+                  label: title,
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     homiziText(context, title),
@@ -2162,10 +2184,17 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   }
 
   Widget _panel({required Widget child}) {
-    return Padding(padding: const EdgeInsets.only(bottom: 8), child: child);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: HandoffCard(child: child),
+    );
   }
 
   Widget _row(String label, String value) {
+    final shown = value.trim();
+    if (shown.isEmpty || shown.startsWith('Add your ')) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -2266,12 +2295,13 @@ class _StatTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: 16, color: accent),
-              const SizedBox(width: 4),
+              const SizedBox(height: 4),
               value == 0
                   ? Text(
                       '0',
@@ -2279,7 +2309,8 @@ class _StatTile extends StatelessWidget {
                       style: TextStyle(
                         color: accent,
                         fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        fontSize: 19,
+                        fontFamily: 'PlusJakartaSans',
                       ),
                     )
                   : TweenAnimationBuilder<double>(
@@ -2292,18 +2323,18 @@ class _StatTile extends StatelessWidget {
                           style: TextStyle(
                             color: accent,
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: 19,
+                            fontFamily: 'PlusJakartaSans',
                           ),
                         );
                       },
                     ),
-              const SizedBox(width: 4),
               Text(
                 homiziText(context, label),
-                style: const TextStyle(
-                  color: HomiziColors.ink,
+                style: TextStyle(
+                  color: accent,
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

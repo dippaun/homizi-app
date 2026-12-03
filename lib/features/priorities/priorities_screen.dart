@@ -65,10 +65,10 @@ class PrioritiesScreen extends ConsumerWidget {
     return RepaintBoundary(
       key: const Key('priority-shot'),
       child: Scaffold(
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.white,
+          backgroundColor: HomiziColors.soft,
           foregroundColor: HomiziColors.ink,
           leading: HomiziBackButton(
             onPressed: () {
@@ -1135,12 +1135,18 @@ class _LifestyleFormState extends State<_LifestyleForm> {
             'required': 'I have pets',
             'undisclosed': 'Prefer not to say',
           }, (v) => value.copyWith(pets: v)),
-          pick('schedule', 'Sleep schedule', value.schedule, const {
-            'early': 'Early',
-            'flexible': 'Flexible',
-            'night': 'Night',
-            'undisclosed': 'Prefer not to say',
-          }, (v) => value.copyWith(schedule: v)),
+          pick(
+            'schedule',
+            'Sleep schedule',
+            value.schedule,
+            const {
+              'early': 'Early',
+              'flexible': 'Flexible',
+              'night': 'Night',
+              'undisclosed': 'Prefer not to say',
+            },
+            (v) => value.copyWith(schedule: v),
+          ),
           pick('work', 'Work style', value.workStyle, const {
             'office': 'Office',
             'hybrid': 'Hybrid',

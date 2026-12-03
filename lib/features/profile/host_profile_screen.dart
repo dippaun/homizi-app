@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
@@ -158,7 +159,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     reloadWhenUserChanges(ref, () => unawaited(_load()));
     return MinTouchScope(
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: HomiziColors.soft,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           leading: HomiziBackButton(
