@@ -246,12 +246,9 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
 
   Widget _empty(BuildContext context) {
     if (widget.noPeople) {
-      return EmptyState(
-        title: 'No roommates match',
-        message:
-            'Complete your preferences, or try a wider budget or another city.',
-        actionLabel: 'Fill preferences',
-        onAction: widget.onPreferences,
+      return const EmptyState(
+        title: 'No roommate posts in your city yet',
+        message: 'No roommate posts in your city yet',
         pictureOnly: true,
       );
     }
@@ -265,11 +262,11 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
   }
 
   Widget _card(BuildContext context, FinderPerson person) {
-    final score = scoreFinderPerson(
-      widget.requirements,
-      person,
-      ask: widget.ask,
-      saved: widget.requirementsSaved,
+    final score = FinderScore(
+      percent: person.seeker.score.clamp(0, 100),
+      topReasons: const [],
+      missing: const [],
+      parts: const [],
     );
     final stamp = _stamp(context);
     final reasons = <String>[
@@ -289,7 +286,7 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
               child: IgnorePointer(
                 child: RoommateDeckCard(
                   person: widget.people[1],
-                  percent: null,
+                  percent: widget.people[1].seeker.score.clamp(0, 100),
                   reasons: const [],
                   quiet: true,
                   viewerCity: widget.viewerCity,

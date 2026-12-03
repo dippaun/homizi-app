@@ -12,7 +12,6 @@ import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
-import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
@@ -323,19 +322,9 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 
   Widget _find(FinderSnapshot snapshot) {
-    final pool = snapshot.people;
-    final narrowed = [
-      for (final person in pool)
-        if (finderPersonMatches(
-          person: person,
-          filters: snapshot.filters,
-          city: snapshot.city,
-        ))
-          person,
-    ];
     final deck = snapshot.deck;
     final optedOut = _signedIn && _seeker == false;
-    final savedCity = ref.watch(feedCityProvider).trim();
+    final savedCity = snapshot.viewerReady ? snapshot.city.trim() : '';
     final subtitle = savedCity.isEmpty
         ? 'People who live like you'
         : 'People who live like you, in $savedCity';
@@ -376,7 +365,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               requirements: snapshot.requirements,
               ask: snapshot.ask,
               requirementsSaved: snapshot.requirementsSaved,
-              noPeople: narrowed.isEmpty,
+              noPeople: snapshot.listed.isEmpty,
               viewerCity: snapshot.city,
               onSkip: _skip,
               onLater: (person) async {

@@ -12,11 +12,14 @@ import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/roommates/demo_roommate_gateway.dart';
+import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
+import 'package:homizi/features/roommates/domain/roommate_traits.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_finder_screen.dart';
 import 'package:homizi/features/roommates/finder/roommate_routes.dart';
+import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/roommates/roommate_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -131,6 +134,7 @@ void main() {
     expect(router.state.uri.path, RoutePaths.roommate);
     expect(find.byKey(const Key('roommate-screen')), findsOneWidget);
     expect(find.text('Aditi Mehta'), findsWidgets);
+    expect(find.text('Aarav Modi'), findsWidgets);
     expect(find.byKey(const Key('roommate-tab-find')), findsNothing);
 
     final shown = tester.widget<Text>(
@@ -139,11 +143,7 @@ void main() {
     final aditi = finderPeople.firstWhere(
       (person) => person.name == 'Aditi Mehta',
     );
-    final expected = scoreFinderPerson(
-      FinderRequirements.initial,
-      aditi,
-    ).percent;
-    expect(shown.data, expected == null ? '—' : '$expected%');
+    expect(shown.data, '${aditi.seeker.score.clamp(0, 100)}%');
 
     await tester.tap(find.byKey(const Key('roommate-preferences')));
     await _show(tester);
@@ -157,7 +157,15 @@ void main() {
     await tester.tap(find.byKey(const Key('roommate-preferences')));
     await _show(tester);
 
-    await tester.tap(find.byKey(Key('roommate-open-${aditi.id}')));
+    final aditiOpen = find.byKey(Key('roommate-open-${aditi.id}'));
+    for (var step = 0; step < 6; step++) {
+      if (aditiOpen.hitTestable().evaluate().isNotEmpty) {
+        break;
+      }
+      await tester.tap(find.byKey(const Key('roommate-skip')).hitTestable());
+      await _show(tester);
+    }
+    await tester.tap(aditiOpen.hitTestable());
     await _show(tester);
     expect(find.byKey(const Key('roommate-preview')), findsOneWidget);
     expect(find.text('About Aditi'), findsOneWidget);
@@ -205,6 +213,52 @@ void main() {
     );
   });
 
+  test('a saved city typo is the same city, and a blank city is not', () {
+    expect(sameRoommateCity('ahmedbad', 'Ahmedabad'), isTrue);
+    expect(sameRoommateCity('Ahmedabad, Gujarat', 'ahmedabad'), isTrue);
+    expect(sameRoommateCity('Delhi', 'Delhi NCR'), isFalse);
+    expect(sameRoommateCity('', 'Ahmedabad'), isFalse);
+  });
+
+  testWidgets('a profile with no preferences still sees same-city posts', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(_SignedIn.new),
+          finderSourceProvider.overrideWithValue(_SameCitySource()),
+          viewerRoommateAnswersLoaderProvider.overrideWith(
+            (ref) =>
+                () async => const ViewerRoommateAnswers(
+                  ready: true,
+                  userId: '11111111-1111-4111-8111-111111111111',
+                  city: 'Ahmedabad',
+                  traits: RoommateTraits(city: 'Ahmedabad'),
+                ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: const RoommateFinderScreen(),
+        ),
+      ),
+    );
+    await _show(tester);
+
+    final snapshot = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('roommate-screen'))),
+    ).read(finderProvider);
+    final names = snapshot.listed.map((person) => person.name).toList();
+    expect(names, contains('Jay Mehta'));
+    expect(names, contains('Pooja Desai'));
+    expect(names, isNot(contains('Mira Shah')));
+    expect(find.text('No roommate posts in your city yet'), findsNothing);
+    expect(find.text('0%'), findsWidgets);
+  });
+
   testWidgets('another city with nobody on the deck is empty', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -219,7 +273,8 @@ void main() {
     await _show(tester);
     expect(find.byKey(const Key('roommate-location')), findsNothing);
     expect(find.byKey(const Key('roommate-card')), findsNothing);
-    expect(find.text('No roommates match'), findsOneWidget);
+    expect(find.text('No roommate posts in your city yet'), findsWidgets);
+    expect(find.textContaining('another city'), findsNothing);
   });
 
   testWidgets('a failed load shows an error and a retry', (tester) async {
@@ -255,6 +310,37 @@ class _SignedIn extends SessionController {
       homiziWire: 'roommate',
     );
   }
+}
+
+class _SameCitySource implements FinderSource {
+  @override
+  Future<List<FinderPerson>> load() async {
+    return [
+      _posted('Jay Mehta', 'Ahmedabad', 18000, 32000),
+      _posted('Pooja Desai', 'Ahmedabad', 18000, 30000),
+      _posted('Mira Shah', 'Mumbai', 18000, 32000),
+    ];
+  }
+}
+
+FinderPerson _posted(String name, String city, int min, int max) {
+  return FinderPerson(
+    seeker: RoommateSeeker(
+      id: name,
+      name: name,
+      age: 27,
+      profession: 'Working',
+      traits: RoommateTraits(city: city, budgetMinInr: min, budgetMaxInr: max),
+    ),
+    group: 'Working Professional',
+    field: 'Working',
+    drinking: '',
+    lookingFor: 'roommate',
+    education: '',
+    hometown: '',
+    about: name,
+    gallery: const [],
+  );
 }
 
 class _HangSource implements FinderSource {

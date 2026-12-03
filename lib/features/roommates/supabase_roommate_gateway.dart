@@ -6,6 +6,7 @@ import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
+import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,24 +19,105 @@ class SupabaseRoommateGateway implements RoommateGateway {
 
   @override
   Future<List<RoommateSeeker>> load(RoommateQuery query) async {
-    _requireUser();
+    final user = _requireUser();
     final raw = await _guard(
       () => _client.rpc<dynamic>(
         'list_roommate_seekers',
         params: {
-          'p_locality': query.locality,
-          'p_budget_min': query.budgetOpen ? null : query.budgetMinInr,
-          'p_budget_max': query.budgetOpen ? null : query.budgetMaxInr,
-          'p_gender': query.gender,
-          'p_move_in_window': query.moveInWindow,
+          // Unanswered filters must not be sent. The live function treats
+          // a gender of "any" as an exact match, which matches nobody.
+          'p_locality': _stated(query.locality),
+          'p_budget_min': null,
+          'p_budget_max': null,
+          'p_gender': _stated(query.gender),
+          'p_move_in_window': _stated(query.moveInWindow),
         },
       ),
     );
-    final rows = RegistrationRepository.mergeSeekerRows(
-      _list(raw),
-      await RegistrationRepository.listRoommateCards(),
-    );
-    return _withPublicBios([for (final row in rows) _seeker(row)]);
+    final cards = await RegistrationRepository.listRoommateCards();
+    final listed = RegistrationRepository.mergeSeekerRows(_list(raw), cards);
+    final answers = await loadViewerRoommateAnswers();
+    final mine = answers.ready && answers.userId == user.id;
+    if (mine && answers.city.isEmpty) {
+      return const [];
+    }
+    final blocked = await _blockedIds(user.id);
+    final rows = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    final serverScored = <String>{};
+    void add(Map<String, dynamic> row, {required bool fromServer}) {
+      final id = row['user_id']?.toString() ?? '';
+      if (id.isEmpty ||
+          id == user.id ||
+          blocked.contains(id) ||
+          !seen.add(id)) {
+        return;
+      }
+      final rowCity = row['city']?.toString() ?? '';
+      if (mine && !sameRoommateCity(rowCity, answers.city)) {
+        seen.remove(id);
+        return;
+      }
+      if (fromServer) {
+        serverScored.add(id);
+      }
+      rows.add(row);
+    }
+
+    for (final row in listed) {
+      add(row, fromServer: true);
+    }
+    // The live function returns nobody when the saved city spelling does not
+    // match the posts. Fill that gap from the same-city cards only.
+    if (mine && rows.isEmpty) {
+      for (final card in cards) {
+        add(_rowFromCard(card), fromServer: false);
+      }
+    }
+    final people = await Future.wait([
+      for (final row in rows)
+        _withScore(row, serverScored.contains(row['user_id']?.toString())),
+    ]);
+    return _withPublicBios(people);
+  }
+
+  Future<RoommateSeeker> _withScore(
+    Map<String, dynamic> row,
+    bool fromServer,
+  ) async {
+    final seeker = _seeker(row);
+    if (fromServer) {
+      return seeker;
+    }
+    try {
+      final score = await breakdown(seeker);
+      return seeker.copyWith(score: score.score);
+    } on Object {
+      return seeker.copyWith(score: 0);
+    }
+  }
+
+  Future<Set<String>> _blockedIds(String userId) async {
+    try {
+      final rows = await _client
+          .from('blocks')
+          .select('blocker_id, blocked_user_id')
+          .or('blocker_id.eq.$userId,blocked_user_id.eq.$userId');
+      final ids = <String>{};
+      for (final row in rows) {
+        final blocker = row['blocker_id']?.toString() ?? '';
+        final blocked = row['blocked_user_id']?.toString() ?? '';
+        if (blocker == userId && blocked.isNotEmpty) {
+          ids.add(blocked);
+        }
+        if (blocked == userId && blocker.isNotEmpty) {
+          ids.add(blocker);
+        }
+      }
+      return ids;
+    } on Object {
+      return const {};
+    }
   }
 
   /// Visitors of a roommate profile should see `profiles.public_bio` when the
@@ -218,6 +300,42 @@ class SupabaseRoommateGateway implements RoommateGateway {
       throw RoommateFailure(describedFailure(error));
     }
   }
+}
+
+String? _stated(String value) {
+  final text = value.trim();
+  if (text.isEmpty || text.toLowerCase() == 'any') {
+    return null;
+  }
+  return text;
+}
+
+Map<String, dynamic> _rowFromCard(Map<String, dynamic> card) {
+  final lifestyle = card['lifestyle'] is Map
+      ? Map<String, dynamic>.from(card['lifestyle'] as Map)
+      : const <String, dynamic>{};
+  return {
+    'user_id': card['user_id'],
+    'display_name': card['public_name'],
+    'age': card['age'],
+    'profession': card['occupation_type'],
+    'photo_url': card['avatar_path'],
+    'city': card['city'],
+    'localities': card['localities'],
+    'budget_min_inr': card['budget_min_inr'],
+    'budget_max_inr': card['budget_max_inr'],
+    'move_in_date': card['move_in_date'],
+    'gender': card['gender'],
+    'about': card['about'],
+    'bio': card['about'],
+    'food': lifestyle['food'],
+    'smoking': lifestyle['smoking'],
+    'sleep': lifestyle['sleep'] ?? lifestyle['sleep_schedule'],
+    'guests': lifestyle['guests'],
+    'wfh': lifestyle['wfh'] ?? lifestyle['work_from_home'],
+    'cooking': lifestyle['cooking'],
+    'cleanliness': lifestyle['cleanliness'],
+  };
 }
 
 List<Map<String, dynamic>> _list(Object? raw) {

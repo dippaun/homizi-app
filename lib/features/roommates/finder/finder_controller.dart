@@ -14,6 +14,7 @@ import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/shared_home_seekers.dart';
+import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/supabase_roommate_gateway.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -40,6 +41,8 @@ class FinderSnapshot {
     this.localities = const [],
     this.radiusKm = 8,
     this.requirementsSaved = false,
+    this.viewerReady = false,
+    this.viewerUserId = '',
   });
 
   final bool loading;
@@ -66,10 +69,17 @@ class FinderSnapshot {
   /// True only after My Requirements was stored on this device.
   final bool requirementsSaved;
 
+  /// True after this account's own city row was read. Empty [city] then means
+  /// the account has no city, not that a cached city should be used.
+  final bool viewerReady;
+
+  /// Auth user the [city] was read for.
+  final String viewerUserId;
+
   factory FinderSnapshot.loading() {
     return FinderSnapshot(
       loading: true,
-      city: 'Ahmedabad',
+      city: '',
       filters: const FinderFilters(),
       requirements: FinderRequirements.initial,
       people: const [],
@@ -91,23 +101,7 @@ class FinderSnapshot {
   List<FinderPerson> _byScore(List<FinderPerson> rows) {
     final copy = [...rows];
     copy.sort((a, b) {
-      final left =
-          scoreFinderPerson(
-            requirements,
-            a,
-            ask: ask,
-            saved: requirementsSaved,
-          ).percent ??
-          -1;
-      final right =
-          scoreFinderPerson(
-            requirements,
-            b,
-            ask: ask,
-            saved: requirementsSaved,
-          ).percent ??
-          -1;
-      final byScore = right.compareTo(left);
+      final byScore = b.seeker.score.compareTo(a.seeker.score);
       if (byScore != 0) {
         return byScore;
       }
@@ -116,26 +110,37 @@ class FinderSnapshot {
     return copy;
   }
 
-  /// People in the viewer's city. A low score in that city stays.
+  /// Same-city posts stay. Budget and unanswered preferences do not remove them.
   ///
-  /// Locality chips narrow the same city only. Shared-home hosts stay even
-  /// when they have not posted a roommate profile. Everyone else needs
-  /// "Post my profile".
-  List<FinderPerson> _ranked({required bool skipActed}) {
-    final pool = _open(skipActed: skipActed);
-    final local = <FinderPerson>[];
-    for (final person in pool) {
-      if (!(person.fromSharedHome || person.posted) ||
-          !finderPersonMatches(person: person, filters: filters, city: '')) {
-        continue;
-      }
-      if (city.trim().isEmpty) {
-        local.add(person);
-      } else if (samePlaceCity(person.traits.city, city)) {
-        local.add(person);
-      }
+  /// A confirmed account with no city shows nobody, so another account's city
+  /// cannot leak in. Until that read finishes, the loaded rows stay as they are.
+  bool _listed(FinderPerson person) {
+    if (!(person.fromSharedHome || person.posted)) {
+      return false;
     }
-    return _byScore(local);
+    if (!viewerReady || viewerUserId.isEmpty) {
+      return true;
+    }
+    final wanted = city.trim();
+    if (wanted.isEmpty) {
+      return false;
+    }
+    return sameRoommateCity(person.traits.city, wanted);
+  }
+
+  /// Everyone in this account's city, including people already passed.
+  List<FinderPerson> get listed {
+    return [
+      for (final person in people)
+        if (_listed(person)) person,
+    ];
+  }
+
+  List<FinderPerson> _ranked({required bool skipActed}) {
+    return _byScore([
+      for (final person in _open(skipActed: skipActed))
+        if (_listed(person)) person,
+    ]);
   }
 
   List<FinderPerson> get deck => _ranked(skipActed: true);
@@ -195,6 +200,8 @@ class FinderSnapshot {
     List<String>? localities,
     double? radiusKm,
     bool? requirementsSaved,
+    bool? viewerReady,
+    String? viewerUserId,
   }) {
     return FinderSnapshot(
       loading: loading ?? this.loading,
@@ -214,6 +221,8 @@ class FinderSnapshot {
       localities: localities ?? this.localities,
       radiusKm: radiusKm ?? this.radiusKm,
       requirementsSaved: requirementsSaved ?? this.requirementsSaved,
+      viewerReady: viewerReady ?? this.viewerReady,
+      viewerUserId: viewerUserId ?? this.viewerUserId,
     );
   }
 }
@@ -276,9 +285,24 @@ class FinderController extends Notifier<FinderSnapshot> {
       unawaited(_live?.cancel());
       WidgetsBinding.instance.removeObserver(resume);
     });
-    final savedCity = ref.watch(feedCityProvider).trim();
-    ref.listen(feedCityProvider, (previous, next) {
-      state = state.copyWith(city: next.trim(), index: 0);
+    ref.listen(sessionProvider.select((session) => session.userId), (
+      previous,
+      next,
+    ) {
+      if (previous == next) {
+        return;
+      }
+      state = FinderSnapshot.loading().copyWith(
+        localities: state.localities,
+        radiusKm: state.radiusKm,
+        viewerUserId: next ?? '',
+        city: '',
+        people: const [],
+        viewerReady: false,
+      );
+      if (next != null && next.isNotEmpty) {
+        unawaited(load());
+      }
     });
     final place = ref.read(browsePlaceProvider);
     ref.listen(browsePlaceProvider, (previous, next) {
@@ -293,7 +317,6 @@ class FinderController extends Notifier<FinderSnapshot> {
     });
     _bindLive();
     return FinderSnapshot.loading().copyWith(
-      city: savedCity,
       localities: place.localities,
       radiusKm: place.radiusKm,
     );
@@ -333,15 +356,32 @@ class FinderController extends Notifier<FinderSnapshot> {
         people: const [],
         sample: false,
         clearError: true,
+        city: '',
+        viewerReady: false,
+        viewerUserId: '',
       );
       return;
     }
+    final sessionId = ref.read(sessionProvider).userId ?? '';
     if (!silent) {
       state = state.copyWith(loading: true, clearError: true);
     }
     try {
+      final answers = await ref.read(viewerRoommateAnswersLoaderProvider)();
+      if (!ref.mounted ||
+          (ref.read(sessionProvider).userId ?? '') != sessionId) {
+        return;
+      }
+      final mine =
+          answers.ready &&
+          answers.userId.isNotEmpty &&
+          answers.userId == sessionId;
       final source = ref.read(finderSourceProvider);
       final people = await source.load();
+      if (!ref.mounted ||
+          (ref.read(sessionProvider).userId ?? '') != sessionId) {
+        return;
+      }
       final sample = source is LiveFinderSource && source.usedSample;
       state = state.copyWith(
         loading: false,
@@ -349,6 +389,9 @@ class FinderController extends Notifier<FinderSnapshot> {
         interested: state.interested,
         index: silent ? state.index : 0,
         sample: sample || source is CatalogFinderSource,
+        city: mine ? answers.city : '',
+        viewerReady: mine,
+        viewerUserId: mine ? sessionId : '',
       );
       _mergeSharers(ref.read(discoveryProvider).listings);
       if (_devicePrefsAvailable) {

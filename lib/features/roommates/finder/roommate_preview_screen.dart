@@ -11,7 +11,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/core/widgets/state_views.dart';
-import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
@@ -22,6 +21,7 @@ import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
+import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -48,12 +48,12 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final person = _loadedPerson(ref, widget.personId);
-    final city = ref.watch(feedCityProvider);
+    final snapshot = ref.watch(finderProvider);
     final otherCity =
         person != null &&
-        city.trim().isNotEmpty &&
-        person.traits.city.trim().isNotEmpty &&
-        !samePlaceCity(person.traits.city, city);
+        snapshot.viewerReady &&
+        snapshot.city.trim().isNotEmpty &&
+        !sameRoommateCity(person.traits.city, snapshot.city);
     if (person == null || otherCity) {
       return Scaffold(
         appBar: AppBar(
@@ -67,12 +67,11 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
         ),
       );
     }
-    final snapshot = ref.watch(finderProvider);
-    final score = scoreFinderPerson(
-      snapshot.requirements,
-      person,
-      ask: snapshot.ask,
-      saved: snapshot.requirementsSaved,
+    final score = FinderScore(
+      percent: person.seeker.score.clamp(0, 100),
+      topReasons: const [],
+      missing: const [],
+      parts: const [],
     );
     final theme = Theme.of(context);
     return MinTouchScope(
