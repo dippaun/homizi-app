@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Homizi looping illustrations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.lp svg *{transform-box:fill-box;transform-origin:center}
+.wall{animation:wall 4s ease-in-out infinite;transform-origin:bottom!important}@keyframes wall{0%{transform:scaleY(0)}20%,85%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+.roof{animation:roof 4s cubic-bezier(.3,1.5,.5,1) infinite}@keyframes roof{0%,20%{transform:translateY(-60px);opacity:0}35%,85%{transform:none;opacity:1}100%{opacity:0}}
+.door{animation:door 4s ease-in-out infinite;transform-origin:left!important}@keyframes door{0%,45%{transform:scaleX(1)}55%,80%{transform:scaleX(.25)}90%,100%{transform:scaleX(1)}}
+.lens{animation:lens 4.5s ease-in-out infinite}@keyframes lens{0%,100%{transform:translate(-50px,10px)}33%{transform:translate(30px,-20px)}66%{transform:translate(60px,30px)}}
+.p1,.p2,.p3{animation:pin 4.5s cubic-bezier(.3,1.6,.5,1) infinite}.p2{animation-delay:1.5s}.p3{animation-delay:3s}@keyframes pin{0%{transform:translateY(-12px) scale(.4);opacity:0}10%,30%{transform:none;opacity:1}40%,100%{opacity:0}}
+.key{animation:key 4s ease-in-out infinite}@keyframes key{0%{transform:translateX(-70px)}30%,40%{transform:translateX(0) rotate(0)}55%,100%{transform:translateX(0) rotate(-90deg)}}
+.c1,.c2,.c3,.c4,.c5,.c6{animation:conf 4s ease-out infinite;opacity:0}@keyframes conf{0%,55%{transform:translate(0,0) scale(.3);opacity:0}62%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(160deg) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lp *{animation:none!important;opacity:1!important}}
+</style>
+</helmet>
+<div class="lp" style="width:1100px;height:844px;box-sizing:border-box;padding:48px 52px;background:#FFFFFF;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;gap:28px">
+  <div>
+    <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:36px;letter-spacing:-.8px">Loops for waiting, empty and done</div>
+    <div style="font-size:16px;color:#57606A;margin-top:8px">Built as code, not GIF files: sharp at any size, a few KB each, and they stop for people who turn motion off.</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:22px">
+    <div style="border-radius:28px;background:#FFF1E8;padding:22px;display:flex;flex-direction:column;gap:14px">
+      <svg width="100%" height="270" viewBox="0 0 300 270" role="img" aria-label="A house builds itself">
+        <rect x="0" y="236" width="300" height="6" rx="3" fill="#9A3412"></rect>
+        <rect class="wall" x="80" y="140" width="140" height="96" rx="6" fill="#FFFFFF" stroke="#171A21" stroke-width="4"></rect>
+        <path class="roof" d="M64 146 L150 78 L236 146 Z" fill="#D63E12" stroke="#171A21" stroke-width="4" stroke-linejoin="round"></path>
+        <rect x="136" y="180" width="30" height="56" rx="4" fill="#5B3CC4"></rect>
+        <rect class="door" x="136" y="180" width="30" height="56" rx="4" fill="#D63E12" stroke="#171A21" stroke-width="3"></rect>
+        <rect x="98" y="164" width="24" height="22" rx="4" fill="#FFF1E8" stroke="#171A21" stroke-width="3"></rect>
+        <rect x="182" y="164" width="24" height="22" rx="4" fill="#FFF1E8" stroke="#171A21" stroke-width="3"></rect>
+      </svg>
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:20px">Loading</div>
+      <div style="font-size:14px;line-height:1.5;color:#3D444D">"Finding homes near your office…" Walls go up, the roof lands, the door opens.</div>
+      <div style="font-size:12.5px;font-weight:600;color:#9A3412">Use on: Home, Search, Seekers</div>
+    </div>
+
+    <div style="border-radius:28px;background:#F1EDFD;padding:22px;display:flex;flex-direction:column;gap:14px">
+      <svg width="100%" height="270" viewBox="0 0 300 270" role="img" aria-label="A magnifier scans a map while pins appear">
+        <rect x="30" y="40" width="240" height="190" rx="22" fill="#FFFFFF" stroke="#C9BCF5" stroke-width="3"></rect>
+        <path d="M30 120 C 90 100, 140 160, 270 110 M120 40 C 110 110, 160 170, 150 230" fill="none" stroke="#E5DDFB" stroke-width="10" stroke-linecap="round"></path>
+        <g class="p1"><path d="M90 98 C82 88 78 83 78 77 C78 70 83.5 65 90 65 C96.5 65 102 70 102 77 C102 83 98 88 90 98 Z" fill="#D63E12"></path></g>
+        <g class="p2"><path d="M200 92 C192 82 188 77 188 71 C188 64 193.5 59 200 59 C206.5 59 212 64 212 71 C212 77 208 82 200 92 Z" fill="#5B3CC4"></path></g>
+        <g class="p3"><path d="M176 196 C168 186 164 181 164 175 C164 168 169.5 163 176 163 C182.5 163 188 168 188 175 C188 181 184 186 176 196 Z" fill="#9A3412"></path></g>
+        <g class="lens"><circle cx="140" cy="130" r="34" fill="#FFFFFF" fill-opacity=".55" stroke="#171A21" stroke-width="6"></circle><path d="M165 155 L190 180" stroke="#171A21" stroke-width="9" stroke-linecap="round"></path></g>
+      </svg>
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:20px">Empty</div>
+      <div style="font-size:14px;line-height:1.5;color:#3D444D">"No roommates in Baner yet. We'll tell you when one joins." The search keeps scanning, pins appear.</div>
+      <div style="font-size:12.5px;font-weight:600;color:#5B3CC4">Use on: Roommate finder, Likes, Saved</div>
+    </div>
+
+    <div style="border-radius:28px;background:#E9F6EE;padding:22px;display:flex;flex-direction:column;gap:14px">
+      <svg width="100%" height="270" viewBox="0 0 300 270" role="img" aria-label="A key turns in a door lock and confetti bursts">
+        <rect x="150" y="50" width="100" height="190" rx="10" fill="#FFFFFF" stroke="#171A21" stroke-width="4"></rect>
+        <circle cx="172" cy="150" r="7" fill="#171A21"></circle>
+        <g class="key"><circle cx="118" cy="150" r="16" fill="none" stroke="#9A3412" stroke-width="7"></circle><path d="M134 150 H170 M158 150 V162" fill="none" stroke="#9A3412" stroke-width="7" stroke-linecap="round"></path></g>
+        <rect class="c1" x="176" y="140" width="10" height="10" rx="2" fill="#D63E12" style="--x:-90px;--y:-90px"></rect>
+        <rect class="c2" x="176" y="140" width="8" height="14" rx="2" fill="#5B3CC4" style="--x:-30px;--y:-120px"></rect>
+        <circle class="c3" cx="180" cy="145" r="5" fill="#D63E12" style="--x:40px;--y:-110px"></circle>
+        <rect class="c4" x="176" y="140" width="12" height="7" rx="2" fill="#14632F" style="--x:90px;--y:-60px"></rect>
+        <circle class="c5" cx="180" cy="145" r="6" fill="#D63E12" style="--x:-110px;--y:-20px"></circle>
+        <rect class="c6" x="176" y="140" width="9" height="9" rx="2" fill="#B42318" style="--x:70px;--y:20px"></rect>
+      </svg>
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:20px">Done</div>
+      <div style="font-size:14px;line-height:1.5;color:#3D444D">"You're verified" or "Visit confirmed". The key turns once, confetti, then it rests.</div>
+      <div style="font-size:12.5px;font-weight:600;color:#14632F">Use on: KYC, visit accepted, move-in</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Likes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.tile{border-radius:16px;overflow:hidden;background:#FFFFFF;border:1px solid #EEECE8;text-decoration:none;color:#171A21;display:block;animation:pop .35s ease-out both}
+.tile img{width:100%;height:120px;object-fit:cover;display:block}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><span class="H" style="flex:1;font-size:20px">Things you liked</span></div>
+<div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:12px">
+  <div role="tablist" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));background:#EEECE8;border-radius:12px;padding:4px">
+    <button type="button" role="tab" aria-selected="{{hOn}}" onClick="{{showH}}" style="{{tH}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#171A21" fill="none" stroke="#171A21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 L12 4 L21 11 V20 H3 Z"/></svg>Homes · 4</button>
+    <button type="button" role="tab" aria-selected="{{pOn}}" onClick="{{showP}}" style="{{tP}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#171A21" fill="none" stroke="#171A21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20 C3.5 15 14.5 15 15 20 M15 15.5 C18.5 15 21 16.5 21 20"/></svg>People · 3</button>
+  </div>
+  <a href="Matches.dc.html" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:#FFF1E8;text-decoration:none;color:#9A3412;font-size:14px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#D63E12" fill="none" stroke="#D63E12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20 C5 15 3 11.5 3 8.5 C3 5.5 5.5 3.5 8 3.5 C10 3.5 11.5 5 12 6 C12.5 5 14 3.5 16 3.5 C18.5 3.5 21 5.5 21 8.5 C21 11.5 19 15 12 20 Z"/></svg><span style="flex:1">2 of them liked you back. Start chatting.</span><span style="font-weight:700">Open</span></a>
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="4">
+      <a class="tile" href="{{it.href}}"><img src="{{it.img}}" alt="{{it.title}}"><span style="display:block;padding:10px 12px"><b style="display:block;font-size:14px">{{it.title}}</b><span style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span class="lbl" style="font-size:12.5px">{{it.sub}}</span><span class="chip" style="background:#FFF1E8;color:#9A3412;padding:3px 8px;font-size:12px">{{it.fit}}</span></span></span></a>
+    </sc-for>
+  </div>
+</div>
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:78px;background:#FFFFFF;border-top:1px solid #EEF0F3;display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));padding:0 6px 10px;box-sizing:border-box;z-index:5">
+  <a href="Home.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 V20 H15 V14 H9 V20 H3 Z" fill="none" stroke="#57606A" stroke-width="2" stroke-linejoin="round"></path></svg>Home</a>
+  <a href="Search.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#57606A" stroke-width="2"></circle><path d="M16 16 L20 20" stroke="#57606A" stroke-width="2.2" stroke-linecap="round"></path></svg>Search</a>
+  <a href="Finder.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;color:#171A21"><span style="position:absolute;top:0;left:50%;width:28px;margin-left:-14px;height:3px;border-radius:0 0 4px 4px;background:#D63E12"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5" fill="#FDE4DA" stroke="#D63E12" stroke-width="2"></circle><circle cx="15" cy="12" r="5" fill="none" stroke="#D63E12" stroke-width="2"></circle></svg>Roommates</a>
+  <a href="Inbox.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 H20 V16 H11 L6 20 V16 H4 Z" fill="none" stroke="#57606A" stroke-width="2" stroke-linejoin="round"></path></svg>Chats</a>
+  <a href="MyProfile.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="none" stroke="#57606A" stroke-width="2"></circle><path d="M4 20 C5 15 19 15 20 20" fill="none" stroke="#57606A" stroke-width="2" stroke-linecap="round"></path></svg>Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'h' }; }
+  renderVals() {
+    const t = this.state.tab;
+    const ts = (x) => 'height:42px;border:0;border-radius:9px;font-family:Inter,sans-serif;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;' + (t === x ? 'background:#FFFFFF;color:#171A21;box-shadow:0 1px 4px rgba(23,26,33,.12)' : 'background:transparent;color:#57606A');
+    const homes = [['Private room, Baner', '18 min · ₹14,500', '92% Fit', '/_blob/c4679f88dba536f73d405cc5b73f0dc7'], ['1BHK, Aundh', '24 min · ₹18,000', '84% Fit', '/_blob/6674b133a759417d2ab8df313bcf3b6c'], ['PG, Kothrud', '27 min · ₹9,500', '71% Fit', '/_blob/35708f0a8120aea40fea1b905ecc5484'], ['Room + balcony', '20 min · ₹13,500', '73% Fit', '/_blob/915a1d27b4ff2d23be810528800f98a1']];
+    const ppl = [['Priya, 27', 'Designer', '88% Fit', '/_blob/5e89db848901f4161ac8b6f9a303a75b'], ['Meera, 26', 'Analyst', '81% Fit', '/_blob/0645505cf1ae4206f505786dea49002f'], ['Ananya, 24', 'Student', '74% Fit', '/_blob/ff883149a4ca40a956677bbc75f13921']];
+    const items = (t === 'h' ? homes : ppl).map(([a, b, c, d]) => ({ title: a, sub: b, fit: c, img: d, href: t === 'h' ? 'Listing.dc.html' : 'Match.dc.html' }));
+    return { items, hOn: String(t === 'h'), pOn: String(t === 'p'), tH: ts('h'), tP: ts('p'), showH: () => this.setState({ tab: 'h' }), showP: () => this.setState({ tab: 'p' }) };
+  }
+}
+</script>
+</body>
+</html>

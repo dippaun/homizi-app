@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.d1,.d2,.d3{animation:dot 1.2s ease-in-out infinite}.d2{animation-delay:.15s}.d3{animation-delay:.3s}@keyframes dot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}}
+.th{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#FFFFFF;border-bottom:1px solid #F1EFEB;text-decoration:none;color:#171A21}
+.av{width:54px;height:54px;border-radius:50%;object-fit:cover;flex:none}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><span class="H" style="flex:1;font-size:20px">Messages</span></div>
+<div style="padding:10px 16px;background:#FFFFFF"><label for="sq" style="position:absolute;left:-9999px">Search messages</label><div style="height:44px;border-radius:12px;background:#F6F5F3;display:flex;align-items:center;gap:8px;padding:0 12px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#57606A" fill="none" stroke="#57606A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 C5 6 19 6 22 12 C19 18 5 18 2 12 Z"/><circle cx="12" cy="12" r="3"/></svg><input id="sq" placeholder="Search by name" style="flex:1;border:0;outline:none;background:transparent;font-size:15px;font-family:Inter,sans-serif;min-width:0"></div></div>
+<a class="th" href="Chat.dc.html"><img class="av" src="/_blob/33ad2f40d80239d0a2b7a5868b216f7c" alt=""><span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between"><b style="font-size:15px">Rohan · Owner</b><span style="font-size:12px;color:#C2410C;font-weight:700">10:42</span></span><span style="display:flex;align-items:center;gap:6px;margin-top:3px"><img src="/_blob/c4679f88dba536f73d405cc5b73f0dc7" alt="" style="width:22px;height:22px;border-radius:6px;object-fit:cover"><span style="font-size:13.5px;color:#171A21;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Saturday 11 am works for a visit?</span></span></span><span style="min-width:22px;height:22px;border-radius:11px;background:#D63E12;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span></a>
+<a class="th" href="Chat.dc.html"><img class="av" src="/_blob/5e89db848901f4161ac8b6f9a303a75b" alt=""><span style="flex:1"><span style="display:flex;justify-content:space-between"><b style="font-size:15px">Priya</b><span class="lbl" style="font-size:12px">now</span></span><span style="display:flex;align-items:center;gap:6px;margin-top:4px;color:#5B3CC4;font-size:13.5px;font-weight:600">typing <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><circle class="d1" cx="4" cy="4" r="2.4" fill="#5B3CC4"></circle><circle class="d2" cx="11" cy="4" r="2.4" fill="#5B3CC4"></circle><circle class="d3" cx="18" cy="4" r="2.4" fill="#5B3CC4"></circle></svg></span></span></a>
+<a class="th" href="Chat.dc.html"><img class="av" src="/_blob/ff883149a4ca40a956677bbc75f13921" alt=""><span style="flex:1"><span style="display:flex;justify-content:space-between"><b style="font-size:15px">Ananya</b><span class="lbl" style="font-size:12px">Yesterday</span></span><span class="lbl" style="display:flex;align-items:center;gap:5px;margin-top:3px;font-size:13.5px"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#14632F" fill="none" stroke="#14632F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18 H13"/></svg>You both shared numbers</span></span></a>
+<a class="th" href="Chat.dc.html"><img class="av" src="/_blob/35708f0a8120aea40fea1b905ecc5484" alt="" style="border-radius:14px"><span style="flex:1"><span style="display:flex;justify-content:space-between"><b style="font-size:15px">Sunrise PG</b><span class="lbl" style="font-size:12px">Mon</span></span><span class="lbl" style="display:block;margin-top:3px;font-size:13.5px">Visit confirmed for Sun 6 Dec</span></span></a>
+<div style="display:flex;align-items:center;gap:8px;margin:14px 16px;padding:12px;border-radius:12px;background:#F1EDFD;color:#5B3CC4;font-size:13px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#5B3CC4" fill="none" stroke="#5B3CC4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10 V7 C8 3 16 3 16 7"/></svg>Phone numbers are hidden in chat until you both choose to share.</div>
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:78px;background:#FFFFFF;border-top:1px solid #EEF0F3;display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));padding:0 6px 10px;box-sizing:border-box;z-index:5">
+  <a href="Home.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 V20 H15 V14 H9 V20 H3 Z" fill="none" stroke="#57606A" stroke-width="2" stroke-linejoin="round"></path></svg>Home</a>
+  <a href="Search.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#57606A" stroke-width="2"></circle><path d="M16 16 L20 20" stroke="#57606A" stroke-width="2.2" stroke-linecap="round"></path></svg>Search</a>
+  <a href="Finder.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5" fill="none" stroke="#57606A" stroke-width="2"></circle><circle cx="15" cy="12" r="5" fill="none" stroke="#57606A" stroke-width="2"></circle></svg>Roommates</a>
+  <a href="Inbox.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;color:#171A21"><span style="position:absolute;top:0;left:50%;width:28px;margin-left:-14px;height:3px;border-radius:0 0 4px 4px;background:#D63E12"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 H20 V16 H11 L6 20 V16 H4 Z" fill="#FDE4DA" stroke="#D63E12" stroke-width="2" stroke-linejoin="round"></path></svg>Chats</a>
+  <a href="MyProfile.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11.5px;font-weight:500;color:#57606A"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="none" stroke="#57606A" stroke-width="2"></circle><path d="M4 20 C5 15 19 15 20 20" fill="none" stroke="#57606A" stroke-width="2" stroke-linecap="round"></path></svg>Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
