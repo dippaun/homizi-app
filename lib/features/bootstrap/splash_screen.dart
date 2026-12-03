@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
@@ -111,6 +112,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Spacer(),
+                  const Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: HomiziColors.logoOrange,
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                      ),
+                      child: SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Center(
+                          child: HomiziSquareMark(
+                            size: 36,
+                            color: HomiziColors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const FadeUp(
                     child: Text(
                       'Homizi',

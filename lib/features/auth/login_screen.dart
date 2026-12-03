@@ -1216,6 +1216,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (phone)
+            Text(
+              homiziText(context, 'Verify your number'),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+                color: HomiziColors.ink,
+              ),
+            ),
+          const SizedBox(height: 14),
           const Center(child: OtpHeroBadge(size: 72)),
           const SizedBox(height: 14),
           Text(
@@ -1274,6 +1285,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   )
                 : Text(homiziText(context, 'Verify and continue')),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            homiziText(
+              context,
+              'Your number stays private. We only use it to send this code.',
+            ),
+            style: const TextStyle(color: HomiziColors.muted, fontSize: 13),
           ),
           const SizedBox(height: 10),
           const _LegalLine(),
@@ -1829,11 +1848,11 @@ class _GradientButton extends StatelessWidget {
               key: buttonKey,
               style: FilledButton.styleFrom(
                 backgroundColor: enabled
-                    ? HomiziColors.accent
-                    : HomiziColors.accentWash,
-                disabledBackgroundColor: HomiziColors.accentWash,
-                foregroundColor: HomiziColors.ink,
-                disabledForegroundColor: HomiziColors.ink,
+                    ? HomiziColors.primary
+                    : HomiziColors.accentDisabled,
+                disabledBackgroundColor: HomiziColors.accentDisabled,
+                foregroundColor: HomiziColors.onPrimary,
+                disabledForegroundColor: HomiziColors.onPrimary,
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),

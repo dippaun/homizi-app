@@ -61,10 +61,10 @@ abstract final class HomiziTheme {
 
   static final ButtonStyle _filled =
       FilledButton.styleFrom(
-        backgroundColor: HomiziColors.accent,
-        foregroundColor: HomiziColors.ink,
+        backgroundColor: HomiziColors.primary,
+        foregroundColor: HomiziColors.onPrimary,
         disabledBackgroundColor: HomiziColors.accentDisabled,
-        disabledForegroundColor: HomiziColors.ink,
+        disabledForegroundColor: HomiziColors.onPrimary,
         minimumSize: const Size(44, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         elevation: 0,
@@ -73,7 +73,7 @@ abstract final class HomiziTheme {
           fontFamily: 'PlusJakartaSans',
           fontSize: 16,
           fontWeight: FontWeight.w800,
-          color: HomiziColors.ink,
+          color: HomiziColors.onPrimary,
         ),
       ).copyWith(
         overlayColor: WidgetStateProperty.resolveWith((states) {

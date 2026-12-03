@@ -367,6 +367,38 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
             Positioned(left: 12, top: 12, right: 64, child: badges)
           else
             Positioned(left: 12, right: 12, bottom: 12, child: badges),
+          if (full)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.data.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      color: HomiziColors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${widget.data.place} · ${widget.data.rentLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: HomiziColors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (widget.onContact != null)
             Positioned(
               top: 56,

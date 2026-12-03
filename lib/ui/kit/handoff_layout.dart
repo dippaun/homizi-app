@@ -784,8 +784,8 @@ class HandoffCta extends StatelessWidget {
               key: buttonKey,
               onPressed: busy ? null : onPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: HomiziColors.accent,
-                foregroundColor: HomiziColors.ink,
+                backgroundColor: HomiziColors.primary,
+                foregroundColor: HomiziColors.onPrimary,
                 disabledBackgroundColor: HomiziColors.accentDisabled,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -802,14 +802,14 @@ class HandoffCta extends StatelessWidget {
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: HomiziColors.ink,
+                        color: HomiziColors.onPrimary,
                       ),
                     )
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (icon != null) ...[
-                          Icon(icon, color: HomiziColors.ink, size: 20),
+                          Icon(icon, color: HomiziColors.onPrimary, size: 20),
                           const SizedBox(width: 8),
                         ],
                         Flexible(

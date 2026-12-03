@@ -37,12 +37,18 @@ void main() {
       greaterThan(4.5),
     );
     expect(_contrast(HomiziColors.muted, HomiziColors.white), greaterThan(4.5));
-    expect(_contrast(HomiziColors.ink, HomiziColors.accent), greaterThan(4.5));
+    expect(
+      _contrast(HomiziColors.onPrimary, HomiziColors.primary),
+      greaterThan(4.5),
+    );
     expect(
       _contrast(HomiziColors.ink, HomiziColors.accentWash),
       greaterThan(4.5),
     );
-    expect(_contrast(HomiziColors.white, HomiziColors.accent), lessThan(4.5));
+    expect(
+      _contrast(HomiziColors.onPrimary, HomiziColors.primary),
+      greaterThan(4.5),
+    );
 
     final light = HomiziTheme.light();
     expect(light.useMaterial3, isTrue);
@@ -73,7 +79,10 @@ void main() {
       _contrast(HomiziColors.accentWash, HomiziColors.nightAccentContainer),
       greaterThan(4.5),
     );
-    expect(_contrast(HomiziColors.ink, HomiziColors.accent), greaterThan(4.5));
+    expect(
+      _contrast(HomiziColors.onPrimary, HomiziColors.primary),
+      greaterThan(4.5),
+    );
 
     final dark = HomiziTheme.dark();
     expect(dark.useMaterial3, isTrue);
@@ -86,7 +95,9 @@ void main() {
   });
 
   test('the accent stays logo orange and supporting pairs stay readable', () {
-    expect(HomiziColors.accent, HomiziColors.brandOrange);
+    expect(HomiziColors.primary, const Color(0xFFD63E12));
+    expect(HomiziColors.accent, HomiziColors.primary);
+    expect(HomiziColors.logoOrange, const Color(0xFFF75620));
     expect(HomiziColors.brandYellow, const Color(0xFFFFD20A));
     expect(HomiziColors.ink, const Color(0xFF171A21));
     expect(HomiziColors.soft, const Color(0xFFF6F5F3));
@@ -141,6 +152,6 @@ void main() {
       _contrast(light.colorScheme.onError, light.colorScheme.error),
       greaterThan(4.5),
     );
-    expect(light.colorScheme.primary, HomiziColors.brandOrange);
+    expect(light.colorScheme.primary, HomiziColors.primary);
   });
 }
