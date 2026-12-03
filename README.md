@@ -4,6 +4,21 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Full restyle and leftover sample-card removal (3 Dec 2026)
+
+[PR 183](https://github.com/dippaun/homizi-app/pull/183). Profile, owner, PG, broker, tools, and Premium screens share the handoff cards and icon tiles. Guest roommate browse no longer shows the Aditi Mehta sample card, and guest home and search no longer mix the demo catalog into listings. Phone shots are 390×844 at scale 2, taken from the local web build. Headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs), so these are the signed-out screens. Premium, Tools, Settings, Owners, Broker, and Payments all redirect unsigned visitors to the empty Sign in form. The PG owner, More, and Home services screens were reachable without signing in.
+
+<p>
+<img src="23-full-restyle/01-home.png" width="240" alt="Signed-out Home, no sample listing cards">
+<img src="23-full-restyle/02-roommates.png" width="240" alt="Signed-out roommate empty state, no Aditi Mehta card">
+<img src="23-full-restyle/03-search.png" width="240" alt="Search Properties signed-out tenant gate">
+<img src="23-full-restyle/04-sign-in.png" width="240" alt="Empty Sign in form">
+<img src="23-full-restyle/05-profile.png" width="240" alt="Profile asks unsigned visitors to sign in">
+<img src="23-full-restyle/06-pg.png" width="240" alt="Restyled PG owner home">
+<img src="23-full-restyle/07-more.png" width="240" alt="Restyled More screen">
+<img src="23-full-restyle/08-services.png" width="240" alt="Restyled Home services">
+</p>
+
 ## Real listings, empty states, and Premium (3 Dec 2026)
 
 [PR 178](https://github.com/dippaun/homizi-app/pull/178), [PR 179](https://github.com/dippaun/homizi-app/pull/179), [PR 181](https://github.com/dippaun/homizi-app/pull/181), and [PR 182](https://github.com/dippaun/homizi-app/pull/182). Shared design widgets and admin routes, signed-in home and search on real listings only, roommate and shared-home feeds without sample rows, leftover sample-data removal, empty states, Premium, and admin counts. Phone shots are 390×844 at scale 2, taken from the local web build. Headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs), so these are the signed-out screens. Admin redirects unsigned visitors to Sign in. The roommate card is the signed-out catalog, not the signed-in empty feed from #181.
