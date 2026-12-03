@@ -2,6 +2,25 @@
 -- HOMIZI · Central registration, migration 2 of 4: copy existing data
 -- Approved by Deep, 29 Nov 2026 (question card t194s1702).
 --
+-- The sync below reads legal-name columns on profiles. A fresh replay
+-- reaches this file before 20261203120200_apply_profile_verification.sql,
+-- which is the migration that adds them. Add the same columns here so the
+-- backfill can run. The later file uses "if not exists" and then adds the
+-- check constraints.
+alter table public.profiles
+  add column if not exists first_name text,
+  add column if not exists last_name text,
+  add column if not exists nickname text,
+  add column if not exists age smallint,
+  add column if not exists gender text,
+  add column if not exists company_name text,
+  add column if not exists mobile_verified boolean not null default false,
+  add column if not exists email_verified boolean not null default false,
+  add column if not exists identity_verified boolean not null default false,
+  add column if not exists selfie_verified boolean not null default false,
+  add column if not exists show_photo_to_verified boolean not null default false,
+  add column if not exists selfie_path text;
+
 -- One idempotent function, private.regen_sync_user(uid), derives every
 -- new row (account_identity, account_contacts, identity_checks,
 -- account_roles, role_tenant, role_tenant_lifestyle, role_owner,
