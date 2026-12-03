@@ -209,6 +209,13 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
         !isHomiziRoleWire(session.homiziWire) ||
         gate.asData?.value == true;
     final name = _name;
+    if (first && !_left) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_left) {
+          _chooseRole();
+        }
+      });
+    }
     final headline = first
         ? (name.isEmpty ? 'Welcome home! 🎉' : 'Welcome home, $name! 🎉')
         : (name.isEmpty ? 'Welcome back!' : 'Welcome back, $name!');

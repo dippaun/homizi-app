@@ -20,6 +20,8 @@ Future<void> rememberWorkplace(
   if (!place.hasCoordinates && !place.manual) {
     return;
   }
+  final typed = place.manual && !place.hasCoordinates;
+  final centre = typed ? _cityCentre(ref) : null;
   final repo = ref.read(officeRepositoryProvider);
   try {
     await repo.load();
@@ -41,8 +43,14 @@ Future<void> rememberWorkplace(
         id: isUuid(storedId) ? storedId : newOfficeId(),
         label: label,
         placeId: place.placeId ?? current?.placeId,
-        latitude: place.latitude ?? current?.latitude,
-        longitude: place.longitude ?? current?.longitude,
+        latitude: place.latitude ?? centre?.latitude ?? current?.latitude,
+        longitude: place.longitude ?? centre?.longitude ?? current?.longitude,
+        nearbyNotes: [
+          if (typed && centre != null) 'Approximate: city centre',
+          ...?current?.nearbyNotes.where(
+            (note) => note != 'Approximate: city centre',
+          ),
+        ],
         transport: transport ?? current?.transport ?? TransportMode.car,
         maxCommuteMinutes:
             maxCommuteMinutes ?? current?.maxCommuteMinutes ?? 45,
@@ -52,6 +60,11 @@ Future<void> rememberWorkplace(
   }
   ref.read(officeRevisionProvider.notifier).bump();
   await _rememberCompany(ref, label);
+}
+
+GeoFix? _cityCentre(WidgetRef ref) {
+  final draft = ref.read(profileCreateStoreProvider).draft.city;
+  return cityCentreFor(draft);
 }
 
 Future<void> _rememberCompany(WidgetRef ref, String label) async {

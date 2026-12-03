@@ -1,6 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:homizi/core/storage/storage_key.dart';
+
+/// Widget tests never answer the preferences channel, so a wait hangs the suite.
+bool _deviceStoreAnswers() {
+  final name = WidgetsBinding.instance.runtimeType.toString();
+  return !name.contains('Test');
+}
 
 /// On-device string store. Android and Apple use the shared_preferences
 /// plugin that supabase_flutter already links. A missing plugin keeps the
@@ -48,6 +55,9 @@ Future<void> removeDeviceString(String key) =>
 
 /// Reads [key] exactly as stored. Callers that already namespaced a key use this.
 Future<String?> readDeviceStringRaw(String key) async {
+  if (!_deviceStoreAnswers()) {
+    return null;
+  }
   try {
     return await _readKey(key);
   } on MissingPluginException {
@@ -60,6 +70,9 @@ Future<String?> readDeviceStringRaw(String key) async {
 }
 
 Future<bool> writeDeviceStringRaw(String key, String value) async {
+  if (!_deviceStoreAnswers()) {
+    return false;
+  }
   try {
     await _writeKey(key, value);
     return true;
@@ -71,6 +84,9 @@ Future<bool> writeDeviceStringRaw(String key, String value) async {
 }
 
 Future<void> removeDeviceStringRaw(String key) async {
+  if (!_deviceStoreAnswers()) {
+    return;
+  }
   try {
     await _removeKey(key);
   } on MissingPluginException {

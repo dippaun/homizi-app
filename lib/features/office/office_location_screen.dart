@@ -12,6 +12,8 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/personalize/personalization.dart';
+import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -187,12 +189,25 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
       for (final part in _nearby.text.split(','))
         if (part.trim().isNotEmpty) part.trim(),
     ];
+    var latitude = _place?.latitude;
+    var longitude = _place?.longitude;
+    if (latitude == null || longitude == null) {
+      final savedCity = ref.read(personalizationProvider).city.trim().isEmpty
+          ? ref.read(profileCreateStoreProvider).draft.city
+          : ref.read(personalizationProvider).city;
+      final centre = cityCentreFor(savedCity);
+      if (centre != null) {
+        latitude = centre.latitude;
+        longitude = centre.longitude;
+        notes.insert(0, 'Approximate: city centre');
+      }
+    }
     final office = OfficeLocation(
       id: _editingId ?? newOfficeId(),
       label: label,
       placeId: _place?.placeId,
-      latitude: _place?.latitude,
-      longitude: _place?.longitude,
+      latitude: latitude,
+      longitude: longitude,
       transport: _mode,
       maxCommuteMinutes: _minutes,
       primary: true,
@@ -319,7 +334,7 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
                         ),
                         const SizedBox(height: 20),
                         const Text(
-                          'Preferred Transport Mode',
+                          'How do you usually travel?',
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontWeight: FontWeight.w800,
@@ -348,7 +363,7 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
                         ),
                         const SizedBox(height: 18),
                         const Text(
-                          'Max Commute Time (One Way)',
+                          "Longest trip you're happy with",
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontWeight: FontWeight.w800,

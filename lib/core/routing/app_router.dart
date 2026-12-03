@@ -306,7 +306,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.splash,
         pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const FadeUp(child: SplashScreen())),
+            homiziTransitionPage(state, const SplashScreen()),
       ),
       GoRoute(
         path: RoutePaths.demoDone,
@@ -336,16 +336,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.login,
         pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const FadeUp(child: LoginScreen())),
+            homiziTransitionPage(state, const LoginScreen()),
       ),
       GoRoute(
         path: RoutePaths.registerFinish,
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          FadeUp(
-            child: RegistrationFinishScreen(
-              ready: state.uri.queryParameters['ready'] == '1',
-            ),
+          RegistrationFinishScreen(
+            ready: state.uri.queryParameters['ready'] == '1',
           ),
         ),
       ),
@@ -470,14 +468,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.likes,
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          guardPrivateRoute(state, const FadeUp(child: TenantLikesScreen())),
+          guardPrivateRoute(state, const TenantLikesScreen()),
         ),
       ),
       GoRoute(
         path: RoutePaths.chats,
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          guardPrivateRoute(state, const FadeUp(child: ChatInboxScreen())),
+          guardPrivateRoute(state, const ChatInboxScreen()),
         ),
         routes: [
           GoRoute(
@@ -682,11 +680,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.profileCreate,
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          FadeUp(
-            child: ProfileCreateScreen(
-              registrationFinish:
-                  state.uri.queryParameters['registration'] == '1',
-            ),
+          ProfileCreateScreen(
+            registrationFinish:
+                state.uri.queryParameters['registration'] == '1',
           ),
         ),
       ),

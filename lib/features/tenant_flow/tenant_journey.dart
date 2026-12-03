@@ -394,7 +394,7 @@ class _BrowseCard extends StatelessWidget {
                 key: Key('tenant-interested-${pick.id}'),
                 onPressed: onInterested,
                 style: FilledButton.styleFrom(
-                  backgroundColor: HomiziColors.logoOrange,
+                  backgroundColor: HomiziColors.primary,
                   foregroundColor: HomiziColors.ink,
                 ),
                 child: Text(homiziText(context, 'Interested')),

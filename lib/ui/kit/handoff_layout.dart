@@ -784,8 +784,8 @@ class HandoffCta extends StatelessWidget {
               key: buttonKey,
               onPressed: busy ? null : onPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: HomiziColors.accent,
-                foregroundColor: HomiziColors.ink,
+                backgroundColor: HomiziColors.primary,
+                foregroundColor: HomiziColors.onPrimary,
                 disabledBackgroundColor: HomiziColors.accentDisabled,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -802,14 +802,14 @@ class HandoffCta extends StatelessWidget {
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: HomiziColors.ink,
+                        color: HomiziColors.onPrimary,
                       ),
                     )
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (icon != null) ...[
-                          Icon(icon, color: HomiziColors.ink, size: 20),
+                          Icon(icon, color: HomiziColors.onPrimary, size: 20),
                           const SizedBox(width: 8),
                         ],
                         Flexible(
@@ -1100,6 +1100,7 @@ class HandoffAreaCard extends StatelessWidget {
     required this.name,
     required this.detail,
     required this.onTap,
+    this.photo,
     this.cardKey,
     super.key,
   });
@@ -1107,6 +1108,7 @@ class HandoffAreaCard extends StatelessWidget {
   final String name;
   final String detail;
   final VoidCallback onTap;
+  final Widget? photo;
   final Key? cardKey;
 
   @override
@@ -1128,31 +1130,47 @@ class HandoffAreaCard extends StatelessWidget {
               colors: [Color(0xFF6B5344), Color(0xFF171A21)],
             ),
           ),
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: handoffTitle.copyWith(
-                      color: HomiziColors.white,
-                      fontSize: 16,
-                    ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ?photo,
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00171A21), Color(0xCC171A21)],
+                    stops: [0.35, 1],
                   ),
-                  Text(
-                    detail,
-                    style: handoffLabel.copyWith(
-                      color: HomiziColors.white,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: handoffTitle.copyWith(
+                          color: HomiziColors.white,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        detail,
+                        style: handoffLabel.copyWith(
+                          color: HomiziColors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -39,7 +39,7 @@ InputDecoration homiziFieldDecoration({
 /// Orange action. Disabled ink sits on the pale wash, never white on orange.
 ButtonStyle homiziPrimaryButtonStyle() {
   return FilledButton.styleFrom(
-    backgroundColor: HomiziColors.logoOrange,
+    backgroundColor: HomiziColors.primary,
     foregroundColor: HomiziColors.ink,
     disabledBackgroundColor: HomiziColors.accentWash,
     disabledForegroundColor: HomiziColors.ink,

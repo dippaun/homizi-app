@@ -183,26 +183,111 @@ class _RegistrationFinishScreenState
   }
 
   Widget _rolesPage() {
+    const rows = <(String, String, String, String)>[
+      (
+        'tenant',
+        'Looking for a home',
+        'Rent a home, room or PG',
+        'assets/photos/living_04.webp',
+      ),
+      (
+        'finder',
+        'Looking for a flatmate',
+        'Share a flat with someone like you',
+        'assets/photos/bed_01.webp',
+      ),
+      (
+        'host',
+        'I own a home',
+        'Rent it out to verified tenants',
+        'assets/photos/exterior_01.webp',
+      ),
+      (
+        'pg',
+        'I run a PG',
+        'List beds, meals and rules',
+        'assets/photos/kitchen_01.webp',
+      ),
+      (
+        'partner',
+        'I am a broker',
+        'Show listings, get verified leads',
+        'assets/photos/workspace_01.webp',
+      ),
+    ];
     return Column(
       children: [
+        const SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Welcome to Homizi',
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: HomiziColors.ink,
+                  ),
+                ),
+              ),
+              Text(
+                '2 of 7',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: HomiziColors.muted,
+                ),
+              ),
+              SizedBox(width: 16),
+            ],
+          ),
+        ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [
-              ProfileRoleSelect(
-                goals: firstLoginGoals,
-                heading: 'What do you want to do?',
-                selected: _roles,
-                error: _error,
-                errorKey: const Key('registration-error'),
-                onToggle: (id) => setState(() {
-                  _lockedIn = true;
-                  if (!_roles.add(id)) {
-                    _roles.remove(id);
-                  }
-                  _error = null;
-                }),
+              const Text(
+                'What brings you here?',
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: HomiziColors.ink,
+                ),
               ),
+              const SizedBox(height: 8),
+              const Text(
+                'Pick one to start. You can add more later from your profile, without filling anything twice.',
+                style: TextStyle(color: HomiziColors.muted, height: 1.5),
+              ),
+              const SizedBox(height: 12),
+              for (final row in rows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _RolePhotoRow(
+                    roleId: row.$1,
+                    title: row.$2,
+                    subtitle: row.$3,
+                    photo: row.$4,
+                    selected: _roles.contains(row.$1),
+                    onTap: () => setState(() {
+                      _lockedIn = true;
+                      if (!_roles.add(row.$1)) {
+                        _roles.remove(row.$1);
+                      }
+                      _error = null;
+                    }),
+                  ),
+                ),
+              if (_error != null)
+                Text(
+                  homiziText(context, _error!),
+                  key: const Key('registration-error'),
+                  style: const TextStyle(color: HomiziColors.error),
+                ),
             ],
           ),
         ),
@@ -285,6 +370,85 @@ class _RegistrationFinishScreenState
           ],
         ),
       ],
+    );
+  }
+}
+
+class _RolePhotoRow extends StatelessWidget {
+  const _RolePhotoRow({
+    required this.roleId,
+    required this.title,
+    required this.subtitle,
+    required this.photo,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String roleId;
+  final String title;
+  final String subtitle;
+  final String photo;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      child: Material(
+        color: selected ? HomiziColors.cautionWash : HomiziColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? HomiziColors.primary : HomiziColors.line,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          key: Key('profile-role-$roleId'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    photo,
+                    width: 64,
+                    height: 64,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: HomiziColors.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: HomiziColors.muted),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

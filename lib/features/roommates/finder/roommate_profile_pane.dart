@@ -283,7 +283,7 @@ class _RoommateProfilePaneState extends ConsumerState<RoommateProfilePane> {
                     children: [
                       CircleAvatar(
                         radius: 12,
-                        backgroundColor: HomiziColors.logoOrange,
+                        backgroundColor: HomiziColors.primary,
                         child: Text(
                           'P${i + 1}',
                           style: const TextStyle(

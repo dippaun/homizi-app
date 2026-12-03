@@ -108,7 +108,7 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const Key('auth-open-login')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byKey(const Key('continue-google')), findsOneWidget);
     expect(find.byKey(const Key('sign-in-with-mobile')), findsNothing);
@@ -174,9 +174,11 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const Key('auth-open-login')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.byKey(const Key('continue-google')));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('continue-google')));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text(googleOpeningMessage), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));

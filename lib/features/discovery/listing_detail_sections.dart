@@ -817,7 +817,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
         child: TextButton(
           key: const Key('listing-add-office'),
           style: TextButton.styleFrom(
-            foregroundColor: HomiziColors.logoOrange,
+            foregroundColor: HomiziColors.primary,
             padding: EdgeInsets.zero,
             minimumSize: const Size(48, 36),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1548,12 +1548,14 @@ class ListingActionBar extends StatelessWidget {
     required this.onSkip,
     required this.onSave,
     required this.onInterested,
+    this.price,
     super.key,
   });
 
   final bool saved;
   final bool busy;
   final String? note;
+  final String? price;
   final VoidCallback? onSkip;
   final VoidCallback? onSave;
   final VoidCallback? onInterested;
@@ -1578,8 +1580,27 @@ class ListingActionBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
+              if ((price ?? '').trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    price!,
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               Row(
                 children: [
+                  _BarButton(
+                    key: const Key('listing-book-visit'),
+                    icon: Icons.event_available_outlined,
+                    label: 'Book a visit',
+                    onPressed: busy ? null : onInterested,
+                  ),
+                  const SizedBox(width: 8),
                   _BarButton(
                     key: const Key('listing-skip'),
                     icon: Icons.close,
@@ -1688,7 +1709,7 @@ class _InterestButton extends StatelessWidget {
                         Text(
                           homiziText(context, label),
                           style: const TextStyle(
-                            color: HomiziColors.ink,
+                            color: HomiziColors.onPrimary,
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                           ),
@@ -1698,7 +1719,7 @@ class _InterestButton extends StatelessWidget {
                           const Icon(
                             Icons.arrow_forward,
                             size: 18,
-                            color: HomiziColors.ink,
+                            color: HomiziColors.onPrimary,
                           ),
                         ],
                       ],

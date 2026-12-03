@@ -15,8 +15,12 @@ abstract final class HomiziColors {
   static const Color brandDeepRed = Color(0xFFA92310);
   static const Color brandDarkRed = Color(0xFF88180B);
 
-  /// Primary CTA. Ink on this orange is about 6.0:1. White is about 2.7:1.
-  static const Color accent = brandOrange;
+  /// Design primary button. White on this red is about 4.6:1.
+  static const Color primary = Color(0xFFD63E12);
+  static const Color onPrimary = Color(0xFFFFFFFF);
+
+  /// Primary CTA. Matches [primary] so existing buttons pick up the design.
+  static const Color accent = primary;
 
   /// Logo and splash orange from the mark (`#F75620`). Not the CTA accent.
   /// White text is not used on this colour.
