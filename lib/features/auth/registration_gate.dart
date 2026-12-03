@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 
@@ -46,6 +48,17 @@ final registrationGateProvider = FutureProvider<bool>((ref) async {
   final session = ref.watch(sessionProvider);
   final uid = session.userId;
   if (uid == null || uid.isEmpty || !session.hasAccount) {
+    return false;
+  }
+  // Staff run the app. They are never asked to register or pick a role.
+  // Waiting here keeps the router on its current page until staff status is
+  // known, so a reload or a deep link cannot land on the role page first.
+  if (await ref.watch(adminAccessProvider.future)) {
+    return false;
+  }
+  // The server already says whether this person has an active or submitted
+  // role and a name. That outranks the device's own copy.
+  if (accountIsRegistered(await RegistrationRepository.myAccount())) {
     return false;
   }
   try {
@@ -95,4 +108,16 @@ String? forcedRegistrationPath({
     return null;
   }
   return RoutePaths.registerFinish;
+}
+
+/// True when the account row from the server shows a finished registration:
+/// an active or submitted role and a public name. Anything unclear is false,
+/// so the usual checks decide.
+bool accountIsRegistered(Map<String, dynamic>? account) {
+  if (account == null || account['next'] != 'home') {
+    return false;
+  }
+  final identity = account['identity'];
+  final name = identity is Map ? identity['public_name']?.toString() : null;
+  return (name ?? '').trim().length >= 2;
 }
