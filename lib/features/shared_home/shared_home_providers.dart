@@ -10,6 +10,7 @@ import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
+import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_catalog.dart';
 import 'package:homizi/features/shared_home/shared_home_repository.dart';
@@ -102,6 +103,7 @@ class SharedHomesState {
 /// Real shared listings from discovery, then the sample homes.
 final sharedHomesProvider = Provider<SharedHomesState>((ref) {
   final discovery = ref.watch(discoveryProvider);
+  final signedIn = ref.watch(signedInProvider);
   final city = ref.watch(feedCityProvider);
   final details = ref.watch(sharedHomeDetailsProvider).asData?.value ?? {};
   final real = [
@@ -120,19 +122,21 @@ final sharedHomesProvider = Provider<SharedHomesState>((ref) {
               ),
         ),
   ];
+  final samples = signedIn
+      ? const <SharedHome>[]
+      : [
+          for (final home
+              in orderListingsByCity([
+                for (final home in sampleSharedHomes) home.listing,
+              ], city).map(
+                (listing) => sampleSharedHomes.firstWhere(
+                  (home) => home.listing.id == listing.id,
+                ),
+              ))
+            home,
+        ];
   return SharedHomesState(
-    homes: [
-      ...real,
-      for (final home
-          in orderListingsByCity([
-            for (final home in sampleSharedHomes) home.listing,
-          ], city).map(
-            (listing) => sampleSharedHomes.firstWhere(
-              (home) => home.listing.id == listing.id,
-            ),
-          ))
-        home,
-    ],
+    homes: [...real, ...samples],
     loading: discovery.loading && discovery.listings.isEmpty,
     error: discovery.listings.isEmpty ? discovery.error : null,
   );

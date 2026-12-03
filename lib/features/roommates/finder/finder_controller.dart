@@ -475,8 +475,7 @@ class FinderController extends Notifier<FinderSnapshot> {
   }
 }
 
-/// Signed-in roommate deck. An empty project stays empty. A missing table
-/// falls back to the bundled catalog and [usedSample] is set.
+/// Signed-in roommate deck. An empty or missing project stays empty.
 class LiveFinderSource implements FinderSource {
   LiveFinderSource(this._remote);
 
@@ -492,8 +491,8 @@ class LiveFinderSource implements FinderSource {
       return live;
     } catch (error) {
       if (isMissingRelation(error)) {
-        usedSample = true;
-        return finderPeople;
+        usedSample = false;
+        return const [];
       }
       rethrow;
     }
