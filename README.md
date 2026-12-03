@@ -4,6 +4,22 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Handoff polish: exact animations and city fixes (3 Dec 2026)
+
+[PR 187](https://github.com/dippaun/homizi-app/pull/187). Sign in says Get code, signed-out Explore hides other-city areas, and the roommate heading no longer falls back to Ahmedabad. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs). Animations such as typing dots, shine, pulse, the fit ring, and the pin drop need a signed-in session or a later interaction and are not shown here.
+
+<p>
+<img src="26-polish/01-sign-in.png" width="240" alt="Sign in with Get code CTA">
+<img src="26-polish/02-home.png" width="240" alt="Signed-out Home, Homes for you">
+<img src="26-polish/03-search.png" width="240" alt="Search Properties signed-out tenant gate">
+<img src="26-polish/04-roommates.png" width="240" alt="Roommate heading without an Ahmedabad fallback">
+<img src="26-polish/05-more.png" width="240" alt="More screen">
+<img src="26-polish/06-services.png" width="240" alt="Home services">
+<img src="26-polish/07-profile.png" width="240" alt="Profile sign-in gate">
+<img src="26-polish/08-post-property.png" width="240" alt="List a property chooser">
+<img src="26-polish/09-explore.png" width="240" alt="Explore with no other-city area grid">
+</p>
+
 ## Handoff HTML rebuild (3 Dec 2026)
 
 [PR 186](https://github.com/dippaun/homizi-app/pull/186). Every mapped app screen is marked layout replaced: yes in PARITY.md. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs).
