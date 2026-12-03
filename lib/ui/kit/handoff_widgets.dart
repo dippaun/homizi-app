@@ -1,0 +1,433 @@
+import 'package:flutter/material.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
+
+/// Meaning of a 40×40 gradient icon tile.
+enum IconTileMeaning {
+  home,
+  chat,
+  safety,
+  people,
+  likes,
+  alerts,
+  money,
+  location,
+}
+
+/// Shared design-handoff widgets. Primary stays Homizi orange #F47B0B.
+class IconTile extends StatelessWidget {
+  const IconTile({
+    required this.icon,
+    required this.meaning,
+    required this.label,
+    super.key,
+  });
+
+  final IconData icon;
+  final IconTileMeaning meaning;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = switch (meaning) {
+      IconTileMeaning.home => const [Color(0xFFFFA061), Color(0xFFE8531B)],
+      IconTileMeaning.chat => const [Color(0xFF62A8FF), Color(0xFF2F6BEA)],
+      IconTileMeaning.safety => const [Color(0xFF4ED688), Color(0xFF15A04A)],
+      IconTileMeaning.people => const [Color(0xFFB39BFF), Color(0xFF7146EC)],
+      IconTileMeaning.likes => const [Color(0xFFFF85B0), Color(0xFFE0336E)],
+      IconTileMeaning.alerts => const [Color(0xFFFFD25E), Color(0xFFF29A0B)],
+      IconTileMeaning.money => const [Color(0xFF45DCC8), Color(0xFF0D9488)],
+      IconTileMeaning.location => const [Color(0xFFFF8A80), Color(0xFFE5402F)],
+    };
+    return Semantics(
+      label: label,
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+        ),
+        child: Icon(icon, color: HomiziColors.white, size: 20),
+      ),
+    );
+  }
+}
+
+class RowTile extends StatelessWidget {
+  const RowTile({
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: HomiziColors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: HomiziColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (subtitle != null && subtitle!.trim().isNotEmpty)
+                        Text(
+                          subtitle!,
+                          style: const TextStyle(color: HomiziColors.muted),
+                        ),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.buttonKey,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PressScale(
+      child: FilledButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          backgroundColor: HomiziColors.accent,
+          foregroundColor: HomiziColors.ink,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Text(label),
+      ),
+    );
+  }
+}
+
+class SecondaryButton extends StatelessWidget {
+  const SecondaryButton({
+    required this.label,
+    required this.onPressed,
+    this.buttonKey,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PressScale(
+      child: OutlinedButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          foregroundColor: HomiziColors.ink,
+          side: const BorderSide(color: HomiziColors.line),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Text(label),
+      ),
+    );
+  }
+}
+
+class HomiziChip extends StatelessWidget {
+  const HomiziChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: onSelected,
+      showCheckmark: false,
+      selectedColor: HomiziColors.accentWash,
+      backgroundColor: HomiziColors.white,
+      side: const BorderSide(color: HomiziColors.line),
+      labelStyle: const TextStyle(
+        color: HomiziColors.ink,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class StatCard extends StatelessWidget {
+  const StatCard({required this.label, required this.value, super.key});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HomiziColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              color: HomiziColors.ink,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(color: HomiziColors.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+class InfoNote extends StatelessWidget {
+  const InfoNote({required this.text, this.caution = false, super.key});
+
+  final String text;
+  final bool caution;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: caution ? HomiziColors.cautionWash : HomiziColors.roommateWash,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: caution ? HomiziColors.caution : HomiziColors.roommate,
+          height: 1.35,
+        ),
+      ),
+    );
+  }
+}
+
+/// SnackBar used for every "Stays here" result in the screen flow.
+void showHomiziToast(BuildContext context, String message) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null || message.trim().isEmpty) {
+    return;
+  }
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+}
+
+/// Sections fade up 12px, 60ms apart.
+class FadeUp extends StatelessWidget {
+  const FadeUp({required this.child, this.delay = Duration.zero, super.key});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 280) + delay,
+      curve: Curves.easeOut,
+      builder: (context, value, child) {
+        final start = delay.inMilliseconds / 340;
+        final t = ((value - start) / (1 - start)).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 12 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  var _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => setState(() => _down = true),
+      onPointerUp: (_) => setState(() => _down = false),
+      onPointerCancel: (_) => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: const Duration(milliseconds: 80),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// One swipe deck. Drag rotates by dx/20 and shows LIKE, SKIP, or SAVE.
+class HomiziSwipeDeck extends StatefulWidget {
+  const HomiziSwipeDeck({
+    required this.card,
+    required this.onLike,
+    required this.onSkip,
+    this.onSave,
+    super.key,
+  });
+
+  final Widget card;
+  final VoidCallback onLike;
+  final VoidCallback onSkip;
+  final VoidCallback? onSave;
+
+  @override
+  State<HomiziSwipeDeck> createState() => _HomiziSwipeDeckState();
+}
+
+class _HomiziSwipeDeckState extends State<HomiziSwipeDeck> {
+  Offset _drag = Offset.zero;
+
+  void _end(DragEndDetails details) {
+    final dx = _drag.dx;
+    final up = _drag.dy < -80;
+    setState(() => _drag = Offset.zero);
+    if (up && widget.onSave != null) {
+      widget.onSave!();
+      showHomiziToast(context, 'Saved.');
+      return;
+    }
+    if (dx > 80) {
+      widget.onLike();
+      showHomiziToast(context, 'Liked.');
+      return;
+    }
+    if (dx < -80) {
+      widget.onSkip();
+      showHomiziToast(context, 'Skipped.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final angle = _drag.dx / 20 * 0.017;
+    final stamp = _drag.dy < -40
+        ? 'SAVE'
+        : _drag.dx > 24
+        ? 'LIKE'
+        : _drag.dx < -24
+        ? 'SKIP'
+        : '';
+    return GestureDetector(
+      onPanUpdate: (details) => setState(() => _drag += details.delta),
+      onPanEnd: _end,
+      child: Transform.translate(
+        offset: _drag,
+        child: Transform.rotate(
+          angle: angle,
+          child: Stack(
+            children: [
+              widget.card,
+              if (stamp.isNotEmpty)
+                Positioned(
+                  top: 24,
+                  left: stamp == 'SKIP' ? null : 24,
+                  right: stamp == 'SKIP' ? 24 : null,
+                  child: Semantics(
+                    label: stamp,
+                    child: Text(
+                      stamp,
+                      style: TextStyle(
+                        color: stamp == 'LIKE'
+                            ? HomiziColors.success
+                            : stamp == 'SAVE'
+                            ? HomiziColors.roommate
+                            : HomiziColors.error,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

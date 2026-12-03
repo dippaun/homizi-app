@@ -39,6 +39,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/tenant/tenant_intent.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 enum _AuthPanel { closed, login, signup }
 
@@ -348,7 +349,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
       if (error == null) {
         _startCooldown();
-        _snack('Code sent.');
+        _snack('We sent a sign-in link to your email');
       } else {
         _snack(error);
       }
@@ -1643,7 +1644,10 @@ class _LegalLine extends StatelessWidget {
             baseline: TextBaseline.alphabetic,
             child: GestureDetector(
               key: const Key('auth-terms'),
-              onTap: () => context.push(RoutePaths.terms),
+              onTap: () {
+                showHomiziToast(context, 'Opening Terms and Privacy Policy');
+                context.push(RoutePaths.terms);
+              },
               child: Text('Terms', style: link),
             ),
           ),
@@ -1653,7 +1657,10 @@ class _LegalLine extends StatelessWidget {
             baseline: TextBaseline.alphabetic,
             child: GestureDetector(
               key: const Key('auth-privacy'),
-              onTap: () => context.push(RoutePaths.privacy),
+              onTap: () {
+                showHomiziToast(context, 'Opening Privacy Policy');
+                context.push(RoutePaths.privacy);
+              },
               child: Text('Privacy', style: link),
             ),
           ),

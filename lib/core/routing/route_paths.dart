@@ -215,6 +215,9 @@ abstract final class RoutePaths {
   static String listingStats(String id) => '/owner/stats/$id';
   static const report = '/safety/report';
   static const moderation = '/moderation';
+  static const adminHome = '/admin';
+  static const adminUsers = '/admin/people';
+  static const adminReview = '/admin/review';
   static const services = '/services';
   static const serviceRequest = '/services/request';
   static const serviceInfo = '/services/info';
