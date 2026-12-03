@@ -4,7 +4,7 @@ Date: 3 Dec 2026. Compared with `docs/handoff/screens/*.html` and `docs/handoff/
 
 This file maps each HTML artifact to the Flutter route that a signed-in person actually opens, names the animations in that HTML, and says what Flutter does with them.
 
-**layout replaced: yes** means that screen's widget tree was rebuilt to the HTML structure. Every other row is **layout replaced: no**. The only yes in this pass is the sign-up role picker (`RoleSelect.html` → `ProfileRoleSelect`).
+**layout replaced: yes** means that screen's widget tree was rebuilt to the HTML structure. Yes so far: Splash, Login, OTP (the code step on the login screen), RoleSelect, Office title and page, Kyc title, ProfileGaps page, and the earlier MyProfile preview. Every other row is **layout replaced: no**.
 
 ## How to read the HTML animations
 
@@ -33,16 +33,16 @@ Status **partial** means the route exists, data bindings stay, and shared motion
 
 | HTML | Flutter | Route | Layout | Animations |
 |---|---|---|---|---|
-| Splash | `features/bootstrap/splash_screen.dart` | `/splash` | partial | rise via theme pages; splash mark is the existing one |
-| Login | `features/auth/login_screen.dart` | `/login` | partial | rise, press |
-| Otp | `features/auth/contact_otp_screen.dart` | `/login/phone` | partial | rise. Digit carousel (`car`, `dg`) not copied |
+| Splash | `features/bootstrap/splash_screen.dart` | `/splash` | **layout replaced: yes** | soft page, wordmark, Get started, I already have an account |
+| Login | `features/auth/login_screen.dart` | `/login` | **layout replaced: yes** | skyline removed; handoff headline and Get code |
+| Otp | `features/auth/login_screen.dart` code step | `/login` after the code is sent | **layout replaced: yes** | heading is Enter the 6-digit code. Digit carousel not copied |
 | RoleSelect | `features/profile_create/profile_role_select.dart` (also `registration_finish_screen.dart`) | sign-up step and `/register/finish` | **layout replaced: yes** | vertical cards, rise stagger, selected pulse via `RepeatingAnimation`. Old 2×2 and skyline removed. |
 | SignUp | `features/profile_create/profile_create_screen.dart` | `/profile/create` | partial | rise. Step fill/tick not a copy of the HTML |
-| Office | `features/office/office_location_screen.dart` | `/office` | partial | rise. Map pin drop not copied |
+| Office | `features/office/office_location_screen.dart` | `/office` | **layout replaced: yes** | title and page match the handoff. Pin drop not copied |
 | Personalize | `features/personalize/personalize_screen.dart` | `/personalize` | partial | rise |
-| Kyc | `features/verification/kyc_screen.dart` | `/verify` | partial | rise. Scan line not copied. DigiLocker stays hidden until keys exist |
+| Kyc | `features/verification/kyc_screen.dart` | `/verify` | **layout replaced: yes** | title is Verify your identity. Scan line not copied. DigiLocker stays hidden until keys exist |
 | SignupDone | `features/auth/registration_finish_screen.dart` | `/register/finish` | partial | rise |
-| ProfileGaps | `features/profile/profile_gaps_screen.dart` | opened from profile | partial | rise |
+| ProfileGaps | `features/profile/profile_gaps_screen.dart` | opened from profile | **layout replaced: yes** | soft page, percent, missing answers |
 | Home | `features/home/home_screen.dart`, `flats_swipe_deck.dart` | `/home`, `/flats` | partial | swipe deck is `HomiziSwipeDeck` / the flats deck. Nudge ring not copied |
 | TenantHome | `features/tenant_flow/tenant_flow_screen.dart` | `/flow/tenant` | partial | rise |
 | Search | `features/search_properties/search_properties_screen.dart` | `/search/matches` | partial | rise |

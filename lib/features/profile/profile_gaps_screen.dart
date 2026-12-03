@@ -43,12 +43,12 @@ class _ProfileGapsScreenState extends State<ProfileGapsScreen> {
     final gaps = score.gaps;
     return Scaffold(
       key: const Key('profile-gaps-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),
-        backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         title: Text(homiziText(context, 'Finish your profile')),
       ),
       body: ListView(

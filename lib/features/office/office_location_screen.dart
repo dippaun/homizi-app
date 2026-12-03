@@ -228,11 +228,13 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
     final offices = ref.watch(officeRepositoryProvider).offices;
     return Scaffold(
       key: const Key('office-location-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
-        title: const Text('Your Office Location'),
+        title: const Text('Where do you work or study?'),
       ),
       body: _status == ViewStatus.loading
           ? const LoadingState(message: 'Loading your offices')
@@ -251,7 +253,7 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                       children: [
                         const Text(
-                          'Live closer to what matters',
+                          'Office or college address',
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize: 22,
