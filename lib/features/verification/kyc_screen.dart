@@ -372,6 +372,8 @@ class _KycScreenState extends ConsumerState<KycScreen>
       case KycPhase.intro:
         return [
           const SizedBox(height: 8),
+          const HandoffScanLine(),
+          const SizedBox(height: 16),
           const _Hero(
             icon: Icons.verified_user_outlined,
             color: HomiziColors.logoOrange,

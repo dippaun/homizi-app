@@ -309,7 +309,6 @@ class _FitBadge extends StatelessWidget {
           HandoffRing(
             progress: percent / 100,
             size: 76,
-            color: HomiziColors.accent,
           ),
           Column(
             mainAxisSize: MainAxisSize.min,

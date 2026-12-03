@@ -881,7 +881,11 @@ class _Shine extends StatelessWidget {
         child: RepeatingAnimation(
           duration: const Duration(milliseconds: 3600),
           builder: (context, t) {
-            final x = -0.8 + 2.1 * t;
+            // 0–60% holds at left -60%, then eases to 130%.
+            final travel = t <= 0.6
+                ? 0.0
+                : Curves.easeInOut.transform((t - 0.6) / 0.4);
+            final x = -0.6 + (1.3 - -0.6) * travel;
             return Align(
               alignment: Alignment(x, 0),
               child: FractionallySizedBox(
@@ -917,7 +921,8 @@ class HandoffPulseDot extends StatelessWidget {
   Widget build(BuildContext context) {
     return RepeatingAnimation(
       builder: (context, t) {
-        final spread = (t < 0.5 ? t : 1 - t) * 2 * 7;
+        final leg = t < 0.5 ? t / 0.5 : (1 - t) / 0.5;
+        final spread = 7 * Curves.easeInOut.transform(leg);
         return Container(
           width: 8,
           height: 8,

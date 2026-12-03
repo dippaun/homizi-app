@@ -332,7 +332,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final newSaved = saved.fold<int>(0, (sum, item) => sum + item.newCount);
     final featured = _featuredSaved(saved);
     final areaCity = (filters.city ?? cityName).trim();
-    final areas = filterLocalities(localities, city: areaCity).take(4).toList();
+    final areas = _areasWithHomes(
+      localities: localities,
+      city: areaCity,
+      homes: source,
+    );
     final suggestions = filterLocalities(
       localities,
       city: filters.city,
@@ -1087,6 +1091,39 @@ class _ExploreBrowse extends StatelessWidget {
       onTap: () => onArea(place),
     );
   }
+}
+
+/// Localities in the saved city that already have a home. An empty city,
+/// or a city with no homes, hides the area grid so seed places from other
+/// cities never appear as "0 homes".
+List<Locality> _areasWithHomes({
+  required List<Locality> localities,
+  required String city,
+  required List<Listing> homes,
+}) {
+  final place = city.trim();
+  if (place.isEmpty) {
+    return const [];
+  }
+  final rows = <Locality>[];
+  for (final locality in filterLocalities(localities, city: place)) {
+    final count = homes
+        .where(
+          (listing) =>
+              samePlaceCity(listing.city, locality.city) &&
+              listing.locality.trim().toLowerCase() ==
+                  locality.name.trim().toLowerCase(),
+        )
+        .length;
+    if (count == 0) {
+      continue;
+    }
+    rows.add(locality);
+    if (rows.length == 4) {
+      break;
+    }
+  }
+  return rows;
 }
 
 ViewStatus _status({

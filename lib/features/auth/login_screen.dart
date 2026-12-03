@@ -956,9 +956,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   String _sendLabel(AuthContactReading reading) {
     return switch (reading.mode) {
-      AuthContactMode.phone => 'Send code by SMS',
-      AuthContactMode.email => 'Send code to email',
-      AuthContactMode.unknown => 'Continue',
+      AuthContactMode.phone => 'Get code',
+      AuthContactMode.email => 'Get code',
+      AuthContactMode.unknown => 'Get code',
     };
   }
 
@@ -1060,7 +1060,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           if (reading.isPhone && phoneWhatsappOtp) ...[
             _whatsAppSendButton(
               buttonKey: const Key('send-code'),
-              label: 'Send code on WhatsApp',
+              label: 'Get code',
               spinning: _busy && _phoneChannel == PhoneOtpChannel.whatsapp,
               onPressed: _busy
                   ? null

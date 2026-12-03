@@ -21,7 +21,13 @@ Shared keyframes and the Flutter widget that implements them:
 | `grow` | Scale Y from the bottom, 1s | `HandoffGrow` | done, not mounted on every chart |
 | `shine`, `pul` | Infinite sheen and pulse | `RepeatingAnimation` and `HandoffPulseDot` | mounted. The ticker stops when reduced motion is on, `TickerMode` is off, or a widget test is running. |
 | `ring` / `ringp` / `ringf` | SVG stroke dash | `HandoffRing` | mounted where a real percent exists. 1.1s, cubic-bezier(.2,.8,.2,1). |
-| `rs`, `upp`, `wid`, `tk`, `nudge`, `scan`, `dot`, `bd`, `go` | Short one-shot moves in the pasted stylesheet | not each rebuilt | Same entrance is `FadeUp`. The one-off SVG strokes are not copied. |
+| `nudge` | Deck sways 18px / 2°, 3s ease-in-out, twice | `HandoffNudge` on the home deck | copied. Off in tests, reduced motion, and when tickers are off. |
+| `scan` | Green line travels 70px, 2.2s ease-in-out | `HandoffScanLine` on identity check | copied |
+| `dot` | Typing dots lift 3px, 1.2s, 150ms apart | `HandoffTypingDots` | copied. Label is Typing, with no sample name. |
+| `pin` | Pin drops 30px, 800ms overshoot | `HandoffPinDrop` on the office map | copied |
+| `car` | Caret blinks 1s steps | `HandoffCaret` in the code boxes | copied |
+| `dg` | Digit rises 8px, 300ms ease-out | code boxes | copied |
+| `rs`, `upp`, `wid`, `tk`, `bd`, `go` | Short one-shot moves in the pasted stylesheet | not each rebuilt | Same entrance is `FadeUp`. |
 | `Loops.html`, `Main.html` | Animation sheets, not screens | none | not a screen. README says they are motion references. |
 | `/_blob/…` images | Design-tool photos | real Storage photos only | not copied. README section 4 says to ignore those addresses. |
 
@@ -35,31 +41,31 @@ Every app screen below is **layout replaced: yes**. Loops and Main are motion sh
 |---|---|---|---|---|
 | Splash | `features/bootstrap/splash_screen.dart` | `/splash` | **layout replaced: yes** | soft page, wordmark, Get started, I already have an account |
 | Login | `features/auth/login_screen.dart` | `/login` | **layout replaced: yes** | skyline removed; handoff headline and Get code |
-| Otp | `features/auth/login_screen.dart` code step | `/login` after the code is sent | **layout replaced: yes** | heading is Enter the 6-digit code. Digit carousel not copied |
+| Otp | `features/auth/login_screen.dart` code step | `/login` after the code is sent | **layout replaced: yes** | heading is Enter the 6-digit code. Digits rise in; the caret blinks. Sign-in button is Get code. |
 | RoleSelect | `features/profile_create/profile_role_select.dart` (also `registration_finish_screen.dart`) | sign-up step and `/register/finish` | **layout replaced: yes** | vertical cards, rise stagger, selected pulse via `RepeatingAnimation`. Old 2×2 and skyline removed. |
 | SignUp | `features/profile_create/profile_create_screen.dart` | `/profile/create` | **layout replaced: yes** | rise. Step fill/tick not a copy of the HTML |
-| Office | `features/office/office_location_screen.dart` | `/office` | **layout replaced: yes** | title and page match the handoff. Pin drop not copied |
+| Office | `features/office/office_location_screen.dart` | `/office` | **layout replaced: yes** | title and page match the handoff. The pin drops 30px. |
 | Personalize | `features/personalize/personalize_screen.dart` | `/personalize` | **layout replaced: yes** | saved city shown as From sign-up; city question hidden |
-| Kyc | `features/verification/kyc_screen.dart` | `/verify` | **layout replaced: yes** | title is Verify your identity. Scan line not copied. DigiLocker stays hidden until keys exist |
+| Kyc | `features/verification/kyc_screen.dart` | `/verify` | **layout replaced: yes** | title is Verify your identity. The scan line travels the card. DigiLocker stays hidden until keys exist |
 | SignupDone | `features/auth/registration_finish_screen.dart` | `/register/finish` | **layout replaced: yes** | You're all set plus the real next step. No sample name |
 | ProfileGaps | `features/profile/profile_gaps_screen.dart` | opened from profile | **layout replaced: yes** | soft page, percent, missing answers |
-| Home | `features/home/home_screen.dart`, `flats_swipe_deck.dart` | `/home`, `/flats` | **layout replaced: yes** | heading uses the saved city. Swipe deck stays. Nudge ring not copied |
+| Home | `features/home/home_screen.dart`, `flats_swipe_deck.dart` | `/home`, `/flats` | **layout replaced: yes** | heading uses the saved city. The deck nudges twice and draws the fit ring. |
 | TenantHome | `features/tenant_flow/tenant_flow_screen.dart` | `/flow/tenant` | **layout replaced: yes** | rise |
 | Search | `features/search_properties/search_properties_screen.dart` | `/search/matches` | **layout replaced: yes** | title Search homes, soft page. Steps stay |
-| Explore | `features/discovery/explore_screen.dart` | `/explore` | **layout replaced: yes** | rise |
-| Listing | `features/discovery/listing_detail_screen.dart` | `/listing/:id` | **layout replaced: yes** | rise. Listing pulse ring not copied |
+| Explore | `features/discovery/explore_screen.dart` | `/explore` | **layout replaced: yes** | rise. Areas are only the saved city's localities that have homes. |
+| Listing | `features/discovery/listing_detail_screen.dart` | `/listing/:id` | **layout replaced: yes** | rise. Fit uses the 1.1s stroke ring. |
 | Nearby | `features/nearby/nearby_places_page.dart` | from a listing | **layout replaced: yes** | rise |
 | Visits | `features/tenant/tenant_visits_screen.dart` | `/tenant/visits` | **layout replaced: yes** | title My visits |
 | Saved | `features/saved/saved_screen.dart` | `/saved` | **layout replaced: yes** | note about price and availability changes |
 | Recent | `features/explore/recently_viewed_screen.dart` | `/recently-viewed` | **layout replaced: yes** | title Recent |
 | SavedSearches | `features/explore/saved_searches_screen.dart` | `/saved-searches` | **layout replaced: yes** | soft page, existing saved rows |
-| Chat | `features/chat/chat_screen.dart` | `/matches/:matchId/chat` | **layout replaced: yes** | rise. Typing dots not copied |
+| Chat | `features/chat/chat_screen.dart` | `/matches/:matchId/chat` | **layout replaced: yes** | rise. Typing dots show after you send, with no sample name. |
 | Inbox | `features/chat/chat_inbox_screen.dart` | `/chats` | **layout replaced: yes** | rise |
 | Matches | `features/matches/matches_screen.dart` | `/matches` | **layout replaced: yes** | rise |
 | Likes | `features/likes/tenant_likes_screen.dart` | `/likes` | **layout replaced: yes** | rise, pop widget exists |
 | MutualLike | `features/roommates/mutual_interest_screen.dart` | `/flatmate/mutual` | **layout replaced: yes** | rise |
 | Match | `features/roommates/finder/roommate_match_screen.dart` | `/roommate/match/:id` | **layout replaced: yes** | rise. Side-enter `inL`/`inR` not copied |
-| Finder | `features/roommates/finder/roommate_finder_screen.dart` | `/roommate` | **layout replaced: yes** | swipe. Signed-out sample people are not shown |
+| Finder | `features/roommates/finder/roommate_finder_screen.dart` | `/roommate` | **layout replaced: yes** | swipe. The heading names a city only when one was saved. |
 | RoommateDetail | `features/roommates/roommate_detail_screen.dart` | `/flatmate/person/:id` | **layout replaced: yes** | rise |
 | SharedRooms | `features/roommates/shared_rooms_screen.dart` | `/flatmate/rooms` | **layout replaced: yes** | rise |
 | SharedRoom | `features/shared_home/host_shared_home_screen.dart` | `/post-property/shared` | **layout replaced: yes** | rise |
