@@ -113,6 +113,7 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.pictureOnly = false,
     super.key,
   });
 
@@ -120,6 +121,9 @@ class EmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// One photo. No house icon, second picture, or logo.
+  final bool pictureOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -131,32 +135,36 @@ class EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: HomiziColors.logoOrange.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+              if (!pictureOnly) ...[
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: HomiziColors.logoOrange.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(
+                    RealLifeIcons.house,
+                    color: HomiziColors.logoOrange,
+                    size: 30,
+                  ),
                 ),
-                child: const Icon(
-                  RealLifeIcons.house,
-                  color: HomiziColors.logoOrange,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.asset(
-                  'assets/images/real/living.webp',
-                  height: 96,
-                  width: 160,
+                  'assets/photos/living_04.webp',
+                  height: pictureOnly ? 180 : 96,
+                  width: pictureOnly ? 260 : 160,
                   fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(height: 16),
-              const HomiziMark(),
+              if (!pictureOnly) ...[
+                const SizedBox(height: 16),
+                const HomiziMark(),
+              ],
               const SizedBox(height: 12),
               Text(
                 homiziText(context, title),

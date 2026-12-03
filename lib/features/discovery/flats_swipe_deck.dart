@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
@@ -105,6 +106,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     _syncNearby();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _warmUpcoming();
         _focus.requestFocus();
       }
     });
@@ -128,6 +130,29 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   }
 
   bool get _signedIn => ref.read(signedInProvider);
+
+  void _warmUpcoming() {
+    for (var step = 1; step <= 2; step++) {
+      final next = _index + step;
+      if (next < 0 || next >= widget.listings.length) {
+        continue;
+      }
+      final photos = widget.listings[next].photoAssets;
+      if (photos.isEmpty) {
+        continue;
+      }
+      final ref = photoRefForDisplay(photos.first);
+      if (ref == null) {
+        continue;
+      }
+      final ImageProvider provider = switch (photoKind(ref)) {
+        PhotoKind.asset => AssetImage(ref),
+        PhotoKind.network => NetworkImage(listingThumbnailUrl(ref)),
+        _ => const AssetImage('assets/photos/living_01.webp'),
+      };
+      unawaited(precacheImage(provider, context));
+    }
+  }
 
   Listing? get _current {
     if (_index < 0 || _index >= widget.listings.length) {
@@ -246,7 +271,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       });
       return;
     }
-    const spring = SpringDescription(mass: 1, stiffness: 420, damping: 26);
+    const spring = SpringDescription(mass: 1, stiffness: 300, damping: 18);
     final simX = SpringSimulation(spring, startX, 0, _vx * 40);
     final simY = SpringSimulation(spring, startY, 0, 0);
     void tick() {
@@ -326,6 +351,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       _nearbyRows = null;
     });
     _syncNearby();
+    _warmUpcoming();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.jumpTo(0);

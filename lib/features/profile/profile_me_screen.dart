@@ -2677,11 +2677,16 @@ class _StatTile extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: accent),
               const SizedBox(height: 4),
-              value == 0
-                  ? SizedBox(key: Key(statKey), height: 23)
-                  : TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: value.toDouble()),
-                      duration: const Duration(milliseconds: 600),
+              TweenAnimationBuilder<double>(
+                      tween: Tween(
+                        begin: MediaQuery.disableAnimationsOf(context)
+                            ? value.toDouble()
+                            : 0,
+                        end: value.toDouble(),
+                      ),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 700),
                       builder: (context, shown, _) {
                         return Text(
                           '${shown.round()}',

@@ -249,13 +249,7 @@ class _RegistrationFinishScreenState
                 padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
                 child: Column(
                   children: [
-                    const HandoffPop(
-                      child: Icon(
-                        Icons.check_circle,
-                        color: HomiziColors.white,
-                        size: 96,
-                      ),
-                    ),
+                  const HandoffPop(child: DrawnTick(size: 96)),
                     const SizedBox(height: 16),
                     Text(
                       homiziText(context, "You're all set"),
