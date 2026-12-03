@@ -123,11 +123,6 @@ class FinderSnapshot {
   /// "Post my profile".
   List<FinderPerson> _ranked({required bool skipActed}) {
     final pool = _open(skipActed: skipActed);
-    final place = BrowsePlace(
-      city: city,
-      localities: localities,
-      radiusKm: radiusKm,
-    );
     final local = <FinderPerson>[];
     for (final person in pool) {
       if (!(person.fromSharedHome || person.posted) ||
@@ -136,8 +131,7 @@ class FinderSnapshot {
       }
       if (city.trim().isEmpty) {
         local.add(person);
-      } else if (samePlaceCity(person.traits.city, city) &&
-          traitsInBrowsePlace(person.traits, place)) {
+      } else if (samePlaceCity(person.traits.city, city)) {
         local.add(person);
       }
     }
@@ -271,14 +265,24 @@ class FinderController extends Notifier<FinderSnapshot> {
 
   @override
   FinderSnapshot build() {
+    final resume = ResumeRefresh(() {
+      if (ref.mounted) {
+        unawaited(load(silent: true));
+      }
+    });
+    WidgetsBinding.instance.addObserver(resume);
     ref.onDispose(() {
       _liveRefresh?.cancel();
       unawaited(_live?.cancel());
+      WidgetsBinding.instance.removeObserver(resume);
+    });
+    final savedCity = ref.watch(feedCityProvider).trim();
+    ref.listen(feedCityProvider, (previous, next) {
+      state = state.copyWith(city: next.trim(), index: 0);
     });
     final place = ref.read(browsePlaceProvider);
     ref.listen(browsePlaceProvider, (previous, next) {
       state = state.copyWith(
-        city: next.city,
         localities: next.localities,
         radiusKm: next.radiusKm,
         index: 0,
@@ -289,7 +293,7 @@ class FinderController extends Notifier<FinderSnapshot> {
     });
     _bindLive();
     return FinderSnapshot.loading().copyWith(
-      city: place.city,
+      city: savedCity,
       localities: place.localities,
       radiusKm: place.radiusKm,
     );

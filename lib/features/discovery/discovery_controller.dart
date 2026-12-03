@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/network/offline_failure.dart';
@@ -25,9 +26,16 @@ class DiscoveryController extends Notifier<DiscoveryState> {
 
   @override
   DiscoveryState build() {
+    final resume = ResumeRefresh(() {
+      if (ref.mounted) {
+        unawaited(_refresh(silent: true));
+      }
+    });
+    WidgetsBinding.instance.addObserver(resume);
     ref.onDispose(() {
       _liveRefresh?.cancel();
       unawaited(_live?.cancel());
+      WidgetsBinding.instance.removeObserver(resume);
     });
     final gateway = ref.watch(discoveryGatewayProvider);
     // Signing in or out swaps guest sample homes for Supabase homes.
@@ -74,6 +82,17 @@ class DiscoveryController extends Notifier<DiscoveryState> {
   }
 
   Future<void> refresh() => _refresh();
+
+  /// Keeps a home the detail screen loaded by id on the feed.
+  void remember(Listing listing) {
+    if (listing.id.isEmpty || state.byId(listing.id) != null) {
+      return;
+    }
+    state = state.copyWith(
+      loading: false,
+      listings: [listing, ...state.listings],
+    );
+  }
 
   Future<void> _refresh({bool silent = false}) async {
     final gateway = ref.read(discoveryGatewayProvider);

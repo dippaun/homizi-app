@@ -775,6 +775,9 @@ bool finderPersonMatches({
   required String city,
 }) {
   // Another city never reaches the deck. An empty viewer city does not filter.
+  if (city.trim().isNotEmpty && !finderSameCity(person.traits.city, city)) {
+    return false;
+  }
   final gender = filters.gender;
   if (gender != 'any' && (person.traits.gender ?? '') != gender) {
     return false;

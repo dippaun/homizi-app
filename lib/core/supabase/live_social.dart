@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Tables a second signed-in person should see without refreshing.
@@ -47,4 +48,18 @@ Stream<void> openLiveSocialChanges(SupabaseClient client) {
     subscriptions.clear();
   };
   return controller.stream;
+}
+
+/// Refetches feeds when the app returns to the foreground.
+class ResumeRefresh extends WidgetsBindingObserver {
+  ResumeRefresh(this.onResume);
+
+  final void Function() onResume;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      onResume();
+    }
+  }
 }

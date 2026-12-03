@@ -89,6 +89,19 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
   }
 
   @override
+  Future<Listing?> listingById(String id) async {
+    try {
+      final row = await _remote.listingById(id);
+      if (row != null) {
+        return row;
+      }
+    } catch (_) {
+      // The local catalog still opens a card the feed already showed.
+    }
+    return _local.listingById(id);
+  }
+
+  @override
   Future<PreciseAddress> preciseAddress(String propertyId) async {
     if (!isUuid(propertyId)) {
       return _local.preciseAddress(propertyId);
@@ -256,6 +269,22 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
       () => _remote.searchListings(filters),
       () async => const [],
     );
+  }
+
+  @override
+  Future<Listing?> listingById(String id) async {
+    try {
+      final row = await _remote.listingById(id);
+      if (row != null) {
+        return row;
+      }
+    } on Object {
+      // A card already on screen can still open from the local copy.
+    }
+    if (!isUuid(id)) {
+      return _local.listingById(id);
+    }
+    return null;
   }
 
   @override
