@@ -234,19 +234,31 @@ Future<({_LoginGateway calls, ProviderContainer container})> _pumpLogin(
 }
 
 void main() {
-  testWidgets('google explains when the provider is not enabled', (
+  testWidgets('login and signup show Get code and Create account', (
     tester,
   ) async {
     await _pumpLogin(tester);
-    await tester.ensureVisible(find.byKey(const Key('continue-google')));
-    await tester.tap(find.byKey(const Key('continue-google')));
-    await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('google-sign-in-note')), findsOneWidget);
-    expect(find.textContaining('not switched on yet'), findsOneWidget);
+    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
+    expect(find.byKey(const Key('continue-google')), findsNothing);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Google · soon'), findsNothing);
+    expect(find.text('OR'), findsNothing);
     expect(find.byKey(const Key('contact-field')), findsOneWidget);
     expect(find.byKey(const Key('send-code')), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('auth-open-signup')));
+    await tester.tap(find.byKey(const Key('auth-open-signup')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Already on HOMIZI? Sign in'), findsOneWidget);
+    expect(find.byKey(const Key('continue-google')), findsNothing);
+    expect(find.text('Continue with Google · soon'), findsNothing);
+    expect(find.text('OR'), findsNothing);
   });
 
   testWidgets('login uses the palette tokens and one back button', (

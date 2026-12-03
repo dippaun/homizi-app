@@ -1,29 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:homizi/core/config/app_config.dart';
-import 'package:homizi/core/config/app_config_provider.dart';
-import 'package:homizi/features/account/account_gateway.dart';
-import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/auth_failure.dart';
-import 'package:homizi/features/account/demo_account_gateway.dart';
 import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/contact_otp_screen.dart';
 import 'package:homizi/features/auth/login_screen.dart';
 import 'package:homizi/features/auth/otp/otp_messages.dart';
-import 'package:homizi/features/session/session_controller.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
-
-class _OpensGoogle extends DemoAccountGateway {
-  @override
-  Future<AccountSnapshot?> signInWithGoogle({
-    required String policyVersion,
-    required String redirectTo,
-  }) async {
-    return null;
-  }
-}
 
 class _ProvidersOff extends AuthProviderSettingsController {
   @override
@@ -110,16 +94,14 @@ void main() {
     await tester.tap(find.byKey(const Key('auth-open-login')));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byKey(const Key('continue-google')), findsOneWidget);
+    expect(find.byKey(const Key('continue-google')), findsNothing);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Google · soon'), findsNothing);
+    expect(find.text('OR'), findsNothing);
     expect(find.byKey(const Key('sign-in-with-mobile')), findsNothing);
-    expect(find.text('Continue with Google · soon'), findsOneWidget);
     expect(find.text('Use mobile number instead'), findsNothing);
-    expect(
-      tester
-          .widget<OutlinedButton>(find.byKey(const Key('continue-google')))
-          .onPressed,
-      isNull,
-    );
+    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
     expect(
       find.text('Verified homes and flatmates, matched to how you live'),
       findsOneWidget,
@@ -148,42 +130,23 @@ void main() {
     expect(find.textContaining('error'), findsNothing);
   });
 
-  testWidgets('opening Google times out with a retry', (tester) async {
-    final container = ProviderContainer(
-      overrides: [
-        appConfigProvider.overrideWithValue(
-          const AppConfig(
-            environment: AppEnvironment.dev,
-            supabaseUrl: '',
-            supabaseAnonKey: '',
-            policyVersion: '2026-10-11-draft',
-          ),
-        ),
-        accountGatewayProvider.overrideWithValue(_OpensGoogle()),
-      ],
-    );
-    addTearDown(container.dispose);
-    final session = container.read(sessionProvider.notifier);
-    await session.finishBoot();
-    await session.acceptConsent();
+  testWidgets('signup shows Get code and the link back to sign in', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: LoginScreen()),
-      ),
+      const ProviderScope(child: MaterialApp(home: LoginScreen())),
     );
     await tester.pump();
-    await tester.tap(find.byKey(const Key('auth-open-login')));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.ensureVisible(find.byKey(const Key('continue-google')));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(const Key('continue-google')));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.byKey(const Key('auth-open-signup')));
+    await tester.tap(find.byKey(const Key('auth-open-signup')));
+    await tester.pumpAndSettle();
 
-    expect(find.text(googleOpeningMessage), findsOneWidget);
-    await tester.pump(const Duration(seconds: 15));
-    expect(find.text(googleRetryMessage), findsOneWidget);
-    expect(find.text(googleOpeningMessage), findsNothing);
-    expect(find.byKey(const Key('continue-google')), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Already on HOMIZI? Sign in'), findsOneWidget);
+    expect(find.byKey(const Key('continue-google')), findsNothing);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Google · soon'), findsNothing);
+    expect(find.text('OR'), findsNothing);
   });
 }
