@@ -145,9 +145,8 @@ Future<List<TenantLiveNotice>> _roommates(
   String userId,
 ) async {
   final raw = await client
-      .from('profiles')
-      .select('user_id, display_name, occupation, primary_role')
-      .eq('primary_role', 'roommate')
+      .from('member_profile')
+      .select('user_id, public_name, occupation_type, active_roles')
       .limit(12);
   final notices = <TenantLiveNotice>[];
   for (final row in _rows(raw)) {
@@ -155,7 +154,7 @@ Future<List<TenantLiveNotice>> _roommates(
     if (id.isEmpty || id == userId) {
       continue;
     }
-    final name = _text(row['display_name']);
+    final name = _text(row['public_name'] ?? row['display_name']);
     final job = _text(row['occupation']);
     notices.add(
       TenantLiveNotice(

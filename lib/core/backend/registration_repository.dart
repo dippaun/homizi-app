@@ -59,6 +59,24 @@ abstract final class RegistrationRepository {
     }
   }
 
+  /// One call for the signed-in account: identity, contacts, roles, consents, KYC, office.
+  static Future<Map<String, dynamic>?> myAccount() async {
+    final client = _client;
+    if (client == null || userId == null) {
+      return null;
+    }
+    try {
+      final raw = await client.rpc<dynamic>('get_my_account');
+      if (raw is Map) {
+        return Map<String, dynamic>.from(raw);
+      }
+    } on Object catch (error) {
+      debugPrint('get_my_account: $error');
+      return null;
+    }
+    return null;
+  }
+
   static Future<Map<String, dynamic>?> plan(
     String role, {
     bool refresh = false,
@@ -1359,42 +1377,6 @@ abstract final class RegistrationRepository {
       }
     } on Object catch (error) {
       debugPrint('member_profile: $error');
-      // Fall through to the legacy profile rows.
-    }
-    final missing = [
-      for (final id in wanted)
-        if (!faces.containsKey(id) || (faces[id]?.name ?? '').isEmpty) id,
-    ];
-    if (missing.isEmpty) {
-      return faces;
-    }
-    try {
-      final rows = await client
-          .from('profiles')
-          .select('user_id, display_name, avatar_path, verification_status')
-          .inFilter('user_id', missing);
-      for (final raw in rows) {
-        final row = Map<String, dynamic>.from(raw);
-        final id = row['user_id']?.toString() ?? '';
-        if (id.isEmpty) {
-          continue;
-        }
-        final current = faces[id];
-        faces[id] = MemberFace(
-          name: (current?.name ?? '').isNotEmpty
-              ? current!.name
-              : _text(row['display_name']),
-          avatar: (current?.avatar ?? '').isNotEmpty
-              ? current!.avatar
-              : _text(row['avatar_path']),
-          verified:
-              current?.verified == true ||
-              row['verification_status'] == 'mock_verified',
-        );
-      }
-    } on Object catch (error) {
-      debugPrint('profiles: $error');
-      return faces;
     }
     return faces;
   }

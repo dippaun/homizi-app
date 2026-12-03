@@ -445,8 +445,8 @@ class ChatRepository {
     }
     try {
       final rows = await _client
-          .from('profiles')
-          .select('user_id, primary_role')
+          .from('member_profile')
+          .select('user_id, active_roles')
           .inFilter('user_id', ids.toList());
       final roles = <String, String>{};
       for (final raw in rows) {
@@ -517,14 +517,14 @@ class ChatRepository {
               {'user_id': entry.key, 'display_name': entry.value.name},
           ]
         : await _client
-              .from('profiles')
-              .select('user_id, display_name')
+              .from('member_profile')
+              .select('user_id, public_name')
               .inFilter('user_id', ids.toList());
     final names = <String, String>{};
     for (final raw in rows) {
       final row = raw;
       final id = row['user_id'];
-      final name = row['display_name'];
+      final name = row['public_name'] ?? row['display_name'];
       if (id is String &&
           name is String &&
           name.trim().isNotEmpty &&
@@ -547,7 +547,7 @@ class ChatRepository {
                 {'user_id': entry.key, 'avatar_path': entry.value.avatar},
             ]
           : await _client
-                .from('profiles')
+                .from('member_profile')
                 .select('user_id, avatar_path')
                 .inFilter('user_id', ids.toList());
       final avatars = <String, String>{};

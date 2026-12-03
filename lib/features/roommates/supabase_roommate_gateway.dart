@@ -62,13 +62,14 @@ class SupabaseRoommateGateway implements RoommateGateway {
       final legacy = rows.isNotEmpty
           ? rows
           : await _client
-                .from('profiles')
-                .select('user_id, public_bio')
+                .from('member_profile')
+                .select('user_id, about')
                 .inFilter('user_id', missing);
       final bios = <String, String>{};
       for (final row in legacy) {
         final id = row['user_id']?.toString() ?? '';
-        final bio = row['public_bio']?.toString().trim() ?? '';
+        final bio =
+            (row['about'] ?? row['public_bio'])?.toString().trim() ?? '';
         if (id.isNotEmpty && bio.isNotEmpty) {
           bios[id] = bio;
         }

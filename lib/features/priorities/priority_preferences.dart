@@ -847,18 +847,6 @@ class SupabasePriorityRemote implements PriorityRemote {
       if (userId == null || userId.isEmpty) {
         return false;
       }
-      final values = Map<String, Object?>.from(json)
-        ..remove('order')
-        ..remove('active')
-        ..remove('must_have');
-      await client.from('priority_preferences').upsert({
-        'user_id': userId,
-        'side': side,
-        'ranked': json['active'],
-        'must_have': json['must_have'],
-        'order_all': json['order'],
-        'prefs': values,
-      }, onConflict: 'user_id,side');
       await RegistrationRepository.mirrorMatch(
         side: side,
         ranked: json['active'] is List
@@ -885,25 +873,15 @@ class SupabasePriorityRemote implements PriorityRemote {
       if (userId == null || userId.isEmpty) {
         return null;
       }
-      final row = await client
-          .from('priority_preferences')
-          .select('ranked, must_have, order_all, prefs')
-          .eq('user_id', userId)
-          .eq('side', side)
-          .maybeSingle();
       final match = await RegistrationRepository.loadMatch(side);
-      if (row == null && match == null) {
+      if (match == null) {
         return null;
       }
-      final prefs = row == null
-          ? <String, Object?>{}
-          : Map<String, Object?>.from((row['prefs'] as Map?) ?? const {});
       return {
-        ...prefs,
-        'order': match?['ranked'] ?? row?['order_all'],
-        'active': match?['ranked'] ?? row?['ranked'],
-        'must_have': match?['must_have'] ?? row?['must_have'],
-        if (match?['flexible'] != null) 'flexible': match?['flexible'],
+        'order': match['ranked'],
+        'active': match['ranked'],
+        'must_have': match['must_have'],
+        if (match['flexible'] != null) 'flexible': match['flexible'],
       };
     } on Object {
       return null;

@@ -74,16 +74,6 @@ abstract final class LiveAccountSync {
       _enum(_wantText(json, 'gender'), const ['any', 'women', 'men', 'same']),
     );
     put('move_in_date', _moveDate(json));
-    try {
-      await Supabase.instance.client.from('roommate_profiles').upsert(row);
-    } on Object {
-      row.remove('brief');
-      try {
-        await Supabase.instance.client.from('roommate_profiles').upsert(row);
-      } on Object {
-        // Device copy remains the fallback.
-      }
-    }
     await RegistrationRepository.mirrorTenant(
       city: city,
       budgetMin: _money(json['budgetMin']),
@@ -111,23 +101,7 @@ abstract final class LiveAccountSync {
     if (userId == null) {
       return null;
     }
-    try {
-      final row = await Supabase.instance.client
-          .from('roommate_profiles')
-          .select('brief')
-          .eq('user_id', userId)
-          .maybeSingle();
-      final brief = row?['brief'];
-      Map<String, dynamic>? parsed;
-      if (brief is Map<String, dynamic>) {
-        parsed = brief;
-      } else if (brief is Map) {
-        parsed = brief.map((key, value) => MapEntry('$key', value));
-      }
-      return _withSeekerFlag(parsed);
-    } on Object {
-      return _withSeekerFlag(null);
-    }
+    return _withSeekerFlag(null);
   }
 
   /// A saved yes or no on role_tenant is the answer. The banner stays hidden.
@@ -256,10 +230,6 @@ abstract final class LiveAccountSync {
     Map<String, dynamic> extra = const {},
   }) async {
     try {
-      await Supabase.instance.client.from('tenant_preferences').upsert({
-        ...row,
-        ...extra,
-      });
       await RegistrationRepository.mirrorTenant(
         city: row['city']?.toString(),
         budgetMin: _money(row['budget_min_inr']),
@@ -268,14 +238,7 @@ abstract final class LiveAccountSync {
         lookingFor: _places(row['property_types']),
       );
     } on Object {
-      if (extra.isEmpty) {
-        return;
-      }
-      try {
-        await Supabase.instance.client.from('tenant_preferences').upsert(row);
-      } on Object {
-        // Device copy remains.
-      }
+      return;
     }
   }
 

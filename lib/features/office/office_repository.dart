@@ -79,13 +79,7 @@ class SupabaseOfficeRemote implements OfficeRemote {
         return null;
       }
       // account_offices first, then the legacy office_locations row.
-      final saved = await RegistrationRepository.loadOffices();
-      final rows = saved.isNotEmpty
-          ? saved
-          : await client
-                .from('office_locations')
-                .select()
-                .eq('user_id', userId);
+      final rows = await RegistrationRepository.loadOffices();
       return [
         for (final row in rows)
           if (OfficeLocation.tryParse(row) != null)
@@ -104,20 +98,7 @@ class SupabaseOfficeRemote implements OfficeRemote {
       if (userId == null || userId.isEmpty) {
         return false;
       }
-      final mirrored = await _mirror(offices);
-      try {
-        await client.from('office_locations').delete().eq('user_id', userId);
-        if (offices.isNotEmpty) {
-          await client.from('office_locations').insert([
-            for (final office in offices) office.toRow(userId),
-          ]);
-        }
-        return true;
-      } on Object {
-        // The commute card reads account_offices. A legacy table miss
-        // must not drop the workplace that was just saved there.
-        return mirrored;
-      }
+      return _mirror(offices);
     } on Object {
       return false;
     }

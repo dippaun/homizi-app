@@ -27,9 +27,6 @@ class SupabaseKycGateway implements KycGateway {
 
   final SupabaseClient _client;
 
-  static const _columns =
-      'verification_status, provider, provider_reference, document_kind, masked_last4, aadhaar_status, face_status, started_at';
-
   @override
   Future<bool> available() async {
     try {
@@ -50,20 +47,13 @@ class SupabaseKycGateway implements KycGateway {
     try {
       final check = await RegistrationRepository.identityCheck();
       if (check != null) {
-        return _fromIdentityCheck(check);
+        final stored = _fromIdentityCheck(check);
+        if (!stored.isPending) {
+          return stored;
+        }
+        return await _refresh() ?? stored;
       }
-      final row = await _client
-          .from('identity_verifications')
-          .select(_columns)
-          .maybeSingle();
-      if (row == null) {
-        return KycSnapshot.notStarted;
-      }
-      final stored = _snapshot(Map<String, dynamic>.from(row));
-      if (!stored.isPending || stored.providerReference == null) {
-        return stored;
-      }
-      return await _refresh() ?? stored;
+      return KycSnapshot.notStarted;
     } catch (_) {
       return KycSnapshot.notStarted;
     }

@@ -18,11 +18,8 @@ class SupabasePeopleSwipeGateway implements PeopleSwipeGateway {
     final user = _requireUser();
     final requirements = await _guard(
       () => _client
-          .from('listing_requirements')
-          .select(
-            'user_id, city, budget_min_inr, budget_max_inr, move_in_date, lifestyle',
-          )
-          .eq('status', 'published')
+          .from('tenant_brief')
+          .select('user_id, city, budget_min_inr, budget_max_inr, move_in_date')
           .neq('user_id', user.id),
     );
     final ids = <String>[
@@ -34,10 +31,8 @@ class SupabasePeopleSwipeGateway implements PeopleSwipeGateway {
     }
     final profiles = await _guard(
       () => _client
-          .from('profiles')
-          .select(
-            'user_id, display_name, occupation, public_bio, avatar_path, age_range',
-          )
+          .from('member_profile')
+          .select('user_id, public_name, occupation_type, about, avatar_path')
           .inFilter('user_id', ids),
     );
     final byId = <String, Map<String, dynamic>>{

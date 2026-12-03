@@ -134,12 +134,10 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
       }
     }
     final rows = await client
-        .from('listing_requirements')
+        .from('tenant_brief')
         .select(
-          'user_id, city, localities, budget_min_inr, budget_max_inr, property_types, room_type, about_me, profession, move_in_date',
+          'user_id, city, localities, budget_min_inr, budget_max_inr, looking_for, move_in_date',
         )
-        .eq('status', 'published')
-        .eq('discoverable', true)
         .neq('user_id', self);
     final ids = <String>[
       for (final raw in rows)
@@ -150,8 +148,8 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
       return const [];
     }
     final profiles = await client
-        .from('profiles')
-        .select('user_id, display_name, occupation, avatar_path')
+        .from('member_profile')
+        .select('user_id, public_name, occupation_type, avatar_path')
         .inFilter('user_id', ids);
     final byId = <String, Map<String, dynamic>>{
       for (final raw in profiles)

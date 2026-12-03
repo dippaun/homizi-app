@@ -184,20 +184,6 @@ class PriorityController extends Notifier<PriorityState> {
         return _Remote.local;
       }
       final side = host ? 'host' : 'tenant';
-      await client
-          .from('priority_rank')
-          .delete()
-          .eq('user_id', userId)
-          .eq('side', side);
-      await client.from('priority_rank').insert([
-        for (var index = 0; index < order.length; index++)
-          {
-            'user_id': userId,
-            'side': side,
-            'factor_key': priorityWire(order[index]),
-            'rank': index + 1,
-          },
-      ]);
       await RegistrationRepository.mirrorMatch(
         side: side,
         ranked: [for (final key in order) priorityWire(key)],

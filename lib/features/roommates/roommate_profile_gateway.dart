@@ -46,10 +46,6 @@ class SupabaseRoommateProfileGateway implements RoommateProfileGateway {
     final lifestyleRow = _roommateLifestyleRow(user.id, merged);
     final row = _roommateProfileWrite(merged)..['user_id'] = user.id;
     try {
-      await _client.from('roommate_profiles').upsert(row);
-      if (lifestyleRow != null) {
-        await _client.from('roommate_lifestyle').upsert(lifestyleRow);
-      }
       await RegistrationRepository.mirrorLifestyle(
         smoking: lifestyleRow?['smoking']?.toString(),
         drinking: lifestyleRow?['drinking']?.toString(),

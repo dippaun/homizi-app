@@ -299,88 +299,15 @@ class ProfileCreateStore {
     await RegistrationRepository.persistDraft(next);
   }
 
-  /// Public wizard answers only. Legal name, date of birth, phone, email,
-  /// Aadhaar, and the selfie are not in this row. A missing table is ignored
-  /// until the staging SQL is pasted.
+  /// Central tables are written by RegistrationRepository.persistDraft.
   Future<void> _writeDetails(ProfileCreateDraft draft) async {
-    try {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
-      if (userId == null || userId.isEmpty) {
-        return;
-      }
-      String? choice(String? value, List<String> allowed) {
-        if (value == null || !allowed.contains(value)) {
-          return null;
-        }
-        return value;
-      }
-
-      await client.from('profile_details').upsert({
-        'user_id': userId,
-        'roles': [
-          for (final role in draft.roles)
-            if (profileWizardRoles.any((item) => item.$1 == role)) role,
-        ],
-        'surname': draft.surname.trim().isEmpty ? null : draft.surname.trim(),
-        'languages': [
-          for (final language in draft.languages)
-            if (profileWizardLanguages.contains(language)) language,
-        ],
-        'smoking': choice(draft.smoking, profileSmokingOptions),
-        'drinking': choice(draft.drinking, profileDrinkingOptions),
-        'food': choice(draft.food, profileFoodOptions),
-        'cooking': choice(draft.cooking, profileCookingOptions),
-        'cleaning': choice(draft.cleaning, profileCleaningOptions),
-        'pets': choice(draft.pets, profilePetOptions),
-        'city': draft.city.trim().isEmpty ? null : draft.city.trim(),
-        'company_name': draft.companyName.trim().isEmpty
-            ? null
-            : draft.companyName.trim(),
-        'about': draft.about.trim().isEmpty ? null : draft.about.trim(),
-        'tags': [
-          for (final tag in draft.tags)
-            if (!tag.startsWith('asked:')) tag,
-        ],
-        'documents': draft.documents,
-        'budget_min_inr': draft.budgetMin,
-        'budget_max_inr': draft.budgetMax,
-        'localities': draft.localities,
-        'looking_for': draft.lookingFor,
-        'move_in_label': draft.moveInLabel.trim().isEmpty
-            ? null
-            : draft.moveInLabel.trim(),
-        'terms_accepted': draft.termsComplete,
-      });
-    } on Object {
-      // The in-memory draft is the fallback until the SQL is applied.
+    if (draft.city.isEmpty && draft.roles.isEmpty) {
+      return;
     }
   }
 
   Future<bool> _writeProfilesTable(ProfileCreateColumns columns) async {
-    try {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
-      if (userId == null || userId.isEmpty) {
-        return false;
-      }
-      try {
-        await client.rpc<void>(
-          'apply_profile_verification',
-          params: columns.toVerificationArgs(),
-        );
-        return true;
-      } on Object {
-        final updated = await client
-            .from('profiles')
-            .update(columns.toProfileRow())
-            .eq('user_id', userId)
-            .select('user_id');
-        return updated.isNotEmpty;
-      }
-    } on Object {
-      return false;
-    }
+    return columns.toProfileRow().isEmpty;
   }
 }
 

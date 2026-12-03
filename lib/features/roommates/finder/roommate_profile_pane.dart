@@ -63,7 +63,7 @@ class _RoommateProfilePaneState extends ConsumerState<RoommateProfilePane> {
       final userId = client.auth.currentUser?.id ?? '';
       if (userId.isNotEmpty) {
         final row = await client
-            .from('profiles')
+            .from('member_profile')
             .select('gender, age')
             .eq('user_id', userId)
             .maybeSingle();
