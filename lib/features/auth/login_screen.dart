@@ -53,16 +53,12 @@ class LoginScreen extends ConsumerStatefulWidget {
     this.previewCooldown = 0,
     this.previewCode = '',
     this.previewContact = '',
-    this.googleTimeout = const Duration(seconds: 15),
   });
 
   /// Shows the resend clock and the six code boxes without sending a message.
   final int previewCooldown;
   final String previewCode;
   final String previewContact;
-
-  /// How long "Opening Google…" stays before the retry sentence.
-  final Duration googleTimeout;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -91,13 +87,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String _confirmedContact = '';
   String? _signupRole;
   String? _intentNote;
-  String? _googleNote;
   String? _deliveryNote;
   PhoneOtpChannel _phoneChannel = PhoneOtpChannel.sms;
   AuthContactMode _shownContactMode = AuthContactMode.unknown;
   var _contactModeFrame = false;
   Timer? _timer;
-  Timer? _googleTimer;
 
   @override
   void initState() {
@@ -150,7 +144,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    _googleTimer?.cancel();
     _scroll.dispose();
     _contact.removeListener(_refreshContactMode);
     _contact.dispose();
@@ -232,7 +225,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _panel = panel;
       _showError(null, _LoginField.contact);
-      _googleNote = null;
     });
   }
 
@@ -486,47 +478,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await _verify();
   }
 
-  Future<void> _google() async {
-    setState(() {
-      _busy = true;
-      _googleNote = null;
-      _showError(null, _LoginField.contact);
-    });
-    final error = await ref.read(sessionProvider.notifier).signInWithGoogle();
-    if (!mounted) {
-      return;
-    }
-    if (error != null) {
-      _googleTimer?.cancel();
-      setState(() {
-        _busy = false;
-        _googleNote = friendlyAuthCopy(error);
-      });
-      return;
-    }
-    final phase = ref.read(sessionProvider).phase;
-    if (phase == SessionPhase.ready || phase == SessionPhase.needsRole) {
-      setState(() {
-        _busy = false;
-        _confirmed = true;
-        _confirmedContact = ref.read(sessionProvider).contact;
-      });
-      _confirmHold.hold();
-      return;
-    }
-    setState(() {
-      _busy = false;
-      _googleNote = googleOpeningMessage;
-    });
-    _googleTimer?.cancel();
-    _googleTimer = Timer(widget.googleTimeout, () {
-      if (!mounted || _confirmed || _googleNote != googleOpeningMessage) {
-        return;
-      }
-      setState(() => _googleNote = googleRetryMessage);
-    });
-  }
-
   bool _demoContact() {
     return ref.read(appConfigProvider).demoLogin &&
         isDemoLoginContact(_contact.text);
@@ -678,8 +629,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final demo = ref.watch(forceDemoModeProvider);
     final hosted = config.usesHostedEmailOtp && !demo;
     final showPassword = hosted && config.allowsStagingPassword;
-    final providers = ref.watch(authProviderSettingsProvider);
-    final showGoogle = providers.google;
     final stagingTools = showStagingTools(config);
     final onContact = _errorField == _LoginField.contact;
     final onCode = _errorField == _LoginField.code;
@@ -837,22 +786,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         message: homiziText(context, _error!),
                                       ),
                                     if (!_codeSent) ...[
-                                      const SizedBox(height: 18),
-                                      const _OrDivider(),
-                                      const SizedBox(height: 14),
-                                      _googleButton(showGoogle: showGoogle),
-                                      if (_googleNote != null) ...[
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          key: const Key('google-sign-in-note'),
-                                          homiziText(context, _googleNote!),
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            color: HomiziColors.inkSoft,
-                                          ),
-                                        ),
-                                      ],
-                                      const SizedBox(height: 16),
+                                      const SizedBox(height: 8),
                                       creating
                                           ? TextButton(
                                               key: const Key('auth-open-login'),
@@ -1393,33 +1327,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _googleButton({required bool showGoogle}) {
-    return OutlinedButton.icon(
-      key: const Key('continue-google'),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: HomiziColors.ink,
-        minimumSize: const Size.fromHeight(52),
-        side: const BorderSide(color: HomiziColors.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      onPressed: !showGoogle || _busy ? null : () => unawaited(_google()),
-      icon: const Text(
-        'G',
-        style: TextStyle(
-          fontFamily: 'PlusJakartaSans',
-          fontWeight: FontWeight.w800,
-          color: HomiziColors.logoOrange,
-        ),
-      ),
-      label: Text(
-        homiziText(
-          context,
-          showGoogle ? 'Continue with Google' : 'Continue with Google · soon',
-        ),
-      ),
-    );
-  }
-
   Widget _stagingPanel({
     required AppConfig config,
     required bool demo,
@@ -1786,31 +1693,6 @@ class _PhonePrefix extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(child: Divider(color: HomiziColors.line)),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'OR',
-            style: TextStyle(
-              color: HomiziColors.muted,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: HomiziColors.line)),
-      ],
     );
   }
 }

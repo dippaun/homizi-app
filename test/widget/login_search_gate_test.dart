@@ -55,6 +55,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
+    expect(find.byKey(const Key('continue-google')), findsNothing);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Google · soon'), findsNothing);
+    expect(find.text('OR'), findsNothing);
     expect(find.byKey(const Key('auth-phone-prefix')), findsOneWidget);
     await _shoot(tester, '02-sign-in');
     expect(find.byType(BackButton), findsOneWidget);
