@@ -306,10 +306,7 @@ class _FitBadge extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          HandoffRing(
-            progress: percent / 100,
-            size: 76,
-          ),
+          HandoffRing(progress: percent / 100, size: 76),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [

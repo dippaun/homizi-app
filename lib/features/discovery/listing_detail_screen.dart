@@ -635,10 +635,7 @@ class _FitCard extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    HandoffRing(
-                      progress: match.score / 100,
-                      size: 72,
-                    ),
+                    HandoffRing(progress: match.score / 100, size: 72),
                     Text(
                       '${match.score}%',
                       style: handoffTitle.copyWith(fontSize: 19),
