@@ -43,6 +43,7 @@ import 'package:homizi/features/profile_create/profile_email_otp.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/profile_create/public_profile.dart';
+import 'package:homizi/features/profile_create/role_questions.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -181,6 +182,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   void initState() {
     super.initState();
     _apply(ref.read(profileCreateStoreProvider).draft);
+    RegistrationRepository.onMissing = _jumpToMissing;
     unawaited(_bootstrap());
     if (widget.registrationFinish && _step < profileStepBasic) {
       _step = profileStepBasic;
@@ -282,8 +284,24 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     _moveIn = saved.moveInLabel;
   }
 
+  void _jumpToMissing(List<String> missing) {
+    if (!mounted || missing.isEmpty) {
+      return;
+    }
+    setState(() {
+      _step = profileStepListing;
+      _showDone = false;
+      _errors
+        ..clear()
+        ..['listing'] = 'Answer the questions on this page before continuing.';
+    });
+  }
+
   @override
   void dispose() {
+    if (RegistrationRepository.onMissing == _jumpToMissing) {
+      RegistrationRepository.onMissing = null;
+    }
     _email.removeListener(_onEmailEdited);
     _emailResendTimer?.cancel();
     _mobileResendTimer?.cancel();
@@ -524,6 +542,11 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _put('food', _choice(_food, profileFoodOptions, 'food preference'));
       _put('cooking', _choice(_cooking, profileCookingOptions, 'cooking'));
       _put('cleaning', _choice(_cleaning, profileCleaningOptions, 'cleaning'));
+    } else if (_step == profileStepListing) {
+      final draft = _draft();
+      if (!ownerRegistrationReady(draft) || !brokerRegistrationReady(draft)) {
+        _put('listing', 'Answer the questions on this page before continuing.');
+      }
     } else if (_step == profileStepBudget) {
       if (!registrationBudgetReady(_draft())) {
         _put(
@@ -2070,6 +2093,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   }
 
   Widget _listingStep() {
+    final host = _roles.contains('host');
+    final broker = _roles.contains('partner');
     return Column(
       key: const Key('profile-listing-step'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2081,6 +2106,14 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           ),
           style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
         ),
+        if (host || broker)
+          RoleRegistrationQuestions(
+            tags: _tags,
+            host: host,
+            broker: broker,
+            onTags: (next) => setState(() => _tags = next),
+          ),
+        if (_errors['listing'] != null) _error(_errors['listing']!),
       ],
     );
   }
@@ -2931,9 +2964,19 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       case profileStepRules:
         return draft.tags.contains('asked:rules');
       case profileStepListing:
-        final lists =
-            draft.roles.contains('host') || draft.roles.contains('sharer');
-        return !lists || draft.tags.contains('asked:listing');
+        final host = draft.roles.contains('host');
+        final partner = draft.roles.contains('partner');
+        final sharer = draft.roles.contains('sharer');
+        if (!host && !partner && !sharer) {
+          return true;
+        }
+        if (host && !ownerRegistrationReady(draft)) {
+          return false;
+        }
+        if (partner && !brokerRegistrationReady(draft)) {
+          return false;
+        }
+        return !sharer || draft.tags.contains('asked:listing');
       default:
         return false;
     }

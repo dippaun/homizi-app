@@ -63,13 +63,14 @@ class PartnerApplication {
     this.pan = const PartnerDocument(),
     this.aadhaar = const PartnerDocument(),
     this.ownership = const PartnerDocument(),
+    this.answers = const {},
     this.savedLocally = false,
     this.savedOnServer = false,
   });
 
   final String applicationId;
 
-  /// `individual`, `builder`, or `agency`.
+  /// `individual`, `builder`, `agency`, or `pg`.
   final String partnerType;
   final PostContact contact;
   final String businessName;
@@ -84,6 +85,9 @@ class PartnerApplication {
   final PartnerDocument pan;
   final PartnerDocument aadhaar;
   final PartnerDocument ownership;
+
+  /// Answers the person picked for a PG registration. Empty until they choose.
+  final Map<String, String> answers;
   final bool savedLocally;
   final bool savedOnServer;
 
@@ -102,6 +106,7 @@ class PartnerApplication {
     PartnerDocument? pan,
     PartnerDocument? aadhaar,
     PartnerDocument? ownership,
+    Map<String, String>? answers,
     bool? savedLocally,
     bool? savedOnServer,
   }) {
@@ -119,6 +124,7 @@ class PartnerApplication {
       pan: pan ?? this.pan,
       aadhaar: aadhaar ?? this.aadhaar,
       ownership: ownership ?? this.ownership,
+      answers: answers ?? this.answers,
       savedLocally: savedLocally ?? this.savedLocally,
       savedOnServer: savedOnServer ?? this.savedOnServer,
     );
@@ -143,6 +149,7 @@ class PartnerApplication {
       'pan': pan.toJson(),
       'aadhaar': aadhaar.toJson(),
       'ownership': ownership.toJson(),
+      'answers': answers,
       'savedOnServer': savedOnServer,
     };
   }
@@ -173,6 +180,7 @@ class PartnerApplication {
         pan: PartnerDocument.fromJson(decoded['pan']),
         aadhaar: PartnerDocument.fromJson(decoded['aadhaar']),
         ownership: PartnerDocument.fromJson(decoded['ownership']),
+        answers: _answers(decoded['answers']),
         savedLocally: true,
         savedOnServer: decoded['savedOnServer'] == true,
       );
@@ -187,10 +195,23 @@ String _string(Object? value) => value is String ? value : '';
 double? _double(Object? value) => value is num ? value.toDouble() : null;
 
 String _type(Object? value) {
-  if (value == 'builder' || value == 'agency' || value == 'individual') {
+  if (value == 'builder' ||
+      value == 'agency' ||
+      value == 'individual' ||
+      value == 'pg') {
     return value as String;
   }
   return 'individual';
+}
+
+Map<String, String> _answers(Object? raw) {
+  if (raw is! Map) {
+    return const {};
+  }
+  return {
+    for (final entry in raw.entries)
+      if (entry.value is String) '${entry.key}': entry.value as String,
+  };
 }
 
 class PartnerApplicationController extends Notifier<PartnerApplication> {
@@ -214,6 +235,17 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
   }
 
   void setType(String type) => state = state.copyWith(partnerType: type);
+
+  void setAnswer(String key, String? value) {
+    final next = Map<String, String>.from(state.answers);
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      next.remove(key);
+    } else {
+      next[key] = trimmed;
+    }
+    state = state.copyWith(answers: next);
+  }
 
   void setBusiness({
     String? businessName,
@@ -344,9 +376,14 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
           phone: application.contact.mobile,
         );
       }
+      if (role == 'pg_owner') {
+        await RegistrationRepository.mirrorPg(application.answers);
+      }
+      final holding = application.answers['property_holding'];
+      final proof = holding == 'leased' ? 'lease_agreement' : 'ownership_proof';
       await RegistrationRepository.mirrorRoleDocument(
         role: role,
-        docType: 'ownership_proof',
+        docType: proof,
         storagePath: application.ownership.storagePath,
       );
       return true;

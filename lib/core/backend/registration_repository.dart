@@ -117,18 +117,28 @@ abstract final class RegistrationRepository {
     return const [];
   }
 
+  /// Set by the sign-up screen so a missing answer can open that step.
+  static void Function(List<String> missing)? onMissing;
+
   static void _showMissing(List<String> missing) {
     if (missing.isEmpty) {
       return;
     }
-    debugPrint('submit_role_registration missing: ${missing.join(', ')}');
+    final labels = [for (final key in missing) registrationMissingLabel(key)];
+    debugPrint('submit_role_registration missing: ${labels.join(', ')}');
     final context = WidgetsBinding.instance.focusManager.primaryFocus?.context;
     if (context == null || !context.mounted) {
       return;
     }
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.showSnackBar(
-      SnackBar(content: Text('Still needed: ${missing.join(', ')}')),
+      SnackBar(
+        content: Text('Still needed: ${labels.join(', ')}'),
+        action: SnackBarAction(
+          label: 'Answer',
+          onPressed: () => onMissing?.call(missing),
+        ),
+      ),
     );
   }
 
@@ -310,6 +320,12 @@ abstract final class RegistrationRepository {
       if (roles.contains('tenant')) {
         await _tenant(client, id, draft);
         await _lifestyle(client, id, draft);
+      }
+      if (roles.contains('owner')) {
+        await _owner(draft);
+      }
+      if (roles.contains('broker')) {
+        await _broker(draft);
       }
       if (draft.termsComplete) {
         final missing = await submitRole(
@@ -756,6 +772,9 @@ abstract final class RegistrationRepository {
   }
 
   static Future<void> mirrorOwner({
+    String? ownerType,
+    String? relation,
+    String? propertiesCount,
     String? companyName,
     String? registrationNo,
     String? bio,
@@ -768,10 +787,24 @@ abstract final class RegistrationRepository {
       return;
     }
     final company = companyName?.trim() ?? '';
-    final row = <String, Object?>{
-      'user_id': id,
-      'owner_type': company.isEmpty ? 'individual' : 'company',
+    final row = <String, Object?>{'user_id': id};
+    const types = {'individual', 'joint_owners', 'company', 'builder'};
+    if (ownerType != null && types.contains(ownerType)) {
+      row['owner_type'] = ownerType;
+    }
+    const relations = {
+      'self_owned',
+      'family_owned',
+      'power_of_attorney',
+      'caretaker',
     };
+    if (relation != null && relations.contains(relation)) {
+      row['relation_to_property'] = relation;
+    }
+    const counts = {'1', '2_to_5', '6_to_20', 'over_20'};
+    if (propertiesCount != null && counts.contains(propertiesCount)) {
+      row['properties_count'] = propertiesCount;
+    }
     if (company.isNotEmpty && company.length <= 120) {
       row['company_name'] = company;
     }
@@ -783,10 +816,16 @@ abstract final class RegistrationRepository {
     if (text.isNotEmpty && text.length <= 280) {
       row['bio'] = text;
     }
-    if (responseTime == 'within_2_hours' ||
-        responseTime == 'within_24_hours' ||
-        responseTime == 'within_2_days') {
-      row['response_time'] = responseTime;
+    final reply = switch (responseTime) {
+      'Replies within 2 hours' => 'within_2_hours',
+      'Replies within 24 hours' => 'within_24_hours',
+      'Replies within 2 days' => 'within_2_days',
+      _ => responseTime,
+    };
+    if (reply == 'within_2_hours' ||
+        reply == 'within_24_hours' ||
+        reply == 'within_2_days') {
+      row['response_time'] = reply;
     }
     const tenants = {
       'any',
@@ -797,12 +836,21 @@ abstract final class RegistrationRepository {
       'bachelor_men',
       'bachelor_women',
     };
+    const tenantLabels = {
+      'Working professional': 'working_professionals',
+      'Student': 'students',
+      'Any': 'any',
+    };
     final picked = [
       for (final item in preferredTenants)
-        if (tenants.contains(item)) item,
+        if (tenants.contains(tenantLabels[item] ?? item))
+          tenantLabels[item] ?? item,
     ];
     if (picked.isNotEmpty) {
       row['preferred_tenant_types'] = picked;
+    }
+    if (row.length == 1) {
+      return;
     }
     try {
       await startRole('owner');
@@ -821,6 +869,15 @@ abstract final class RegistrationRepository {
     int? years,
     String? phone,
     String? fullName,
+    String? brokerType,
+    String? officeAddress,
+    List<String> deals = const [],
+    String? commissionModel,
+    num? commissionValue,
+    String? chargedTo,
+    bool? reraRegistered,
+    String? reraState,
+    String? reraValidTill,
   }) async {
     final id = userId;
     final client = _client;
@@ -828,17 +885,75 @@ abstract final class RegistrationRepository {
       return;
     }
     final agency = agencyName?.trim() ?? '';
-    final row = <String, Object?>{
-      'user_id': id,
-      'broker_type': agency.isEmpty ? 'individual' : 'agency',
-    };
+    final row = <String, Object?>{'user_id': id};
+    if (brokerType == 'individual' || brokerType == 'agency') {
+      row['broker_type'] = brokerType;
+    }
     if (agency.isNotEmpty && agency.length <= 120) {
       row['agency_name'] = agency;
+    }
+    final address = officeAddress?.trim() ?? '';
+    if (address.isNotEmpty && address.length <= 300) {
+      row['office_address'] = address;
     }
     final rera = reraNumber?.trim() ?? '';
     if (RegExp(r'^[A-Za-z0-9/-]{5,40}$').hasMatch(rera)) {
       row['rera_number'] = rera;
-      row['rera_registered'] = true;
+    }
+    if (reraRegistered != null) {
+      row['rera_registered'] = reraRegistered;
+    }
+    const states = {
+      'maharashtra',
+      'karnataka',
+      'gujarat',
+      'telangana',
+      'tamil_nadu',
+      'delhi',
+      'haryana',
+      'uttar_pradesh',
+      'west_bengal',
+      'other',
+    };
+    if (reraState != null && states.contains(reraState)) {
+      row['rera_state'] = reraState;
+    }
+    final till = DateTime.tryParse(reraValidTill ?? '');
+    if (till != null) {
+      final month = till.month.toString().padLeft(2, '0');
+      final day = till.day.toString().padLeft(2, '0');
+      row['rera_valid_till'] = '${till.year}-$month-$day';
+    }
+    const dealCodes = {
+      'residential_rent',
+      'pg',
+      'flatmates',
+      'commercial_rent',
+      'resale',
+      'new_projects',
+    };
+    final pickedDeals = [
+      for (final item in deals)
+        if (dealCodes.contains(item)) item,
+    ];
+    if (pickedDeals.isNotEmpty) {
+      row['deals_in'] = pickedDeals;
+    }
+    const fees = {
+      'no_fee',
+      'fixed_amount',
+      'percent_of_rent',
+      'days_of_rent',
+      'one_month_rent',
+    };
+    if (commissionModel != null && fees.contains(commissionModel)) {
+      row['commission_model'] = commissionModel;
+    }
+    if (commissionValue != null && commissionValue >= 0) {
+      row['commission_value'] = commissionValue;
+    }
+    if (chargedTo == 'tenant' || chargedTo == 'owner' || chargedTo == 'both') {
+      row['commission_charged_to'] = chargedTo;
     }
     if (cities.isNotEmpty) {
       row['operating_cities'] = cities.take(12).toList();
@@ -849,6 +964,9 @@ abstract final class RegistrationRepository {
     if (years != null && years >= 0 && years <= 60) {
       row['years_experience'] = years;
     }
+    if (row.length == 1) {
+      return;
+    }
     try {
       await startRole('broker');
       await client.from('role_broker').upsert(row);
@@ -857,6 +975,134 @@ abstract final class RegistrationRepository {
     } on Object catch (error) {
       debugPrint('role_broker: $error');
       return;
+    }
+  }
+
+  static Future<void> mirrorPg(Map<String, String> answers) async {
+    final id = userId;
+    final client = _client;
+    if (id == null || client == null || answers.isEmpty) {
+      return;
+    }
+    List<String> many(String key, Set<String> allowed) => [
+      for (final item in (answers[key] ?? '').split(','))
+        if (allowed.contains(item)) item,
+    ];
+    int? number(String key) => int.tryParse(answers[key] ?? '');
+    final row = <String, Object?>{'user_id': id};
+    const operators = {'individual', 'partnership', 'company'};
+    final operator = answers['operator_type'];
+    if (operator != null && operators.contains(operator)) {
+      row['operator_type'] = operator;
+    }
+    final name = answers['business_name']?.trim() ?? '';
+    if (name.length >= 2 && name.length <= 120) {
+      row['business_name'] = name;
+    }
+    const holding = {'owned', 'leased', 'both'};
+    final building = answers['property_holding'];
+    if (building != null && holding.contains(building)) {
+      row['property_holding'] = building;
+    }
+    final pgs = number('pg_count');
+    if (pgs != null && pgs >= 1 && pgs <= 500) {
+      row['pg_count'] = pgs;
+    }
+    final beds = number('total_beds');
+    if (beds != null && beds >= 1) {
+      row['total_beds'] = beds;
+    }
+    final city = answers['city']?.trim() ?? '';
+    if (city.length >= 2) {
+      row['operating_cities'] = [city];
+    }
+    final area = answers['area']?.trim() ?? '';
+    if (area.length >= 2) {
+      row['operating_localities'] = [area];
+    }
+    const fors = {'boys', 'girls', 'co_living'};
+    final pgFor = answers['pg_for'];
+    if (pgFor != null && fors.contains(pgFor)) {
+      row['pg_for'] = pgFor;
+    }
+    final sharing = many('sharing_types', {
+      'single',
+      'double',
+      'triple',
+      'four_plus',
+      'dormitory',
+    });
+    if (sharing.isNotEmpty) {
+      row['sharing_types'] = sharing;
+    }
+    const meals = {'none', 'breakfast', 'two_meals', 'three_meals'};
+    final meal = answers['meals_provided'];
+    if (meal != null && meals.contains(meal)) {
+      row['meals_provided'] = meal;
+    }
+    const mealTypes = {'veg', 'non_veg', 'both'};
+    final mealType = answers['meal_type'];
+    if (mealType != null && mealTypes.contains(mealType)) {
+      row['meal_type'] = mealType;
+    }
+    final services = many('services', {
+      'wifi',
+      'housekeeping',
+      'laundry',
+      'power_backup',
+      'ac',
+      'hot_water',
+      'cctv',
+      'warden',
+      'biometric_entry',
+      'parking',
+      'gym',
+      'tv',
+      'fridge',
+      'ro_water',
+    });
+    if (services.isNotEmpty) {
+      row['services'] = services;
+    }
+    const visitors = {'not_allowed', 'common_area_daytime', 'allowed'};
+    final visit = answers['visitors_policy'];
+    if (visit != null && visitors.contains(visit)) {
+      row['visitors_policy'] = visit;
+    }
+    final notice = number('notice_period_days');
+    if (notice != null && notice >= 0 && notice <= 90) {
+      row['notice_period_days'] = notice;
+    }
+    final deposit = number('security_deposit_months');
+    if (deposit != null && deposit >= 0 && deposit <= 6) {
+      row['security_deposit_months'] = deposit;
+    }
+    if (answers['smoking_allowed'] == 'yes' ||
+        answers['smoking_allowed'] == 'no') {
+      row['smoking_allowed'] = answers['smoking_allowed'] == 'yes';
+    }
+    if (answers['drinking_allowed'] == 'yes' ||
+        answers['drinking_allowed'] == 'no') {
+      row['drinking_allowed'] = answers['drinking_allowed'] == 'yes';
+    }
+    const residents = {'students', 'working_professionals', 'both'};
+    final suited = answers['preferred_residents'];
+    if (suited != null && residents.contains(suited)) {
+      row['preferred_residents'] = suited;
+    }
+    const replies = {'within_2_hours', 'within_24_hours', 'within_2_days'};
+    final reply = answers['response_time'];
+    if (reply != null && replies.contains(reply)) {
+      row['response_time'] = reply;
+    }
+    if (row.length == 1) {
+      return;
+    }
+    try {
+      await startRole('pg_owner');
+      await client.from('role_pg_owner').upsert(row);
+    } on Object catch (error) {
+      debugPrint('role_pg_owner: $error');
     }
   }
 
@@ -1295,6 +1541,60 @@ abstract final class RegistrationRepository {
     }
   }
 
+  static Future<void> _owner(ProfileCreateDraft draft) async {
+    final tenants = [
+      for (final tag in draft.tags)
+        if (tag.startsWith('owner_tenant:'))
+          tag.substring('owner_tenant:'.length),
+    ];
+    await mirrorOwner(
+      ownerType: profileTagged(draft.tags, 'owner_type'),
+      relation: profileTagged(draft.tags, 'owner_rel'),
+      propertiesCount: profileTagged(draft.tags, 'owner_count'),
+      responseTime: profileTagged(draft.tags, 'owner_reply'),
+      preferredTenants: tenants,
+      bio: draft.about,
+    );
+    final proof = profileTagged(draft.tags, 'owner_doc');
+    if (proof != null && proof.contains('/')) {
+      await mirrorRoleDocument(
+        role: 'owner',
+        docType: 'ownership_proof',
+        storagePath: proof,
+      );
+    }
+  }
+
+  static Future<void> _broker(ProfileCreateDraft draft) async {
+    List<String> codes(String prefix) => [
+      for (final tag in draft.tags)
+        if (tag.startsWith('$prefix:')) tag.substring(prefix.length + 1),
+    ];
+
+    final years = int.tryParse(profileTagged(draft.tags, 'broker_years') ?? '');
+    final amount = num.tryParse(
+      profileTagged(draft.tags, 'broker_amount') ?? '',
+    );
+    final rera = profileTagged(draft.tags, 'broker_rera');
+    await mirrorBroker(
+      brokerType: profileTagged(draft.tags, 'broker_type'),
+      agencyName: profileTagged(draft.tags, 'broker_agency'),
+      officeAddress: profileTagged(draft.tags, 'broker_address'),
+      years: years,
+      cities: codes('broker_city'),
+      localities: codes('broker_area'),
+      deals: codes('broker_deal'),
+      commissionModel: profileTagged(draft.tags, 'broker_fee'),
+      commissionValue: amount,
+      chargedTo: profileTagged(draft.tags, 'broker_payer'),
+      reraRegistered: rera == null ? null : rera == 'yes',
+      reraNumber: profileTagged(draft.tags, 'broker_rera_no'),
+      reraState: profileTagged(draft.tags, 'broker_rera_state'),
+      reraValidTill: profileTagged(draft.tags, 'broker_rera_till'),
+      fullName: profilePublicName(draft),
+    );
+  }
+
   static Future<void> _lifestyle(
     SupabaseClient client,
     String id,
@@ -1707,4 +2007,62 @@ ProfileCreateDraft withSavedTenantAnswers(
     return draft;
   }
   return draft.copyWith(tags: tags);
+}
+
+/// Labels from `registration_fields` and `registration_documents`.
+String registrationMissingLabel(String key) {
+  const labels = <String, String>{
+    'relation_to_property': 'Your relation to the property',
+    'properties_count': 'How many homes do you rent out?',
+    'preferred_tenant_types': 'Preferred tenants',
+    'owner_response_time': 'You usually reply',
+    'owner_type': 'You own as',
+    'owner_company_name': 'Company name',
+    'owner_company_reg': 'Company registration no. (CIN)',
+    'document:ownership_proof': 'Proof you own the home',
+    'document:power_of_attorney': 'Power of attorney',
+    'document:owner_authorization_letter':
+        'Letter from the owner allowing you to rent it out',
+    'document:company_registration': 'Company registration',
+    'document:right_to_operate':
+        'Building ownership proof or a lease that allows a PG',
+    'document:lease_agreement': 'Lease that allows running a PG',
+    'document:rera_certificate': 'RERA certificate',
+    'broker_type': 'You work as',
+    'agency_name': 'Agency name',
+    'office_address': 'Office address',
+    'years_experience': 'Years in real estate',
+    'broker_cities': 'Cities you cover',
+    'broker_localities': 'Areas you cover',
+    'deals_in': 'You deal in',
+    'commission_model': 'How you charge',
+    'commission_value': 'Amount',
+    'commission_charged_to': 'Fee is paid by',
+    'rera_registered': 'Are you RERA registered?',
+    'rera_number': 'RERA number',
+    'rera_state': 'RERA state',
+    'rera_valid_till': 'Valid till',
+    'operator_type': 'You run the PG as',
+    'pg_business_name': 'PG / brand name',
+    'pg_legal_name': 'Registered business name',
+    'property_holding': 'The building is',
+    'pg_count': 'Number of PGs',
+    'total_beds': 'Total beds across PGs',
+    'pg_cities': 'Cities',
+    'pg_localities': 'Areas',
+    'pg_for': 'PG for',
+    'sharing_types': 'Sharing offered',
+    'meals_provided': 'Meals',
+    'meal_type': 'Food served',
+    'pg_services': 'Included services',
+    'visitors_policy': 'Visitors',
+    'notice_period_days': 'Notice period (days)',
+    'security_deposit_months': 'Security deposit (months)',
+    'pg_smoking_allowed': 'Smoking allowed',
+    'pg_drinking_allowed': 'Drinking allowed',
+    'preferred_residents': 'Best suited for',
+    'pg_response_time': 'You usually reply',
+    'mobile_verified': 'Verified mobile number',
+  };
+  return labels[key] ?? key.replaceFirst('document:', '').replaceAll('_', ' ');
 }

@@ -18,6 +18,7 @@ import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/profile_create/role_questions.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
 
 const partnerSteps = ['Basic Info', 'Business Details', 'Verification'];
@@ -478,6 +479,16 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           onTap: () =>
               ref.read(partnerApplicationProvider.notifier).setType('agency'),
         ),
+        const SizedBox(height: 10),
+        _TypeTile(
+          tileKey: const Key('post-partner-pg'),
+          icon: Icons.apartment_outlined,
+          title: 'PG owner',
+          detail: 'Run a paying-guest or hostel building.',
+          selected: selected == 'pg',
+          onTap: () =>
+              ref.read(partnerApplicationProvider.notifier).setType('pg'),
+        ),
         const SizedBox(height: 16),
         const PostTrustPill(text: 'Trusted by verified users across India.'),
       ],
@@ -560,6 +571,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     final label = switch (type) {
       'builder' => 'Builder-Developer',
       'agency' => 'Real Estate Agency',
+      'pg' => 'PG owner',
       _ => 'Individual Owner',
     };
     return Column(
@@ -644,6 +656,13 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
             hint: 'Homes we list across Bengaluru and Pune.',
           ).copyWith(counterText: ''),
         ),
+        if (type == 'pg')
+          PgRegistrationQuestions(
+            answers: ref.watch(partnerApplicationProvider).answers,
+            onAnswer: (key, value) => ref
+                .read(partnerApplicationProvider.notifier)
+                .setAnswer(key, value),
+          ),
         Align(
           alignment: Alignment.centerRight,
           child: Text(
