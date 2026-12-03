@@ -148,6 +148,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tenant'), findsWidgets);
 
+    await tester.tap(find.byKey(const Key('profile-mode-Manage')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const Key('profile-tab-My Listings')),
     );
