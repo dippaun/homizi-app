@@ -61,19 +61,19 @@ class _RegistrationFinishScreenState
     }
   }
 
+  /// One role is picked here ("Pick one to start"). The current app role
+  /// wins over older device answers, so a second role never outranks it.
   void _seedRoles() {
-    final saved = ref.read(profileCreateStoreProvider).draft.roles;
-    for (final role in saved) {
-      if (profileWizardRoles.any((item) => item.$1 == role)) {
-        _roles.add(role);
-      }
-    }
-    if (_roles.isNotEmpty) {
-      return;
-    }
     final mapped = wizardRoleForWire(ref.read(sessionProvider).homiziWire);
     if (mapped != null) {
       _roles.add(mapped);
+      return;
+    }
+    final first = finishRoleForStored(
+      ref.read(profileCreateStoreProvider).draft.roles,
+    );
+    if (first != null) {
+      _roles.add(first);
     }
   }
 
@@ -275,9 +275,9 @@ class _RegistrationFinishScreenState
                     selected: _roles.contains(row.$1),
                     onTap: () => setState(() {
                       _lockedIn = true;
-                      if (!_roles.add(row.$1)) {
-                        _roles.remove(row.$1);
-                      }
+                      _roles
+                        ..clear()
+                        ..add(row.$1);
                       _error = null;
                     }),
                   ),
@@ -305,7 +305,7 @@ class _RegistrationFinishScreenState
 
   Widget _success() {
     final wire =
-        profilePrimaryWire(ProfileCreateDraft(roles: _roles.toList())) ??
+        profilePrimaryWire(ProfileCreateDraft(roles: rolesForGoals(_roles))) ??
         'tenant';
     final place = _place.isEmpty ? 'your city' : _place;
     final detail = switch (wire) {
@@ -451,4 +451,25 @@ class _RolePhotoRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The role-page card for roles saved by the profile wizard.
+///
+/// The wizard stores `tenant`, `host`, `partner`, and `sharer`. The cards use
+/// `tenant`, `finder`, `host`, `pg`, and `partner`. Owner and broker come
+/// first so a lister is not shown as a tenant.
+String? finishRoleForStored(List<String> stored) {
+  if (stored.contains('host')) {
+    return 'host';
+  }
+  if (stored.contains('partner')) {
+    return 'partner';
+  }
+  if (stored.contains('sharer')) {
+    return 'finder';
+  }
+  if (stored.contains('tenant')) {
+    return 'tenant';
+  }
+  return null;
 }
