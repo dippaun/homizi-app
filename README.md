@@ -4,6 +4,19 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Demo persona login with 123456 (4 Dec 2026)
+
+[PR 199](https://github.com/dippaun/homizi-app/pull/199). On DEMO_LOGIN builds, seeded demo accounts can sign in with 123456 (no email or text is sent). `demo@homizi.in` is not a seeded persona; it still uses the fresh demo-login path, which also accepts 123456 and shows “Demo login. Enter 123456. No email was sent, and there is no wait.” The SQL in `docs/staging_apply_DEMO_PERSONA_LOGIN.sql` was merged as a file only and was not applied. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible, with no Google button. Headless Chrome typed `demo@homizi.in` and 123456; Verify and continue was not confirmed to complete in this run.
+
+<p>
+<img src="37-demo-personas/01-welcome.png" width="240" alt="Welcome splash still holds for a tap">
+<img src="37-demo-personas/02-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+<img src="37-demo-personas/03-demo-email.png" width="240" alt="Sign in with demo@homizi.in entered">
+<img src="37-demo-personas/04-demo-code.png" width="240" alt="Demo login code screen for demo@homizi.in, enter 123456, no email sent">
+<img src="37-demo-personas/05-code-entered.png" width="240" alt="123456 entered in the demo email code boxes">
+<img src="37-demo-personas/06-home.png" width="240" alt="Signed-out Home at the direct /home route">
+</p>
+
 ## Welcome splash holds for a tap and loops photos (4 Dec 2026)
 
 [PR 198](https://github.com/dippaun/homizi-app/pull/198). Signed-out visitors stay on the welcome splash (`#/splash`) until they choose Get started or I already have an account. The background is a Ken Burns cross-fade of bundled room photos (about 4 seconds per slide). Direct `#/login` and `#/home` still open. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
