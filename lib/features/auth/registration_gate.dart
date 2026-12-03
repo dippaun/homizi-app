@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/admin/admin_access.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -37,10 +36,13 @@ class RegistrationHomePass extends Notifier<bool> {
 final registrationHomePassProvider =
     NotifierProvider<RegistrationHomePass, bool>(RegistrationHomePass.new);
 
-/// True when a signed-in account still needs name, role, and the success page.
+/// True when this Auth user still needs a name or a role.
 ///
-/// A missing profile row or a blank name / role is incomplete. A network
-/// failure does not trap an existing account on the page.
+/// Completeness is the saved row for [session.userId], which must be
+/// `auth.uid()`. A blank `first_name` does not count when `public_name` is
+/// already stored. A missing profile read does not trap an existing account
+/// that already has both. A network failure does not either. Staff are
+/// never sent through registration.
 final registrationGateProvider = FutureProvider<bool>((ref) async {
   if (ref.watch(registrationBypassProvider)) {
     return false;
@@ -56,28 +58,43 @@ final registrationGateProvider = FutureProvider<bool>((ref) async {
   if (await ref.watch(adminAccessProvider.future)) {
     return false;
   }
+  final account = await RegistrationRepository.accountForSession(uid);
   // The server already says whether this person has an active or submitted
   // role and a name. That outranks the device's own copy.
-  if (accountIsRegistered(await RegistrationRepository.myAccount())) {
-    return false;
-  }
-  try {
-    final profile = await ref.read(accountGatewayProvider).loadTenantProfile();
-    return !registrationIsComplete(
-      displayName: profile.displayName,
-      roleWire: session.homiziWire,
-    );
-  } on AccountFailure catch (error) {
-    final message = error.message.toLowerCase();
-    if (message.contains('profile row is missing') ||
-        message.contains('no row')) {
-      return true;
+  if (accountIsRegistered(account)) {
+    final savedWire = registrationRoleWire(account);
+    if (savedWire != null && !isHomiziRoleWire(session.homiziWire)) {
+      ref.read(sessionProvider.notifier).noteSavedRole(savedWire);
     }
     return false;
-  } on Object {
-    return false;
   }
+  final savedWire = registrationRoleWire(account);
+  if (savedWire != null && !isHomiziRoleWire(session.homiziWire)) {
+    ref.read(sessionProvider.notifier).noteSavedRole(savedWire);
+  }
+  var displayName = registrationPublicName(account);
+  final roleWire = savedWire ?? session.homiziWire;
+  if (displayName.length < 2) {
+    try {
+      final profile = await ref
+          .read(accountGatewayProvider)
+          .loadTenantProfile();
+      final loaded = profile.displayName.trim();
+      if (loaded.length >= 2) {
+        displayName = loaded;
+      }
+    } on Object {
+      // A saved name and role still count. A failed profile read must not
+      // send that account through onboarding again.
+    }
+  }
+  return !registrationIsComplete(displayName: displayName, roleWire: roleWire);
 });
+
+/// App role wire from a `get_my_account` payload.
+String? registrationRoleWire(Object? account) {
+  return homiziWireForRegistrationRole(storedRegistrationRole(account));
+}
 
 bool registrationIsComplete({
   required String displayName,

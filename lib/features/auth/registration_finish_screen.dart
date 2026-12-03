@@ -41,6 +41,7 @@ class _RegistrationFinishScreenState
   var _lockedIn = false;
   var _page = _FinishPage.roles;
   var _place = '';
+  var _resumedSavedRole = false;
 
   @override
   void initState() {
@@ -131,15 +132,35 @@ class _RegistrationFinishScreenState
       displayName: named,
       roleWire: session.homiziWire,
     );
-    if (alreadyHome && !_done) {
+    if ((alreadyHome || needsFinish == false) && !_done) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
+        if (!mounted || _done) {
           return;
         }
         _home();
       });
       return const Scaffold(
         key: Key('registration-skip-complete'),
+        backgroundColor: HomiziColors.white,
+        body: SizedBox.shrink(),
+      );
+    }
+    final savedRole = wizardRoleForWire(session.homiziWire);
+    if (needsFinish == true && !_done && !widget.ready && savedRole != null) {
+      if (!_resumedSavedRole) {
+        _resumedSavedRole = true;
+        _roles
+          ..clear()
+          ..add(savedRole);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _done) {
+            return;
+          }
+          unawaited(_continueRoles());
+        });
+      }
+      return const Scaffold(
+        key: Key('registration-resume'),
         backgroundColor: HomiziColors.white,
         body: SizedBox.shrink(),
       );

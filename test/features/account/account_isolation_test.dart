@@ -59,4 +59,18 @@ void main() {
     expect(RegistrationRepository.sessionOwnsAuth, isFalse);
     expect(await RegistrationRepository.plan('tenant'), isNull);
   });
+
+  test(
+    'a session id that is not the auth user does not load an account',
+    () async {
+      expect(await RegistrationRepository.accountForSession('demo-1'), isNull);
+      expect(
+        await RegistrationRepository.accountForSession(
+          'a1019000-0000-4000-8000-000000000028',
+        ),
+        isNull,
+      );
+      expect(await RegistrationRepository.myAccount(), isNull);
+    },
+  );
 }

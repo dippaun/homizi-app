@@ -152,11 +152,39 @@ abstract final class RegistrationRepository {
   }
 
   /// One call for the signed-in account: identity, contacts, roles, consents, KYC, office.
+  ///
+  /// Waits until [bindSession] matches Auth. Profile screens use this so a
+  /// leftover Auth user cannot fill another account. Sign-in uses
+  /// [accountForSession] instead, because the app session is not bound yet.
   static Future<Map<String, dynamic>?> myAccount() async {
     final client = _client;
     if (client == null || userId == null) {
       return null;
     }
+    return _readMyAccount(client);
+  }
+
+  /// Saved rows for [sessionUserId] when that id is the current Auth user.
+  ///
+  /// `get_my_account` returns only `auth.uid()`. It does not use the
+  /// registration-plan cache. Sign-in and restore call this before
+  /// [bindSession]. Waiting for that bind made every finished profile look
+  /// like it had no role, so the role page opened again.
+  static Future<Map<String, dynamic>?> accountForSession(
+    String? sessionUserId,
+  ) async {
+    final client = _client;
+    final authId = _authUserId;
+    final sessionId = sessionUserId?.trim() ?? '';
+    if (client == null || authId == null || sessionId != authId) {
+      return null;
+    }
+    return _readMyAccount(client);
+  }
+
+  static Future<Map<String, dynamic>?> _readMyAccount(
+    SupabaseClient client,
+  ) async {
     try {
       final raw = await client.rpc<dynamic>('get_my_account');
       if (raw is Map) {

@@ -9,6 +9,7 @@ import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/account/account_gateway.dart';
@@ -31,6 +32,7 @@ import 'package:homizi/features/auth/otp/otp_messages.dart';
 import 'package:homizi/features/auth/otp/otp_visuals.dart';
 import 'package:homizi/features/auth/otp/phone_otp_channel.dart';
 import 'package:homizi/features/auth/otp/whatsapp_style_icon.dart';
+import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/broker/broker_auth.dart';
 import 'package:homizi/features/host/host_intent.dart';
 import 'package:homizi/features/roommates/flatmate_return.dart';
@@ -1820,7 +1822,10 @@ class _GradientButton extends StatelessWidget {
   }
 }
 
-/// Leaves the code screen for the role picker without showing a welcome card.
+/// Leaves the code screen once this account's saved profile is known.
+///
+/// A finished profile goes to Home, or to the page they were opening.
+/// A new account opens the role page. A saved role skips that page.
 class _LeaveToRole extends ConsumerStatefulWidget {
   const _LeaveToRole({required this.contact});
 
@@ -1835,12 +1840,46 @@ class _LeaveToRoleState extends ConsumerState<_LeaveToRole> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
+      unawaited(_leave());
+    });
+  }
+
+  Future<void> _leave() async {
+    if (!mounted) {
+      return;
+    }
+    if (ref.read(registrationGateProvider).isLoading) {
+      try {
+        await ref.read(registrationGateProvider.future);
+      } on Object {
+        // The session role still decides. A failed read is not a new account.
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    ref.read(loginConfirmHoldProvider.notifier).release();
+    final router = GoRouter.maybeOf(context);
+    if (router == null) {
+      return;
+    }
+    final session = ref.read(sessionProvider);
+    final needs = ref.read(registrationGateProvider).asData?.value == true;
+    if (!needs && isHomiziRoleWire(session.homiziWire)) {
+      final target =
+          signInResumeTarget(router.state.uri.queryParameters['redirect']) ??
+          signInResumeTarget(ref.read(signInReturnPathProvider)) ??
+          hostResumePath(router.state.uri.queryParameters['next']);
+      if (target != null) {
+        ref.read(signInReturnPathProvider.notifier).clear();
+        router.go(target);
         return;
       }
-      ref.read(loginConfirmHoldProvider.notifier).release();
-      context.go(RoutePaths.registerFinish);
-    });
+      ref.read(registrationHomePassProvider.notifier).allow();
+      router.go(RoutePaths.home);
+      return;
+    }
+    router.go(RoutePaths.registerFinish);
   }
 
   @override

@@ -113,11 +113,9 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
     if (session.phase == SessionPhase.needsRole) {
       return true;
     }
-    final answer = gate.asData?.value;
-    if (answer != null) {
-      return answer;
-    }
-    return !isHomiziRoleWire(session.homiziWire);
+    // A previous account's `true` stays while this user's check reloads.
+    // That stale value used to open the role page for a finished profile.
+    return !gate.isLoading && gate.asData?.value == true;
   }
 
   void _finishBurst() {
@@ -209,16 +207,16 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final gate = ref.watch(registrationGateProvider);
-    // Once the gate has answered, it decides. Until then only an account
-    // with no role at all counts as new.
+    // Staff never see the role page. A previous account's `true` stays
+    // while this user's check reloads; that stale value used to open
+    // the role page for a finished profile. Until the gate answers,
+    // only SessionPhase.needsRole counts as new — a finished account
+    // may not have its role wire on the session yet.
     final staff = ref.watch(adminAccessProvider).asData?.value ?? false;
+    final gateSaysNew = !gate.isLoading && gate.asData?.value == true;
     final first = staff
         ? false
-        : gate.isLoading
-        ? session.phase == SessionPhase.needsRole
-        : (gate.asData?.value ??
-              (session.phase == SessionPhase.needsRole ||
-                  !isHomiziRoleWire(session.homiziWire)));
+        : session.phase == SessionPhase.needsRole || gateSaysNew;
     final name = _name;
     if (first && !_left) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
