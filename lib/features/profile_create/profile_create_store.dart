@@ -45,6 +45,7 @@ class ProfileCreateStore {
     draft = const ProfileCreateDraft();
     _restored = true;
     await removeDeviceString(profileDraftDeviceKey);
+    await removeDeviceStringRaw('guest:$profileDraftDeviceKey');
   }
 
   /// Fills a device draft from the wizard rows already saved for this account.

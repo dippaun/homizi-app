@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/storage/user_scope.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/auth_contact.dart';
@@ -24,8 +25,10 @@ import 'package:homizi/features/auth/otp/otp_messages.dart';
 import 'package:homizi/features/auth/otp/phone_otp_channel.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
+import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/session/demo_session_store.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Dedicated staging mailbox for a `PHONE_TEST_NUMBERS` sign-in.
 ///
@@ -153,6 +156,7 @@ class SessionController extends Notifier<SessionState> {
       }
     }
     ref.read(forceDemoModeProvider.notifier).setEnabled(true);
+    await _releaseHostedAuth();
     final snapshot = await ref
         .read(accountGatewayProvider)
         .signInDev(
@@ -221,6 +225,7 @@ class SessionController extends Notifier<SessionState> {
   Future<void> _forceOnDeviceDemo({required String roleWire}) async {
     final config = ref.read(appConfigProvider);
     ref.read(forceDemoModeProvider.notifier).setEnabled(true);
+    await _releaseHostedAuth();
     state = state.copyWith(policyVersion: config.policyVersion);
     if (!state.hasConsent) {
       await acceptConsent();
@@ -460,6 +465,7 @@ class SessionController extends Notifier<SessionState> {
   /// use hosted OTP or the staging password.
   Future<String?> _signInClientTestDemo(AuthContact contact) async {
     ref.read(forceDemoModeProvider.notifier).setEnabled(true);
+    await _releaseHostedAuth();
     try {
       final snapshot = await ref
           .read(accountGatewayProvider)
@@ -554,6 +560,9 @@ class SessionController extends Notifier<SessionState> {
     ref.read(demoEnteredContactProvider.notifier).set(record.enteredAs ?? '');
     if (fresh) {
       await ref.read(profileCreateStoreProvider).startFresh();
+      ref.read(profileMediaProvider.notifier).clear();
+      ref.invalidate(currentUserPhotoProvider);
+      ref.read(demoAccountGatewayProvider).resetForNewDemo();
       ref.read(registrationBypassProvider.notifier).reset();
       ref.read(registrationHomePassProvider.notifier).consume();
     }
@@ -572,6 +581,7 @@ class SessionController extends Notifier<SessionState> {
     required bool fresh,
   }) async {
     ref.read(forceDemoModeProvider.notifier).setEnabled(true);
+    await _releaseHostedAuth();
     final gateway = ref.read(accountGatewayProvider);
     if (fresh && gateway is DemoAccountGateway) {
       gateway.resetForNewDemo();
@@ -873,6 +883,25 @@ class SessionController extends Notifier<SessionState> {
       _codeSignIn = false;
     }
     return null;
+  }
+
+  /// Signs the hosted client out so a leftover Auth user cannot keep this
+  /// device's next profile.
+  ///
+  /// Call only after demo mode is on. A signed-out Auth event is ignored
+  /// while that mode is on, so the on-device session is not cleared.
+  Future<void> _releaseHostedAuth() async {
+    if (!ref.read(appConfigProvider).connectsToSupabase) {
+      return;
+    }
+    try {
+      if (!Supabase.instance.isInitialized) {
+        return;
+      }
+      await Supabase.instance.client.auth.signOut();
+    } on Object {
+      // Demo mode does not need the hosted session.
+    }
   }
 
   /// Signs in the throwaway staging mailbox with [AppConfig.stagingTestPassword].

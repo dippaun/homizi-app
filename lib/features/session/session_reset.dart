@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/storage/storage_key.dart';
 import 'package:homizi/core/storage/user_scope.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -54,6 +57,9 @@ final sessionIsolationProvider = Provider<void>((ref) {
       return;
     }
     bindStorageUser(next);
+    RegistrationRepository.bindSession(next);
+    ref.read(demoAccountGatewayProvider).bindUser(next);
+    ref.read(profileMediaProvider.notifier).clear();
     ref.read(registrationBypassProvider.notifier).reset();
     if (next == null) {
       ref.read(signInReturnPathProvider.notifier).clear();
@@ -61,6 +67,10 @@ final sessionIsolationProvider = Provider<void>((ref) {
     resetUserCaches(ref);
     unawaited(_settleScope(ref, next));
   });
+  final current = ref.read(sessionProvider).userId;
+  bindStorageUser(current);
+  RegistrationRepository.bindSession(current);
+  ref.read(demoAccountGatewayProvider).bindUser(current);
 });
 
 Future<void> _settleScope(Ref ref, String? uid) async {
@@ -122,6 +132,7 @@ void resetUserCaches(Ref ref) {
     ..invalidate(ownVerificationProvider)
     ..invalidate(openedDirectChatsProvider)
     ..invalidate(profileMediaProvider)
+    ..invalidate(currentUserPhotoProvider)
     ..invalidate(postContactProvider)
     ..invalidate(pgOwnerModeProvider)
     ..invalidate(ownerDocsProvider)

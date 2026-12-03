@@ -19,12 +19,19 @@ final forceDemoModeProvider = NotifierProvider<ForceDemoMode, bool>(
   ForceDemoMode.new,
 );
 
+/// One on-device account for this process. [DemoAccountGateway.bindUser]
+/// clears it when the signed-in person changes. A new instance on every read
+/// would keep the previous photo in device storage and lose the reset.
+final demoAccountGatewayProvider = Provider<DemoAccountGateway>(
+  (ref) => DemoAccountGateway(),
+);
+
 final accountGatewayProvider = Provider<AccountGateway>((ref) {
   final config = ref.watch(appConfigProvider);
   final forceDemo = ref.watch(forceDemoModeProvider);
   final captcha = ref.watch(captchaTokenProvider);
   if (!config.connectsToSupabase || forceDemo) {
-    return DemoAccountGateway();
+    return ref.watch(demoAccountGatewayProvider);
   }
   return SupabaseAccountGateway(
     Supabase.instance.client,
