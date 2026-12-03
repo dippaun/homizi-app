@@ -37,6 +37,7 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/verification/domain/kyc_rules.dart';
 import 'package:homizi/features/verification/kyc_providers.dart';
 import 'package:homizi/l10n/app_localizations.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class ProfileHubScreen extends ConsumerStatefulWidget {
   const ProfileHubScreen({super.key});
@@ -198,7 +199,7 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
 
     return MinTouchScope(
       child: Scaffold(
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         body: Column(
           children: [
             Expanded(
@@ -208,7 +209,7 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
                     Material(
-                      color: HomiziColors.accent,
+                      color: HomiziColors.soft,
                       child: Column(
                         children: [
                           SafeArea(
@@ -377,12 +378,13 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                                             '${RoutePaths.verifyContact}?channel=phone',
                                           ),
                                   ),
-                                  _DetailRow(
-                                    icon: Icons.alternate_email,
-                                    label: 'Handle',
-                                    value: facts.handle,
-                                    valueKey: const Key('profile-handle'),
-                                  ),
+                                  if (facts.handle.trim().isNotEmpty)
+                                    _DetailRow(
+                                      icon: Icons.alternate_email,
+                                      label: 'Handle',
+                                      value: facts.handle,
+                                      valueKey: const Key('profile-handle'),
+                                    ),
                                   _DetailRow(
                                     rowKey: const Key('profile-change-role'),
                                     icon: Icons.badge_outlined,
@@ -721,12 +723,10 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: FilledButton(
-                          key: const Key('profile-primary-action'),
+                        child: PrimaryButton(
+                          buttonKey: const Key('profile-primary-action'),
+                          label: homiziText(context, 'Edit what you need'),
                           onPressed: () => _open(RoutePaths.personalize),
-                          child: Text(
-                            homiziText(context, 'Edit what you need'),
-                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -803,23 +803,14 @@ class _SectionGap extends StatelessWidget {
 }
 
 class _IconBadge extends StatelessWidget {
-  const _IconBadge(this.icon);
+  const _IconBadge(this.icon, this.label);
 
   final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: HomiziColors.soft,
-        shape: BoxShape.circle,
-      ),
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: Icon(icon, color: HomiziColors.accent, size: 20),
-      ),
-    );
+    return IconTile(icon: icon, meaning: iconMeaning(icon), label: label);
   }
 }
 
@@ -868,24 +859,7 @@ class _QuickAction extends StatelessWidget {
           width: 76,
           child: Column(
             children: [
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: HomiziColors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: HomiziColors.shadowSoft,
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Icon(icon, color: HomiziColors.ink),
-                ),
-              ),
+              IconTile(icon: icon, meaning: iconMeaning(icon), label: label),
               const SizedBox(height: 6),
               Text(
                 homiziText(context, label),
@@ -926,41 +900,43 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      key: rowKey,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              _IconBadge(icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, label),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      homiziText(context, value),
-                      key: valueKey,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: valueColor ?? HomiziColors.ink,
+    return FadeUp(
+      child: InkWell(
+        key: rowKey,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                _IconBadge(icon, label),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, label),
+                        style: theme.textTheme.bodySmall,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        homiziText(context, value),
+                        key: valueKey,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: valueColor ?? HomiziColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (onTap != null) ...[
-                const SizedBox(width: 8),
-                const _RoundArrow(),
+                if (onTap != null) ...[
+                  const SizedBox(width: 8),
+                  const _RoundArrow(),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -986,31 +962,34 @@ class _ActivityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final slug = title.toLowerCase().replaceAll(' ', '-');
-    return InkWell(
-      key: buttonKey,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              _IconBadge(icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  homiziText(context, title),
+    return FadeUp(
+      delay: const Duration(milliseconds: 60),
+      child: InkWell(
+        key: buttonKey,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                _IconBadge(icon, title),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    homiziText(context, title),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                Text(
+                  count == null ? '—' : '$count',
+                  key: Key('activity-$slug'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-              Text(
-                count == null ? '—' : '$count',
-                key: Key('activity-$slug'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(width: 8),
-              const _RoundArrow(),
-            ],
+                const SizedBox(width: 8),
+                const _RoundArrow(),
+              ],
+            ),
           ),
         ),
       ),

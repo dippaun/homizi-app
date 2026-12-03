@@ -16,9 +16,8 @@ class PartnerDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final application = ref.watch(partnerApplicationProvider);
-    final name = application.contact.fullName.trim().isEmpty
-        ? 'there'
-        : application.contact.fullName.trim().split(' ').first;
+    final given = application.contact.fullName.trim();
+    final name = given.isEmpty ? '' : given.split(' ').first;
     final leads =
         ref.watch(partnerLeadProvider).value ?? const <PartnerEnquiry>[];
     final listings = ref
@@ -36,7 +35,10 @@ class PartnerDashboardScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
           Text(
-            homiziText(context, 'Hello, $name'),
+            homiziText(
+              context,
+              name.isEmpty ? 'Your listings' : 'Hello, $name',
+            ),
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               color: HomiziColors.ink,

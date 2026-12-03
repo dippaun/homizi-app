@@ -235,6 +235,11 @@ class CatalogFinderSource implements FinderSource {
   }
 }
 
+class EmptyFinderSource implements FinderSource {
+  @override
+  Future<List<FinderPerson>> load() async => const [];
+}
+
 final finderSourceProvider = Provider<FinderSource>((ref) {
   final config = ref.watch(appConfigProvider);
   final demo = ref.watch(forceDemoModeProvider);
@@ -243,13 +248,16 @@ final finderSourceProvider = Provider<FinderSource>((ref) {
       session.phase == SessionPhase.ready &&
       session.userId != null &&
       session.userId!.isNotEmpty;
-  if (!config.connectsToSupabase || demo || !signedIn) {
+  if (demo) {
     return CatalogFinderSource();
+  }
+  if (!config.connectsToSupabase || !signedIn) {
+    return EmptyFinderSource();
   }
   try {
     return LiveFinderSource(SupabaseRoommateGateway(Supabase.instance.client));
   } on Object {
-    return CatalogFinderSource();
+    return EmptyFinderSource();
   }
 });
 

@@ -3,6 +3,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/page_background.dart';
 import 'package:homizi/ui/kit/page_variant.dart';
 import 'package:homizi/ui/kit/sticky_cta.dart';
@@ -76,11 +77,11 @@ class ContentScaffold extends StatelessWidget {
     final label = primaryLabel;
     final page = Scaffold(
       key: scaffoldKey,
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: HomiziBackButton(key: leadingKey, onPressed: onBack),
@@ -93,32 +94,22 @@ class ContentScaffold extends StatelessWidget {
         ),
         actions: actions,
       ),
-      body: ContentBody(pageId: pageId, maxWidth: maxWidth, child: body),
+      body: ContentBody(
+        pageId: pageId,
+        maxWidth: maxWidth,
+        variant: PageBackgroundVariant.plain,
+        child: ColoredBox(color: HomiziColors.soft, child: body),
+      ),
       bottomNavigationBar: label == null
           ? null
           : StickyCta(
               child: SizedBox(
                 width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  key: primaryKey,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.ink,
-                    disabledBackgroundColor: HomiziColors.accentDisabled,
-                    disabledForegroundColor: HomiziColors.ink,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(16)),
-                    ),
-                  ),
+                height: 52,
+                child: PrimaryButton(
+                  buttonKey: primaryKey,
+                  label: homiziText(context, label),
                   onPressed: onPrimary,
-                  child: Text(
-                    homiziText(context, label),
-                    style: const TextStyle(
-                      color: HomiziColors.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
                 ),
               ),
             ),

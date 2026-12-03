@@ -86,7 +86,7 @@ class _OwnerOverviewScreenState extends ConsumerState<OwnerOverviewScreen> {
     ];
     return Scaffold(
       key: const Key('owner-overview'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: HomiziHomeBar(title: Text(homiziText(context, 'Owner'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

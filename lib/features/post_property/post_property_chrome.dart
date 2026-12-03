@@ -64,8 +64,8 @@ class PostPropertyBar extends StatelessWidget implements PreferredSizeWidget {
     }
     return AppBar(
       automaticallyImplyLeading: false,
-      backgroundColor: HomiziColors.white,
-      surfaceTintColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
+      surfaceTintColor: HomiziColors.soft,
       elevation: 0,
       leadingWidth: 64,
       leading: Padding(
@@ -183,12 +183,9 @@ class PostPropertyPage extends StatelessWidget {
     return FlowAccentScope(
       child: Scaffold(
         key: pageKey,
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         appBar: PostPropertyBar(onBack: onBack, showAccount: showAccount),
-        body: PageBackground(
-          variant: pageVariantFor('post-property'),
-          child: body,
-        ),
+        body: ColoredBox(color: HomiziColors.soft, child: body),
         bottomNavigationBar: footer == null ? null : StickyCta(child: footer!),
       ),
     );

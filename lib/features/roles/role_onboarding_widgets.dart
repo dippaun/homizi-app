@@ -28,11 +28,11 @@ class RoleFlowScaffold extends StatelessWidget {
     final action = footer;
     return Scaffold(
       key: screenKey,
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
         title: Text(homiziText(context, title)),
       ),

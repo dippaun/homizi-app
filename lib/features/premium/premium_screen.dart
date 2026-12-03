@@ -95,7 +95,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       key: const Key('premium-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),

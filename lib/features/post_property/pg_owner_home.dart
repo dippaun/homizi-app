@@ -28,7 +28,7 @@ class PgOwnerHome extends ConsumerWidget {
     final requests = ref.watch(hostJoinRequestsProvider);
     return Scaffold(
       key: const Key('pg-owner-home'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: const PostPropertyBar(),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

@@ -11,7 +11,6 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/find_roomie/find_roomie_catalog.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/find_roomie/find_roomie_widgets.dart';
@@ -36,9 +35,7 @@ class FindRoomieExploreScreen extends ConsumerWidget {
         !discovery.loading &&
         discovery.error == null &&
         discovery.listings.isNotEmpty;
-    final pool = live
-        ? discovery.listings
-        : (discovery.loading ? const <Listing>[] : sampleFindRoomieHomes);
+    final pool = live ? discovery.listings : const <Listing>[];
     final homes = orderListingsByCity(pool, ref.watch(feedCityProvider));
     return FindRoomiePage(
       title: 'Homes together',

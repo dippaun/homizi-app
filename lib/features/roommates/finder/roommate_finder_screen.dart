@@ -16,7 +16,6 @@ import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
-import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
@@ -305,9 +304,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 
   Widget _find(FinderSnapshot snapshot) {
-    final pool = snapshot.people.isEmpty && !_signedIn
-        ? finderPeople
-        : snapshot.people;
+    final pool = snapshot.people;
     final narrowed = [
       for (final person in pool)
         if (finderPersonMatches(
@@ -317,9 +314,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         ))
           person,
     ];
-    final deck = snapshot.people.isEmpty && !_signedIn
-        ? narrowed
-        : snapshot.deck;
+    final deck = snapshot.deck;
     final optedOut = _signedIn && _post != 'allow';
     return Column(
       key: const Key('roommate-scroll'),

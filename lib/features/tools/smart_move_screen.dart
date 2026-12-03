@@ -18,12 +18,12 @@ class SmartMoveScreen extends ConsumerStatefulWidget {
 }
 
 class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
-  final _rent = TextEditingController(text: '20000');
-  final _years = TextEditingController(text: '5');
+  final _rent = TextEditingController();
+  final _years = TextEditingController();
   final _name = TextEditingController();
   final _contact = TextEditingController();
   final _notes = TextEditingController();
-  String _city = smartMoveCities.first;
+  String _city = '';
   SmartMoveResult? _result;
   String? _calcNote;
   String? _formNote;
@@ -124,7 +124,7 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       key: const Key('smart-move-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),

@@ -74,11 +74,11 @@ class _ProfileInquiriesScreenState
     final activity = _activity;
     return Scaffold(
       key: const Key('profile-inquiries-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
         title: Text(
           homiziText(context, 'Inquiries'),
@@ -121,9 +121,10 @@ class _ProfileInquiriesScreenState
                     ),
                     child: ListTile(
                       key: Key('profile-inquiry-$index'),
-                      leading: const Icon(
-                        Icons.mail_outline,
-                        color: HomiziColors.logoOrange,
+                      leading: const IconTile(
+                        icon: Icons.mail_outline,
+                        meaning: IconTileMeaning.chat,
+                        label: 'Inquiry',
                       ),
                       title: Text(
                         homiziText(context, request.city),

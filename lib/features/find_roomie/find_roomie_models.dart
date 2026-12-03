@@ -261,7 +261,13 @@ FindRoomieDeck resolveDeck({
   required FindRoomieDeck sample,
 }) {
   if (!signedIn || failed) {
-    return sample;
+    return const FindRoomieDeck(
+      people: [],
+      sample: false,
+      viewer: RoommateTraits(city: ''),
+      viewerId: '',
+      viewerFirstName: '',
+    );
   }
   final people = parseFindRoomieSeekers(raw);
   if (people.isEmpty) {

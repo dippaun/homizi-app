@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class _Tile {
   const _Tile({
@@ -116,9 +117,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final signedIn = ref.watch(signedInProvider);
     return Scaffold(
       key: const Key('more-screen'),
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: const HomiziBackButton(),
         title: Text(homiziText(context, 'More')),
       ),
@@ -337,7 +340,7 @@ class _BannerCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(icon, color: ink),
+              IconTile(icon: icon, meaning: iconMeaning(icon), label: title),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -414,16 +417,10 @@ class _ServiceRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                 child: Column(
                   children: [
-                    DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: HomiziColors.soft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(tile.icon, color: HomiziColors.accent),
-                      ),
+                    IconTile(
+                      icon: tile.icon,
+                      meaning: iconMeaning(tile.icon),
+                      label: tile.label,
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -465,20 +462,32 @@ class _RowLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      key: rowKey,
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: HomiziColors.accent),
-      title: Text(
-        homiziText(context, title),
-        style: const TextStyle(
-          fontWeight: FontWeight.w800,
-          color: HomiziColors.ink,
+    return FadeUp(
+      child: HandoffCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          key: rowKey,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 4,
+          ),
+          leading: IconTile(
+            icon: icon,
+            meaning: iconMeaning(icon),
+            label: title,
+          ),
+          title: Text(
+            homiziText(context, title),
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: HomiziColors.ink,
+            ),
+          ),
+          subtitle: Text(homiziText(context, subtitle)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
         ),
       ),
-      subtitle: Text(homiziText(context, subtitle)),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
     );
   }
 }
