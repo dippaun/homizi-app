@@ -125,7 +125,7 @@ class PriorityBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
+          colors: [HomiziColors.accent, HomiziColors.accent],
         ),
         borderRadius: BorderRadius.circular(8),
       ),
@@ -313,8 +313,7 @@ class PriorityTabs extends StatelessWidget {
                     ? BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [
-                            HomiziColors.logoOrange,
-                            HomiziColors.brandRedOrange,
+                            HomiziColors.accent, HomiziColors.accent,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(14),
@@ -389,7 +388,7 @@ class PriorityHowItWorks extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
+                colors: [HomiziColors.accent, HomiziColors.accent],
               ),
               borderRadius: BorderRadius.circular(20),
             ),

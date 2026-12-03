@@ -8,8 +8,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/notifications_button.dart';
-import 'package:homizi/core/widgets/settings_button.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -31,7 +29,6 @@ import 'package:homizi/features/explore/saved_search.dart';
 import 'package:homizi/features/explore/tool_routes.dart';
 import 'package:homizi/features/maps/explore_map_view.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
-import 'package:homizi/features/saved/saved_heart_button.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -40,13 +37,6 @@ import 'package:homizi/ui/kit/kit.dart';
 enum _ExplorePane { homes, tools }
 
 enum _ExploreView { list, map }
-
-const _barButton = ButtonStyle(
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  visualDensity: VisualDensity.compact,
-  minimumSize: WidgetStatePropertyAll(Size(40, 40)),
-  padding: WidgetStatePropertyAll(EdgeInsets.all(8)),
-);
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -59,7 +49,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _search = SearchController();
   final _recentRevision = ValueNotifier<int>(0);
   var _sort = ListingSort.bestMatch;
-  var _grouped = false;
+  final _grouped = false;
   var _pane = _ExplorePane.homes;
   var _view = _ExploreView.list;
   var _shown = explorePageSize;
@@ -380,56 +370,30 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
                   children: [
-                    if (signedIn)
-                      TextButton.icon(
-                        key: const Key('explore-set-priorities'),
-                        onPressed: () => context.push(RoutePaths.priorities),
-                        icon: const Icon(
-                          Icons.low_priority,
-                          color: HomiziColors.accent,
-                        ),
-                        label: Text(homiziText(context, 'Set Your Priorities')),
-                      ),
-                    const SavedHeartButton(style: _barButton),
-                    IconButton(
-                      key: const Key('group-by-locality'),
-                      tooltip: homiziText(context, 'Group by locality'),
-                      style: _barButton,
-                      isSelected: _grouped,
-                      onPressed: () => setState(() => _grouped = !_grouped),
-                      icon: const Icon(Icons.view_list_outlined),
-                      selectedIcon: const Icon(Icons.holiday_village_outlined),
+                    TextButton.icon(
+                      key: const Key('explore-set-priorities'),
+                      onPressed: () => context.push(RoutePaths.priorities),
+                      icon: const Icon(Icons.tune, color: HomiziColors.ink),
+                      label: Text(homiziText(context, 'Filters')),
                     ),
-                    IconButton(
-                      tooltip: homiziText(context, 'Sort'),
-                      style: _barButton,
+                    TextButton.icon(
                       onPressed: _openSortSheet,
-                      icon: const Icon(Icons.sort),
+                      icon: const Icon(Icons.sort, color: HomiziColors.ink),
+                      label: Text(homiziText(context, 'Sort')),
                     ),
-                    IconButton(
+                    TextButton.icon(
                       key: const Key('open-saved-searches'),
-                      tooltip: homiziText(context, 'Saved searches'),
-                      style: _barButton,
                       onPressed: () => context.push(RoutePaths.savedSearches),
-                      icon: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: Badge(
-                          isLabelVisible: newSaved > 0,
-                          label: Text('$newSaved'),
-                          child: const Icon(Icons.manage_search),
+                      icon: Badge(
+                        isLabelVisible: newSaved > 0,
+                        label: Text('$newSaved'),
+                        child: const Icon(
+                          Icons.bookmark_outline,
+                          color: HomiziColors.ink,
                         ),
                       ),
+                      label: Text(homiziText(context, 'Saved')),
                     ),
-                    IconButton(
-                      key: const Key('open-recently-viewed'),
-                      tooltip: homiziText(context, 'Recently viewed'),
-                      style: _barButton,
-                      onPressed: () => context.push(RoutePaths.recentlyViewed),
-                      icon: const Icon(Icons.history),
-                    ),
-                    const NotificationsButton(),
-                    const SettingsButton(),
                   ],
                 ),
               ),
@@ -759,6 +723,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     tileUrl: ref.watch(appConfigProvider).osmTileUrl,
                     userAgent: ref.watch(appConfigProvider).osmUserAgent,
                     onOpenListing: (id) => context.push(RoutePaths.listing(id)),
+                  ),
+                )
+              else if (status == ViewStatus.empty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _ExploreEmpty(
+                    onChangeCity: () => context.push(RoutePaths.searchStart),
                   ),
                 )
               else if (status != ViewStatus.ready)
@@ -1145,4 +1116,49 @@ ViewStatus _status({
     return ViewStatus.empty;
   }
   return ViewStatus.ready;
+}
+
+class _ExploreEmpty extends StatelessWidget {
+  const _ExploreEmpty({required this.onChangeCity});
+
+  final VoidCallback onChangeCity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                'assets/photos/living_04.webp',
+                height: 160,
+                width: 240,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              homiziText(context, 'No homes in this city yet'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                fontSize: 20,
+                color: HomiziColors.ink,
+              ),
+            ),
+            const SizedBox(height: 16),
+            HandoffCta(
+              label: homiziText(context, 'Change city'),
+              onPressed: onChangeCity,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

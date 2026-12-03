@@ -1818,27 +1818,35 @@ class _GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: enabled ? HomiziColors.accent : HomiziColors.accentWash,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: FilledButton(
-        key: buttonKey,
-        style: FilledButton.styleFrom(
-          backgroundColor: HomiziColors.clear,
-          disabledBackgroundColor: HomiziColors.clear,
-          foregroundColor: HomiziColors.ink,
-          disabledForegroundColor: HomiziColors.ink,
-          shadowColor: HomiziColors.clear,
-          surfaceTintColor: HomiziColors.clear,
-          minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+    return PressScale(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: enabled ? HomiziColors.accent : HomiziColors.accentWash,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: FilledButton(
+          key: buttonKey,
+          style: FilledButton.styleFrom(
+            backgroundColor: HomiziColors.clear,
+            disabledBackgroundColor: HomiziColors.clear,
+            foregroundColor: HomiziColors.ink,
+            disabledForegroundColor: HomiziColors.ink,
+            shadowColor: HomiziColors.clear,
+            surfaceTintColor: HomiziColors.clear,
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          onPressed: onPressed,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              child,
+              const IgnorePointer(child: HandoffButtonShine()),
+            ],
           ),
         ),
-        onPressed: onPressed,
-        child: child,
       ),
     );
   }

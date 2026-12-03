@@ -843,7 +843,7 @@ class _GradientCta extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
+            colors: [HomiziColors.accent, HomiziColors.accent],
           ),
           borderRadius: BorderRadius.circular(16),
         ),

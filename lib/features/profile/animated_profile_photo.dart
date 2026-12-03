@@ -110,8 +110,7 @@ class _RingPainter extends CustomPainter {
         colors: const [
           HomiziColors.logoOrange,
           HomiziColors.brandGolden,
-          HomiziColors.brandDeepOrange,
-          HomiziColors.logoOrange,
+          HomiziColors.accent, HomiziColors.accent,
         ],
       ).createShader(rect)
       ..style = PaintingStyle.stroke

@@ -355,6 +355,7 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
                 onTap: widget.onTap,
                 child: ListingPhoto(
                   asset: photos[i].ref,
+                  heroTag: i == 0 ? 'listing-photo-${widget.data.id}' : null,
                   fallbackAsset: homiziFallbackPhoto(widget.data.id),
                   semanticLabel: photos[i].caption,
                   alignment: widget.photoAlignment,
@@ -366,15 +367,6 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
             Positioned(left: 12, top: 12, right: 64, child: badges)
           else
             Positioned(left: 12, right: 12, bottom: 12, child: badges),
-          Positioned(
-            top: 8,
-            right: 8,
-            child: _SaveButton(
-              saved: widget.data.saved,
-              busy: widget.busy,
-              onPressed: widget.onSave,
-            ),
-          ),
           if (widget.onContact != null)
             Positioned(
               top: 56,
@@ -475,6 +467,14 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
               ),
             ),
           ),
+          if (widget.onSave != null) ...[
+            const SizedBox(width: 4),
+            _SaveButton(
+              saved: widget.data.saved,
+              busy: widget.busy,
+              onPressed: widget.onSave,
+            ),
+          ],
         ],
       ),
     );

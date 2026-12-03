@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
@@ -304,17 +306,137 @@ class InfoNote extends StatelessWidget {
   }
 }
 
-/// SnackBar used for every "Stays here" result in the screen flow.
+/// Clears a toast when the route changes.
+class HomiziToastRouteObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    HomiziToast.clear();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    HomiziToast.clear();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    HomiziToast.clear();
+  }
+}
+
+/// Slide-in notice. It closes itself and also clears when the route changes.
+abstract final class HomiziToast {
+  static OverlayEntry? _entry;
+
+  static void clear() {
+    _entry?.remove();
+    _entry = null;
+  }
+
+  static void show(BuildContext context, String message) {
+    final text = message.trim();
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null || text.isEmpty) {
+      return;
+    }
+    clear();
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (context) => _ToastBanner(
+        message: text,
+        onDone: () {
+          if (identical(_entry, entry)) {
+            clear();
+          }
+        },
+      ),
+    );
+    _entry = entry;
+    overlay.insert(entry);
+  }
+}
+
+class _ToastBanner extends StatefulWidget {
+  const _ToastBanner({required this.message, required this.onDone});
+
+  final String message;
+  final VoidCallback onDone;
+
+  @override
+  State<_ToastBanner> createState() => _ToastBannerState();
+}
+
+class _ToastBannerState extends State<_ToastBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+  Timer? _hold;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    );
+    _motion.forward();
+    _hold = Timer(const Duration(milliseconds: 2800), () {
+      if (!mounted) {
+        return;
+      }
+      _motion.reverse().whenComplete(widget.onDone);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Positioned(
+      left: 16,
+      right: 16,
+      top: MediaQuery.paddingOf(context).top + 12,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final t = still ? 1.0 : _motion.value;
+          return Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, (1 - t) * -16),
+              child: child,
+            ),
+          );
+        },
+        child: Material(
+          color: HomiziColors.ink,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(
+              widget.message,
+              style: const TextStyle(
+                color: HomiziColors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Slide-in notice used for every "Stays here" result in the screen flow.
 void showHomiziToast(BuildContext context, String message) {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (messenger == null || message.trim().isEmpty) {
-    return;
-  }
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
+  messenger?.hideCurrentSnackBar();
+  HomiziToast.show(context, message);
 }
 
 /// Handoff `rise`: 12px, 500ms, cubic-bezier(.2,.8,.2,1). Delay is 60ms per section.
@@ -598,13 +720,14 @@ class _PressScaleState extends State<PressScale> {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
     return Listener(
-      onPointerDown: (_) => setState(() => _down = true),
-      onPointerUp: (_) => setState(() => _down = false),
-      onPointerCancel: (_) => setState(() => _down = false),
+      onPointerDown: still ? null : (_) => setState(() => _down = true),
+      onPointerUp: still ? null : (_) => setState(() => _down = false),
+      onPointerCancel: still ? null : (_) => setState(() => _down = false),
       child: AnimatedScale(
-        scale: _down ? 0.97 : 1,
-        duration: const Duration(milliseconds: 80),
+        scale: still || !_down ? 1 : 0.97,
+        duration: still ? Duration.zero : const Duration(milliseconds: 80),
         child: widget.child,
       ),
     );

@@ -7,6 +7,7 @@ import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Orange-red primary action used across the shared home screens.
 class ShGradientButton extends StatelessWidget {
@@ -27,59 +28,12 @@ class ShGradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !busy;
-    return Opacity(
-      opacity: enabled || busy ? 1 : 0.5,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: buttonKey,
-            borderRadius: BorderRadius.circular(16),
-            onTap: enabled ? onPressed : null,
-            child: SizedBox(
-              height: 52,
-              child: Center(
-                child: busy
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: HomiziColors.white,
-                        ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (icon != null) ...[
-                            Icon(icon, color: HomiziColors.white, size: 20),
-                            const SizedBox(width: 8),
-                          ],
-                          Flexible(
-                            child: Text(
-                              homiziText(context, label),
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: HomiziColors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return HandoffCta(
+      buttonKey: buttonKey,
+      label: homiziText(context, label),
+      icon: icon,
+      busy: busy,
+      onPressed: onPressed,
     );
   }
 }

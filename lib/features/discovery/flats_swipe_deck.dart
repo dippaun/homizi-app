@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +38,8 @@ class FlatsSwipeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final source = ref.watch(locatedListingsProvider);
     final listings = homeSwipeListings(source, limit: source.length);
-    return Scaffold(
+    return FadeUp(
+      child: Scaffold(
       key: const Key('flats-swipe-screen'),
       backgroundColor: HomiziColors.white,
       appBar: AppBar(
@@ -48,6 +50,7 @@ class FlatsSwipeScreen extends ConsumerWidget {
         title: Text(homiziText(context, 'Explore rentals')),
       ),
       body: FlatsSwipeDeck(listings: listings, returnPath: RoutePaths.flats),
+    ),
     );
   }
 }
@@ -243,22 +246,29 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       });
       return;
     }
+    const spring = SpringDescription(mass: 1, stiffness: 420, damping: 26);
+    final simX = SpringSimulation(spring, startX, 0, _vx * 40);
+    final simY = SpringSimulation(spring, startY, 0, 0);
     void tick() {
       if (!mounted) {
         return;
       }
-      final t = Curves.easeOutBack.transform(_motion.value);
+      final seconds =
+          (_motion.lastElapsedDuration ?? Duration.zero).inMicroseconds /
+          1000000;
       setState(() {
-        _dx = startX * (1 - t);
-        _dy = startY * (1 - t);
+        _dx = simX.x(seconds);
+        _dy = simY.x(seconds);
       });
+      if (simX.isDone(seconds) && simY.isDone(seconds)) {
+        _motion.stop();
+      }
     }
 
     _motion.addListener(tick);
     try {
-      _motion.duration = const Duration(milliseconds: 420);
-      _motion.reset();
-      await _motion.forward();
+      _motion.duration = const Duration(milliseconds: 900);
+      await _motion.forward(from: 0);
     } on TickerCanceled {
       // The deck left mid-spring.
     } finally {

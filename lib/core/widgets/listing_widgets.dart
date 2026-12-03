@@ -16,6 +16,7 @@ class ListingPhoto extends StatelessWidget {
     this.semanticLabel,
     this.fallbackAsset,
     this.alignment = Alignment.center,
+    this.heroTag,
     super.key,
   });
 
@@ -30,9 +31,19 @@ class ListingPhoto extends StatelessWidget {
   /// Face photos use [Alignment.topCenter] so the crop keeps the face.
   final Alignment alignment;
 
+  /// Shared with the listing card so the photo flies into the detail page.
+  final String? heroTag;
+
   @override
   Widget build(BuildContext context) {
-    final image = _image(context);
+    var image = _image(context);
+    final tag = heroTag?.trim();
+    if (tag != null && tag.isNotEmpty) {
+      image = Hero(
+        tag: tag,
+        child: Material(type: MaterialType.transparency, child: image),
+      );
+    }
     final label = semanticLabel?.trim();
     if (label == null || label.isEmpty) {
       return image;
@@ -131,10 +142,19 @@ class ListingPhoto extends StatelessWidget {
     int? frame,
     bool wasSynchronouslyLoaded,
   ) {
-    if (wasSynchronouslyLoaded || frame != null) {
+    if (frame == null && !wasSynchronouslyLoaded) {
+      return const _PhotoShimmer();
+    }
+    if (wasSynchronouslyLoaded || MediaQuery.disableAnimationsOf(context)) {
       return child;
     }
-    return _standIn();
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOut,
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
+      child: child,
+    );
   }
 
   /// A real photo when one was supplied. Otherwise a bundled home frame.
@@ -152,6 +172,63 @@ class ListingPhoto extends StatelessWidget {
       gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) =>
           const ColoredBox(color: HomiziColors.soft),
+    );
+  }
+}
+
+class _PhotoShimmer extends StatefulWidget {
+  const _PhotoShimmer();
+
+  @override
+  State<_PhotoShimmer> createState() => _PhotoShimmerState();
+}
+
+class _PhotoShimmerState extends State<_PhotoShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final off =
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
+    if (off) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _motion,
+      builder: (context, _) {
+        final t = _motion.value;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(-1 + t * 2, 0),
+              end: Alignment(t * 2, 0),
+              colors: const [
+                Color(0xFFE7E4DE),
+                Color(0xFFF6F5F3),
+                Color(0xFFE7E4DE),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

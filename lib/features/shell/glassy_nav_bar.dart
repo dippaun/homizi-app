@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// White veil over the icon row.
 const double _rowVeil = 0.74;
@@ -90,6 +91,40 @@ class GlassyNavigationBar extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               IgnorePointer(child: _NavVeil(inset: inset)),
+              if (count > 0 && selectedIndex >= 0 && selectedIndex < count)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 3,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final slot = constraints.maxWidth / count;
+                      final still = MediaQuery.disableAnimationsOf(context);
+                      return Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: still
+                                ? Duration.zero
+                                : const Duration(milliseconds: 320),
+                            curve: const Cubic(0.2, 0.8, 0.2, 1),
+                            left: slot * selectedIndex + (slot - 28) / 2,
+                            width: 28,
+                            height: 3,
+                            child: const DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: HomiziColors.accent,
+                                borderRadius: BorderRadius.vertical(
+                                  bottom: Radius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -205,7 +240,8 @@ class _NavItemState extends State<_NavItem> {
         child: MouseRegion(
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
-          child: GestureDetector(
+          child: PressScale(
+            child: GestureDetector(
             key: widget.itemKey,
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
@@ -242,15 +278,26 @@ class _NavItemState extends State<_NavItem> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Center(
-                            child: SizedBox(
-                              width: GlassyNavigationBar.iconSize,
-                              height: GlassyNavigationBar.iconSize,
-                              child: IconTheme(
-                                data: IconThemeData(
-                                  color: color,
-                                  size: GlassyNavigationBar.iconSize,
+                            child: AnimatedScale(
+                              scale:
+                                  widget.selected &&
+                                      !MediaQuery.disableAnimationsOf(context)
+                                  ? 1.12
+                                  : 1,
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              curve: Curves.easeOutBack,
+                              child: SizedBox(
+                                width: GlassyNavigationBar.iconSize,
+                                height: GlassyNavigationBar.iconSize,
+                                child: IconTheme(
+                                  data: IconThemeData(
+                                    color: color,
+                                    size: GlassyNavigationBar.iconSize,
+                                  ),
+                                  child: iconWidget,
                                 ),
-                                child: iconWidget,
                               ),
                             ),
                           ),
@@ -269,6 +316,7 @@ class _NavItemState extends State<_NavItem> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

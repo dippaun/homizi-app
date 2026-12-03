@@ -31,6 +31,7 @@ class KitChoiceField<T> extends StatelessWidget {
     this.icon,
     this.error,
     this.dense = false,
+    this.boxed = false,
     this.maxColumns = 3,
     this.gap = 16,
     super.key,
@@ -43,6 +44,9 @@ class KitChoiceField<T> extends StatelessWidget {
   final IconData? icon;
   final String? error;
   final bool dense;
+
+  /// Draws a box around every icon, with a stronger border when selected.
+  final bool boxed;
   final int maxColumns;
   final double gap;
 
@@ -77,6 +81,7 @@ class KitChoiceField<T> extends StatelessWidget {
                 OptionTile(
                   key: option.key,
                   dense: dense,
+                  boxed: boxed,
                   label: homiziText(context, option.label),
                   icon: _optionIcon(option.icon, option.label, label),
                   selected: option.value == selected,

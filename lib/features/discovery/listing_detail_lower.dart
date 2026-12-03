@@ -6,6 +6,7 @@ import 'package:homizi/features/discovery/contact_gate_panel.dart';
 import 'package:homizi/features/discovery/domain/contact_gate.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Cost, facts, privacy, and message. Skyline stays a faint backdrop.
 class ListingLowerSection extends StatelessWidget {
@@ -579,47 +580,11 @@ class ListingMessageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.accent,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: HomiziColors.shadow,
-            blurRadius: 12,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: HomiziColors.clear,
-        child: InkWell(
-          key: buttonKey,
-          borderRadius: BorderRadius.circular(16),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 52,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.chat_bubble_outline,
-                  color: HomiziColors.white,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  homiziText(context, 'Message'),
-                  style: const TextStyle(
-                    color: HomiziColors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return HandoffCta(
+      buttonKey: buttonKey,
+      label: homiziText(context, 'Message'),
+      icon: Icons.chat_bubble_outline,
+      onPressed: onPressed,
     );
   }
 }

@@ -179,7 +179,7 @@ class FindRoomieButton extends StatelessWidget {
         gradient: onPressed == null
             ? null
             : const LinearGradient(
-                colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
+                colors: [HomiziColors.accent, HomiziColors.accent],
               ),
         color: onPressed == null ? HomiziColors.line : null,
         borderRadius: BorderRadius.circular(28),

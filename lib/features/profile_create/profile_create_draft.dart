@@ -185,6 +185,29 @@ const profileStepRules = 10;
 const profileStepListing = 11;
 const profileStepTerms = 12;
 
+/// Visual groups for the seven-step sign-up bar. Every stored step still runs.
+int profileProgressGroup(int step) {
+  if (step <= profileStepRole) {
+    return 1;
+  }
+  if (step <= profileStepBasic) {
+    return 2;
+  }
+  if (step <= profileStepOffice) {
+    return 3;
+  }
+  if (step <= profileStepContact) {
+    return 4;
+  }
+  if (step <= profileStepPhoto) {
+    return 5;
+  }
+  if (step <= profileStepRules) {
+    return 6;
+  }
+  return 7;
+}
+
 /// Device copy of the sign-up draft. The profile screen reads this same JSON.
 const profileDraftDeviceKey = 'flutter.homizi.profile_create';
 

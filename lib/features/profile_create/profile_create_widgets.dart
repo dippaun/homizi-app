@@ -41,12 +41,10 @@ class ProfileCreateProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filled = step >= profileCreateStepCount - 1
-        ? profileCreateStepCount
-        : step + 1;
+    final group = profileProgressGroup(step);
     return HandoffStepFill(
-      progress: filled / profileCreateStepCount,
-      label: 'Step ${step + 1} of $profileCreateStepCount',
+      progress: group / 7,
+      label: 'Step $group of 7',
     );
   }
 }

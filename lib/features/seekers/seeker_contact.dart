@@ -148,7 +148,7 @@ class SeekerPriorityBreakdown extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [HomiziColors.logoOrange, HomiziColors.brandRedOrange],
+                colors: [HomiziColors.accent, HomiziColors.accent],
               ),
             ),
             child: Text(
