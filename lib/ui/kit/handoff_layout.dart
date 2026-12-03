@@ -352,44 +352,44 @@ class HandoffRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return PressScale(
       child: InkWell(
-      key: rowKey,
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          border: divider
-              ? const Border(bottom: BorderSide(color: Color(0xFFF1EFEB)))
-              : null,
-        ),
-        child: Row(
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 12)],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  if (subtitle != null && subtitle!.trim().isNotEmpty)
+        key: rowKey,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            border: divider
+                ? const Border(bottom: BorderSide(color: Color(0xFFF1EFEB)))
+                : null,
+          ),
+          child: Row(
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle!,
-                      maxLines: 2,
+                      title,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: handoffLabel,
+                      style: handoffBody.copyWith(fontWeight: FontWeight.w700),
                     ),
-                ],
+                    if (subtitle != null && subtitle!.trim().isNotEmpty)
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: handoffLabel,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-          ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }

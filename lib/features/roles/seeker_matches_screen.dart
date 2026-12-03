@@ -879,9 +879,7 @@ class _TopTabs extends StatelessWidget {
               decoration: selected
                   ? BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [
-                          HomiziColors.accent, HomiziColors.accent,
-                        ],
+                        colors: [HomiziColors.accent, HomiziColors.accent],
                       ),
                       borderRadius: BorderRadius.circular(14),
                     )

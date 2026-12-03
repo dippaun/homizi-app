@@ -40,17 +40,17 @@ class FlatsSwipeScreen extends ConsumerWidget {
     final listings = homeSwipeListings(source, limit: source.length);
     return FadeUp(
       child: Scaffold(
-      key: const Key('flats-swipe-screen'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+        key: const Key('flats-swipe-screen'),
         backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Explore rentals')),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: HomiziColors.white,
+          surfaceTintColor: HomiziColors.white,
+          leading: const HomiziBackButton(),
+          title: Text(homiziText(context, 'Explore rentals')),
+        ),
+        body: FlatsSwipeDeck(listings: listings, returnPath: RoutePaths.flats),
       ),
-      body: FlatsSwipeDeck(listings: listings, returnPath: RoutePaths.flats),
-    ),
     );
   }
 }

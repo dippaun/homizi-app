@@ -45,7 +45,8 @@ class _AuthCelebrationState extends ConsumerState<AuthCelebration>
     super.initState();
     final random = math.Random(7);
     const colors = <Color>[
-      HomiziColors.accent, HomiziColors.accent,
+      HomiziColors.accent,
+      HomiziColors.accent,
       HomiziColors.brandYellow,
       HomiziColors.brandGolden,
       HomiziColors.brandDeepOrange,
@@ -495,7 +496,8 @@ class _BlastPainter extends CustomPainter {
   final List<_Bit> bits;
 
   static const _streamerColors = <Color>[
-    HomiziColors.accent, HomiziColors.accent,
+    HomiziColors.accent,
+    HomiziColors.accent,
     HomiziColors.brandYellow,
     HomiziColors.brandGolden,
   ];

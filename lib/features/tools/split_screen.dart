@@ -1440,9 +1440,7 @@ class _ModeTab extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: selected
                 ? const LinearGradient(
-                    colors: [
-                      HomiziColors.accent, HomiziColors.accent,
-                    ],
+                    colors: [HomiziColors.accent, HomiziColors.accent],
                   )
                 : null,
             color: selected ? null : HomiziColors.white,

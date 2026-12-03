@@ -361,7 +361,8 @@ class _Avatar extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     HomiziColors.brandYellow,
-                    HomiziColors.accent, HomiziColors.accent,
+                    HomiziColors.accent,
+                    HomiziColors.accent,
                   ],
                 ),
               ),
@@ -601,9 +602,7 @@ class _Actions extends StatelessWidget {
               child: Ink(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      HomiziColors.accent, HomiziColors.accent,
-                    ],
+                    colors: [HomiziColors.accent, HomiziColors.accent],
                   ),
                   borderRadius: BorderRadius.circular(14),
                 ),

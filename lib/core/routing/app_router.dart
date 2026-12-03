@@ -426,28 +426,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/listing/:id',
-        builder: (context, state) =>
-            FadeUp(
-              child: ListingDetailScreen(
-                listingId: state.pathParameters['id'] ?? '',
-              ),
-            ),
+        builder: (context, state) => FadeUp(
+          child: ListingDetailScreen(
+            listingId: state.pathParameters['id'] ?? '',
+          ),
+        ),
       ),
       GoRoute(
         path: RoutePaths.likes,
         builder: (context, state) =>
-            guardPrivateRoute(
-              state,
-              const FadeUp(child: TenantLikesScreen()),
-            ),
+            guardPrivateRoute(state, const FadeUp(child: TenantLikesScreen())),
       ),
       GoRoute(
         path: RoutePaths.chats,
         builder: (context, state) =>
-            guardPrivateRoute(
-              state,
-              const FadeUp(child: ChatInboxScreen()),
-            ),
+            guardPrivateRoute(state, const FadeUp(child: ChatInboxScreen())),
         routes: [
           GoRoute(
             path: 'with',
@@ -616,7 +609,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.profileCreate,
         builder: (context, state) => FadeUp(
           child: ProfileCreateScreen(
-            registrationFinish: state.uri.queryParameters['registration'] == '1',
+            registrationFinish:
+                state.uri.queryParameters['registration'] == '1',
           ),
         ),
       ),

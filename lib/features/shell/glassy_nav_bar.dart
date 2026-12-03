@@ -242,81 +242,82 @@ class _NavItemState extends State<_NavItem> {
           onExit: (_) => setState(() => _hovered = false),
           child: PressScale(
             child: GestureDetector(
-            key: widget.itemKey,
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AnimatedOpacity(
-                  duration: hoverDuration,
-                  curve: Curves.easeOutCubic,
-                  opacity: _hovered && !widget.selected ? 1 : 0,
-                  child: DecoratedBox(
-                    key: _hovered ? const Key('glassy-nav-hover') : null,
-                    decoration: const BoxDecoration(
-                      color: HomiziColors.inkHover,
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-                if (_focused)
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.fromBorderSide(
-                        BorderSide(color: HomiziColors.logoOrange, width: 2),
+              key: widget.itemKey,
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onTap,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimatedOpacity(
+                    duration: hoverDuration,
+                    curve: Curves.easeOutCubic,
+                    opacity: _hovered && !widget.selected ? 1 : 0,
+                    child: DecoratedBox(
+                      key: _hovered ? const Key('glassy-nav-hover') : null,
+                      decoration: const BoxDecoration(
+                        color: HomiziColors.inkHover,
                       ),
+                      child: const SizedBox.expand(),
                     ),
-                    child: SizedBox.expand(),
                   ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: GlassyNavigationBar.barHeight,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Center(
-                            child: AnimatedScale(
-                              scale:
-                                  widget.selected &&
-                                      !MediaQuery.disableAnimationsOf(context)
-                                  ? 1.12
-                                  : 1,
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 220),
-                              curve: Curves.easeOutBack,
-                              child: SizedBox(
-                                width: GlassyNavigationBar.iconSize,
-                                height: GlassyNavigationBar.iconSize,
-                                child: IconTheme(
-                                  data: IconThemeData(
-                                    color: color,
-                                    size: GlassyNavigationBar.iconSize,
+                  if (_focused)
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.fromBorderSide(
+                          BorderSide(color: HomiziColors.logoOrange, width: 2),
+                        ),
+                      ),
+                      child: SizedBox.expand(),
+                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: GlassyNavigationBar.barHeight,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Center(
+                              child: AnimatedScale(
+                                scale:
+                                    widget.selected &&
+                                        !MediaQuery.disableAnimationsOf(context)
+                                    ? 1.12
+                                    : 1,
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 220),
+                                curve: Curves.easeOutBack,
+                                child: SizedBox(
+                                  width: GlassyNavigationBar.iconSize,
+                                  height: GlassyNavigationBar.iconSize,
+                                  child: IconTheme(
+                                    data: IconThemeData(
+                                      color: color,
+                                      size: GlassyNavigationBar.iconSize,
+                                    ),
+                                    child: iconWidget,
                                   ),
-                                  child: iconWidget,
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.destination.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: labelStyle,
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.destination.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: labelStyle,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
           ),
         ),
       ),
