@@ -5,64 +5,178 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/admin/admin_access.dart';
+import 'package:homizi/features/admin/admin_overview.dart';
+import 'package:homizi/features/admin/admin_preview.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class _AdminCounts extends StatelessWidget {
+class _Stat {
+  const _Stat(this.key, this.label, this.icon, this.meaning, [this.path]);
+
+  final String key;
+  final String label;
+  final IconData icon;
+  final IconTileMeaning meaning;
+  final String? path;
+}
+
+const _stats = [
+  _Stat(
+    'people',
+    'People',
+    Icons.people_outline,
+    IconTileMeaning.people,
+    RoutePaths.adminUsers,
+  ),
+  _Stat('listings', 'Live listings', Icons.home_outlined, IconTileMeaning.home),
+  _Stat(
+    'roommates',
+    'Roommate posts',
+    Icons.people_alt_outlined,
+    IconTileMeaning.people,
+  ),
+  _Stat(
+    'requirements',
+    'Tenant needs',
+    Icons.search_outlined,
+    IconTileMeaning.home,
+  ),
+  _Stat('likes', 'Likes', Icons.favorite_border, IconTileMeaning.alerts),
+  _Stat('matches', 'Matches', Icons.handshake_outlined, IconTileMeaning.people),
+  _Stat(
+    'reports',
+    'Open reports',
+    Icons.flag_outlined,
+    IconTileMeaning.alerts,
+    RoutePaths.moderation,
+  ),
+  _Stat(
+    'kyc_pending',
+    'KYC pending',
+    Icons.badge_outlined,
+    IconTileMeaning.safety,
+  ),
+  _Stat(
+    'premium',
+    'Premium',
+    Icons.workspace_premium_outlined,
+    IconTileMeaning.money,
+  ),
+  _Stat(
+    'roles_to_review',
+    'Roles to review',
+    Icons.fact_check_outlined,
+    IconTileMeaning.safety,
+    RoutePaths.adminReview,
+  ),
+  _Stat(
+    'official_posts',
+    'HOMIZI posts',
+    Icons.campaign_outlined,
+    IconTileMeaning.alerts,
+    RoutePaths.adminPost,
+  ),
+];
+
+class _AdminCounts extends ConsumerWidget {
   const _AdminCounts();
 
-  Future<({int submitted, int reports})> _load() async {
-    final client = Supabase.instance.client;
-    var submitted = 0;
-    var reports = 0;
-    try {
-      final roles = await client
-          .from('account_roles')
-          .select('user_id')
-          .eq('status', 'submitted');
-      submitted = roles.length;
-    } on Object {
-      submitted = 0;
-    }
-    try {
-      final rows = await client.from('reports').select('id');
-      reports = rows.length;
-    } on Object {
-      reports = 0;
-    }
-    return (submitted: submitted, reports: reports);
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overview = ref.watch(adminOverviewProvider).asData?.value;
+    return Column(
+      key: const Key('admin-overview'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Everything at once', style: handoffSectionTitle),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final stat in _stats)
+                  SizedBox(
+                    width: width,
+                    child: InkWell(
+                      key: Key('admin-stat-${stat.key}'),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: stat.path == null
+                          ? null
+                          : () => context.push(stat.path!),
+                      child: HandoffStat(
+                        value: overview?[stat.key] == null
+                            ? '—'
+                            : '${overview![stat.key]}',
+                        label: stat.label,
+                        meaning: stat.meaning,
+                        icon: stat.icon,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (overview != null && !overview.complete) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Some counts show only what this account can read until the admin '
+            'database update is applied.',
+            key: Key('admin-overview-partial'),
+            style: handoffLabel,
+          ),
+        ],
+      ],
+    );
   }
+}
+
+class _ViewAs extends ConsumerWidget {
+  const _ViewAs();
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<({int submitted, int reports})>(
-      future: _load(),
-      builder: (context, snapshot) {
-        final submitted = snapshot.data?.submitted;
-        final reports = snapshot.data?.reports;
-        return Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preview = ref.watch(adminPreviewProvider);
+    return Column(
+      key: const Key('admin-view-as'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('View the app as', style: handoffSectionTitle),
+        const SizedBox(height: 4),
+        const Text(
+          'Opens Home as that role on this phone. Nothing is saved and no '
+          'registration starts.',
+          style: handoffLabel,
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: HandoffStat(
-                value: submitted == null ? '—' : '$submitted',
-                label: 'Roles to review',
-                meaning: IconTileMeaning.safety,
-                icon: Icons.fact_check_outlined,
+            for (final role in AdminViewRole.values)
+              ChoiceChip(
+                key: Key('admin-view-as-${role.name}'),
+                avatar: Icon(role.icon, size: 18, color: HomiziColors.ink),
+                label: Text(role.label),
+                selected: preview?.role == role,
+                selectedColor: HomiziColors.accentWash,
+                onSelected: (_) {
+                  ref.read(adminPreviewProvider.notifier).start(role);
+                  context.go(RoutePaths.home);
+                },
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: HandoffStat(
-                value: reports == null ? '—' : '$reports',
-                label: 'Reports',
-                meaning: IconTileMeaning.alerts,
-                icon: Icons.flag_outlined,
-                tone: HandoffTone.roommate,
-              ),
-            ),
           ],
-        );
-      },
+        ),
+        if (preview != null)
+          TextButton(
+            key: const Key('admin-view-as-stop'),
+            onPressed: () => ref.read(adminPreviewProvider.notifier).stop(),
+            child: Text('Stop viewing as ${preview.role.label}'),
+          ),
+      ],
     );
   }
 }
@@ -84,12 +198,16 @@ class _StaffHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2A2140), HomiziColors.ink],
+          colors: [HomiziColors.inkSoft, HomiziColors.ink],
         ),
       ),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          IconTheme(
+            data: IconThemeData(color: HomiziColors.white),
+            child: HomiziBackButton(),
+          ),
           Text(
             'Staff',
             style: TextStyle(color: HomiziColors.white, fontSize: 13),
@@ -164,6 +282,10 @@ class AdminHomeScreen extends ConsumerWidget {
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: _AdminCounts(),
               ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
+                child: _ViewAs(),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                 child: Column(
@@ -175,6 +297,18 @@ class AdminHomeScreen extends ConsumerWidget {
                       padding: EdgeInsets.zero,
                       child: Column(
                         children: [
+                          HandoffRow(
+                            key: const Key('admin-post-row'),
+                            title: 'Post as HOMIZI',
+                            subtitle: 'Pinned for everyone, every city',
+                            leading: const IconTile(
+                              icon: Icons.campaign_outlined,
+                              meaning: IconTileMeaning.alerts,
+                              label: 'Post as HOMIZI',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(RoutePaths.adminPost),
+                          ),
                           HandoffRow(
                             title: 'People',
                             subtitle: 'Tenants, owners, PGs, brokers',

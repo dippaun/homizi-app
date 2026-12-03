@@ -12,7 +12,9 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/admin/admin_post_screen.dart';
 import 'package:homizi/features/admin/admin_screens.dart';
+import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/agreements/agreements_screen.dart';
 import 'package:homizi/features/auth/contact_otp_screen.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
@@ -1150,6 +1152,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.adminReview,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const AdminReviewScreen()),
+      ),
+      GoRoute(
+        path: RoutePaths.adminPost,
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const AdminPostScreen()),
+      ),
+      GoRoute(
+        path: RoutePaths.adminPosted,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          AdminPostedScreen(
+            post: state.extra is OfficialPost
+                ? state.extra! as OfficialPost
+                : null,
+          ),
+        ),
       ),
       GoRoute(
         path: RoutePaths.services,
