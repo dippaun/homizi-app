@@ -148,6 +148,7 @@ class SupabaseBrokerGateway implements BrokerGateway {
     }
     final phone = draft.phoneE164!;
     await RegistrationRepository.startRole('broker');
+    await RegistrationRepository.plan('broker', refresh: true);
     await RegistrationRepository.mirrorBroker(
       agencyName: draft.agencyName,
       reraNumber: draft.reraNumber,
@@ -157,6 +158,7 @@ class SupabaseBrokerGateway implements BrokerGateway {
       phone: phone,
       fullName: draft.fullName,
     );
+    await RegistrationRepository.submitRole('broker');
   }
 
   String _text(Object? value) => value is String ? value : '';

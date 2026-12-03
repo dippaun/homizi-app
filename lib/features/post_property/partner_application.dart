@@ -346,6 +346,7 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
       }
       final role = application.partnerType == 'pg' ? 'pg_owner' : 'broker';
       await RegistrationRepository.startRole(role);
+      await RegistrationRepository.plan(role, refresh: true);
       await RegistrationRepository.mirrorIdentity(
         publicName: application.contact.fullName,
       );

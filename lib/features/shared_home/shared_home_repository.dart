@@ -141,6 +141,27 @@ class SupabaseSharedHomeRemote implements SharedHomeRemote {
     return id == null || id.isEmpty ? null : id;
   }
 
+  Map<String, Object?> _housemateCard(
+    Map<String, dynamic> mate,
+    Map<String, Map<String, dynamic>> faces,
+  ) {
+    final memberId = mate['member_user_id']?.toString();
+    final face = memberId == null ? null : faces[memberId];
+    final name = face?['public_name']?.toString().trim() ?? '';
+    final occupation = face?['occupation_type']?.toString().trim() ?? '';
+    return {
+      'first_name': name.isNotEmpty
+          ? name
+          : mate['first_name']?.toString() ?? '',
+      'occupation': occupation.isNotEmpty
+          ? occupation
+          : mate['occupation']?.toString() ?? '',
+      'occupation_group': '',
+      'food': '',
+      'smoker': false,
+    };
+  }
+
   @override
   Future<Map<String, HomeOccupancy>> details(List<String> listingIds) async {
     final ids = [
@@ -155,14 +176,38 @@ class SupabaseSharedHomeRemote implements SharedHomeRemote {
           .from('shared_home_details')
           .select(
             'listing_id, total_rooms, currently_living, vacant_rooms, '
-            'total_capacity, occupancy_type, housemates',
+            'total_capacity, occupancy_type',
           )
           .inFilter('listing_id', ids);
+      final mates = await _client
+          .from('shared_home_housemates')
+          .select(
+            'listing_id, position, member_user_id, first_name, occupation',
+          )
+          .inFilter('listing_id', ids);
+      final memberIds = <String>{
+        for (final mate in mates)
+          if (mate['member_user_id'] != null) '${mate['member_user_id']}',
+      };
+      final faces = memberIds.isEmpty
+          ? const <Map<String, dynamic>>[]
+          : await _client
+                .from('member_profile')
+                .select('user_id, public_name, occupation_type')
+                .inFilter('user_id', memberIds.toList());
+      final byUser = <String, Map<String, dynamic>>{
+        for (final face in faces) '${face['user_id']}': face,
+      };
       return {
         for (final row in rows)
-          '${row['listing_id']}': HomeOccupancy.fromJson(
-            Map<String, Object?>.from(row),
-          ),
+          '${row['listing_id']}': HomeOccupancy.fromJson({
+            ...Map<String, Object?>.from(row),
+            'housemates': [
+              for (final mate in mates)
+                if ('${mate['listing_id']}' == '${row['listing_id']}')
+                  _housemateCard(mate, byUser),
+            ],
+          }),
       };
     } on Object {
       return const {};
@@ -189,7 +234,6 @@ class SupabaseSharedHomeRemote implements SharedHomeRemote {
         'vacant_rooms': occupancy.vacantRooms ?? 0,
         'total_capacity': occupancy.totalCapacity,
         'occupancy_type': occupancy.type.wire,
-        'housemates': [for (final h in occupancy.housemates) h.toJson()],
       });
       await RegistrationRepository.mirrorHousemates(
         listingId: listingId,

@@ -159,6 +159,11 @@ List<String> _codes(List<String> tags, String prefix) {
   ];
 }
 
+final registrationMissingProvider =
+    FutureProvider.family<RegistrationGaps?, String>(
+      (ref, role) => RegistrationRepository.unanswered(role),
+    );
+
 class RoleRegistrationQuestions extends ConsumerWidget {
   const RoleRegistrationQuestions({
     required this.tags,
@@ -179,44 +184,54 @@ class RoleRegistrationQuestions extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (host) ..._owner(context, ref),
-        if (broker) ..._broker(context),
+        if (broker) ..._broker(context, ref),
       ],
     );
   }
 
   List<Widget> _owner(BuildContext context, WidgetRef ref) {
     final proof = profileTagged(tags, 'owner_doc');
+    final missing = ref
+        .watch(registrationMissingProvider('owner'))
+        .asData
+        ?.value;
+    bool ask(String key) => missing == null || missing.ask(key);
     return [
-      _choice(
-        'You own as',
-        'owner_type',
-        ownerTypeOptions,
-        keyPrefix: 'owner-type',
-      ),
-      _choice(
-        'Your relation to the property',
-        'owner_rel',
-        ownerRelationOptions,
-        keyPrefix: 'owner-rel',
-      ),
-      _choice(
-        'How many homes do you rent out?',
-        'owner_count',
-        ownerCountOptions,
-        keyPrefix: 'owner-count',
-      ),
-      _multi(
-        'Preferred tenants',
-        'owner_tenant',
-        ownerTenantOptions,
-        keyPrefix: 'owner-tenant',
-      ),
-      _choice(
-        'You usually reply',
-        'owner_reply',
-        ownerReplyOptions,
-        keyPrefix: 'owner-reply',
-      ),
+      if (ask('owner_type'))
+        _choice(
+          'You own as',
+          'owner_type',
+          ownerTypeOptions,
+          keyPrefix: 'owner-type',
+        ),
+      if (ask('relation_to_property'))
+        _choice(
+          'Your relation to the property',
+          'owner_rel',
+          ownerRelationOptions,
+          keyPrefix: 'owner-rel',
+        ),
+      if (ask('properties_count'))
+        _choice(
+          'How many homes do you rent out?',
+          'owner_count',
+          ownerCountOptions,
+          keyPrefix: 'owner-count',
+        ),
+      if (ask('preferred_tenant_types'))
+        _multi(
+          'Preferred tenants',
+          'owner_tenant',
+          ownerTenantOptions,
+          keyPrefix: 'owner-tenant',
+        ),
+      if (ask('owner_response_time'))
+        _choice(
+          'You usually reply',
+          'owner_reply',
+          ownerReplyOptions,
+          keyPrefix: 'owner-reply',
+        ),
       const SizedBox(height: 8),
       Text(
         homiziText(context, 'Proof you own the home'),
@@ -247,62 +262,71 @@ class RoleRegistrationQuestions extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _broker(BuildContext context) {
+  List<Widget> _broker(BuildContext context, WidgetRef ref) {
     final fee = profileTagged(tags, 'broker_fee');
     final rera = profileTagged(tags, 'broker_rera');
     final type = profileTagged(tags, 'broker_type');
+    final missing = ref
+        .watch(registrationMissingProvider('broker'))
+        .asData
+        ?.value;
+    bool ask(String key) => missing == null || missing.ask(key);
     return [
-      _choice(
-        'You work as',
-        'broker_type',
-        brokerTypeOptions,
-        keyPrefix: 'broker-type',
-      ),
-      if (type == 'agency')
+      if (ask('broker_type'))
+        _choice(
+          'You work as',
+          'broker_type',
+          brokerTypeOptions,
+          keyPrefix: 'broker-type',
+        ),
+      if (type == 'agency' && ask('agency_name'))
         _text(
           context,
           label: 'Agency name',
           prefix: 'broker_agency',
           fieldKey: 'broker-agency',
         ),
-      if (type == 'agency')
+      if (type == 'agency' && ask('office_address'))
         _text(
           context,
           label: 'Office address',
           prefix: 'broker_address',
           fieldKey: 'broker-address',
         ),
-      _choice(
-        'How you charge',
-        'broker_fee',
-        brokerFeeOptions,
-        keyPrefix: 'broker-fee',
-      ),
-      if (fee != null && fee != 'no_fee')
+      if (ask('commission_model'))
+        _choice(
+          'How you charge',
+          'broker_fee',
+          brokerFeeOptions,
+          keyPrefix: 'broker-fee',
+        ),
+      if (fee != null && fee != 'no_fee' && ask('commission_charged_to'))
         _choice(
           'Fee is paid by',
           'broker_payer',
           brokerPayerOptions,
           keyPrefix: 'broker-payer',
         ),
-      _multi(
-        'You deal in',
-        'broker_deal',
-        brokerDealOptions,
-        keyPrefix: 'broker-deal',
-      ),
-      _choice('Are you RERA registered?', 'broker_rera', const [
-        ('yes', 'Yes'),
-        ('no', 'No'),
-      ], keyPrefix: 'broker-rera'),
-      if (rera == 'yes')
+      if (ask('deals_in'))
+        _multi(
+          'You deal in',
+          'broker_deal',
+          brokerDealOptions,
+          keyPrefix: 'broker-deal',
+        ),
+      if (ask('rera_registered'))
+        _choice('Are you RERA registered?', 'broker_rera', const [
+          ('yes', 'Yes'),
+          ('no', 'No'),
+        ], keyPrefix: 'broker-rera'),
+      if (rera == 'yes' && ask('rera_number'))
         _text(
           context,
           label: 'RERA number',
           prefix: 'broker_rera_no',
           fieldKey: 'broker-rera-no',
         ),
-      if (rera == 'yes')
+      if (rera == 'yes' && ask('rera_state'))
         _choice('RERA state', 'broker_rera_state', const [
           ('maharashtra', 'Maharashtra'),
           ('karnataka', 'Karnataka'),
@@ -315,35 +339,39 @@ class RoleRegistrationQuestions extends ConsumerWidget {
           ('west_bengal', 'West Bengal'),
           ('other', 'Other'),
         ], keyPrefix: 'broker-rera-state'),
-      if (rera == 'yes')
+      if (rera == 'yes' && ask('rera_valid_till'))
         _text(
           context,
           label: 'Valid till',
           prefix: 'broker_rera_till',
           fieldKey: 'broker-rera-till',
         ),
-      _text(
-        context,
-        label: 'Years in real estate',
-        prefix: 'broker_years',
-        fieldKey: 'broker-years',
-        number: true,
-      ),
-      _text(
-        context,
-        label: 'A city you cover',
-        prefix: 'broker_city',
-        fieldKey: 'broker-city',
-      ),
-      _text(
-        context,
-        label: 'An area you cover',
-        prefix: 'broker_area',
-        fieldKey: 'broker-area',
-      ),
-      if (fee == 'fixed_amount' ||
-          fee == 'percent_of_rent' ||
-          fee == 'days_of_rent')
+      if (ask('years_experience'))
+        _text(
+          context,
+          label: 'Years in real estate',
+          prefix: 'broker_years',
+          fieldKey: 'broker-years',
+          number: true,
+        ),
+      if (ask('broker_cities'))
+        _text(
+          context,
+          label: 'A city you cover',
+          prefix: 'broker_city',
+          fieldKey: 'broker-city',
+        ),
+      if (ask('broker_localities'))
+        _text(
+          context,
+          label: 'An area you cover',
+          prefix: 'broker_area',
+          fieldKey: 'broker-area',
+        ),
+      if ((fee == 'fixed_amount' ||
+              fee == 'percent_of_rent' ||
+              fee == 'days_of_rent') &&
+          ask('commission_value'))
         _text(
           context,
           label: 'Amount',
@@ -450,7 +478,7 @@ class RoleRegistrationQuestions extends ConsumerWidget {
   }
 }
 
-class PgRegistrationQuestions extends StatelessWidget {
+class PgRegistrationQuestions extends ConsumerWidget {
   const PgRegistrationQuestions({
     required this.answers,
     required this.onAnswer,
@@ -461,13 +489,21 @@ class PgRegistrationQuestions extends StatelessWidget {
   final void Function(String key, String? value) onAnswer;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final missing = ref
+        .watch(registrationMissingProvider('pg_owner'))
+        .asData
+        ?.value;
+    bool ask(String key) => missing == null || missing.ask(key);
     String? value(String key) {
       final raw = answers[key];
       return raw == null || raw.isEmpty ? null : raw;
     }
 
     Widget choice(String key, String label, List<(String, String)> options) {
+      if (!ask(key)) {
+        return const SizedBox.shrink();
+      }
       return KitChoiceField<String>(
         label: label,
         selected: value(key),
@@ -520,38 +556,40 @@ class PgRegistrationQuestions extends StatelessWidget {
           ('working_professionals', 'Working professionals'),
           ('both', 'Both'),
         ]),
-        KitMultiChoice(
-          label: 'Sharing offered',
-          selected: {
-            for (final item in (answers['sharing_types'] ?? '').split(','))
-              if (item.isNotEmpty) item,
-          },
-          options: const [
-            KitOption(value: 'single', label: 'Single'),
-            KitOption(value: 'double', label: 'Double'),
-            KitOption(value: 'triple', label: 'Triple'),
-            KitOption(value: 'four_plus', label: 'Four or more'),
-            KitOption(value: 'dormitory', label: 'Dormitory'),
-          ],
-          onChanged: (next) => onAnswer('sharing_types', next.join(',')),
-        ),
-        KitMultiChoice(
-          label: 'Included services',
-          selected: {
-            for (final item in (answers['services'] ?? '').split(','))
-              if (item.isNotEmpty) item,
-          },
-          options: const [
-            KitOption(value: 'wifi', label: 'Wi-Fi'),
-            KitOption(value: 'housekeeping', label: 'Housekeeping'),
-            KitOption(value: 'laundry', label: 'Laundry'),
-            KitOption(value: 'power_backup', label: 'Power backup'),
-            KitOption(value: 'hot_water', label: 'Hot water'),
-            KitOption(value: 'cctv', label: 'CCTV'),
-            KitOption(value: 'warden', label: 'Warden'),
-          ],
-          onChanged: (next) => onAnswer('services', next.join(',')),
-        ),
+        if (ask('sharing_types'))
+          KitMultiChoice(
+            label: 'Sharing offered',
+            selected: {
+              for (final item in (answers['sharing_types'] ?? '').split(','))
+                if (item.isNotEmpty) item,
+            },
+            options: const [
+              KitOption(value: 'single', label: 'Single'),
+              KitOption(value: 'double', label: 'Double'),
+              KitOption(value: 'triple', label: 'Triple'),
+              KitOption(value: 'four_plus', label: 'Four or more'),
+              KitOption(value: 'dormitory', label: 'Dormitory'),
+            ],
+            onChanged: (next) => onAnswer('sharing_types', next.join(',')),
+          ),
+        if (ask('services'))
+          KitMultiChoice(
+            label: 'Included services',
+            selected: {
+              for (final item in (answers['services'] ?? '').split(','))
+                if (item.isNotEmpty) item,
+            },
+            options: const [
+              KitOption(value: 'wifi', label: 'Wi-Fi'),
+              KitOption(value: 'housekeeping', label: 'Housekeeping'),
+              KitOption(value: 'laundry', label: 'Laundry'),
+              KitOption(value: 'power_backup', label: 'Power backup'),
+              KitOption(value: 'hot_water', label: 'Hot water'),
+              KitOption(value: 'cctv', label: 'CCTV'),
+              KitOption(value: 'warden', label: 'Warden'),
+            ],
+            onChanged: (next) => onAnswer('services', next.join(',')),
+          ),
         choice('response_time', 'You usually reply', ownerReplyOptions),
         choice('smoking_allowed', 'Smoking allowed', const [
           ('no', 'No'),
@@ -561,55 +599,62 @@ class PgRegistrationQuestions extends StatelessWidget {
           ('no', 'No'),
           ('yes', 'Yes'),
         ]),
-        _TagField(
-          fieldKey: const Key('pg-name'),
-          label: 'PG / brand name',
-          number: false,
-          value: value('business_name') ?? '',
-          onChanged: (next) => onAnswer('business_name', next),
-        ),
-        _TagField(
-          fieldKey: const Key('pg-count'),
-          label: 'Number of PGs',
-          number: true,
-          value: value('pg_count') ?? '',
-          onChanged: (next) => onAnswer('pg_count', next),
-        ),
-        _TagField(
-          fieldKey: const Key('pg-beds'),
-          label: 'Total beds across PGs',
-          number: true,
-          value: value('total_beds') ?? '',
-          onChanged: (next) => onAnswer('total_beds', next),
-        ),
-        _TagField(
-          fieldKey: const Key('pg-city'),
-          label: 'A city',
-          number: false,
-          value: value('city') ?? '',
-          onChanged: (next) => onAnswer('city', next),
-        ),
-        _TagField(
-          fieldKey: const Key('pg-area'),
-          label: 'An area',
-          number: false,
-          value: value('area') ?? '',
-          onChanged: (next) => onAnswer('area', next),
-        ),
-        _TagField(
-          fieldKey: const Key('pg-notice'),
-          label: 'Notice period (days)',
-          number: true,
-          value: value('notice_period_days') ?? '',
-          onChanged: (next) => onAnswer('notice_period_days', next),
-        ),
-        _TagField(
-          fieldKey: const Key('pg-deposit'),
-          label: 'Security deposit (months)',
-          number: true,
-          value: value('security_deposit_months') ?? '',
-          onChanged: (next) => onAnswer('security_deposit_months', next),
-        ),
+        if (ask('business_name'))
+          _TagField(
+            fieldKey: const Key('pg-name'),
+            label: 'PG / brand name',
+            number: false,
+            value: value('business_name') ?? '',
+            onChanged: (next) => onAnswer('business_name', next),
+          ),
+        if (ask('pg_count'))
+          _TagField(
+            fieldKey: const Key('pg-count'),
+            label: 'Number of PGs',
+            number: true,
+            value: value('pg_count') ?? '',
+            onChanged: (next) => onAnswer('pg_count', next),
+          ),
+        if (ask('total_beds'))
+          _TagField(
+            fieldKey: const Key('pg-beds'),
+            label: 'Total beds across PGs',
+            number: true,
+            value: value('total_beds') ?? '',
+            onChanged: (next) => onAnswer('total_beds', next),
+          ),
+        if (ask('operating_cities'))
+          _TagField(
+            fieldKey: const Key('pg-city'),
+            label: 'A city',
+            number: false,
+            value: value('city') ?? '',
+            onChanged: (next) => onAnswer('city', next),
+          ),
+        if (ask('operating_localities'))
+          _TagField(
+            fieldKey: const Key('pg-area'),
+            label: 'An area',
+            number: false,
+            value: value('area') ?? '',
+            onChanged: (next) => onAnswer('area', next),
+          ),
+        if (ask('notice_period_days'))
+          _TagField(
+            fieldKey: const Key('pg-notice'),
+            label: 'Notice period (days)',
+            number: true,
+            value: value('notice_period_days') ?? '',
+            onChanged: (next) => onAnswer('notice_period_days', next),
+          ),
+        if (ask('security_deposit_months'))
+          _TagField(
+            fieldKey: const Key('pg-deposit'),
+            label: 'Security deposit (months)',
+            number: true,
+            value: value('security_deposit_months') ?? '',
+            onChanged: (next) => onAnswer('security_deposit_months', next),
+          ),
       ],
     );
   }

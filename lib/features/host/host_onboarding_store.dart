@@ -27,6 +27,7 @@ class HostOnboardingController extends Notifier<HostOnboardingDraft> {
         return;
       }
       await RegistrationRepository.startRole('owner');
+      await RegistrationRepository.plan('owner', refresh: true);
       await RegistrationRepository.mirrorOwner(
         companyName: next.includesCompany ? next.companyName : '',
         registrationNo: next.includesCompany ? next.registrationNo : '',

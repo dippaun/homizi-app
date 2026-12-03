@@ -613,8 +613,24 @@ class SupabaseAccountGateway implements AccountGateway {
           .eq('user_id', user.id)
           .maybeSingle(),
     );
-    if (row == null) {
+    final pg = await _guard(
+      () => _client
+          .from('role_pg_owner')
+          .select('operator_type, business_name')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+    );
+    if (row == null && pg == null) {
       return const HostProfile();
+    }
+    if (row == null) {
+      return HostProfile(
+        category: _text(pg?['operator_type']).isEmpty
+            ? 'pg_owner'
+            : _text(pg?['operator_type']),
+        companyName: _text(pg?['business_name']),
+        created: true,
+      );
     }
     return HostProfile(
       category: _text(row['owner_type']).isEmpty
@@ -628,10 +644,22 @@ class SupabaseAccountGateway implements AccountGateway {
   @override
   Future<void> saveHostProfile(HostProfile profile) async {
     _requireUser();
-    await _guard(
-      () =>
-          RegistrationRepository.mirrorOwner(companyName: profile.companyName),
-    );
+    await _guard(() async {
+      final pgRole =
+          profile.category == 'pg_owner' || profile.category == 'partnership';
+      if (pgRole) {
+        await RegistrationRepository.mirrorPg({
+          if (profile.companyName.trim().isNotEmpty)
+            'business_name': profile.companyName.trim(),
+          if (profile.category == 'partnership')
+            'operator_type': profile.category,
+        });
+        return;
+      }
+      await RegistrationRepository.mirrorOwner(
+        companyName: profile.companyName,
+      );
+    });
   }
 
   @override

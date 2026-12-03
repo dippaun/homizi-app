@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -249,6 +250,12 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
     }
     if (!widget.link) {
       ref.read(loginConfirmHoldProvider.notifier).hold();
+    }
+    final entered = _contact.text.trim();
+    if (_email) {
+      await RegistrationRepository.mirrorContacts(email: entered);
+    } else {
+      await RegistrationRepository.mirrorContacts(mobile: entered);
     }
     setState(() {
       _busy = false;

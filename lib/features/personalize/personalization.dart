@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/locale_controller.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/storage/storage_key.dart';
@@ -250,6 +251,14 @@ class PersonalizationController extends Notifier<Personalization> {
     }
     state = next;
     _applyChrome(next);
+    final account = await RegistrationRepository.myAccount();
+    final identity = account?['identity'];
+    final savedCity = identity is Map
+        ? identity['current_city']?.toString().trim() ?? ''
+        : '';
+    if (savedCity.length >= 2 && ref.mounted && generation == _generation) {
+      state = state.copyWith(city: savedCity);
+    }
     await copyIntoAccount();
   }
 
@@ -322,6 +331,7 @@ class PersonalizationController extends Notifier<Personalization> {
       return 'Choose a city, or type one.';
     }
     state = state.copyWith(skipped: false, copied: false);
+    await RegistrationRepository.mirrorIdentity(city: state.city.trim());
     await _persist();
     return copyIntoAccount();
   }
@@ -367,7 +377,6 @@ class PersonalizationController extends Notifier<Personalization> {
   }
 
   bool get _hasPreferenceCopy =>
-      state.city.trim().isNotEmpty ||
       state.budgetMin != null ||
       state.budgetMax != null ||
       state.preferences.isNotEmpty;
@@ -377,7 +386,7 @@ class PersonalizationController extends Notifier<Personalization> {
     return current.copyWith(
       budgetMinInr: state.budgetMin,
       budgetMaxInr: state.budgetMax,
-      localities: state.city.trim().isEmpty ? const [] : [state.city.trim()],
+      localities: current.localities,
       lifestyle: [
         for (final token in state.preferences)
           if (lifestyleKeys.contains(token)) token,
