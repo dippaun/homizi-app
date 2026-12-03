@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Personalize</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><a class="ib" href="Office.dc.html" aria-label="Back" style="box-shadow:none;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#171A21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><span class="H" style="flex:1;font-size:17px">Almost done</span><span class="lbl" style="font-size:13px;font-weight:600">5 of 7</span></div>
+<div style="background:#FFFFFF;flex:1;padding:18px 16px;display:flex;flex-direction:column;gap:14px">
+  <h1 class="H" style="font-size:22px;margin:0">How should the app look?</h1>
+  <div class="lbl" style="margin-top:-8px">You can change these anytime in Settings.</div>
+  <div class="card" style="padding:14px;display:flex;align-items:center;gap:12px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#57606A" fill="none" stroke="#57606A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 H21 M5 21 V9 H11 V21 M11 21 V4 H19 V21 M14 8 H16 M14 12 H16 M14 16 H16 M7 13 H9 M7 17 H9"/></svg><span style="flex:1"><span class="lbl" style="display:block;font-size:12.5px">City</span><b>Pune</b></span><span class="chip ok"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#14632F" fill="none" stroke="#14632F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z"/><path d="M9 12 L11 14 L15 10"/></svg>From sign-up</span></div>
+  <div style="font-size:14px;font-weight:600">Language</div>
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin-top:-6px">
+    <sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button type="button" onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="{{l.style}}"><b style="font-size:16px">{{l.big}}</b><span style="font-size:12.5px;color:#57606A">{{l.label}}</span></button></sc-for>
+  </div>
+  <div style="font-size:14px;font-weight:600">Theme</div>
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin-top:-6px">
+    <sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}"><span style="{{t.prev}}"><span style="{{t.line}}"></span><span style="{{t.line2}}"></span></span><b style="font-size:14px">{{t.label}}</b></button></sc-for>
+  </div>
+</div>
+<div style="padding:12px 16px 20px;background:#FFFFFF;border-top:1px solid #EEECE8"><a class="cta" href="Kyc.dc.html">Continue</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'en', theme: 'light' }; }
+  renderVals() {
+    const b = (on) => 'border-radius:14px;padding:12px;cursor:pointer;font-family:Inter,sans-serif;color:#171A21;display:flex;flex-direction:column;align-items:flex-start;gap:6px;' + (on ? 'background:#FFF1E8;border:2px solid #D63E12' : 'background:#FFFFFF;border:1.5px solid #E4E2DE');
+    return {
+      langs: [['en', 'Aa', 'English'], ['hi', 'अ', 'हिन्दी (Hindi)']].map(([k, big, l]) => ({ big, label: l, on: String(this.state.lang === k), style: b(this.state.lang === k), pick: () => this.setState({ lang: k }) })),
+      themes: [['light', 'Light', '#FFFFFF', '#E4E2DE'], ['dark', 'Dark', '#171A21', '#3D444D']].map(([k, l, bg, ln]) => ({ label: l, on: String(this.state.theme === k), style: b(this.state.theme === k),
+        prev: 'width:100%;height:54px;border-radius:8px;border:1px solid #E4E2DE;background:' + bg + ';display:flex;flex-direction:column;gap:6px;padding:10px;box-sizing:border-box',
+        line: 'height:6px;width:60%;border-radius:4px;background:#D63E12', line2: 'height:6px;width:85%;border-radius:4px;background:' + ln,
+        pick: () => this.setState({ theme: k }) })),
+    };
+  }
+}
+</script>
+</body>
+</html>

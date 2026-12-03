@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My profile: story</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A92310}a:hover{color:#88180B}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;letter-spacing:-.4px}
+.btn{height:56px;border:0;border-radius:18px;background:#172033;color:#FFFFFF;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid #E5E7EB;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.chip{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.pop{animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}@keyframes pop{from{transform:scale(.6);opacity:0}}
+.up1,.up2,.up3,.up4{animation:upp .5s ease-out both}.up2{animation-delay:.12s}.up3{animation-delay:.24s}.up4{animation-delay:.36s}@keyframes upp{from{transform:translateY(18px);opacity:0}}
+.go{offset-path:path('M20 60 C 100 0, 200 120, 290 40');animation:go 3s ease-in-out infinite}@keyframes go{0%{offset-distance:0%}90%,100%{offset-distance:100%}}
+.tap{background:transparent;border:0;cursor:pointer;padding:0}
+
+@keyframes navbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#FFFFFF;font-family:Inter,system-ui,sans-serif;color:#172033;display:flex;flex-direction:column">
+<div style="{{bg}}">
+  <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;gap:4px;z-index:3">
+    <sc-for list="{{bars}}" as="b" hint-placeholder-count="5"><div style="flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.35);overflow:hidden"><div style="{{b}}"></div></div></sc-for>
+  </div>
+  <div style="position:absolute;top:28px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;z-index:3">
+    <span style="font-size:12.5px;font-weight:700;{{ink}}">My profile · {{step}}/5</span>
+    <a href="EditProfile.dc.html" style="font-size:13px;font-weight:700;padding:8px 12px;border-radius:99px;background:rgba(255,255,255,.9);color:#172033;text-decoration:none">Edit</a>
+  </div>
+  <button type="button" class="tap" aria-label="Previous" onClick="{{prev}}" style="position:absolute;left:0;top:70px;bottom:90px;width:35%;z-index:2"></button>
+  <button type="button" class="tap" aria-label="Next" onClick="{{next}}" style="position:absolute;right:0;top:70px;bottom:90px;width:65%;z-index:2"></button>
+
+  <sc-if value="{{s1}}" hint-placeholder-val="{{true}}">
+    <div style="padding:110px 26px 0;color:#FFFFFF">
+      <div class="H pop" style="width:150px;height:150px;border-radius:44px;background:#FFFFFF;color:#6A3DE8;display:flex;align-items:center;justify-content:center;font-size:52px">AK</div>
+      <div class="H up1" style="font-size:52px;line-height:1;margin-top:28px;letter-spacing:-1.5px">Hi, I'm Asha.</div>
+      <div class="up2" style="font-size:20px;margin-top:14px;opacity:.95">27 · engineer · living in Pune</div>
+      <div class="up3 chip" style="background:#16803C;color:#FFFFFF;margin-top:18px;font-size:14px;padding:8px 14px">Identity verified</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{s2}}" hint-placeholder-val="{{false}}">
+    <div style="padding:110px 26px 0;color:#14532D">
+      <div class="H up1" style="font-size:42px;line-height:1.05;letter-spacing:-1px">How I live</div>
+      <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px;margin-top:26px">
+        <div class="up1 H" style="height:120px;border-radius:26px;background:#FFFFFF;padding:16px;box-sizing:border-box;display:flex;align-items:flex-end;font-size:19px">Vegetarian</div>
+        <div class="up2 H" style="height:120px;border-radius:26px;background:#FFFFFF;padding:16px;box-sizing:border-box;display:flex;align-items:flex-end;font-size:19px">Early riser</div>
+        <div class="up3 H" style="height:120px;border-radius:26px;background:#FFFFFF;padding:16px;box-sizing:border-box;display:flex;align-items:flex-end;font-size:19px">Very tidy</div>
+        <div class="up4 H" style="height:120px;border-radius:26px;background:#FFFFFF;padding:16px;box-sizing:border-box;display:flex;align-items:flex-end;font-size:19px">No smoking</div>
+      </div>
+      <div class="up4" style="font-size:16px;margin-top:20px;font-weight:600">Deal-breaker: food. Flexible on guests.</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{s3}}" hint-placeholder-val="{{false}}">
+    <div style="padding:110px 26px 0;color:#FFFFFF">
+      <div class="H up1" style="font-size:42px;line-height:1.05;letter-spacing:-1px">I'm looking for</div>
+      <div class="H up2" style="font-size:30px;margin-top:22px;line-height:1.2">a private room<br>or a flatmate</div>
+      <div class="up3" style="font-size:20px;margin-top:18px">in Baner or Aundh</div>
+      <div class="up4" style="display:flex;gap:10px;margin-top:22px"><span class="chip" style="background:#FFFFFF;color:#88180B;font-size:15px;padding:8px 14px">₹12,000–16,000 / month</span><span class="chip" style="background:#FFFFFF;color:#88180B;font-size:15px;padding:8px 14px">from 15 Jan</span></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{s4}}" hint-placeholder-val="{{false}}">
+    <div style="padding:110px 26px 0;color:#FFFFFF">
+      <div class="H up1" style="font-size:42px;line-height:1.05;letter-spacing:-1px">My day starts in Hinjewadi</div>
+      <svg class="up2" width="320" height="130" viewBox="0 0 310 120" aria-hidden="true" style="margin-top:24px;display:block">
+        <path d="M20 60 C 100 0, 200 120, 290 40" fill="none" stroke="#3A4660" stroke-width="6" stroke-linecap="round"></path>
+        <path d="M20 60 C 100 0, 200 120, 290 40" fill="none" stroke="#F47B0B" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 9"></path>
+        <circle cx="20" cy="60" r="9" fill="#FFD20A"></circle><circle cx="290" cy="40" r="9" fill="#6A3DE8"></circle><circle class="go" r="8" fill="#F75620" stroke="#FFFFFF" stroke-width="3"></circle>
+      </svg>
+      <div class="up3" style="font-size:20px;margin-top:14px">Up to 30 minutes by bike, please.</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{s5}}" hint-placeholder-val="{{false}}">
+    <div style="padding:110px 26px 0;color:#172033">
+      <div class="H up1" style="font-size:46px;line-height:1.02;letter-spacing:-1.2px">12 people fit how I live.</div>
+      <div class="up2" style="font-size:18px;margin-top:16px">Same food, same hours, near the same office.</div>
+      <a class="btn up3" href="Finder.dc.html" style="margin-top:28px;position:relative;z-index:4">See who</a>
+    </div>
+  </sc-if>
+</div>
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:78px;background:#FFFFFF;border-top:1px solid #EEF0F3;display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));padding:0 6px 10px;box-sizing:border-box;z-index:5">
+  <a href="Home.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11px;font-weight:500;color:#5C677A;"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 V20 H15 V14 H9 V20 H3 Z" fill="none" stroke="#5C677A" stroke-width="2" stroke-linejoin="round"></path></svg>Home</a>
+  <a href="Search.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11px;font-weight:500;color:#5C677A;"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#5C677A" stroke-width="2"></circle><path d="M16 16 L20 20" stroke="#5C677A" stroke-width="2.2" stroke-linecap="round"></path></svg>Search</a>
+  <a href="Finder.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11px;font-weight:500;color:#5C677A;"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5" fill="none" stroke="#5C677A" stroke-width="2"></circle><circle cx="15" cy="12" r="5" fill="none" stroke="#5C677A" stroke-width="2"></circle></svg>Roommates</a>
+  <a href="Inbox.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11px;font-weight:500;color:#5C677A;"><span style="display:none"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 H20 V16 H11 L6 20 V16 H4 Z" fill="none" stroke="#5C677A" stroke-width="2" stroke-linejoin="round"></path></svg>Chats</a>
+  <a href="MyProfile.dc.html" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:#172033; "><span style="position:absolute;top:0;left:50%;width:28px;margin-left:-14px;height:3px;border-radius:0 0 4px 4px;background:#F75620;animation:navbar .35s cubic-bezier(.3,1.4,.5,1) both"></span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="#FFE3D6" stroke="#F75620" stroke-width="2"></circle><path d="M4 20 C5 15 19 15 20 20" fill="none" stroke="#F75620" stroke-width="2" stroke-linecap="round"></path></svg>Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 0, p: 0 }; }
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      let { i, p } = this.state; p += 0.0125;
+      if (p >= 1) { p = 0; i = (i + 1) % 5; }
+      this.setState({ i, p });
+    }, 50);
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  renderVals() {
+    const { i, p } = this.state;
+    const bgs = ['#6A3DE8', '#C7E6D1', '#F75620', '#172033', '#FFD20A'];
+    const dark = i === 1 || i === 4;
+    return {
+      bg: 'position:absolute;inset:0 0 78px 0;overflow:hidden;transition:background .4s;background:' + bgs[i],
+      ink: dark ? 'color:#172033' : 'color:#FFFFFF',
+      step: i + 1,
+      bars: [0, 1, 2, 3, 4].map((k) => 'height:100%;background:' + (dark ? '#172033' : '#FFFFFF') + ';width:' + (k < i ? 100 : k === i ? Math.round(p * 100) : 0) + '%'),
+      s1: i === 0, s2: i === 1, s3: i === 2, s4: i === 3, s5: i === 4,
+      next: () => this.setState({ i: (i + 1) % 5, p: 0 }),
+      prev: () => this.setState({ i: (i + 4) % 5, p: 0 }),
+    };
+  }
+}
+</script>
+</body>
+</html>

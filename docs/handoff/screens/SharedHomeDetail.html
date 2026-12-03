@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shared home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.ring{stroke-dasharray:var(--c);stroke-dashoffset:var(--c);animation:ringf 1.3s cubic-bezier(.2,.8,.2,1) .2s forwards}@keyframes ringf{to{stroke-dashoffset:var(--o)}}
+.pop{animation:pop .4s cubic-bezier(.3,1.4,.5,1) both}@keyframes pop{from{transform:scale(.85);opacity:0}}
+.rs{animation:rs .4s ease-out both}@keyframes rs{from{transform:translateY(10px);opacity:0}}
+.pul{animation:pul 1.8s ease-in-out infinite}@keyframes pul{0%,100%{box-shadow:0 0 0 0 rgba(214,62,18,.45)}50%{box-shadow:0 0 0 7px rgba(214,62,18,0)}}
+.grow{animation:grow 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom!important}@keyframes grow{from{transform:scaleY(0)}}
+.wid{animation:wid 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes wid{from{width:0}}
+.tk{stroke-dasharray:16;stroke-dashoffset:16;animation:tk .45s ease-out forwards}@keyframes tk{to{stroke-dashoffset:0}}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #F1EFEB;text-decoration:none;color:#171A21}
+.row:last-child{border-bottom:0}
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div style="height:300px;position:relative;flex:none"><img src="/_blob/4e37fa75a0ee20e33a02a8a20aa03e0f" alt="Shared flat" style="width:390px;height:300px;object-fit:cover;display:block"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,26,33,0) 40%,rgba(23,26,33,.78))"></div><div style="position:absolute;left:16px;right:16px;bottom:16px;color:#FFFFFF"><b class="H" style="font-size:24px;display:block">3BHK in Balewadi</b><span style="font-size:14px">1 room free · ₹12,500 / month</span></div></div><div class="pg" style="padding:14px 16px;padding-bottom:98px;display:flex;flex-direction:column;gap:12px;flex:1"><section class="card" style="padding:16px;"><div style="display:flex;align-items:center;gap:14px"><span style="position:relative;width:64px;height:64px;flex:none;display:inline-block"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32.0" cy="32.0" r="26.0" fill="none" stroke="#F1EFEB" stroke-width="6"></circle><circle class="ring" style="--c:163.4;--o:29.4" cx="32.0" cy="32.0" r="26.0" fill="none" stroke="#D63E12" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32.0 32.0)"></circle></svg><span style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b class="H" style="font-size:16px;line-height:1">82%</b><span style="font-size:9.5px;font-weight:700;color:#57606A">Fit</span></span></span><span><b style="display:block">Fits how you live</b><span class="lbl" style="font-size:13px">Both flatmates are vegetarian and non-smokers</span></span></div></section><section class="card" style="padding:16px;"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="H" style="font-size:17px;margin:0">Who lives here</h2></div><div style="margin-top:6px"><div class="row"><img src="/_blob/0645505cf1ae4206f505786dea49002f" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none"><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">Meera, 26</b><span class="lbl" style="display:block;font-size:13px">Designer · early riser</span></span><span class="chip" style="background:#E9F6EE;color:#14632F">Verified</span></div><div class="row"><img src="/_blob/ff883149a4ca40a956677bbc75f13921" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none"><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">Ananya, 24</b><span class="lbl" style="display:block;font-size:13px">Student · cooks often</span></span><span class="chip" style="background:#E9F6EE;color:#14632F">Verified</span></div></div></section><section class="card" style="padding:16px;"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="H" style="font-size:17px;margin:0">The free room</h2></div><div class="lbl" style="font-size:14px;line-height:1.5">Private room with attached bathroom, semi-furnished. Shared kitchen and living room.</div></section></div><div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 20px;background:#FFFFFF;border-top:1px solid #EEECE8;display:flex;flex-direction:column;gap:10px"><a class="cta" href="JoinRequest.dc.html">Ask to join</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

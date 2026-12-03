@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Homizi animated icon set</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.hz svg *{transform-box:fill-box;transform-origin:center}
+.draw{stroke-dasharray:60;stroke-dashoffset:60;animation:draw 2.4s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:60}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-60}}
+.glow{animation:glow 2.4s ease-in-out infinite}@keyframes glow{0%,40%{opacity:.15}60%,85%{opacity:1}100%{opacity:.15}}
+.mL{animation:mL 2.2s ease-in-out infinite}.mR{animation:mR 2.2s ease-in-out infinite}
+@keyframes mL{0%,100%{transform:translateX(-5px)}50%{transform:translateX(3px)}}@keyframes mR{0%,100%{transform:translateX(5px)}50%{transform:translateX(-3px)}}
+.ride{offset-path:path('M6 34 C 16 10, 32 38, 42 14');animation:ride 2.6s ease-in-out infinite}@keyframes ride{0%{offset-distance:0%}100%{offset-distance:100%}}
+.flip{animation:flip 2.6s ease-in-out infinite}@keyframes flip{0%,30%{transform:rotateY(0)}50%,80%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+.d1,.d2,.d3{animation:dot 1.2s ease-in-out infinite}.d2{animation-delay:.15s}.d3{animation-delay:.3s}@keyframes dot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+.beat{animation:beat 1.4s ease-in-out infinite}@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}45%{transform:scale(1.1)}}
+.page{animation:page 2.4s ease-in-out infinite;transform-origin:top!important}@keyframes page{0%,40%{transform:scaleY(1)}55%{transform:scaleY(0)}70%,100%{transform:scaleY(1)}}
+.drop{animation:drop 2.2s cubic-bezier(.3,1.4,.5,1) infinite}@keyframes drop{0%{transform:translateY(-14px);opacity:0}25%{transform:translateY(0);opacity:1}85%{opacity:1}100%{opacity:0}}
+.ring{animation:ring 2.2s ease-out infinite}@keyframes ring{0%,20%{transform:scale(.2);opacity:0}30%{opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.turn{animation:turn 2.4s ease-in-out infinite}@keyframes turn{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.sway{animation:sway 3s ease-in-out infinite;transform-origin:bottom center!important}@keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.t1,.t2,.t3{stroke-dasharray:14;stroke-dashoffset:14;animation:tick 3s ease-out infinite}.t2{animation-delay:.35s}.t3{animation-delay:.7s}@keyframes tick{0%{stroke-dashoffset:14}20%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:14}}
+@media (prefers-reduced-motion:reduce){.hz *{animation:none!important;stroke-dashoffset:0!important}}
+</style>
+</helmet>
+<div class="hz" style="width:1280px;height:980px;box-sizing:border-box;padding:56px 64px;background:#FFFFFF;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;gap:36px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:40px">
+    <div style="display:flex;align-items:center;gap:20px">
+      <svg width="72" height="72" viewBox="0 0 48 48" role="img" aria-label="Homizi mark">
+        <defs><linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D63E12"></stop><stop offset=".5" stop-color="#D63E12"></stop><stop offset="1" stop-color="#B42318"></stop></linearGradient></defs>
+        <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#sun)"></rect>
+        <path class="draw" d="M12 24 L24 13 L36 24 M16 21 V35 H32 V21" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect class="glow" x="21" y="27" width="6" height="8" rx="1.5" fill="#FFFFFF"></rect>
+      </svg>
+      <div>
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:44px;letter-spacing:-1px;line-height:1">Homizi motion</div>
+        <div style="font-size:17px;color:#57606A;margin-top:8px">12 animated icons. Each movement tells you what happens, not just that something moved.</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:420px">
+      <span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#FFF1E8;color:#9A3412">Homizi orange #D63E12</span>
+      <span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#F1EDFD;color:#5B3CC4">Purple #5B3CC4</span>
+      <span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#F6F5F3;color:#171A21">Ink #171A21</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:16px">
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><path class="draw" d="M8 24 L24 10 L40 24 M13 20 V38 H35 V20" fill="none" stroke="#D63E12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><rect class="glow" x="21" y="28" width="6" height="10" rx="1.5" fill="#5B3CC4"></rect></svg>
+      <div style="font-weight:600;font-size:15px">Home</div><div style="font-size:12.5px;color:#57606A;text-align:center">Roof draws, door lights up</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><circle class="mL" cx="18" cy="24" r="11" fill="#D63E12" fill-opacity=".55" stroke="#D63E12" stroke-width="2.5"></circle><circle class="mR" cx="30" cy="24" r="11" fill="#5B3CC4" fill-opacity=".25" stroke="#5B3CC4" stroke-width="2.5"></circle></svg>
+      <div style="font-weight:600;font-size:15px">Roommate match</div><div style="font-size:12.5px;color:#57606A;text-align:center">Two people move together</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 L39 12 V23 C39 32 32 39 24 42 C16 39 9 32 9 23 V12 Z" fill="#E9F6EE" stroke="#14632F" stroke-width="2.5" stroke-linejoin="round"></path><path class="draw" d="M17 24 L22 29 L32 19" fill="none" stroke="#14632F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <div style="font-weight:600;font-size:15px">Verified</div><div style="font-size:12.5px;color:#57606A;text-align:center">Tick draws inside the shield</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 34 C 16 10, 32 38, 42 14" fill="none" stroke="#E4E2DE" stroke-width="3" stroke-linecap="round"></path><path d="M6 34 C 16 10, 32 38, 42 14" fill="none" stroke="#D63E12" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 6"></path><circle class="ride" r="4.5" fill="#5B3CC4"></circle></svg>
+      <div style="font-weight:600;font-size:15px">Commute</div><div style="font-size:12.5px;color:#57606A;text-align:center">You travel to your office</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><g class="flip"><circle cx="24" cy="24" r="16" fill="#FFF1E8" stroke="#9A3412" stroke-width="3"></circle><path d="M18 17 H30 M18 22 H30 M22 17 C30 17 30 27 22 27 H19 L29 34" fill="none" stroke="#C2410C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></g></svg>
+      <div style="font-weight:600;font-size:15px">Budget</div><div style="font-size:12.5px;color:#57606A;text-align:center">Rupee coin flips</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12 H40 V32 H20 L12 39 V32 H8 Z" fill="#F1EDFD" stroke="#5B3CC4" stroke-width="2.6" stroke-linejoin="round"></path><circle class="d1" cx="17" cy="22" r="2.6" fill="#5B3CC4"></circle><circle class="d2" cx="24" cy="22" r="2.6" fill="#5B3CC4"></circle><circle class="d3" cx="31" cy="22" r="2.6" fill="#5B3CC4"></circle></svg>
+      <div style="font-weight:600;font-size:15px">Chat</div><div style="font-size:12.5px;color:#57606A;text-align:center">They are typing</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><path class="beat" d="M24 40 C10 30 6 23 6 17 C6 11 11 7 16 7 C20 7 23 10 24 12 C25 10 28 7 32 7 C37 7 42 11 42 17 C42 23 38 30 24 40 Z" fill="#D63E12"></path></svg>
+      <div style="font-weight:600;font-size:15px">Like</div><div style="font-size:12.5px;color:#57606A;text-align:center">Double heartbeat</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="30" rx="5" fill="#FFFFFF" stroke="#171A21" stroke-width="2.6"></rect><rect x="8" y="10" width="32" height="9" rx="4" fill="#D63E12"></rect><path d="M16 6 V13 M32 6 V13" stroke="#171A21" stroke-width="2.6" stroke-linecap="round"></path><rect class="page" x="13" y="23" width="22" height="13" rx="2" fill="#FFF1E8"></rect><path d="M19 29 L23 33 L29 26" fill="none" stroke="#C2410C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <div style="font-weight:600;font-size:15px">Move-in date</div><div style="font-size:12.5px;color:#57606A;text-align:center">Calendar page turns</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><ellipse class="ring" cx="24" cy="40" rx="12" ry="3.5" fill="none" stroke="#5B3CC4" stroke-width="2"></ellipse><path class="drop" d="M24 40 C16 30 12 25 12 19 C12 12 17.5 7 24 7 C30.5 7 36 12 36 19 C36 25 32 30 24 40 Z M24 14 A5 5 0 1 0 24.01 14 Z" fill="#D63E12" fill-rule="evenodd"></path></svg>
+      <div style="font-weight:600;font-size:15px">Location</div><div style="font-size:12.5px;color:#57606A;text-align:center">Pin drops on your area</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><g class="turn"><circle cx="16" cy="24" r="8" fill="none" stroke="#9A3412" stroke-width="3.2"></circle><path d="M24 24 H42 M36 24 V30 M41 24 V29" fill="none" stroke="#9A3412" stroke-width="3.2" stroke-linecap="round"></path></g></svg>
+      <div style="font-weight:600;font-size:15px">Keys / move in</div><div style="font-size:12.5px;color:#57606A;text-align:center">Key turns in the lock</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="6" fill="none" stroke="#14632F" stroke-width="2.6"></rect><path class="sway" d="M24 34 C14 30 14 18 24 12 C34 18 34 30 24 34 Z M24 34 V20" fill="#E9F6EE" stroke="#14632F" stroke-width="2.4" stroke-linejoin="round"></path></svg>
+      <div style="font-weight:600;font-size:15px">Food habit</div><div style="font-size:12.5px;color:#57606A;text-align:center">Leaf sways (veg)</div>
+    </div>
+    <div style="border:1px solid #E4E2DE;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <svg width="64" height="64" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="7" width="30" height="35" rx="5" fill="#FFFFFF" stroke="#171A21" stroke-width="2.6"></rect><path class="t1" d="M14 17 L17 20 L22 15" fill="none" stroke="#14632F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path class="t2" d="M14 26 L17 29 L22 24" fill="none" stroke="#14632F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path class="t3" d="M14 35 L17 38 L22 33" fill="none" stroke="#14632F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M26 18 H34 M26 27 H34 M26 36 H32" stroke="#C9C5BE" stroke-width="2.6" stroke-linecap="round"></path></svg>
+      <div style="font-weight:600;font-size:15px">Asked once</div><div style="font-size:12.5px;color:#57606A;text-align:center">Each answer ticks one time</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:20px">
+    <div style="background:#F6F5F3;border-radius:20px;padding:22px 24px">
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:18px">Timing</div>
+      <div style="font-size:14px;line-height:1.55;color:#3D444D;margin-top:8px">Taps answer in 120 ms. Screen changes take 280 ms. Looping icons repeat every 2–3 s and pause after 3 loops on a still screen.</div>
+    </div>
+    <div style="background:#F6F5F3;border-radius:20px;padding:22px 24px">
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:18px">Meaning first</div>
+      <div style="font-size:14px;line-height:1.55;color:#3D444D;margin-top:8px">Motion only where it explains: a match joining, a commute moving, a tick confirming. Lists, prices and forms stay still.</div>
+    </div>
+    <div style="background:#F6F5F3;border-radius:20px;padding:22px 24px">
+      <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:18px">Reduce motion</div>
+      <div style="font-size:14px;line-height:1.55;color:#3D444D;margin-top:8px">When the phone's "reduce motion" setting is on, every icon shows its final frame. Nothing depends on the animation to be understood.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

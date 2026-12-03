@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Listing posted</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.ring{stroke-dasharray:var(--c);stroke-dashoffset:var(--c);animation:ringf 1.3s cubic-bezier(.2,.8,.2,1) .2s forwards}@keyframes ringf{to{stroke-dashoffset:var(--o)}}
+.pop{animation:pop .4s cubic-bezier(.3,1.4,.5,1) both}@keyframes pop{from{transform:scale(.85);opacity:0}}
+.rs{animation:rs .4s ease-out both}@keyframes rs{from{transform:translateY(10px);opacity:0}}
+.pul{animation:pul 1.8s ease-in-out infinite}@keyframes pul{0%,100%{box-shadow:0 0 0 0 rgba(214,62,18,.45)}50%{box-shadow:0 0 0 7px rgba(214,62,18,0)}}
+.grow{animation:grow 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom!important}@keyframes grow{from{transform:scaleY(0)}}
+.wid{animation:wid 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes wid{from{width:0}}
+.tk{stroke-dasharray:16;stroke-dashoffset:16;animation:tk .45s ease-out forwards}@keyframes tk{to{stroke-dashoffset:0}}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #F1EFEB;text-decoration:none;color:#171A21}
+.row:last-child{border-bottom:0}
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div style="flex:1;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center"><span class="pop" style="position:relative;width:200px;height:140px;border-radius:18px;overflow:hidden;box-shadow:0 10px 24px rgba(23,26,33,.18)"><img src="/_blob/c4679f88dba536f73d405cc5b73f0dc7" alt="" style="width:100%;height:100%;object-fit:cover"><span style="position:absolute;top:8px;left:8px" class="chip ok">Live</span></span><h1 class="H" style="font-size:25px;margin:0">Your listing is live</h1><div class="lbl" style="font-size:15px;line-height:1.5">We're showing it to verified tenants whose Fit is 70% or more. You'll get a notification for each interest.</div><div style="width:100%;text-align:left"><section class="card" style="overflow:hidden"><div class="row"><span class="ti v" style="background:linear-gradient(145deg,#B39BFF,#7146EC)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#FFFFFF" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20 C3.5 15 14.5 15 15 20 M15 15.5 C18.5 15 21 16.5 21 20"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">28 tenants fit this home</b><span class="lbl" style="display:block;font-size:13px">Swipe them in Seekers</span></span></div><div class="row"><span class="ti v" style="background:linear-gradient(145deg,#FFD25E,#F29A0B)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#FFFFFF" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 V12 L15 14"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">Ownership check</b><span class="lbl" style="display:block;font-size:13px">Done within a day</span></span></div></section></div></div><div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 20px;background:#FFFFFF;border-top:1px solid #EEECE8;display:flex;flex-direction:column;gap:10px"><a class="cta" href="Seekers.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#FFFFFF" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20 C3.5 15 14.5 15 15 20 M15 15.5 C18.5 15 21 16.5 21 20"/></svg>See matching tenants</a><a class="sec2" href="HostHome.dc.html">Go to dashboard</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
