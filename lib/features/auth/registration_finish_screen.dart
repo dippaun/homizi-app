@@ -163,9 +163,9 @@ class _RegistrationFinishScreenState
     }
     return Scaffold(
       key: const Key('registration-finish-screen'),
-      backgroundColor: HomiziColors.white,
-      body: PageBackground(
-        variant: PageBackgroundVariant.soft,
+      backgroundColor: HomiziColors.soft,
+      body: ColoredBox(
+        color: HomiziColors.soft,
         child: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,

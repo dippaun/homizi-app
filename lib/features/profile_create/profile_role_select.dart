@@ -5,15 +5,16 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_widgets.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
-/// Shared "Step 2: Create Your Profile & Verification — Select Your Role" page.
-///
-/// Final registration opens on this picker. Profile edit uses the same cards.
+/// Role step. Layout matches `docs/handoff/screens/RoleSelect.html`:
+/// a stacked list of cards, not the old 2×2 grid. The ids and toggle stay.
 class ProfileRoleSelect extends StatelessWidget {
   const ProfileRoleSelect({
     required this.selected,
     required this.onToggle,
     this.goals = profileWizardRoles,
-    this.heading = 'Select Your Role',
+    this.heading = 'What brings you here?',
+    this.intro =
+        'Pick one to start. You can add more later from your profile, without filling anything twice.',
     this.error,
     this.errorKey,
     this.progressStep,
@@ -24,10 +25,9 @@ class ProfileRoleSelect extends StatelessWidget {
   final ValueChanged<String> onToggle;
   final List<(String, String, String)> goals;
   final String heading;
+  final String intro;
   final String? error;
   final Key? errorKey;
-
-  /// When set, the nine-step wizard bar is shown. Registration leaves this null.
   final int? progressStep;
 
   @override
@@ -38,64 +38,44 @@ class ProfileRoleSelect extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          homiziText(context, 'Step 2: Create Your Profile & Verification'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 13,
-            height: 1.3,
-            fontWeight: FontWeight.w700,
-            color: HomiziColors.logoOrange,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
           homiziText(context, heading),
           style: const TextStyle(
             fontFamily: 'PlusJakartaSans',
-            fontSize: 28,
-            height: 1.12,
+            fontSize: 24,
+            height: 1.15,
             fontWeight: FontWeight.w800,
             color: HomiziColors.ink,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          homiziText(context, 'I am a... (Select one or more)'),
+          homiziText(context, intro),
           style: const TextStyle(
             fontFamily: 'Inter',
-            fontSize: 15,
-            height: 1.4,
+            fontSize: 14,
+            height: 1.5,
             fontWeight: FontWeight.w500,
-            color: HomiziColors.inkSoft,
+            color: HomiziColors.muted,
           ),
         ),
         if (step != null) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           ProfileCreateProgress(step: step),
         ],
-        const SizedBox(height: 18),
-        OptionGrid(
-          minTileWidth: 148,
-          maxColumns: 2,
-          children: [
-            for (final role in goals)
-              OptionTile(
-                key: Key('profile-role-${role.$1}'),
-                label: homiziText(context, role.$2),
-                subtitle: homiziText(context, role.$3),
-                subtitleMaxLines: 4,
-                minHeight: 196,
-                illustration: _RoleArt(
-                  roleId: role.$1,
-                  selected: selected.contains(role.$1),
-                ),
-                selected: selected.contains(role.$1),
-                onTap: () => onToggle(role.$1),
-              ),
-          ],
-        ),
-        if (error != null) ...[
-          const SizedBox(height: 12),
+        const SizedBox(height: 12),
+        for (var i = 0; i < goals.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _RoleCard(
+              index: i,
+              roleId: goals[i].$1,
+              title: goals[i].$2,
+              subtitle: goals[i].$3,
+              selected: selected.contains(goals[i].$1),
+              onTap: () => onToggle(goals[i].$1),
+            ),
+          ),
+        if (error != null)
           Text(
             homiziText(context, error!),
             key: errorKey,
@@ -106,72 +86,116 @@ class ProfileRoleSelect extends StatelessWidget {
               color: HomiziColors.error,
             ),
           ),
-        ],
       ],
     );
   }
 }
 
-class _RoleArt extends StatelessWidget {
-  const _RoleArt({required this.roleId, required this.selected});
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({
+    required this.index,
+    required this.roleId,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
 
+  final int index;
   final String roleId;
+  final String title;
+  final String subtitle;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, badge) = switch (roleId) {
-      'host' => (Icons.home_outlined, Icons.vpn_key_outlined),
-      'partner' => (Icons.handshake_outlined, Icons.business_center_outlined),
-      'sharer' => (Icons.groups_outlined, Icons.home_outlined),
-      'finder' => (Icons.person_search_outlined, Icons.favorite_border),
-      _ => (Icons.vpn_key_outlined, Icons.luggage_outlined),
+    final meaning = switch (roleId) {
+      'host' => IconTileMeaning.home,
+      'partner' => IconTileMeaning.money,
+      'sharer' => IconTileMeaning.people,
+      'finder' => IconTileMeaning.likes,
+      _ => IconTileMeaning.location,
     };
-    final ink = selected ? HomiziColors.logoOrange : HomiziColors.inkSoft;
-    return SizedBox(
-      width: 72,
-      height: 58,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected
-                  ? HomiziColors.white
-                  : HomiziColors.logoOrange.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 28, color: ink),
+    final icon = switch (roleId) {
+      'host' => Icons.home_outlined,
+      'partner' => Icons.badge_outlined,
+      'sharer' => Icons.bedroom_parent_outlined,
+      'finder' => Icons.groups_outlined,
+      _ => Icons.vpn_key_outlined,
+    };
+    final card = FadeUp(
+      delay: Duration(milliseconds: 60 * index),
+      child: Material(
+        color: HomiziColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? HomiziColors.accent : HomiziColors.line,
+            width: selected ? 2 : 1,
           ),
-          Positioned(
-            right: 2,
-            bottom: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: HomiziColors.white,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: HomiziColors.logoOrange.withValues(alpha: 0.45),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: HomiziColors.shadowSoft,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
+        ),
+        child: InkWell(
+          key: Key('profile-role-$roleId'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 84),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  IconTile(icon: icon, meaning: meaning, label: title),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, title),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15.5,
+                            color: HomiziColors.ink,
+                          ),
+                        ),
+                        Text(
+                          homiziText(context, subtitle),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: HomiziColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const Icon(Icons.chevron_right, color: HomiziColors.muted),
                 ],
               ),
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: Icon(badge, size: 13, color: HomiziColors.logoOrange),
-              ),
             ),
           ),
-        ],
+        ),
       ),
+    );
+    if (!selected) {
+      return card;
+    }
+    return RepeatingAnimation(
+      builder: (context, t) {
+        final glow = 0.15 + 0.25 * (0.5 - (t - 0.5).abs());
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: HomiziColors.accent.withValues(alpha: glow),
+                blurRadius: 12,
+              ),
+            ],
+          ),
+          child: card,
+        );
+      },
     );
   }
 }

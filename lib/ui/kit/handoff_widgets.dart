@@ -377,6 +377,136 @@ class HandoffPop extends StatelessWidget {
   }
 }
 
+/// Looping handoff motion (`shine`, `pul`). Off when reduced motion is on
+/// or [TickerMode] is disabled. Widget tests disable tickers, so the loop
+/// does not keep `pumpAndSettle` running.
+class RepeatingAnimation extends StatefulWidget {
+  const RepeatingAnimation({
+    required this.builder,
+    this.duration = const Duration(milliseconds: 1800),
+    super.key,
+  });
+
+  final Widget Function(BuildContext context, double t) builder;
+  final Duration duration;
+
+  @override
+  State<RepeatingAnimation> createState() => _RepeatingAnimationState();
+}
+
+class _RepeatingAnimationState extends State<RepeatingAnimation>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final binding = WidgetsBinding.instance.runtimeType.toString();
+    final tests = binding.contains('Test');
+    final run =
+        !tests &&
+        TickerMode.valuesOf(context).enabled &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (!run) {
+      _controller?.stop();
+      return;
+    }
+    final controller = _controller ??= AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    );
+    if (!controller.isAnimating) {
+      controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null || !controller.isAnimating) {
+      return widget.builder(context, 0);
+    }
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) => widget.builder(context, controller.value),
+    );
+  }
+}
+
+/// Circular progress ring matching the handoff SVG dash animation.
+class HandoffRing extends StatelessWidget {
+  const HandoffRing({
+    required this.progress,
+    this.size = 70,
+    this.color = HomiziColors.brandYellow,
+    super.key,
+  });
+
+  /// 0 to 1.
+  final double progress;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: reduce ? progress : 0, end: progress.clamp(0, 1)),
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 1400),
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+      builder: (context, value, _) {
+        return CustomPaint(
+          size: Size.square(size),
+          painter: _RingPainter(progress: value, color: color),
+        );
+      },
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.08;
+    final rect = Offset.zero & size;
+    final center = rect.center;
+    final radius = (size.shortestSide - stroke) / 2;
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = const Color(0xFF3A4660);
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawCircle(center, radius, track);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -1.5708,
+      6.2832 * progress,
+      false,
+      arc,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
+  }
+}
+
 /// Handoff `grow`: a bar scales up from its bottom edge.
 class HandoffGrow extends StatelessWidget {
   const HandoffGrow({

@@ -2,7 +2,9 @@
 
 Date: 3 Dec 2026. Compared with `docs/handoff/screens/*.html` and `docs/handoff/Homizi-prototype.html`.
 
-This file maps each HTML artifact to the Flutter route that a signed-in person actually opens, names the animations in that HTML, and says what Flutter does with them. A row is **done** only when that statement is true in the current app. Layout that is still the existing screen is marked **not 1:1**.
+This file maps each HTML artifact to the Flutter route that a signed-in person actually opens, names the animations in that HTML, and says what Flutter does with them.
+
+**layout replaced: yes** means that screen's widget tree was rebuilt to the HTML structure. Every other row is **layout replaced: no**. The only yes in this pass is the sign-up role picker (`RoleSelect.html` → `ProfileRoleSelect`).
 
 ## How to read the HTML animations
 
@@ -34,7 +36,7 @@ Status **partial** means the route exists, data bindings stay, and shared motion
 | Splash | `features/bootstrap/splash_screen.dart` | `/splash` | partial | rise via theme pages; splash mark is the existing one |
 | Login | `features/auth/login_screen.dart` | `/login` | partial | rise, press |
 | Otp | `features/auth/contact_otp_screen.dart` | `/login/phone` | partial | rise. Digit carousel (`car`, `dg`) not copied |
-| RoleSelect | `features/roles/role_onboarding_screen.dart` | `/role` | partial | rise, press |
+| RoleSelect | `features/profile_create/profile_role_select.dart` (also `registration_finish_screen.dart`) | sign-up step and `/register/finish` | **layout replaced: yes** | vertical cards, rise stagger, selected pulse via `RepeatingAnimation`. Old 2×2 and skyline removed. |
 | SignUp | `features/profile_create/profile_create_screen.dart` | `/profile/create` | partial | rise. Step fill/tick not a copy of the HTML |
 | Office | `features/office/office_location_screen.dart` | `/office` | partial | rise. Map pin drop not copied |
 | Personalize | `features/personalize/personalize_screen.dart` | `/personalize` | partial | rise |
