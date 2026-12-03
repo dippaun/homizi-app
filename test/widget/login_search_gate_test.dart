@@ -131,15 +131,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Homes for you'), findsOneWidget);
-    expect(find.text('Explore rentals'), findsOneWidget);
-    expect(find.byKey(const Key('home-rentals')), findsOneWidget);
-    expect(find.byKey(const Key('home-flats-card')), findsOneWidget);
+    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Create Your Profile'), findsOneWidget);
     expect(find.text('Search Properties'), findsNothing);
+    expect(find.byKey(const Key('home-card-search')), findsNothing);
     expect(find.text('Priorities'), findsNothing);
     expect(find.textContaining('% Match'), findsNothing);
     expect(find.text('Best matches for you'), findsNothing);
-    expect(find.byKey(const Key('home-card-search')), findsNothing);
     expect(find.byKey(const Key('home-guest-flats')), findsNothing);
     expect(find.text('Available flats'), findsNothing);
     expect(find.byType(BackButton), findsNothing);

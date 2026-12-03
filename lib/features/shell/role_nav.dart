@@ -47,11 +47,12 @@ class ShellDestination {
     return switch (label) {
       'Search' =>
         path == RoutePaths.explore ||
+            path == RoutePaths.deepSearch ||
             path == RoutePaths.searchStart ||
             path == RoutePaths.searchMatches ||
             path == RoutePaths.filters,
       'Homes' => path == RoutePaths.flats || path == RoutePaths.explore,
-      'Roommate' || 'Roommates' =>
+      'Roommate' =>
         path == RoutePaths.roommates ||
             path == RoutePaths.roommate ||
             path.startsWith('${RoutePaths.roomie}/') ||
@@ -64,7 +65,7 @@ class ShellDestination {
         path == RoutePaths.matches ||
             path == RoutePaths.seekers ||
             path.startsWith('${RoutePaths.seekers}/'),
-      'Chat' || 'Chats' =>
+      'Chat' =>
         path == RoutePaths.chats || path.startsWith('${RoutePaths.chats}/'),
       'Likes' =>
         path == RoutePaths.likes ||
@@ -92,7 +93,7 @@ const seekerDestinations = <ShellDestination>[
     label: 'Search',
     icon: Icons.search,
     selectedIcon: Icons.search,
-    path: RoutePaths.searchStart,
+    path: RoutePaths.explore,
   ),
   ShellDestination(
     label: 'Priorities',
@@ -261,40 +262,6 @@ const listerDestinations = <ShellDestination>[
   ),
 ];
 
-/// One bar for every account. Home, Search, Roommates, Chats, Profile.
-const appDestinations = <ShellDestination>[
-  ShellDestination(
-    label: 'Home',
-    icon: Icons.home_outlined,
-    selectedIcon: Icons.home,
-    path: RoutePaths.home,
-  ),
-  ShellDestination(
-    label: 'Search',
-    icon: Icons.search,
-    selectedIcon: Icons.search,
-    path: RoutePaths.explore,
-  ),
-  ShellDestination(
-    label: 'Roommates',
-    icon: Icons.groups_outlined,
-    selectedIcon: Icons.groups,
-    path: RoutePaths.roommate,
-  ),
-  ShellDestination(
-    label: 'Chats',
-    icon: Icons.chat_bubble_outline,
-    selectedIcon: Icons.chat_bubble,
-    path: RoutePaths.chats,
-  ),
-  ShellDestination(
-    label: 'Profile',
-    icon: Icons.person_outline,
-    selectedIcon: Icons.person,
-    path: RoutePaths.profile,
-  ),
-];
-
 /// Signed-out chrome. Homes is the flats swipe deck. No Search, no Priorities.
 const guestDestinations = <ShellDestination>[
   ShellDestination(
@@ -329,7 +296,21 @@ List<ShellDestination> destinationsFor(
   required bool signedIn,
   bool showPriorities = true,
 }) {
-  return appDestinations;
+  if (!signedIn) {
+    return guestDestinations;
+  }
+  final destinations = switch (role) {
+    HomiziRole.tenant => seekerDestinations,
+    HomiziRole.host || HomiziRole.broker => listerDestinations,
+    HomiziRole.roommate || null => sharerDestinations,
+  };
+  if (showPriorities) {
+    return destinations;
+  }
+  return [
+    for (final destination in destinations)
+      if (destination.label != 'Priorities') destination,
+  ];
 }
 
 int selectedNavIndex(List<ShellDestination> destinations, String path) {

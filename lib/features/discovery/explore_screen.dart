@@ -339,6 +339,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       bar: HandoffBar(
         title: homiziText(context, exploreTitle),
         titleSize: 20,
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(RoutePaths.explore);
+          }
+        },
         trailing: HandoffPill(
           label: homiziText(context, 'Change city'),
           icon: Icons.place_outlined,
