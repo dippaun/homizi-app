@@ -1,8 +1,20 @@
 # HOMIZI screenshots (latest work)
 
-Updated 14 Nov 2026 · sections 1–5 below are earlier gallery sets.
+Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
+
+## Real listings, empty states, and Premium (3 Dec 2026)
+
+[PR 178](https://github.com/dippaun/homizi-app/pull/178), [PR 179](https://github.com/dippaun/homizi-app/pull/179), [PR 181](https://github.com/dippaun/homizi-app/pull/181), and [PR 182](https://github.com/dippaun/homizi-app/pull/182). Shared design widgets and admin routes, signed-in home and search on real listings only, roommate and shared-home feeds without sample rows, leftover sample-data removal, empty states, Premium, and admin counts. Phone shots are 390×844 at scale 2, taken from the local web build. Headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs), so these are the signed-out screens. Admin redirects unsigned visitors to Sign in. The roommate card is the signed-out catalog, not the signed-in empty feed from #181.
+
+<p>
+<img src="22-real-listings-premium/01-sign-in.png" width="240" alt="Empty Sign in form">
+<img src="22-real-listings-premium/02-home.png" width="240" alt="Signed-out Home">
+<img src="22-real-listings-premium/03-search.png" width="240" alt="Search Properties signed-out tenant gate">
+<img src="22-real-listings-premium/04-roommates.png" width="240" alt="Signed-out roommate catalog card">
+<img src="22-real-listings-premium/05-admin.png" width="240" alt="Admin redirects unsigned visitors to Sign in">
+</p>
 
 ## Search once (14 Nov 2026)
 
