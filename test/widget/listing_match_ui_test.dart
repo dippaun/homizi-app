@@ -243,9 +243,9 @@ void main() {
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.text('Recent searches'), findsNothing);
     expect(find.text('Recent areas'), findsNothing);
-    expect(find.text('Explore rentals'), findsOneWidget);
+    expect(find.text('Explore rentals'), findsNothing);
     expect(find.text('Best matches for you'), findsNothing);
-    expect(find.byKey(const Key('home-rentals')), findsOneWidget);
+    expect(find.byKey(const Key('home-rentals')), findsNothing);
   });
 
   testWidgets('recent searches appear only inside the search bar', (

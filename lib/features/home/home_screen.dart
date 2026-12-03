@@ -8,9 +8,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/browse/browse_place.dart';
-import 'package:homizi/features/discovery/discovery_controller.dart';
-import 'package:homizi/features/discovery/flats_swipe_deck.dart';
-import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -81,11 +78,6 @@ class _HomeBody extends StatelessWidget {
         Padding(
           padding: EdgeInsets.symmetric(horizontal: _page),
           child: _ActionGrid(),
-        ),
-        SizedBox(height: 8),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: _page),
-          child: _RentalStrip(),
         ),
       ],
     );
@@ -635,93 +627,6 @@ class _CoverPhoto extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _RentalStrip extends ConsumerWidget {
-  const _RentalStrip();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final discovery = ref.watch(discoveryProvider);
-    final listings = homeSwipeListings(ref.watch(locatedListingsProvider));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (discovery.sample)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: _SampleTag(key: Key('home-sample-tag')),
-          ),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                homiziText(context, 'Explore rentals'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: HomiziColors.ink,
-                ),
-              ),
-            ),
-            TextButton(
-              key: const Key('home-see-all'),
-              onPressed: () => context.push(RoutePaths.flats),
-              child: Text(
-                homiziText(context, 'See all >'),
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  color: HomiziColors.accent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          key: const Key('home-rentals'),
-          height: 560,
-          child: FlatsSwipeDeck(
-            listings: listings,
-            returnPath: RoutePaths.home,
-            cardKey: const Key('home-flats-card'),
-            surfaceKey: const Key('home-flats-surface'),
-            hintKey: const Key('home-flats-hint'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SampleTag extends StatelessWidget {
-  const _SampleTag({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.accentWash,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            'Sample',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              color: HomiziColors.ink,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

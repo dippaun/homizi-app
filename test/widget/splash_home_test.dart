@@ -61,7 +61,8 @@ void _expectHome(WidgetTester tester) {
   expect(find.byKey(const Key('home-screen')), findsOneWidget);
   expect(find.text('Find a place.'), findsOneWidget);
   expect(find.text('Create Your Profile'), findsWidgets);
-  expect(find.text('Explore rentals'), findsOneWidget);
+  expect(find.text('Explore rentals'), findsNothing);
+  expect(find.byKey(const Key('home-rentals')), findsNothing);
   expect(find.byKey(const Key('splash-search')), findsNothing);
   expect(find.byKey(const Key('role-onboarding-screen')), findsNothing);
   expect(find.byKey(const Key('welcome-screen')), findsNothing);

@@ -290,7 +290,9 @@ void main() {
     await tester.pump();
     await _expectReachable(tester, find.text('Find a place.'));
     await _expectReachable(tester, find.text('Create Your Profile'));
-    await _expectReachable(tester, find.byKey(const Key('home-see-all')));
+    await _expectReachable(tester, find.byKey(const Key('home-card-roomie')));
+    expect(find.text('Explore rentals'), findsNothing);
+    expect(find.byKey(const Key('home-see-all')), findsNothing);
     expect(find.text('Search Properties'), findsNothing);
     expect(find.text('Priorities'), findsNothing);
     expect(find.byTooltip('Menu'), findsNothing);

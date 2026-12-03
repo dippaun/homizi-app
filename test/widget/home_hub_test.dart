@@ -147,9 +147,11 @@ void main() {
       expect(find.byKey(const Key('home-card-search')), findsOneWidget);
       expect(find.byKey(const Key('home-card-roomie')), findsOneWidget);
 
-      final rentals = find.byKey(const Key('home-rentals'));
+      expect(find.byKey(const Key('home-rentals')), findsNothing);
+      expect(find.text('Explore rentals'), findsNothing);
+      final search = find.byKey(const Key('home-card-search'));
       for (var step = 0; step < 8; step++) {
-        if (rentals.hitTestable().evaluate().isNotEmpty) {
+        if (search.hitTestable().evaluate().isNotEmpty) {
           break;
         }
         await tester.drag(
@@ -158,7 +160,7 @@ void main() {
         );
         await tester.pump();
       }
-      expect(rentals.hitTestable(), findsOneWidget);
+      expect(search.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(find.byType(GlassyNavigationBar), findsOneWidget);
     }

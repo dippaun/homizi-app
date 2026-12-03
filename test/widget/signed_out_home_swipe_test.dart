@@ -59,9 +59,16 @@ void main() {
     expect(find.text('Create Your Profile'), findsWidgets);
     expect(find.text('Post Your Property'), findsOneWidget);
     expect(find.text('Find Your Roomie'), findsOneWidget);
-    expect(find.text('Explore rentals'), findsOneWidget);
-    expect(find.byKey(const Key('home-see-all')), findsOneWidget);
-    expect(find.byKey(const Key('home-flats-card')), findsOneWidget);
+    expect(
+      find.text('Connect with like-minded flatmates and search together'),
+      findsOneWidget,
+    );
+    expect(find.text('Explore rentals'), findsNothing);
+    expect(find.text('See all >'), findsNothing);
+    expect(find.byKey(const Key('home-see-all')), findsNothing);
+    expect(find.byKey(const Key('home-rentals')), findsNothing);
+    expect(find.byKey(const Key('home-flats-card')), findsNothing);
+    expect(find.text('← Skip  ↑ Later  Interested →'), findsNothing);
     expect(find.byType(GlassyNavigationBar), findsOneWidget);
     expect(find.text('Search Properties'), findsNothing);
     expect(find.text('Priorities'), findsNothing);

@@ -380,9 +380,9 @@ void main() {
       await pumpRole(null);
       expect(find.byKey(const Key('home-screen')), findsOneWidget);
       expect(find.text('Find a place.'), findsOneWidget);
-      expect(find.text('Explore rentals'), findsOneWidget);
-      expect(find.byKey(const Key('home-rentals')), findsOneWidget);
-      expect(find.byKey(const Key('home-flats-card')), findsOneWidget);
+      expect(find.text('Explore rentals'), findsNothing);
+      expect(find.byKey(const Key('home-rentals')), findsNothing);
+      expect(find.byKey(const Key('home-flats-card')), findsNothing);
       expect(searchTab(), findsNothing);
       expect(find.text('Priorities'), findsNothing);
       expect(find.text('Search Properties'), findsNothing);
