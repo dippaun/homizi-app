@@ -65,7 +65,7 @@ abstract final class HomiziTheme {
         foregroundColor: HomiziColors.ink,
         disabledBackgroundColor: HomiziColors.accentDisabled,
         disabledForegroundColor: HomiziColors.ink,
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(44, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: _radius),

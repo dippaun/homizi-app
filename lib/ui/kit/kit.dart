@@ -6,6 +6,7 @@ library;
 export 'content_body.dart';
 export 'floor_plan_icon.dart';
 export 'form_section.dart';
+export 'handoff_widgets.dart';
 export 'icon_choice_chip.dart';
 export 'kit_choice.dart';
 export 'kit_field.dart';

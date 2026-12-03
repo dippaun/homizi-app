@@ -31,26 +31,37 @@ abstract final class HomiziColors {
 
   static const Color white = Color(0xFFFFFFFF);
   static const Color surface = white;
-  static const Color soft = Color(0xFFF7F8FA);
 
-  /// Main text. About 16:1 on white.
-  static const Color ink = Color(0xFF172033);
+  /// Page background from the design handoff.
+  static const Color soft = Color(0xFFF6F5F3);
+
+  /// Main text. Handoff ink. About 16:1 on white.
+  static const Color ink = Color(0xFF171A21);
 
   /// Body copy. About 9.4:1 on white.
   static const Color inkSoft = Color(0xFF3A4660);
 
-  /// Secondary text. About 5.7:1 on white and 5.4:1 on [soft].
-  static const Color muted = Color(0xFF5C677A);
+  /// Secondary text from the design handoff.
+  static const Color muted = Color(0xFF57606A);
 
-  static const Color line = Color(0xFFE5E7EB);
+  /// Card border from the design handoff.
+  static const Color line = Color(0xFFEEECE8);
   static const Color mist = soft;
 
   /// Pale yellow for selected chips. Ink on this stays well above 4.5:1.
   static const Color accentWash = Color(0xFFFFF6D0);
 
-  static const Color success = Color(0xFF16803C);
+  static const Color success = Color(0xFF14632F);
   static const Color onSuccess = white;
-  static const Color successWash = Color(0xFFE7F6EC);
+  static const Color successWash = Color(0xFFE9F6EE);
+
+  /// Roommates and privacy notes.
+  static const Color roommate = Color(0xFF5B3CC4);
+  static const Color roommateWash = Color(0xFFF1EDFD);
+
+  /// Caution notes.
+  static const Color caution = Color(0xFF9A3412);
+  static const Color cautionWash = Color(0xFFFFF1E8);
 
   static const Color warning = Color(0xFF9A6700);
   static const Color onWarning = white;

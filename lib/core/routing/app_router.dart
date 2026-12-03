@@ -11,6 +11,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/admin/admin_screens.dart';
 import 'package:homizi/features/agreements/agreements_screen.dart';
 import 'package:homizi/features/auth/contact_otp_screen.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
@@ -933,6 +934,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.moderation,
         builder: (context, state) => const ModerationScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminHome,
+        builder: (context, state) => const AdminHomeScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminUsers,
+        builder: (context, state) => const AdminUsersScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminReview,
+        builder: (context, state) => const AdminReviewScreen(),
       ),
       GoRoute(
         path: RoutePaths.services,
