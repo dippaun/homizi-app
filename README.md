@@ -1,8 +1,20 @@
 # HOMIZI screenshots (latest work)
 
-Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
+Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
+
+## Home trim: Explore rentals removed (4 Dec 2026)
+
+[PR 195](https://github.com/dippaun/homizi-app/pull/195). Signed-out Home ends at the action grid (Create Your Profile, Post Your Property, Find Your Roomie); the Explore rentals strip is gone. The PR 194 Search app bar (“Homes for you”, magnifier, Filters) and Profile locked preview are unchanged. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are visible. Signed-out `/search/deep` stayed on Explore (back + Change city) and did not redirect to Login.
+
+<p>
+<img src="33-home-trim/01-sign-in.png" width="240" alt="Live Sign in with Get code, Google, and Create account visible">
+<img src="33-home-trim/02-home.png" width="240" alt="Signed-out Home without the Explore rentals section">
+<img src="33-home-trim/03-search-deck.png" width="240" alt="Search tab still has magnifier, Filters, and a full-bleed card">
+<img src="33-home-trim/04-deep-search.png" width="240" alt="Signed-out Deep search opens Explore, not Login">
+<img src="33-home-trim/05-profile.png" width="240" alt="Profile locked preview when signed out">
+</p>
 
 ## Profile rebuild and Search app bar (4 Dec 2026)
 
