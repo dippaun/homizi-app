@@ -5,9 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -158,15 +155,11 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     }
     reloadWhenUserChanges(ref, () => unawaited(_load()));
     return MinTouchScope(
-      child: Scaffold(
-        backgroundColor: HomiziColors.soft,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: HomiziBackButton(
-            key: const Key('host-profile-back'),
-            onPressed: () => leaveHostProfile(context, ref),
-          ),
-          title: Text(homiziText(context, 'Host profile')),
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'Host profile'),
+          onBack: () => leaveHostProfile(context, ref),
+          backKey: const Key('host-profile-back'),
         ),
         body: AsyncStateBody(
           status: _view,
@@ -186,28 +179,34 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                       'This is the host profile people see with your listing. Only saved answers are shown.',
                 ),
                 const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ProfilePhotoRow(
-                          name: _displayName,
-                          photoRef: _avatar,
-                          gateway: ref.read(accountGatewayProvider),
-                          onSaved: (next) => setState(() => _avatar = next),
+                HandoffSection(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'How tenants see you'),
+                        style: handoffLabel,
+                      ),
+                      const SizedBox(height: 8),
+                      ProfilePhotoRow(
+                        name: _displayName,
+                        photoRef: _avatar,
+                        gateway: ref.read(accountGatewayProvider),
+                        onSaved: (next) => setState(() => _avatar = next),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_displayName.trim().isNotEmpty)
+                        Text(
+                          _displayName,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        const SizedBox(height: 12),
-                        if (_displayName.trim().isNotEmpty)
-                          Text(
-                            _displayName,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        const SizedBox(height: 8),
-                        VerifiedBadge(label: _hostCategoryLabel(_category)),
-                      ],
-                    ),
+                      const SizedBox(height: 8),
+                      if (_hostCategoryLabel(_category).trim().isNotEmpty)
+                        HandoffPill(
+                          label: _hostCategoryLabel(_category),
+                          tone: HandoffTone.accent,
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -274,15 +273,11 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                   textCapitalization: TextCapitalization.words,
                 ),
                 const SizedBox(height: 16),
-                FilledButton(
-                  key: const Key('save-host-profile'),
-                  onPressed: _busy ? null : () => unawaited(_save()),
-                  child: Text(
-                    homiziText(
-                      context,
-                      _busy ? 'Saving…' : 'Save host profile',
-                    ),
-                  ),
+                HandoffCta(
+                  buttonKey: const Key('save-host-profile'),
+                  label: homiziText(context, 'Save'),
+                  busy: _busy,
+                  onPressed: () => unawaited(_save()),
                 ),
                 if (_categoryError != null)
                   LiveLabel(message: homiziText(context, _categoryError!)),

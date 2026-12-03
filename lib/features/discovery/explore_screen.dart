@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/notifications_button.dart';
 import 'package:homizi/core/widgets/settings_button.dart';
 import 'package:homizi/core/widgets/state_views.dart';
@@ -29,6 +27,7 @@ import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/poster_kind_filter.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
+import 'package:homizi/features/explore/saved_search.dart';
 import 'package:homizi/features/explore/tool_routes.dart';
 import 'package:homizi/features/maps/explore_map_view.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
@@ -259,6 +258,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     }
   }
 
+  void _openBrowse({String? chip, String? propertyType}) {
+    final current = ref.read(listingFilterProvider);
+    ref
+        .read(listingFilterProvider.notifier)
+        .replace(
+          current.copyWith(
+            quickChip: chip,
+            clearQuickChip: chip == null,
+            propertyType: propertyType,
+            clearPropertyType: propertyType == null,
+          ),
+        );
+    context.push(RoutePaths.searchStart);
+  }
+
   @override
   Widget build(BuildContext context) {
     final preview = ref.watch(viewPreviewProvider('explore'));
@@ -287,9 +301,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final scores = {
       for (final listing in filtered) listing.id: scoreListing(listing).score,
     };
+    final cityName = ref.watch(feedCityProvider).trim();
     final ordered = orderListingsByCity(
       sortListings(filtered, sort, viewsToday: views, matchScores: scores),
-      ref.watch(feedCityProvider),
+      cityName,
       matchScores: sort == ListingSort.bestMatch ? scores : const {},
     );
     final windowKey = '${filters.signature}|$sort|$_grouped';
@@ -315,25 +330,46 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ref.watch(recentSearchesProvider);
     final saved = ref.watch(savedSearchesProvider).value ?? const [];
     final newSaved = saved.fold<int>(0, (sum, item) => sum + item.newCount);
+    final featured = _featuredSaved(saved);
+    final areaCity = (filters.city ?? cityName).trim();
+    final areas = filterLocalities(localities, city: areaCity).take(4).toList();
     final suggestions = filterLocalities(
       localities,
       city: filters.city,
       query: _search.text,
     );
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+    final exploreTitle = cityName.isEmpty ? 'Explore' : 'Explore $cityName';
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, exploreTitle),
+        titleSize: 20,
+        onBack: () => handoffLeave(context),
+        trailing: HandoffPill(
+          label: homiziText(context, 'Change city'),
+          icon: Icons.place_outlined,
+          onTap: () => context.push(RoutePaths.searchStart),
+        ),
+      ),
       body: HomiziAiMatchGate(
         loading: status == ViewStatus.loading,
         kind: HomiziAiKind.homes,
         child: CustomScrollView(
           slivers: [
-            const SliverAppBar(
-              pinned: true,
-              automaticallyImplyLeading: false,
-              leading: HomiziBackButton(),
-              title: ScreenTitle('Explore'),
-            ),
+            if (featured != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: _SavedSearchCard(
+                    search: featured,
+                    onTap: () {
+                      ref
+                          .read(listingFilterProvider.notifier)
+                          .replace(featured.filters);
+                    },
+                  ),
+                ),
+              ),
             SliverToBoxAdapter(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -629,6 +665,28 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                 ),
               ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: _ExploreBrowse(
+                    cityName: cityName,
+                    areas: areas,
+                    homeCount: (place) => source
+                        .where(
+                          (listing) =>
+                              samePlaceCity(listing.city, place.city) &&
+                              listing.locality.trim().toLowerCase() ==
+                                  place.name.trim().toLowerCase(),
+                        )
+                        .length,
+                    onArea: (place) => unawaited(_chooseLocality(place)),
+                    onHomes: () => _openBrowse(chip: 'full_house'),
+                    onRooms: () => _openBrowse(propertyType: 'private_room'),
+                    onPgs: () => _openBrowse(chip: 'pg'),
+                    onFlatmates: () => context.push(RoutePaths.roommate),
+                  ),
+                ),
+              ),
               if (status == ViewStatus.ready && window.hasMore && !_grouped)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -836,6 +894,197 @@ class _FeedHeading extends StatelessWidget {
           context,
         ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
       ),
+    );
+  }
+}
+
+SavedSearch? _featuredSaved(List<SavedSearch> saved) {
+  if (saved.isEmpty) {
+    return null;
+  }
+  var best = saved.first;
+  for (final search in saved.skip(1)) {
+    if (search.newCount > best.newCount) {
+      best = search;
+    }
+  }
+  return best;
+}
+
+class _SavedSearchCard extends StatelessWidget {
+  const _SavedSearchCard({required this.search, required this.onTap});
+
+  final SavedSearch search;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = _savedLine(search);
+    return HandoffSection(
+      onTap: onTap,
+      child: Row(
+        children: [
+          const IconTile(
+            icon: Icons.notifications_none,
+            meaning: IconTileMeaning.alerts,
+            label: 'Saved search',
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, 'Your saved search'),
+                  style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                ),
+                if (line.isNotEmpty)
+                  Text(homiziText(context, line), style: handoffLabel),
+              ],
+            ),
+          ),
+          if (search.newCount > 0) ...[
+            const SizedBox(width: 8),
+            const HandoffPulseDot(),
+            const SizedBox(width: 6),
+            Text(
+              homiziText(context, '${search.newCount} new'),
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: HomiziColors.ink,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _savedLine(SavedSearch search) {
+  final label = search.label.trim();
+  final place = <String>[
+    if ((search.locality ?? '').trim().isNotEmpty &&
+        search.locality!.trim() != label)
+      search.locality!.trim(),
+    if ((search.city ?? '').trim().isNotEmpty && search.city!.trim() != label)
+      search.city!.trim(),
+  ];
+  return [if (label.isNotEmpty) label, ...place].join(' · ');
+}
+
+class _ExploreBrowse extends StatelessWidget {
+  const _ExploreBrowse({
+    required this.cityName,
+    required this.areas,
+    required this.homeCount,
+    required this.onArea,
+    required this.onHomes,
+    required this.onRooms,
+    required this.onPgs,
+    required this.onFlatmates,
+  });
+
+  final String cityName;
+  final List<Locality> areas;
+  final int Function(Locality place) homeCount;
+  final ValueChanged<Locality> onArea;
+  final VoidCallback onHomes;
+  final VoidCallback onRooms;
+  final VoidCallback onPgs;
+  final VoidCallback onFlatmates;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (areas.isNotEmpty) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  homiziText(
+                    context,
+                    cityName.isEmpty ? 'Areas' : 'Areas in $cityName',
+                  ),
+                  style: handoffSectionTitle,
+                ),
+              ),
+              Text(
+                homiziText(context, 'by locality'),
+                style: handoffLabel.copyWith(fontSize: 12.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < areas.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _area(context, areas[i])),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: i + 1 < areas.length
+                      ? _area(context, areas[i + 1])
+                      : const SizedBox(height: 130),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+        ],
+        Text(homiziText(context, 'Browse by type'), style: handoffSectionTitle),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: HandoffTypeTile(
+                label: homiziText(context, 'Homes'),
+                icon: Icons.home_outlined,
+                onTap: onHomes,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: HandoffTypeTile(
+                label: homiziText(context, 'Rooms'),
+                icon: Icons.meeting_room_outlined,
+                onTap: onRooms,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: HandoffTypeTile(
+                label: homiziText(context, 'PGs'),
+                icon: Icons.apartment_outlined,
+                onTap: onPgs,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: HandoffTypeTile(
+                label: homiziText(context, 'Flatmates'),
+                icon: Icons.groups_outlined,
+                color: HomiziColors.roommate,
+                onTap: onFlatmates,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _area(BuildContext context, Locality place) {
+    final count = homeCount(place);
+    final detail = count == 1 ? '1 home' : '$count homes';
+    return HandoffAreaCard(
+      name: homiziText(context, place.name),
+      detail: homiziText(context, detail),
+      onTap: () => onArea(place),
     );
   }
 }

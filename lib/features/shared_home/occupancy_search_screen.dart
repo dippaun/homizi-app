@@ -133,69 +133,60 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
     final subtitle = _roomie
         ? 'Set your preferences to find a compatible roomie or join a home where someone already lives.'
         : 'Find the right home based on actual room availability, not just BHK.';
-    return Scaffold(
-      key: Key(_roomie ? 'roomie-search-screen' : 'occ-search-screen'),
-      backgroundColor: HomiziColors.surface,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    return HandoffScaffold(
+      scaffoldKey: Key(_roomie ? 'roomie-search-screen' : 'occ-search-screen'),
+      bar: HandoffBar(
+        title: homiziText(
+          context,
+          _roomie ? 'Share an existing home' : 'Find a spot in a shared home',
+        ),
         leading: const HomiziBackButton(),
-        title: Text(
-          homiziText(
-            context,
-            _roomie ? 'Share an existing home' : 'Smart occupancy matching',
-          ),
+      ),
+      bottom: HandoffBottomBar(
+        child: ShGradientButton(
+          buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
+          icon: Icons.search,
+          label: _roomie ? 'Find my roomie' : 'Find matching homes',
+          onPressed: _find,
         ),
       ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          key: const Key('occ-search-list'),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
+      body: ListView(
+        key: const Key('occ-search-list'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        children: [
+          Text(
+            homiziText(context, title),
+            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(homiziText(context, subtitle), style: text.bodyMedium),
+          const SizedBox(height: 16),
+          if (_roomie) ..._roomieFields(context) else ..._occupancyFields(),
+          if (!_need.saved && !_touched) ...[
+            const SizedBox(height: 10),
             Text(
-              homiziText(context, title),
-              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              homiziText(context, 'Sample values shown. Change them to yours.'),
+              key: const Key('occ-sample-note'),
+              style: text.bodySmall?.copyWith(color: HomiziColors.muted),
             ),
-            const SizedBox(height: 4),
-            Text(homiziText(context, subtitle), style: text.bodyMedium),
-            const SizedBox(height: 16),
-            if (_roomie) ..._roomieFields(context) else ..._occupancyFields(),
-            if (!_need.saved && !_touched) ...[
-              const SizedBox(height: 10),
-              Text(
-                homiziText(
-                  context,
-                  'Sample values shown. Change them to yours.',
-                ),
-                key: const Key('occ-sample-note'),
-                style: text.bodySmall?.copyWith(color: HomiziColors.muted),
-              ),
-            ],
-            if (_note != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                homiziText(context, _note!),
-                key: const Key('occ-note'),
-                style: const TextStyle(color: HomiziColors.error),
-              ),
-            ],
-            const SizedBox(height: 16),
-            ShGradientButton(
-              buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
-              icon: Icons.search,
-              label: _roomie ? 'Find my roomie' : 'Find matching homes',
-              onPressed: _find,
-            ),
-            const SizedBox(height: 20),
-            if (!_roomie) ...[
-              const ShHowItWorks(),
-              const SizedBox(height: 16),
-              _examples(context),
-              const SizedBox(height: 16),
-            ],
-            _hostCard(context),
           ],
-        ),
+          if (_note != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              homiziText(context, _note!),
+              key: const Key('occ-note'),
+              style: const TextStyle(color: HomiziColors.error),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (!_roomie) ...[
+            const ShHowItWorks(),
+            const SizedBox(height: 16),
+            _examples(context),
+            const SizedBox(height: 16),
+          ],
+          _hostCard(context),
+        ],
       ),
     );
   }
@@ -230,6 +221,14 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
         _groupStepper(),
       ],
       const SizedBox(height: 14),
+      Text(
+        homiziText(context, 'Spots free'),
+        style: handoffLabel.copyWith(
+          color: HomiziColors.ink,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      const SizedBox(height: 6),
       ShSection(
         title: 'Desired occupancy',
         icon: Icons.bed_outlined,
@@ -256,6 +255,10 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
           children: [
             _budget(),
             const SizedBox(height: 12),
+            Text(
+              homiziText(context, 'Area'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             _locality(),
             const SizedBox(height: 4),
             _moveIn(),

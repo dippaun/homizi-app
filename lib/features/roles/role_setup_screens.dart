@@ -10,6 +10,7 @@ import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_flow.dart';
 import 'package:homizi/features/roles/role_onboarding_widgets.dart';
 import 'package:homizi/features/roles/role_setup.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class PartnerSetupScreen extends ConsumerStatefulWidget {
   const PartnerSetupScreen({super.key});
@@ -55,12 +56,22 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final cities = ref.watch(roleSetupProvider).cities;
-    return RoleFlowScaffold(
-      screenKey: const Key('partner-setup-screen'),
-      title: 'Partner setup',
-      purple: true,
+    return HandoffScaffold(
+      scaffoldKey: const Key('partner-setup-screen'),
+      bar: HandoffBar(
+        title: homiziText(context, 'Add a role'),
+        subtitle: homiziText(context, 'Broker'),
+        onBack: () => handoffLeave(context),
+      ),
+      bottom: HandoffBottomBar(
+        child: HandoffCta(
+          buttonKey: const Key('partner-setup-continue'),
+          label: homiziText(context, 'Start · about 2 minutes'),
+          onPressed: _continue,
+        ),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
           const RoleFlowIntro(
             'Agency name and RERA are optional. Cities help match seeker briefs.',
@@ -126,12 +137,6 @@ class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
             message: _error,
             errorKey: const Key('partner-setup-error'),
           ),
-          const SizedBox(height: 20),
-          RoleFlowContinue(
-            buttonKey: const Key('partner-setup-continue'),
-            label: 'Continue',
-            onPressed: _continue,
-          ),
         ],
       ),
     );
@@ -181,11 +186,22 @@ class _SharerSetupScreenState extends ConsumerState<SharerSetupScreen> {
   Widget build(BuildContext context) {
     final city = ref.watch(personalizationProvider).city;
     final setup = ref.watch(roleSetupProvider);
-    return RoleFlowScaffold(
-      screenKey: const Key('sharer-setup-screen'),
-      title: 'Your room',
+    return HandoffScaffold(
+      scaffoldKey: const Key('sharer-setup-screen'),
+      bar: HandoffBar(
+        title: homiziText(context, 'Add a role'),
+        subtitle: homiziText(context, 'Roommate'),
+        onBack: () => handoffLeave(context),
+      ),
+      bottom: HandoffBottomBar(
+        child: HandoffCta(
+          buttonKey: const Key('sharer-setup-continue'),
+          label: homiziText(context, 'Start · about 2 minutes'),
+          onPressed: _continue,
+        ),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
           const RoleFlowIntro(
             'Tell flatmates the room, the house rules, and your share of the rent.',
@@ -265,12 +281,6 @@ class _SharerSetupScreenState extends ConsumerState<SharerSetupScreen> {
           RoleFlowError(
             message: _error,
             errorKey: const Key('sharer-setup-error'),
-          ),
-          const SizedBox(height: 20),
-          RoleFlowContinue(
-            buttonKey: const Key('sharer-setup-continue'),
-            label: 'Continue',
-            onPressed: _continue,
           ),
         ],
       ),

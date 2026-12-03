@@ -64,7 +64,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Your Office Location'), findsOneWidget);
+    expect(find.text('Where do you work or study?'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('office-search')),

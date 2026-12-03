@@ -7,7 +7,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/premium/domain/premium_models.dart';
 import 'package:homizi/features/premium/premium_providers.dart';
-import 'package:homizi/ui/kit/sticky_cta.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 /// HOMIZI Premium paywall: benefits, the two plans, and one confirm button.
 /// A finished purchase opens the shared confirmation page.
@@ -93,80 +93,97 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     final active = status?.isActive ?? false;
     final mode = ref.watch(premiumServiceProvider).mode;
     final theme = Theme.of(context);
-    return Scaffold(
-      key: const Key('premium-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'HOMIZI Premium')),
+    return HandoffScaffold(
+      scaffoldKey: const Key('premium-screen'),
+      bar: const HandoffBar(
+        title: '',
+        leading: HomiziBackButton(),
+        showDivider: false,
+        backgroundColor: HomiziColors.clear,
       ),
-      bottomNavigationBar: active
+      bottom: active
           ? null
-          : StickyCta(
-              child: FilledButton(
-                key: const Key('premium-subscribe'),
-                onPressed: _plan == null ? null : () => unawaited(_buy()),
-                child: Text(
-                  _plan == null
-                      ? homiziText(context, 'Choose a plan')
-                      : '${homiziText(context, 'Get Premium')} · '
-                            '${_plan!.priceLabel}/${homiziText(context, _plan!.periodWord)}',
-                ),
+          : HandoffBottomBar(
+              child: Column(
+                children: [
+                  HandoffCta(
+                    buttonKey: const Key('premium-subscribe'),
+                    label: _plan == null
+                        ? homiziText(context, 'Choose a plan')
+                        : '${homiziText(context, 'Get Premium')} · '
+                              '${_plan!.priceLabel}/${homiziText(context, _plan!.periodWord)}',
+                    onPressed: _plan == null ? null : () => unawaited(_buy()),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(context, 'Cancel anytime from Payments.'),
+                    textAlign: TextAlign.center,
+                    style: handoffLabel.copyWith(fontSize: 12),
+                  ),
+                ],
               ),
             ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              const _Hero(),
-              const SizedBox(height: 12),
-              const _AccountPremiumLine(),
-              const SizedBox(height: 20),
-              for (final benefit in premiumBenefits)
-                _BenefitRow(benefit: benefit),
-              const SizedBox(height: 8),
-              if (mode.chargesNothing)
-                Container(
-                  key: const Key('premium-sandbox-note'),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: HomiziColors.accentWash,
-                    borderRadius: BorderRadius.circular(12),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          const _Hero(),
+          const SizedBox(height: 12),
+          const _AccountPremiumLine(),
+          const SizedBox(height: 12),
+          HandoffSection(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < premiumBenefits.length; i++)
+                  _BenefitRow(
+                    benefit: premiumBenefits[i],
+                    divider: i < premiumBenefits.length - 1,
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.science_outlined,
-                        size: 20,
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (mode.chargesNothing)
+            Container(
+              key: const Key('premium-sandbox-note'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: HomiziColors.accentWash,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.science_outlined,
+                    size: 20,
+                    color: HomiziColors.ink,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      homiziText(
+                        context,
+                        'Test mode. No real money is charged.',
+                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         color: HomiziColors.ink,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          homiziText(
-                            context,
-                            'Test mode. No real money is charged.',
-                          ),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: HomiziColors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              if (mode.chargesNothing) const SizedBox(height: 12),
-              const SizedBox(height: 8),
-              if (active)
-                _ActiveCard(status: status!)
-              else ...[
-                for (final plan in _plans)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                ],
+              ),
+            ),
+          if (mode.chargesNothing) const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          if (active)
+            _ActiveCard(status: status!)
+          else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final plan in _plans) ...[
+                  if (plan != _plans.first) const SizedBox(width: 10),
+                  Expanded(
                     child: _PlanCard(
                       plan: plan,
                       saving: PremiumPlan.annualSavingInr(
@@ -177,38 +194,39 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       onTap: () => setState(() => _selected = plan.period),
                     ),
                   ),
-                TextButton(
-                  key: const Key('premium-restore'),
-                  onPressed: _busy ? null : () => unawaited(_restore()),
-                  child: Text(homiziText(context, 'Restore purchase')),
-                ),
+                ],
               ],
-              if (_note != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    homiziText(context, _note!),
-                    key: const Key('premium-note'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: HomiziColors.inkSoft,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Text(
-                homiziText(
-                  context,
-                  'Cancel any time. Rent and deposits are paid separately and are not part of Premium.',
-                ),
+            ),
+            TextButton(
+              key: const Key('premium-restore'),
+              onPressed: _busy ? null : () => unawaited(_restore()),
+              child: Text(homiziText(context, 'Restore purchase')),
+            ),
+          ],
+          if (_note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                homiziText(context, _note!),
+                key: const Key('premium-note'),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: HomiziColors.muted,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: HomiziColors.inkSoft,
                 ),
               ),
-            ],
+            ),
+          const SizedBox(height: 12),
+          Text(
+            homiziText(
+              context,
+              'Cancel any time. Rent and deposits are paid separately and are not part of Premium.',
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: HomiziColors.muted,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -220,48 +238,34 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      height: 180,
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      alignment: Alignment.bottomLeft,
       decoration: BoxDecoration(
-        color: HomiziColors.ink,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF6B5344), Color(0xFF171A21)],
+        ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              color: HomiziColors.logoOrange,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox(
-              width: 56,
-              height: 56,
-              child: Icon(
-                Icons.workspace_premium,
-                size: 30,
-                color: HomiziColors.ink,
-              ),
+          Text(
+            homiziText(context, 'Homizi Premium'),
+            style: handoffHeadline.copyWith(
+              color: HomiziColors.white,
+              fontSize: 26,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, 'Find and fill homes faster'),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: HomiziColors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'One plan for tenants and owners.'),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: HomiziColors.line),
-                ),
-              ],
+          Text(
+            homiziText(context, 'Find your place faster'),
+            style: handoffLabel.copyWith(
+              color: HomiziColors.white,
+              fontSize: 14,
             ),
           ),
         ],
@@ -271,15 +275,21 @@ class _Hero extends StatelessWidget {
 }
 
 class _BenefitRow extends StatelessWidget {
-  const _BenefitRow({required this.benefit});
+  const _BenefitRow({required this.benefit, this.divider = true});
 
   final PremiumBenefit benefit;
+  final bool divider;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return Container(
       key: Key('premium-benefit-${benefit.key}'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: divider
+            ? const Border(bottom: BorderSide(color: Color(0xFFF1EFEB)))
+            : null,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -341,62 +351,36 @@ class _PlanCard extends StatelessWidget {
             color: selected ? HomiziColors.accentWash : HomiziColors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? HomiziColors.logoOrange : HomiziColors.line,
+              color: selected ? HomiziColors.accent : HomiziColors.line,
               width: selected ? 2 : 1,
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? HomiziColors.logoOrange : HomiziColors.muted,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, plan.title),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: HomiziColors.ink,
-                      ),
-                    ),
-                    if (plan.isAnnual)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: HomiziColors.brandYellow,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            child: Text(
-                              '${homiziText(context, 'Best value')} · '
-                              '${homiziText(context, 'Save')} ₹$saving',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: HomiziColors.ink,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
               Text(
-                '${plan.priceLabel}/${homiziText(context, plan.periodWord)}',
+                homiziText(context, plan.title),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: HomiziColors.ink,
                 ),
               ),
+              Text(
+                '${plan.priceLabel}/${homiziText(context, plan.periodWord)}',
+                style: handoffHeadline.copyWith(fontSize: 22),
+              ),
+              if (plan.isAnnual)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '${homiziText(context, 'Best value')} · '
+                    '${homiziText(context, 'Save')} ₹$saving',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -23,6 +23,7 @@ import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 bool isSharedRoomListing(Listing listing) => isSharedHomeListing(listing);
 
@@ -47,17 +48,23 @@ class SharedRoomsScreen extends ConsumerWidget {
       state: homes,
       entry: entry,
     );
+    final title = roomie ? 'Room options for you' : 'Matching homes for you';
     return MinTouchScope(
-      child: Scaffold(
-        key: const Key('flatmate-rooms-screen'),
-        backgroundColor: HomiziColors.surface,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+      child: HandoffScaffold(
+        scaffoldKey: const Key('flatmate-rooms-screen'),
+        bar: HandoffBar(
+          title: homiziText(context, title),
+          subtitle: homiziText(
+            context,
+            'Homes where people already live and want one more flatmate.',
+          ),
           leading: const HomiziBackButton(),
-          title: Text(
-            homiziText(
-              context,
-              roomie ? 'Room options for you' : 'Matching homes for you',
+          trailing: HandoffPill(
+            label: homiziText(context, 'Filter'),
+            icon: Icons.groups_outlined,
+            tone: HandoffTone.roommate,
+            onTap: () => context.push(
+              roomie ? SharedHomePaths.roomie : SharedHomePaths.search,
             ),
           ),
         ),
@@ -134,7 +141,7 @@ class _HomesList extends ConsumerWidget {
     final people = need.people == 1 ? '1 person' : '${need.people} people';
     return ListView(
       key: const Key('flatmate-rooms-list'),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         Material(
           color: HomiziColors.white,
@@ -243,6 +250,7 @@ class SharedHomeCard extends ConsumerWidget {
       discoveryProvider.select((s) => s.savedIds.contains(home.id)),
     );
     final mate = home.housemate;
+    final free = home.occupancy.freePlaces;
     return HomiziMatchCard(
       tapKey: Key('shared-room-${home.id}'),
       title: home.listing.title,
@@ -257,6 +265,7 @@ class SharedHomeCard extends ConsumerWidget {
       onTap: () => context.push(SharedHomePaths.home(home.id)),
       chips: [
         HomiziCardChip(home.tag),
+        if (free != null) HomiziCardChip(free == 1 ? '1 spot' : '$free spots'),
         if (home.sample) const HomiziCardChip('Sample home'),
       ],
       actions: [

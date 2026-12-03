@@ -275,11 +275,13 @@ class _KycScreenState extends ConsumerState<KycScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: HomiziColors.soft,
+        surfaceTintColor: HomiziColors.soft,
         leading: HomiziBackButton(onPressed: _back),
-        title: Text(homiziText(context, 'Verify identity')),
+        title: Text(homiziText(context, 'Verify your identity')),
       ),
       body: PageBackground(
         variant: pageVariantFor('kyc'),

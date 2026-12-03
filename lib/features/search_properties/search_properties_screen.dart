@@ -918,22 +918,22 @@ class _SearchPropertiesScreenState
     final last = _step == searchConfirmStep;
     return Scaffold(
       key: const Key('search-properties-screen'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
-        leading: const HomiziBackButton(),
-        title: const Text('Search Properties'),
-        actions: [
-          TextButton(
-            key: const Key('search-clear'),
-            onPressed: () => unawaited(_clear()),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
+      backgroundColor: HomiziColors.soft,
       body: Column(
         children: [
+          HandoffBar(
+            title: 'Search homes',
+            leading: const HomiziBackButton(),
+            trailing: TextButton(
+              key: const Key('search-clear'),
+              onPressed: () => unawaited(_clear()),
+              child: const Text('Clear'),
+            ),
+          ),
+          HandoffStepFill(
+            progress: (_step + 1) / _steps.length,
+            label: 'Step ${_step + 1} of ${_steps.length}',
+          ),
           Material(
             color: HomiziColors.white,
             child: StepProgress(
@@ -997,7 +997,7 @@ class _SearchPropertiesScreenState
                               foregroundColor: HomiziColors.ink,
                               minimumSize: const Size.fromHeight(52),
                               side: const BorderSide(
-                                color: HomiziColors.logoOrange,
+                                color: Color(0xFFD9D6D0),
                                 width: 1.5,
                               ),
                               shape: RoundedRectangleBorder(

@@ -370,52 +370,77 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final fullName = _fullName;
     final birth = _birthLabel();
     final gender = wizardGenderLabel(_gender);
-    return ContentScaffold(
+    return HandoffScaffold(
       scaffoldKey: const Key('profile-edit-screen'),
-      title: 'Edit profile',
-      pageId: 'edit-profile',
-      onBack: () => Navigator.of(context).pop(),
-      leadingKey: const Key('profile-edit-cancel'),
-      primaryLabel: 'Save',
-      primaryKey: const Key('profile-edit-done'),
-      onPrimary: () => Navigator.of(context).pop(_result()),
+      bar: HandoffBar(
+        title: homiziText(context, 'Edit profile'),
+        onBack: () => Navigator.of(context).pop(),
+        backKey: const Key('profile-edit-cancel'),
+      ),
+      bottom: HandoffBottomBar(
+        child: HandoffCta(
+          buttonKey: const Key('profile-edit-done'),
+          label: homiziText(context, 'Save changes'),
+          onPressed: () => Navigator.of(context).pop(_result()),
+        ),
+      ),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
-          const SizedBox(height: 20),
-          Center(
-            child: GestureDetector(
-              key: const Key('profile-edit-photo'),
-              onTap: _openViewer,
-              child: Hero(
-                tag: editProfilePhotoHero,
-                child: ClipOval(
-                  child: SizedBox(
-                    width: 96,
-                    height: 96,
-                    child: ProfilePortrait(
-                      name: widget.name,
-                      bytes: _bytes,
-                      photoRef: _photoRef,
+          Row(
+            children: [
+              GestureDetector(
+                key: const Key('profile-edit-photo'),
+                onTap: _openViewer,
+                child: Hero(
+                  tag: editProfilePhotoHero,
+                  child: ClipOval(
+                    child: SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: ProfilePortrait(
+                        name: widget.name,
+                        bytes: _bytes,
+                        photoRef: _photoRef,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          Center(
-            child: TextButton(
-              key: const Key('profile-change-photo'),
-              onPressed: () => unawaited(_changePhoto()),
-              child: Text(
-                homiziText(context, 'Change profile photo'),
-                style: const TextStyle(
-                  color: HomiziColors.logoOrange,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextButton(
+                      key: const Key('profile-change-photo'),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: HomiziColors.ink,
+                      ),
+                      onPressed: () => unawaited(_changePhoto()),
+                      child: Text(
+                        homiziText(context, 'Change photo'),
+                        style: handoffBody.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      homiziText(
+                        context,
+                        'A clear face photo gets 2x more replies',
+                      ),
+                      style: handoffLabel,
+                    ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ),
-          const Divider(height: 1, thickness: 0.5, color: HomiziColors.line),
+          const SizedBox(height: 14),
           _row(
             label: 'Name',
             value: _nickname,
@@ -596,7 +621,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             rowKey: const Key('profile-change-role'),
             onTap: () => context.push(RoutePaths.role),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 8),
+          Text(
+            homiziText(context, 'Lock means private: never shown to others.'),
+            style: handoffLabel,
+          ),
         ],
       ),
     );
@@ -717,72 +746,59 @@ class _FormRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final captionText = caption;
-    return Column(
-      children: [
-        InkWell(
+    final shown = placeholder ? homiziText(context, value) : value;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: HomiziColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFFE4E2DE), width: 1.5),
+        ),
+        child: InkWell(
           key: rowKey,
           onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 112,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Text(
-                      homiziText(context, label),
-                      style: const TextStyle(
-                        color: HomiziColors.ink,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        placeholder ? homiziText(context, value) : value,
-                        style: TextStyle(
+                Text(homiziText(context, label), style: handoffLabel),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        shown,
+                        style: handoffBody.copyWith(
                           color: placeholder
                               ? HomiziColors.muted
                               : HomiziColors.ink,
-                          fontSize: 15,
-                          height: 1.35,
                         ),
                       ),
-                      if (captionText != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            homiziText(context, captionText),
-                            style: const TextStyle(
-                              color: HomiziColors.muted,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (chevron)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4, top: 1),
-                    child: Icon(
-                      Icons.chevron_right,
-                      color: HomiziColors.muted,
-                      size: 20,
                     ),
-                  ),
+                    if (chevron)
+                      const Icon(
+                        Icons.chevron_right,
+                        color: HomiziColors.muted,
+                        size: 20,
+                      )
+                    else if (captionText != null)
+                      const Icon(
+                        Icons.lock_outline,
+                        color: HomiziColors.muted,
+                        size: 16,
+                      ),
+                  ],
+                ),
+                if (captionText != null)
+                  Text(homiziText(context, captionText), style: handoffLabel),
               ],
             ),
           ),
         ),
-        const Divider(height: 0.5, thickness: 0.5, color: HomiziColors.line),
-      ],
+      ),
     );
   }
 }

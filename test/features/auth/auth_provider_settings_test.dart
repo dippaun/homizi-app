@@ -120,7 +120,10 @@ void main() {
           .onPressed,
       isNull,
     );
-    expect(find.text('Find the place which you deserve'), findsOneWidget);
+    expect(
+      find.text('Verified homes and flatmates, matched to how you live'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('send-code')), findsOneWidget);
     expect(find.byKey(const Key('contact-field')), findsOneWidget);
   });

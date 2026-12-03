@@ -26,7 +26,7 @@ import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
-import 'package:homizi/ui/kit/page_background.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 class RoommateFinderScreen extends ConsumerStatefulWidget {
   const RoommateFinderScreen({super.key});
@@ -253,7 +253,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     return MinTouchScope(
       child: Scaffold(
         key: const Key('roommate-screen'),
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         floatingActionButton: posted
             ? FloatingActionButton.extended(
                 key: const Key('roommate-preferences'),
@@ -262,13 +262,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
                 label: Text(homiziText(context, 'Roommate preferences')),
               )
             : null,
-        body: PageBackground(
-          variant: PageBackgroundVariant.soft,
-          child: SafeArea(
-            child: RepaintBoundary(
-              key: const Key('roommate-shot'),
-              child: _page(snapshot),
-            ),
+        body: SafeArea(
+          child: RepaintBoundary(
+            key: const Key('roommate-shot'),
+            child: _page(snapshot),
           ),
         ),
       ),
@@ -316,26 +313,93 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     ];
     final deck = snapshot.deck;
     final optedOut = _signedIn && _post != 'allow';
+    final city = snapshot.city.trim();
+    final subtitle = city.isEmpty
+        ? 'People looking for a home'
+        : 'People who live like you, in $city';
     return Column(
       key: const Key('roommate-scroll'),
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, 'Find a flatmate'),
+                      style: handoffHeadline.copyWith(fontSize: 20),
+                    ),
+                    Text(homiziText(context, subtitle), style: handoffLabel),
+                  ],
+                ),
+              ),
+              HandoffPill(
+                label: homiziText(context, 'Priorities'),
+                icon: Icons.star_outline,
+                onTap: () => context.push(RoutePaths.priorities),
+              ),
+            ],
+          ),
+        ),
         if (optedOut) _OptInCard(onAllow: () => unawaited(_choosePost(true))),
         Expanded(
-          child: RoommateSwipeDeck(
-            people: deck,
-            requirements: snapshot.requirements,
-            ask: snapshot.ask,
-            requirementsSaved: snapshot.requirementsSaved,
-            noPeople: narrowed.isEmpty,
-            viewerCity: snapshot.city,
-            onSkip: _skip,
-            onLater: (person) async {
-              ref.read(finderProvider.notifier).markMaybe(person.id);
-            },
-            onInterested: _interested,
-            onOpen: (person) => _open(person),
-            onReview: () => ref.read(finderProvider.notifier).resetDeck(),
-            onPreferences: () => setState(() => _wants = true),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: RoommateSwipeDeck(
+              people: deck,
+              requirements: snapshot.requirements,
+              ask: snapshot.ask,
+              requirementsSaved: snapshot.requirementsSaved,
+              noPeople: narrowed.isEmpty,
+              viewerCity: snapshot.city,
+              onSkip: _skip,
+              onLater: (person) async {
+                ref.read(finderProvider.notifier).markMaybe(person.id);
+              },
+              onInterested: _interested,
+              onOpen: (person) => _open(person),
+              onReview: () => ref.read(finderProvider.notifier).resetDeck(),
+              onPreferences: () => setState(() => _wants = true),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  homiziText(context, 'Swipe left: skip'),
+                  style: handoffLabel.copyWith(
+                    color: HomiziColors.caution,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              Text(
+                homiziText(context, 'Up: save'),
+                style: handoffLabel.copyWith(
+                  color: HomiziColors.roommate,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  homiziText(context, 'Right: like'),
+                  textAlign: TextAlign.end,
+                  style: handoffLabel.copyWith(
+                    color: HomiziColors.success,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

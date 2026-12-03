@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
@@ -16,6 +17,7 @@ import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_qualities.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 class FindRoomieConnectScreen extends ConsumerWidget {
   const FindRoomieConnectScreen({super.key});
@@ -23,12 +25,17 @@ class FindRoomieConnectScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(findRoomieProvider);
-    return FindRoomiePage(
-      title: 'Find Your Roomie',
-      shotKey: const Key('find-roomie-shot-connect'),
-      body: state.loading
-          ? const LoadingState(message: 'Finding roommates…')
-          : _Body(state: state),
+    return RepaintBoundary(
+      key: const Key('find-roomie-shot-connect'),
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'Find Your Roomie'),
+          leading: const HomiziBackButton(),
+        ),
+        body: state.loading
+            ? const LoadingState(message: 'Finding roommates…')
+            : _Body(state: state),
+      ),
     );
   }
 }
@@ -62,8 +69,19 @@ class _Body extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
         Text(
+          homiziText(context, 'Find Your Roomie'),
+          style: handoffHeadline.copyWith(fontSize: 22),
+        ),
+        const SizedBox(height: 6),
+        Text(
           homiziText(context, 'Connect with someone you could live with.'),
           style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
+        ),
+        const SizedBox(height: 10),
+        const HandoffBanner(
+          text: 'Numbers stay private until each person chooses to share.',
+          tone: HandoffTone.roommate,
+          icon: Icons.lock_outline,
         ),
         const SizedBox(height: 8),
         if (state.sample) const FindRoomieSampleChip(),

@@ -18,6 +18,8 @@ import 'package:homizi/features/payments/domain/payment_rules.dart';
 import 'package:homizi/features/payments/payment_gateway.dart';
 import 'package:homizi/features/payments/payment_providers.dart';
 import 'package:homizi/features/payments/razorpay_checkout.dart';
+import 'package:homizi/features/premium/premium_providers.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class PaymentsScreen extends ConsumerStatefulWidget {
   const PaymentsScreen({super.key});
@@ -206,141 +208,198 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     final matches = _matches();
+    final premium = ref.watch(accountPremiumProvider).asData?.value;
+    final planName = premium?.plan ?? '';
+    final premiumOn =
+        premium != null && premium.status == 'active' && planName.isNotEmpty;
     if (matches.isEmpty) {
-      return Scaffold(
-        backgroundColor: HomiziColors.soft,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+      return HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'Payments'),
           leading: const HomiziBackButton(),
-          title: Text(homiziText(context, 'Pay rent')),
         ),
-        body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            homiziText(context, 'Pay rent after you match with an owner.'),
-          ),
+        body: HandoffPage(
+          children: [
+            Text(
+              homiziText(context, 'Pay rent after you match with an owner.'),
+              style: handoffBody,
+            ),
+          ],
         ),
       );
     }
     final selected = _matchId ?? matches.first.matchId;
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Payments'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Pay rent')),
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              Material(
-                key: const Key('payments-test-banner'),
-                color: HomiziColors.accent,
-                borderRadius: BorderRadius.circular(20),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(
-                    homiziText(
-                      context,
-                      'Test mode. No real money moves. Razorpay stays in test mode, and demo mode simulates the result.',
-                    ),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(color: HomiziColors.ink),
-                  ),
+      body: HandoffPage(
+        children: [
+          HandoffSection(
+            child: Row(
+              children: [
+                const IconTile(
+                  icon: Icons.workspace_premium_outlined,
+                  meaning: IconTileMeaning.alerts,
+                  label: 'Plan',
                 ),
-              ),
-              const SizedBox(height: 16),
-              DropdownMenu<String>(
-                key: const Key('payment-match'),
-                expandedInsets: EdgeInsets.zero,
-                initialSelection: selected,
-                label: Text(homiziText(context, 'Choose a match')),
-                dropdownMenuEntries: [
-                  for (final match in matches)
-                    DropdownMenuEntry(
-                      value: match.matchId,
-                      label:
-                          '${match.otherDisplayName} · ${match.listingTitle ?? 'Home'}',
-                    ),
-                ],
-                onSelected: (value) => setState(() => _matchId = value),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 48,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SegmentedButton<PaymentKind>(
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    segments: [
-                      for (final kind in PaymentKind.values)
-                        ButtonSegment(
-                          value: kind,
-                          label: Text(homiziText(context, kind.label)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(
+                          context,
+                          premiumOn ? 'Premium plan' : 'Free plan',
                         ),
+                        style: handoffBody.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        homiziText(
+                          context,
+                          premiumOn ? planName : 'Upgrade to see who liked you',
+                        ),
+                        style: handoffLabel,
+                      ),
                     ],
-                    selected: {_kind},
-                    onSelectionChanged: (next) =>
-                        setState(() => _kind = next.first),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('payment-amount'),
-                controller: _amount,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: homiziText(context, 'Amount (INR)'),
+                if (!premiumOn)
+                  HandoffPill(
+                    label: homiziText(context, 'Upgrade'),
+                    tone: HandoffTone.roommate,
+                    onTap: () => context.push(RoutePaths.premium),
+                  ),
+              ],
+            ),
+          ),
+          Material(
+            key: const Key('payments-test-banner'),
+            color: HomiziColors.successWash,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                homiziText(
+                  context,
+                  'Test mode. No real money moves. Razorpay stays in test mode, and demo mode simulates the result.',
+                ),
+                style: handoffBody.copyWith(
+                  color: HomiziColors.success,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _period,
-                decoration: InputDecoration(
-                  labelText: homiziText(context, 'Period'),
+            ),
+          ),
+          Text(homiziText(context, 'History'), style: handoffSectionTitle),
+          if (_rows.isEmpty)
+            Text(
+              homiziText(context, 'No test payments yet.'),
+              style: handoffLabel,
+            )
+          else
+            HandoffSection(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final row in _rows)
+                    _PaymentTile(row: row, onFinish: _finish),
+                ],
+              ),
+            ),
+          HandoffSection(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownMenu<String>(
+                  key: const Key('payment-match'),
+                  expandedInsets: EdgeInsets.zero,
+                  initialSelection: selected,
+                  label: Text(homiziText(context, 'Choose a match')),
+                  dropdownMenuEntries: [
+                    for (final match in matches)
+                      DropdownMenuEntry(
+                        value: match.matchId,
+                        label:
+                            '${match.otherDisplayName} · ${match.listingTitle ?? 'Home'}',
+                      ),
+                  ],
+                  onSelected: (value) => setState(() => _matchId = value),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('payment-start'),
-                onPressed: _busy ? null : () => unawaited(_start()),
-                child: Text(homiziText(context, 'Pay')),
-              ),
-              if (_note != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  homiziText(context, _note!),
-                  key: const Key('payment-note'),
+                SizedBox(
+                  height: 48,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<PaymentKind>(
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      segments: [
+                        for (final kind in PaymentKind.values)
+                          ButtonSegment(
+                            value: kind,
+                            label: Text(homiziText(context, kind.label)),
+                          ),
+                      ],
+                      selected: {_kind},
+                      onSelectionChanged: (next) =>
+                          setState(() => _kind = next.first),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('payment-amount'),
+                  controller: _amount,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: homiziText(context, 'Amount (INR)'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _period,
+                  decoration: InputDecoration(
+                    labelText: homiziText(context, 'Period'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('payment-start'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HomiziColors.accent,
+                    foregroundColor: HomiziColors.ink,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: _busy ? null : () => unawaited(_start()),
+                  child: Text(homiziText(context, 'Pay')),
                 ),
               ],
-              const SizedBox(height: 20),
-              Text(
-                homiziText(context, 'Your payments'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              if (_rows.isEmpty)
-                Text(homiziText(context, 'No test payments yet.')),
-              for (final row in _rows)
-                _PaymentTile(row: row, onFinish: _finish),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                key: const Key('payment-receipt'),
-                onPressed: _openReceipts,
-                child: Text(homiziText(context, 'Rent receipt')),
-              ),
-            ],
+            ),
           ),
-        ),
+          if (_note != null)
+            Text(homiziText(context, _note!), key: const Key('payment-note')),
+          HandoffBanner(
+            tone: HandoffTone.success,
+            icon: Icons.verified_user_outlined,
+            text: homiziText(
+              context,
+              'Payments are processed by Razorpay. Homizi never stores your card number.',
+            ),
+          ),
+          HandoffSecondaryCta(
+            buttonKey: const Key('payment-receipt'),
+            label: homiziText(context, 'Rent receipt'),
+            onPressed: _openReceipts,
+          ),
+        ],
       ),
     );
   }

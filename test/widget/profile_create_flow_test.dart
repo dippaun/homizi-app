@@ -104,8 +104,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('HOMIZI'), findsOneWidget);
-    expect(find.text('Select Your Role'), findsOneWidget);
-    expect(find.text('I am a... (Select one or more)'), findsOneWidget);
+    expect(find.text('What brings you here?'), findsOneWidget);
+    expect(
+      find.text(
+        'Pick one to start. You can add more later from your profile, without filling anything twice.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('User Roles on Homizi'), findsNothing);
     expect(find.text('Looking for a rental home.'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back), findsOneWidget);

@@ -5,6 +5,7 @@ import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Success green from the design tokens, used for verified checks.
 const profileVerifiedGreen = HomiziColors.success;
@@ -43,24 +44,9 @@ class ProfileCreateProgress extends StatelessWidget {
     final filled = step >= profileCreateStepCount - 1
         ? profileCreateStepCount
         : step + 1;
-    return Semantics(
+    return HandoffStepFill(
+      progress: filled / profileCreateStepCount,
       label: 'Step ${step + 1} of $profileCreateStepCount',
-      child: Row(
-        children: [
-          for (var i = 0; i < profileCreateStepCount; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: i < filled ? HomiziColors.accent : HomiziColors.line,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
-                ),
-                child: const SizedBox(height: 8),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -82,15 +68,15 @@ InputDecoration profileFieldDecoration(
     errorMaxLines: 4,
     prefixText: prefix,
     filled: true,
-    fillColor: HomiziColors.mist,
+    fillColor: HomiziColors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     border: const OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: HomiziColors.line),
+      borderSide: BorderSide(color: Color(0xFFE4E2DE), width: 1.5),
     ),
     enabledBorder: const OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: HomiziColors.line),
+      borderSide: BorderSide(color: Color(0xFFE4E2DE), width: 1.5),
     ),
     focusedBorder: const OutlineInputBorder(
       borderRadius: radius,

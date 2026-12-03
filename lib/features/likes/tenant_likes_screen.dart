@@ -6,12 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
+import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/compartment_bar.dart';
-import 'package:homizi/core/widgets/engagement_row.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/section_masthead.dart';
 import 'package:homizi/core/widgets/split_section.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
@@ -26,11 +25,11 @@ import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
-import 'package:homizi/features/roommates/finder/roommate_qualities.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
-import 'package:homizi/ui/kit/page_background.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 enum TenantLikeSegment { liked, matches, chats }
 
@@ -84,69 +83,70 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
     final matched = _matchCount(ref);
     final chats = ref.watch(_chatCountProvider).value ?? 0;
     return MinTouchScope(
-      child: Scaffold(
-        key: const Key('tenant-likes-screen'),
-        backgroundColor: HomiziColors.white,
-        body: PageBackground(
-          variant: PageBackgroundVariant.soft,
-          child: SafeArea(
-            child: Column(
-              children: [
-                SectionMasthead(
-                  leading: _showBack(context) ? const HomiziBackButton() : null,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: CompartmentBar(
-                    key: const Key('tenant-likes-segments'),
-                    selected: switch (_segment) {
-                      TenantLikeSegment.liked => 0,
-                      TenantLikeSegment.chats => 1,
-                      TenantLikeSegment.matches => 2,
-                    },
-                    onSelected: (index) {
-                      setState(() {
-                        _segment = switch (index) {
-                          1 => TenantLikeSegment.chats,
-                          2 => TenantLikeSegment.matches,
-                          _ => TenantLikeSegment.liked,
-                        };
-                      });
-                    },
-                    items: [
-                      CompartmentSpec(
-                        tileKey: const Key('likes-tab-liked'),
-                        icon: Icons.favorite_border,
-                        label: 'Liked',
-                        count: liked,
-                      ),
-                      CompartmentSpec(
-                        tileKey: const Key('likes-tab-chats'),
-                        icon: Icons.chat_bubble_outline,
-                        label: 'Chats',
-                        count: chats,
-                      ),
-                      CompartmentSpec(
-                        tileKey: const Key('likes-tab-matches'),
-                        icon: Icons.auto_awesome,
-                        label: 'Matches',
-                        count: matched,
-                      ),
-                    ],
+      child: HandoffScaffold(
+        scaffoldKey: const Key('tenant-likes-screen'),
+        bar: HandoffBar(
+          title: homiziText(context, 'Things you liked'),
+          titleSize: 20,
+          leading: _showBack(context)
+              ? const HomiziBackButton()
+              : const SizedBox(width: 4),
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: CompartmentBar(
+                key: const Key('tenant-likes-segments'),
+                selected: switch (_segment) {
+                  TenantLikeSegment.liked => 0,
+                  TenantLikeSegment.chats => 1,
+                  TenantLikeSegment.matches => 2,
+                },
+                onSelected: (index) {
+                  setState(() {
+                    _segment = switch (index) {
+                      1 => TenantLikeSegment.chats,
+                      2 => TenantLikeSegment.matches,
+                      _ => TenantLikeSegment.liked,
+                    };
+                  });
+                },
+                items: [
+                  CompartmentSpec(
+                    tileKey: const Key('likes-tab-liked'),
+                    icon: Icons.favorite_border,
+                    label: 'Liked',
+                    count: liked,
                   ),
-                ),
-                Expanded(
-                  child: switch (_segment) {
-                    TenantLikeSegment.liked => const _LikedPane(),
-                    TenantLikeSegment.chats => const ChatInboxScreen(
-                      embedded: true,
-                    ),
-                    TenantLikeSegment.matches => const _MatchesPane(),
-                  },
-                ),
-              ],
+                  CompartmentSpec(
+                    tileKey: const Key('likes-tab-chats'),
+                    icon: Icons.chat_bubble_outline,
+                    label: 'Chats',
+                    count: chats,
+                  ),
+                  CompartmentSpec(
+                    tileKey: const Key('likes-tab-matches'),
+                    icon: Icons.auto_awesome,
+                    label: 'Matches',
+                    count: matched,
+                  ),
+                ],
+              ),
             ),
-          ),
+            Expanded(
+              child: switch (_segment) {
+                TenantLikeSegment.liked => _LikedPane(
+                  onOpenMatches: () =>
+                      setState(() => _segment = TenantLikeSegment.matches),
+                ),
+                TenantLikeSegment.chats => const ChatInboxScreen(
+                  embedded: true,
+                ),
+                TenantLikeSegment.matches => const _MatchesPane(),
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -235,16 +235,45 @@ bool _matchInCity(
 }
 
 class _LikedPane extends ConsumerWidget {
-  const _LikedPane();
+  const _LikedPane({required this.onOpenMatches});
+
+  final VoidCallback onOpenMatches;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final homes = _likedHomes(ref);
     final people = _likedPeople(ref);
+    final matched = _matchCount(ref);
+    final signedIn = ref.watch(signedInProvider);
+    final scoreOf = signedIn ? ref.watch(listingScorerProvider) : null;
+    final finder = ref.watch(finderProvider);
+    var popped = false;
+    Widget card(Widget child) {
+      if (popped) {
+        return child;
+      }
+      popped = true;
+      return HandoffPop(child: child);
+    }
+
     return ListView(
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        if (matched > 0) ...[
+          GestureDetector(
+            onTap: onOpenMatches,
+            child: HandoffBanner(
+              text: homiziText(
+                context,
+                '$matched of them liked you back. Start chatting.',
+              ),
+              tone: HandoffTone.caution,
+              icon: Icons.favorite_border,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         SplitSection(
           sectionKey: const Key('likes-section-roommates'),
           icon: Icons.groups_outlined,
@@ -255,14 +284,22 @@ class _LikedPane extends ConsumerWidget {
           emptyLine:
               'No roommate likes yet. People you mark Interested show up here.',
           children: [
-            for (final person in people)
-              EngagementRow(
-                title: person.name,
-                subtitle: '${person.field} · ${person.seeker.localityLabel}',
-                photoRef: person.seeker.photoRef,
-                person: true,
-                qualities: roommateQualitySymbols(person),
-                onTap: () => context.push(RoutePaths.roommatePerson(person.id)),
+            if (people.isNotEmpty)
+              _PhotoGrid(
+                children: [
+                  for (final person in people)
+                    card(
+                      HandoffPhotoCard(
+                        title: person.name,
+                        subtitle:
+                            '${person.field} · ${person.seeker.localityLabel}',
+                        image: _fillPhoto(person.seeker.photoRef),
+                        badge: _fitPill(_personMatchLabel(person, finder)),
+                        onTap: () =>
+                            context.push(RoutePaths.roommatePerson(person.id)),
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
@@ -275,24 +312,25 @@ class _LikedPane extends ConsumerWidget {
           accent: HomiziColors.logoOrange,
           emptyLine: 'No flat likes yet. Homes you swipe right show up here.',
           children: [
-            for (final home in homes)
-              EngagementRow(
-                title: home.title,
-                subtitle: '${home.locality}, ${home.city}',
-                price: formatInr(home.rentInr),
-                photoRef: home.hostAvatarUrl,
-                thumbnailRef: home.photoAssets.isEmpty
-                    ? null
-                    : home.photoAssets.first,
-                person: true,
-                highlights: homeHighlightIcons(
-                  bhk: home.bhkLabel,
-                  furnishing: home.furnishingLabel,
-                  parking: home.parking,
-                  pets: home.petsAllowed,
-                  vegOnly: !home.nonVegAllowed,
-                ),
-                onTap: () => context.push('/listing/${home.id}'),
+            if (homes.isNotEmpty)
+              _PhotoGrid(
+                children: [
+                  for (final home in homes)
+                    card(
+                      HandoffPhotoCard(
+                        title: home.title,
+                        subtitle:
+                            '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
+                        image: _fillPhoto(
+                          home.photoAssets.isEmpty
+                              ? home.hostAvatarUrl
+                              : home.photoAssets.first,
+                        ),
+                        badge: _fitPill(_homeFit(home, scoreOf)),
+                        onTap: () => context.push('/listing/${home.id}'),
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
@@ -312,6 +350,15 @@ class _MatchesPane extends ConsumerWidget {
     final people = _matchedPeople(ref);
     final signedIn = ref.watch(signedInProvider);
     final scoreOf = signedIn ? ref.watch(listingScorerProvider) : null;
+    var popped = false;
+    Widget card(Widget child) {
+      if (popped) {
+        return child;
+      }
+      popped = true;
+      return HandoffPop(child: child);
+    }
+
     return ListView(
       key: const Key('tenant-match-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -326,26 +373,31 @@ class _MatchesPane extends ConsumerWidget {
           emptyLine:
               'No roommate matches yet. A match appears when you are both interested.',
           children: [
-            for (final person in people)
-              EngagementRow(
-                title: person.name,
-                subtitle: '${person.field} · ${person.seeker.localityLabel}',
-                photoRef: person.seeker.photoRef,
-                person: true,
-                uniform: true,
-                qualities: roommateQualitySymbols(person),
-                matchLabel: _personMatchLabel(person, finder),
-                onTap: () => unawaited(
-                  openProfileChat(
-                    context,
-                    ref,
-                    otherUserId: person.id,
-                    name: person.name,
-                    avatarUrl: person.seeker.photoRef,
-                    listingTitle: person.field,
-                    profilePath: RoutePaths.roommatePerson(person.id),
-                  ),
-                ),
+            if (people.isNotEmpty)
+              _PhotoGrid(
+                children: [
+                  for (final person in people)
+                    card(
+                      HandoffPhotoCard(
+                        title: person.name,
+                        subtitle:
+                            '${person.field} · ${person.seeker.localityLabel}',
+                        image: _fillPhoto(person.seeker.photoRef),
+                        badge: _fitPill(_personMatchLabel(person, finder)),
+                        onTap: () => unawaited(
+                          openProfileChat(
+                            context,
+                            ref,
+                            otherUserId: person.id,
+                            name: person.name,
+                            avatarUrl: person.seeker.photoRef,
+                            listingTitle: person.field,
+                            profilePath: RoutePaths.roommatePerson(person.id),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
@@ -359,31 +411,115 @@ class _MatchesPane extends ConsumerWidget {
           emptyLine:
               'No flat matches yet. A match appears when you and the host are both interested.',
           children: [
-            for (final match in homes)
-              EngagementRow(
-                title: match.otherDisplayName,
-                subtitle: match.listingTitle ?? 'Mutual match',
-                photoRef: match.avatarUrl,
-                person: true,
-                uniform: true,
-                matchLabel: _homeMatchLabel(match, discovery, scoreOf),
-                onTap: () => unawaited(
-                  openProfileChat(
-                    context,
-                    ref,
-                    otherUserId: match.otherUserId,
-                    name: match.otherDisplayName,
-                    avatarUrl: match.avatarUrl,
-                    listingId: match.listingId,
-                    listingTitle: match.listingTitle,
-                  ),
-                ),
+            if (homes.isNotEmpty)
+              _PhotoGrid(
+                children: [
+                  for (final match in homes)
+                    card(
+                      HandoffPhotoCard(
+                        title: match.otherDisplayName,
+                        subtitle: match.listingTitle ?? 'Mutual match',
+                        image: _fillPhoto(match.avatarUrl),
+                        badge: _fitPill(
+                          _homeMatchLabel(match, discovery, scoreOf),
+                        ),
+                        onTap: () => unawaited(
+                          openProfileChat(
+                            context,
+                            ref,
+                            otherUserId: match.otherUserId,
+                            name: match.otherDisplayName,
+                            avatarUrl: match.avatarUrl,
+                            listingId: match.listingId,
+                            listingTitle: match.listingTitle,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
       ],
     );
   }
+}
+
+class _PhotoGrid extends StatelessWidget {
+  const _PhotoGrid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      children: [
+        for (var i = 0; i < children.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: children[i]),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: i + 1 < children.length
+                      ? children[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+Widget? _fitPill(String? label) {
+  final text = label?.trim() ?? '';
+  if (text.isEmpty) {
+    return null;
+  }
+  final shown = text.contains('Fit') ? text : '$text Fit';
+  return HandoffPill(label: shown, tone: HandoffTone.caution);
+}
+
+String? _homeFit(Listing home, ListingMatch Function(Listing)? scoreOf) {
+  if (scoreOf == null) {
+    return null;
+  }
+  final scored = scoreOf(home);
+  if (!scored.showBadge || scored.score <= 0) {
+    return null;
+  }
+  return '${scored.score}%';
+}
+
+Widget? _fillPhoto(String? ref) {
+  final value = ref?.trim() ?? '';
+  if (value.isEmpty) {
+    return null;
+  }
+  final Image image;
+  if (value.startsWith('http')) {
+    image = Image.network(
+      value,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+    );
+  } else if (value.startsWith('assets/')) {
+    image = Image.asset(
+      value,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+    );
+  } else {
+    return null;
+  }
+  return SizedBox.expand(child: image);
 }
 
 String? _homeMatchLabel(

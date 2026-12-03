@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/support/domain/faq_catalog.dart';
@@ -17,42 +15,22 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Builder(
-        builder: (context) {
-          final tabs = DefaultTabController.of(context);
-          return MinTouchScope(
-            child: Scaffold(
-              backgroundColor: HomiziColors.white,
-              appBar: AppBar(
-                automaticallyImplyLeading: false,
-                leading: const HomiziBackButton(),
-                title: Text(homiziText(context, 'Help')),
-                bottom: TabBar(
-                  tabs: [
-                    Tab(text: homiziText(context, 'Guides')),
-                    Tab(text: homiziText(context, 'Safety')),
-                    Tab(text: homiziText(context, 'Contact')),
-                  ],
-                ),
-              ),
-              body: ContentBody(
-                pageId: 'help',
-                child: ListenableBuilder(
-                  listenable: tabs,
-                  builder: (context, _) {
-                    return switch (tabs.index) {
-                      0 => const _Guides(),
-                      1 => const _Safety(),
-                      _ => const _Contact(),
-                    };
-                  },
-                ),
-              ),
-            ),
-          );
-        },
+    return MinTouchScope(
+      child: HandoffScaffold(
+        bar: HandoffBar(
+          title: homiziText(context, 'Help and safety'),
+          onBack: () => handoffLeave(context),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: const [
+            _Guides(),
+            SizedBox(height: 16),
+            _Safety(),
+            SizedBox(height: 16),
+            _Contact(),
+          ],
+        ),
       ),
     );
   }
@@ -78,22 +56,13 @@ class _GuidesState extends State<_Guides> {
   @override
   Widget build(BuildContext context) {
     final entries = searchFaqs(query: _query.text, category: _category);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(
-            context,
-            'Support for this foundation build is the project owner. In-app notifications are for matches, messages, visits, and deposit reminders. They are not a support inbox.',
-          ),
-        ),
-        const SizedBox(height: 16),
-        KitTextField(
+        HandoffSearchBox(
           fieldKey: const Key('faq-search'),
-          label: 'Search help',
+          hint: homiziText(context, 'Search for help'),
           controller: _query,
-          hint: 'Visits, deposits, verification',
-          icon: Icons.search,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
@@ -112,14 +81,26 @@ class _GuidesState extends State<_Guides> {
           ],
         ),
         const SizedBox(height: 16),
+        Text(
+          homiziText(context, 'Common questions'),
+          style: handoffSectionTitle,
+        ),
+        const SizedBox(height: 8),
         if (entries.isEmpty)
           Text(
             homiziText(context, 'No matching questions.'),
             key: const Key('faq-empty'),
           )
         else
-          for (final entry in entries)
-            _Faq(question: entry.question, answer: entry.answer),
+          HandoffSection(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final entry in entries)
+                  _Faq(question: entry.question, answer: entry.answer),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -130,13 +111,10 @@ class _Safety extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(context, 'Safety tips'),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        Text(homiziText(context, 'Stay safe'), style: handoffSectionTitle),
         const SizedBox(height: 12),
         for (final tip in safetyTips)
           Card.outlined(
@@ -228,12 +206,12 @@ class _ContactState extends ConsumerState<_Contact> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          homiziText(context, 'Contact support'),
-          style: Theme.of(context).textTheme.titleLarge,
+          homiziText(context, 'Chat with support'),
+          style: handoffSectionTitle,
         ),
         const SizedBox(height: 8),
         Text(
@@ -272,10 +250,11 @@ class _ContactState extends ConsumerState<_Contact> {
           maxLines: 8,
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('submit-support'),
-          onPressed: _busy ? null : () => unawaited(_submit()),
-          child: Text(homiziText(context, _busy ? 'Saving…' : 'Send')),
+        HandoffCta(
+          buttonKey: const Key('submit-support'),
+          label: homiziText(context, _busy ? 'Saving…' : 'Send'),
+          busy: _busy,
+          onPressed: () => unawaited(_submit()),
         ),
         if (_note != null) ...[
           const SizedBox(height: 12),
@@ -294,22 +273,20 @@ class _Faq extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card.outlined(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              homiziText(context, question),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 6),
-            Text(homiziText(context, answer)),
-          ],
-        ),
+    return ExpansionTile(
+      title: Text(
+        homiziText(context, question),
+        style: handoffBody.copyWith(fontWeight: FontWeight.w700),
       ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(homiziText(context, answer), style: handoffLabel),
+          ),
+        ),
+      ],
     );
   }
 }

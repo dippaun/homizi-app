@@ -89,43 +89,74 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('splash-search'),
-      backgroundColor: HomiziColors.logoOrange,
-      body: GestureDetector(
-        key: const Key('splash-sign-in'),
-        behavior: HitTestBehavior.opaque,
-        onTap: _skip,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AnimatedBuilder(
-              animation: _motion,
-              builder: (context, child) {
-                final t = _motion.value;
-                final morph = t < 0.16
-                    ? 0.0
-                    : t < 0.72
-                    ? (t - 0.16) / 0.56
-                    : 1.0;
-                final fade = t < 0.86 ? 1.0 : 1 - (t - 0.86) / 0.14;
-                return CustomPaint(
-                  painter: HomiziSplashPainter(morph: morph, fade: fade),
-                  child: const SizedBox.expand(),
-                );
-              },
-            ),
-            if (_error != null)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: HomiziColors.ink),
-                  ),
+      backgroundColor: HomiziColors.soft,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              const HomiziMark(size: 72),
+              const SizedBox(height: 16),
+              const Text(
+                'Homizi',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 36,
+                  fontWeight: FontWeight.w800,
+                  color: HomiziColors.ink,
                 ),
               ),
-          ],
+              const SizedBox(height: 8),
+              const Text(
+                'Find a home. Find your people.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.4,
+                  color: HomiziColors.muted,
+                ),
+              ),
+              const Spacer(),
+              FilledButton(
+                key: const Key('splash-sign-in'),
+                onPressed: _skip,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  backgroundColor: HomiziColors.accent,
+                  foregroundColor: HomiziColors.ink,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text('Get started'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                key: const Key('splash-has-account'),
+                onPressed: _skip,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  foregroundColor: HomiziColors.ink,
+                  side: const BorderSide(color: Color(0xFFD9D6D0), width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text('I already have an account'),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: HomiziColors.error),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

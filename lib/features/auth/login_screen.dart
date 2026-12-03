@@ -22,7 +22,6 @@ import 'package:homizi/features/auth/client_test_login.dart';
 import 'package:homizi/features/auth/demo_login.dart';
 import 'package:homizi/features/auth/demo_login_store.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
-import 'package:homizi/features/auth/login_skyline.dart';
 import 'package:homizi/features/auth/otp/captcha_token.dart';
 import 'package:homizi/features/auth/otp/hcaptcha_field.dart';
 import 'package:homizi/features/auth/otp/homizi_fields.dart';
@@ -718,15 +717,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final reading = readAuthContact(_contact.text);
     return MinTouchScope(
       child: Scaffold(
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         body: Stack(
           children: [
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: LoginSkyline(),
-            ),
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
@@ -796,8 +789,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       homiziText(
                                         context,
                                         creating
-                                            ? 'One field. We send a code to confirm it is you.'
-                                            : 'Find the place which you deserve',
+                                              ? 'One field. We send a code to confirm it is you.'
+                                              : 'Verified homes and flatmates, matched to how you live',
                                       ),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
@@ -1038,7 +1031,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             textInputAction: TextInputAction.done,
             style: const TextStyle(color: HomiziColors.ink),
             decoration: homiziFieldDecoration(
-              labelText: homiziText(context, 'Email or mobile number'),
+              labelText: homiziText(
+                context,
+                reading.isPhone ? 'Your mobile number' : 'Email or mobile number',
+              ),
               hintText: reading.isPhone
                   ? homiziText(context, '98765 43210')
                   : homiziText(context, 'meera.nair@homizi.in'),
@@ -1096,7 +1092,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: HomiziColors.ink,
                       ),
                     )
-                  : Text(homiziText(context, 'Send code by SMS')),
+                  : Text(homiziText(context, 'Get code')),
             )
           else
             _GradientButton(
@@ -1217,7 +1213,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Text(
             homiziText(
               context,
-              phone ? 'Enter the code for your mobile' : 'Enter the email code',
+              phone ? 'Enter the 6-digit code' : 'Enter the email code',
             ),
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',

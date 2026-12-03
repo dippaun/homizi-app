@@ -50,7 +50,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('Sign in'), findsWidgets);
-    expect(find.text('Find the place which you deserve'), findsOneWidget);
+    expect(
+      find.text('Verified homes and flatmates, matched to how you live'),
+      findsOneWidget,
+    );
     expect(find.text('Continue'), findsOneWidget);
     expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
     await _shoot(tester, '02-sign-in');
@@ -64,7 +67,7 @@ void main() {
 
     expect(find.byKey(const Key('auth-phone-prefix')), findsOneWidget);
     expect(find.text('+91'), findsOneWidget);
-    expect(find.text('Send code by SMS'), findsOneWidget);
+    expect(find.text('Get code'), findsOneWidget);
     expect(find.text('Send code on WhatsApp'), findsNothing);
     expect(find.text('Send by SMS instead'), findsNothing);
     await _shoot(tester, '03-phone');

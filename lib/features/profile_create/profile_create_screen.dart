@@ -1416,14 +1416,11 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _applySessionPhone();
     });
     if (_showDone && !_reedit) {
-      return Scaffold(
-        key: const Key('profile-create-saved'),
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.white,
-          leading: const HomiziBackButton(),
-          title: Text(homiziText(context, 'Your profile')),
+      return HandoffScaffold(
+        scaffoldKey: const Key('profile-create-saved'),
+        bar: HandoffBar(
+          title: homiziText(context, 'Your profile'),
+          onBack: () => HomiziBackButton.leave(context),
         ),
         body: SavedSummaryCard(
           title: 'Profile saved',
@@ -1451,6 +1448,10 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         : _stepDetails[_step];
     final media = ref.watch(profileMediaProvider);
     final onRole = !_showDone && _step == profileStepRole;
+    final stepNumber = _showDone
+        ? profileCreateStepCount
+        : (_step + 1).clamp(1, profileCreateStepCount);
+    final stepLabel = 'Step $stepNumber of $profileCreateStepCount';
     return RepaintBoundary(
       key: const Key('profile-create-shot'),
       child: PopScope(
@@ -1459,174 +1460,128 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
             _dropPendingAction();
           }
         },
-        child: Scaffold(
-          backgroundColor: HomiziColors.white,
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            backgroundColor: HomiziColors.white,
-            surfaceTintColor: HomiziColors.white,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: true,
-            leading: IconButton(
-              key: const Key('profile-create-back'),
-              tooltip: homiziText(context, 'Back'),
-              onPressed: _back,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            title: const ProfileCreateLogo(),
-            actions: [
-              PopupMenuButton<String>(
-                key: const Key('profile-create-menu'),
-                tooltip: homiziText(context, 'Menu'),
-                icon: const Icon(Icons.more_horiz),
-                onSelected: (value) {
-                  if (value == 'restart') {
-                    unawaited(_restart());
-                  } else if (value == 'exit') {
-                    _dropPendingAction();
-                    HomiziBackButton.leave(context);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'restart',
-                    child: Text(homiziText(context, 'Start over')),
-                  ),
-                  PopupMenuItem(
-                    value: 'exit',
-                    child: Text(homiziText(context, 'Exit')),
-                  ),
-                ],
+        child: HandoffScaffold(
+          bar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HandoffBar(
+                title: homiziText(context, 'Create your profile'),
+                subtitle: homiziText(context, stepLabel),
+                onBack: _back,
+                backKey: const Key('profile-create-back'),
+                trailing: PopupMenuButton<String>(
+                  key: const Key('profile-create-menu'),
+                  tooltip: homiziText(context, 'Menu'),
+                  icon: const Icon(Icons.more_horiz),
+                  onSelected: (value) {
+                    if (value == 'restart') {
+                      unawaited(_restart());
+                    } else if (value == 'exit') {
+                      _dropPendingAction();
+                      HomiziBackButton.leave(context);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'restart',
+                      child: Text(homiziText(context, 'Start over')),
+                    ),
+                    PopupMenuItem(
+                      value: 'exit',
+                      child: Text(homiziText(context, 'Exit')),
+                    ),
+                  ],
+                ),
+              ),
+              HandoffStepFill(
+                progress: stepNumber / profileCreateStepCount,
+                label: stepLabel,
               ),
             ],
           ),
-          body: ContentBody(
-            pageId: 'profile-create-${_showDone ? 'done' : _step}',
-            variant: onRole ? PageBackgroundVariant.soft : null,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      children: [
-                        if (!onRole) ...[
-                          Text(
-                            homiziText(
-                              context,
-                              'Step 2: Create Your Profile & Verification',
-                            ),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  color: HomiziColors.ink,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            homiziText(context, 'Universal for All Users'),
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(
-                                  color: HomiziColors.logoOrange,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            homiziText(
-                              context,
-                              'A one-time, verified profile for Tenants, Property Owners/Hosts, Property Partners and People Looking to Share a Home.',
-                            ),
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: HomiziColors.muted),
-                          ),
-                          const SizedBox(height: 16),
-                          ProfileCreateProgress(step: _step),
-                          const SizedBox(height: 20),
-                          Text(
-                            homiziText(context, title),
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(
-                                  color: HomiziColors.ink,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            homiziText(context, detail),
-                            style: Theme.of(context).textTheme.bodyLarge
-                                ?.copyWith(color: HomiziColors.muted),
-                          ),
-                          const SizedBox(height: 20),
-                        ],
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 340),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder: (child, animation) {
-                            final offset =
-                                Tween<Offset>(
-                                  begin: const Offset(0.12, 0.02),
-                                  end: Offset.zero,
-                                ).animate(
-                                  CurvedAnimation(
-                                    parent: animation,
-                                    curve: Curves.easeOutCubic,
-                                  ),
-                                );
-                            return FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: offset,
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: KeyedSubtree(
-                            key: ValueKey(
-                              _askRoommate
-                                  ? 'roommate'
-                                  : _showDone
-                                  ? 'done'
-                                  : _step,
-                            ),
-                            child: _askRoommate
-                                ? _roommateAskBody()
-                                : _showDone
-                                ? _doneBody()
-                                : _stepBody(media),
-                          ),
+          body: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            children: [
+              if (!onRole) ...[
+                Text(homiziText(context, title), style: handoffHeadline),
+                const SizedBox(height: 6),
+                Text(
+                  homiziText(context, detail),
+                  style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
+                ),
+                const SizedBox(height: 16),
+              ],
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 340),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final offset =
+                      Tween<Offset>(
+                        begin: const Offset(0.12, 0.02),
+                        end: Offset.zero,
+                      ).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
                         ),
-                      ],
-                    ),
+                      );
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(position: offset, child: child),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: ValueKey(
+                    _askRoommate
+                        ? 'roommate'
+                        : _showDone
+                        ? 'done'
+                        : _step,
                   ),
-                  if (_askRoommate)
-                    const SizedBox(height: 8)
-                  else if (onRole)
-                    StickyCta(
-                      child: ProfileCreateButton(
-                        label: 'Continue',
-                        busy: _saving || _aadhaarBusy,
-                        onPressed: () => unawaited(_continue()),
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: ProfileCreateButton(
-                        label: _showDone ? 'Start Exploring' : 'Continue',
-                        busy: _saving || _aadhaarBusy,
-                        onPressed: () => unawaited(_continue()),
-                      ),
-                    ),
-                ],
+                  child: _askRoommate
+                      ? _roommateAskBody()
+                      : _showDone
+                      ? _doneBody()
+                      : _stepBody(media),
+                ),
               ),
-            ),
+              if (!_showDone && !_askRoommate) ...[
+                const SizedBox(height: 14),
+                const HandoffBanner(
+                  text:
+                      'Used on your profile, roommate card and Homizi Fit. Never asked again.',
+                  tone: HandoffTone.success,
+                  icon: Icons.verified_outlined,
+                ),
+              ],
+            ],
           ),
+          bottom: _askRoommate
+              ? null
+              : HandoffBottomBar(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: HandoffSecondaryCta(
+                          label: homiziText(context, 'Back'),
+                          onPressed: _back,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: ProfileCreateButton(
+                          label: _showDone ? 'Start Exploring' : 'Continue',
+                          busy: _saving || _aadhaarBusy,
+                          onPressed: () => unawaited(_continue()),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
         ),
       ),
     );
@@ -1654,7 +1609,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     return ProfileRoleSelect(
       selected: _roles,
       error: _errors['roles'],
-      progressStep: _step,
       onToggle: (id) => setState(() {
         if (!_roles.add(id)) {
           _roles.remove(id);
@@ -1744,18 +1698,20 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        OptionGrid(
-          children: [
-            for (final option in profileWizardGenders)
-              OptionTile(
-                key: Key('profile-create-gender-${option.$2}'),
-                label: homiziText(context, option.$1),
-                icon: iconForChoice(option.$1),
-                selected: _gender == option.$2,
-                onTap: () => setState(() => _gender = option.$2),
+        for (final option in profileWizardGenders)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HandoffChoice(
+              choiceKey: Key('profile-create-gender-${option.$2}'),
+              title: homiziText(context, option.$1),
+              selected: _gender == option.$2,
+              leading: Icon(
+                iconForChoice(option.$1),
+                color: HomiziColors.accent,
               ),
-          ],
-        ),
+              onTap: () => setState(() => _gender = option.$2),
+            ),
+          ),
         if (_errors['gender'] != null) _error(_errors['gender']!),
         const SizedBox(height: 12),
         OccupationPicker(

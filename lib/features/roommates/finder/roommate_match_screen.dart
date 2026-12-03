@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,13 +8,17 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
+import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 class RoommateMatchScreen extends StatelessWidget {
   const RoommateMatchScreen({
@@ -28,104 +33,292 @@ class RoommateMatchScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final person = finderPersonById(personId);
-    final theme = Theme.of(context);
     final name = person?.name ?? 'your roommate';
+    final first = name.trim().split(' ').first;
     final photo = personPortrait(
       personId: person?.id ?? personId,
       photoRef: person?.seeker.photoRef,
       gallery: person?.gallery ?? const [],
     );
     return MinTouchScope(
-      child: Scaffold(
-        key: Key(mutual ? 'roommate-match' : 'roommate-sent'),
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+      child: HandoffScaffold(
+        scaffoldKey: Key(mutual ? 'roommate-match' : 'roommate-sent'),
+        bar: HandoffBar(
+          title: homiziText(context, mutual ? "It's a match" : 'Interest sent'),
           leading: const HomiziBackButton(),
-          backgroundColor: HomiziColors.white,
-          surfaceTintColor: HomiziColors.white,
+        ),
+        bottom: HandoffBottomBar(
+          child: mutual && person != null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Consumer(
+                      builder: (context, ref, _) {
+                        return HandoffCta(
+                          buttonKey: const Key('roommate-open-chat'),
+                          label: homiziText(context, 'Send $first a message'),
+                          onPressed: () => unawaited(
+                            openProfileChat(
+                              context,
+                              ref,
+                              otherUserId: person.id,
+                              name: person.name,
+                              avatarUrl: person.seeker.photoRef,
+                              listingTitle: 'Roommate',
+                              profilePath: RoutePaths.roommatePerson(person.id),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    HandoffSecondaryCta(
+                      label: homiziText(context, 'Keep browsing'),
+                      onPressed: () => context.go(RoutePaths.roommate),
+                    ),
+                  ],
+                )
+              : HandoffCta(
+                  buttonKey: const Key('roommate-sent-done'),
+                  label: homiziText(context, 'Back to roommates'),
+                  onPressed: () => context.go(RoutePaths.roommate),
+                ),
         ),
         body: RepaintBoundary(
           key: const Key('roommate-match-shot'),
-          child: Material(
-            color: HomiziColors.white,
-            child: ListView(
-              padding: const EdgeInsets.all(24),
+          child: mutual
+              ? _MutualBody(person: person, name: name, photo: photo)
+              : _SentBody(name: name, photo: photo),
+        ),
+      ),
+    );
+  }
+}
+
+class _MutualBody extends ConsumerWidget {
+  const _MutualBody({
+    required this.person,
+    required this.name,
+    required this.photo,
+  });
+
+  final FinderPerson? person;
+  final String name;
+  final String photo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final you = ref.watch(currentUserPhotoProvider).asData?.value;
+    final snapshot = ref.watch(finderProvider);
+    final score = person == null
+        ? null
+        : scoreFinderPerson(
+            snapshot.requirements,
+            person!,
+            ask: snapshot.ask,
+            saved: snapshot.requirementsSaved,
+          );
+    final reasons = score?.topReasons ?? const <String>[];
+    final percent = score?.percent;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        ColoredBox(
+          color: HomiziColors.white,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+            child: Column(
               children: [
-                const SizedBox(height: 12),
-                Center(
-                  child: PersonPhoto(
-                    name: name,
-                    photoRef: photo,
-                    diameter: 112,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  homiziText(
-                    context,
-                    mutual ? "It's a match" : 'Interest sent',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  homiziText(
-                    context,
-                    mutual
-                        ? 'You and $name both want to find a home together. Contact stays hidden until you each choose to share it.'
-                        : 'Your interest is with $name. A match appears when they are interested too. Contact stays hidden.',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: HomiziColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                if (mutual && person != null)
-                  Consumer(
-                    builder: (context, ref, _) {
-                      return FilledButton(
-                        key: const Key('roommate-open-chat'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: HomiziColors.logoOrange,
-                          foregroundColor: HomiziColors.ink,
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        onPressed: () => unawaited(
-                          openProfileChat(
-                            context,
-                            ref,
-                            otherUserId: person.id,
-                            name: person.name,
-                            avatarUrl: person.seeker.photoRef,
-                            listingTitle: 'Roommate',
-                            profilePath: RoutePaths.roommatePerson(person.id),
+                SizedBox(
+                  height: 170,
+                  width: 280,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned(
+                        left: 8,
+                        top: 6,
+                        child: FadeUp(
+                          child: _Portrait(
+                            name: 'You',
+                            photo: you?.url,
+                            bytes: you?.bytes,
                           ),
                         ),
-                        child: Text(homiziText(context, 'Say hello')),
-                      );
-                    },
-                  )
-                else
-                  FilledButton(
-                    key: const Key('roommate-sent-done'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: HomiziColors.logoOrange,
-                      foregroundColor: HomiziColors.ink,
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    onPressed: () => context.go(RoutePaths.roommate),
-                    child: Text(homiziText(context, 'Back to roommates')),
+                      ),
+                      Positioned(
+                        right: 8,
+                        top: 6,
+                        child: FadeUp(
+                          delay: const Duration(milliseconds: 80),
+                          child: _Portrait(name: name, photo: photo),
+                        ),
+                      ),
+                      if (percent != null)
+                        Positioned(
+                          bottom: 0,
+                          child: HandoffPop(child: _FitBadge(percent: percent)),
+                        ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  homiziText(context, 'You and $name both said yes'),
+                  textAlign: TextAlign.center,
+                  style: handoffHeadline,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  homiziText(
+                    context,
+                    reasons.isEmpty
+                        ? 'A match appears when you both say yes.'
+                        : 'You match because of the answers you each gave once.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: handoffLabel,
+                ),
               ],
             ),
           ),
         ),
+        if (reasons.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+            child: HandoffRowGroup(
+              children: [
+                for (var i = 0; i < reasons.length; i++)
+                  HandoffRow(
+                    title: reasons[i],
+                    leading: const Icon(
+                      Icons.check_circle,
+                      color: HomiziColors.success,
+                    ),
+                    trailing: const HandoffPill(
+                      label: 'Same',
+                      tone: HandoffTone.success,
+                    ),
+                    divider: i != reasons.length - 1,
+                  ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.lock_outline,
+                size: 16,
+                color: HomiziColors.roommate,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  homiziText(
+                    context,
+                    'Chat inside Homizi. Contact stays hidden until you both share.',
+                  ),
+                  style: handoffLabel.copyWith(
+                    color: HomiziColors.roommate,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SentBody extends StatelessWidget {
+  const _SentBody({required this.name, required this.photo});
+
+  final String name;
+  final String photo;
+
+  @override
+  Widget build(BuildContext context) {
+    return HandoffPage(
+      children: [
+        Center(
+          child: PersonPhoto(name: name, photoRef: photo, diameter: 112),
+        ),
+        Text(
+          homiziText(
+            context,
+            'Your interest is with $name. A match appears when they are interested too. Contact stays hidden.',
+          ),
+          textAlign: TextAlign.center,
+          style: handoffBody,
+        ),
+      ],
+    );
+  }
+}
+
+class _Portrait extends StatelessWidget {
+  const _Portrait({required this.name, this.photo, this.bytes});
+
+  final String name;
+  final String? photo;
+  final Uint8List? bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: HomiziColors.white, width: 4),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33171A21),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: 120,
+          height: 150,
+          child: PersonPhoto(name: name, photoRef: photo, bytes: bytes),
+        ),
+      ),
+    );
+  }
+}
+
+class _FitBadge extends StatelessWidget {
+  const _FitBadge({required this.percent});
+
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 76,
+      height: 76,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          HandoffRing(
+            progress: percent / 100,
+            size: 76,
+            color: HomiziColors.accent,
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$percent%', style: handoffTitle.copyWith(fontSize: 18)),
+              Text('FIT', style: handoffLabel.copyWith(fontSize: 9.5)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -145,56 +338,34 @@ class RoommateMaybeScreen extends StatelessWidget {
       photoRef: person?.seeker.photoRef,
       gallery: person?.gallery ?? const [],
     );
-    final theme = Theme.of(context);
     return RepaintBoundary(
       key: const Key('roommate-maybe-shot'),
       child: MinTouchScope(
-        child: Scaffold(
-          key: const Key('roommate-maybe'),
-          backgroundColor: HomiziColors.white,
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
+        child: HandoffScaffold(
+          scaffoldKey: const Key('roommate-maybe'),
+          bar: HandoffBar(
+            title: homiziText(context, 'Saved as Maybe'),
             leading: const HomiziBackButton(),
-            backgroundColor: HomiziColors.white,
-            surfaceTintColor: HomiziColors.white,
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(24),
+          bottom: HandoffBottomBar(
+            child: HandoffCta(
+              buttonKey: const Key('roommate-maybe-done'),
+              label: homiziText(context, 'Back to roommates'),
+              onPressed: () => context.go(RoutePaths.roommate),
+            ),
+          ),
+          body: HandoffPage(
             children: [
-              const SizedBox(height: 12),
               Center(
                 child: PersonPhoto(name: name, photoRef: photo, diameter: 112),
               ),
-              const SizedBox(height: 20),
-              Text(
-                homiziText(context, 'Saved as Maybe'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
               Text(
                 homiziText(
                   context,
                   '$name is saved as Maybe. This is not a match, and contact stays hidden.',
                 ),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: HomiziColors.ink,
-                ),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const Key('roommate-maybe-done'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: HomiziColors.logoOrange,
-                  foregroundColor: HomiziColors.ink,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                onPressed: () => context.go(RoutePaths.roommate),
-                child: Text(homiziText(context, 'Back to roommates')),
+                style: handoffBody,
               ),
             ],
           ),
@@ -213,13 +384,11 @@ class RoommateRequirementsSavedScreen extends ConsumerWidget {
     final city = ask.city.trim();
     final looking = ask.lookingFor.trim();
     return MinTouchScope(
-      child: Scaffold(
-        key: const Key('roommate-requirements-saved'),
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+      child: HandoffScaffold(
+        scaffoldKey: const Key('roommate-requirements-saved'),
+        bar: HandoffBar(
+          title: homiziText(context, 'Preferences saved'),
           leading: const HomiziBackButton(),
-          backgroundColor: HomiziColors.white,
         ),
         body: SavedSummaryCard(
           title: 'Preferences saved',

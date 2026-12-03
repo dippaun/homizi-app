@@ -626,28 +626,56 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                   slides[index],
                   if (slides.length > 1) ...[
                     Positioned(
-                      left: 0,
+                      left: 4,
                       top: 0,
                       bottom: 0,
-                      width: 120,
-                      child: GestureDetector(
-                        onTap: () => setState(() {
-                          _slide = (index - 1 + slides.length) % slides.length;
-                        }),
+                      child: Center(
+                        child: IconButton(
+                          tooltip: homiziText(context, 'Previous slide'),
+                          onPressed: () => setState(() {
+                            _slide =
+                                (index - 1 + slides.length) % slides.length;
+                          }),
+                          icon: const Icon(
+                            Icons.chevron_left,
+                            color: HomiziColors.white,
+                          ),
+                        ),
                       ),
                     ),
                     Positioned(
-                      right: 0,
+                      right: 4,
                       top: 0,
                       bottom: 0,
-                      width: 160,
-                      child: GestureDetector(
-                        onTap: () => setState(() {
-                          _slide = (index + 1) % slides.length;
-                        }),
+                      child: Center(
+                        child: IconButton(
+                          tooltip: homiziText(context, 'Next slide'),
+                          onPressed: () => setState(() {
+                            _slide = (index + 1) % slides.length;
+                          }),
+                          icon: const Icon(
+                            Icons.chevron_right,
+                            color: HomiziColors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ],
+                  Positioned(
+                    left: 16,
+                    top: 12,
+                    child: Text(
+                      homiziText(
+                        context,
+                        'My profile · ${index + 1}/${slides.length}',
+                      ),
+                      style: const TextStyle(
+                        color: HomiziColors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -937,13 +965,23 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Text(
-                '${score.percent}%',
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  color: HomiziColors.brandYellow,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    HandoffRing(progress: score.percent / 100, size: 64),
+                    Text(
+                      '${score.percent}%',
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        color: HomiziColors.brandYellow,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
@@ -1090,67 +1128,78 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: const BorderRadius.all(Radius.circular(99)),
-          child: LinearProgressIndicator(
-            value: score.percent / 100,
-            minHeight: 4,
-            color: color,
-            backgroundColor: done
-                ? HomiziColors.successWash
-                : HomiziColors.line,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Text(
-              '${score.percent}%',
-              key: const Key('profile-completeness'),
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                homiziText(context, score.line),
-                key: done ? const Key('profile-complete-state') : null,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: done ? HomiziColors.success : HomiziColors.muted,
-                  fontWeight: done ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 13,
+        HandoffSection(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    HandoffRing(
+                      progress: score.percent / 100,
+                      size: 56,
+                      color: color,
+                    ),
+                    Text(
+                      '${score.percent}%',
+                      key: const Key('profile-completeness'),
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            if (done)
-              const Icon(
-                Icons.check_circle,
-                color: HomiziColors.success,
-                size: 18,
-                key: Key('profile-complete-mark'),
-              )
-            else
-              TextButton(
-                key: const Key('profile-complete-now'),
-                onPressed: () => unawaited(_openMissing()),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: HomiziColors.logoOrange,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(
+                        context,
+                        done ? 'Profile complete' : 'Profile almost done',
+                      ),
+                      style: handoffBody.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      homiziText(context, score.line),
+                      key: done ? const Key('profile-complete-state') : null,
+                      style: handoffLabel,
+                    ),
+                  ],
                 ),
-                child: Text(
-                  homiziText(context, 'Complete Now'),
-                  style: const TextStyle(
-                    color: HomiziColors.logoOrange,
-                    fontWeight: FontWeight.w800,
+              ),
+              if (done)
+                const Icon(
+                  Icons.check_circle,
+                  color: HomiziColors.success,
+                  size: 18,
+                  key: Key('profile-complete-mark'),
+                )
+              else
+                TextButton(
+                  key: const Key('profile-complete-now'),
+                  onPressed: () => unawaited(_openMissing()),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: HomiziColors.accent,
+                  ),
+                  child: Text(
+                    homiziText(context, 'Complete Now'),
+                    style: const TextStyle(
+                      color: HomiziColors.accent,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -1226,7 +1275,10 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
         ? _draft.about.trim()
         : _profile.bio.trim();
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Text('ABOUT YOU', style: handoffLabel),
+        const SizedBox(height: 8),
         _accountCard(),
         _section(
           title: 'Basic Information',
@@ -1286,6 +1338,8 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             ),
           ),
         _lifestyleCard(),
+        const Text('TRUST AND ROLES', style: handoffLabel),
+        const SizedBox(height: 8),
         _prioritiesEntry(),
         _premiumEntry(),
         if (pgOwner)

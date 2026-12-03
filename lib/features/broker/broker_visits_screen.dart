@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -15,6 +14,7 @@ import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class BrokerVisitNote {
   const BrokerVisitNote({
@@ -214,22 +214,18 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
   @override
   Widget build(BuildContext context) {
     final notes = ref.watch(brokerVisitNotesProvider);
-    return Scaffold(
-      key: const Key('broker-visits-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Visits')),
-      ),
+    return HandoffScaffold(
+      scaffoldKey: const Key('broker-visits-screen'),
+      bar: HandoffBar(title: 'Visits', onBack: () => handoffLeave(context)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
           Text(
             homiziText(
               context,
               'A visit is a time and a locality. The street address stays hidden until the visit is accepted.',
             ),
+            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -255,10 +251,11 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
             decoration: InputDecoration(labelText: homiziText(context, 'Time')),
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('broker-schedule-visit'),
+          HandoffCta(
+            buttonKey: const Key('broker-schedule-visit'),
+            label: 'Add a visit',
+            busy: _busy,
             onPressed: _busy ? null : () => unawaited(_schedule()),
-            child: Text(homiziText(context, 'Schedule a visit')),
           ),
           if (_note != null) ...[
             const SizedBox(height: 12),

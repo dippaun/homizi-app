@@ -16,6 +16,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 /// Phone-width column for the landing page on a wide web window.
 const homeHubMaxWidth = 480.0;
@@ -37,7 +38,7 @@ class HomeScreen extends ConsumerWidget {
         constraints: const BoxConstraints(maxWidth: homeHubMaxWidth),
         child: Scaffold(
           key: const Key('home-screen'),
-          backgroundColor: HomiziColors.white,
+          backgroundColor: HomiziColors.soft,
           appBar: HomiziHomeBar(actions: [if (signedIn) const _NotifyButton()]),
           body: const HomiziErrorBoundary(child: _HomeBody()),
         ),
@@ -74,6 +75,7 @@ class _HomeBody extends StatelessWidget {
       key: const Key('home-scroll'),
       padding: const EdgeInsets.only(bottom: 28),
       children: const [
+        _HomeHeading(),
         _Hero(),
         SizedBox(height: 8),
         Padding(
@@ -86,6 +88,60 @@ class _HomeBody extends StatelessWidget {
           child: _RentalStrip(),
         ),
       ],
+    );
+  }
+}
+
+class _HomeHeading extends ConsumerWidget {
+  const _HomeHeading();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final city = ref.watch(feedCityProvider).trim();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_page, 4, 8, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    city.isEmpty ? 'Homes for you' : 'Homes for you in',
+                  ),
+                  style: handoffLabel.copyWith(fontSize: 12),
+                ),
+                if (city.isNotEmpty)
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 18,
+                        color: HomiziColors.accent,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          city,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: handoffTitle.copyWith(fontSize: 20),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          HandoffPill(
+            label: homiziText(context, 'Filters'),
+            icon: Icons.tune,
+            onTap: () => context.push(RoutePaths.searchStart),
+          ),
+        ],
+      ),
     );
   }
 }

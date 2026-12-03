@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/owner/listing_stats_chart.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 final listingStatsProvider = FutureProvider.autoDispose
     .family<ListingStats, String>((ref, propertyId) {
@@ -29,14 +30,21 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(listingStatsProvider(widget.propertyId));
-    return Scaffold(
-      key: const Key('listing-stats-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Listing performance')),
-      ),
+    final listings = ref.watch(ownerListingsProvider);
+    final title = listings.maybeWhen(
+      data: (rows) {
+        for (final row in rows) {
+          if (row.id == widget.propertyId && row.title.trim().isNotEmpty) {
+            return row.title.trim();
+          }
+        }
+        return 'Listing performance';
+      },
+      orElse: () => 'Listing performance',
+    );
+    return HandoffScaffold(
+      scaffoldKey: const Key('listing-stats-screen'),
+      bar: HandoffBar(title: title, onBack: () => handoffLeave(context)),
       body: stats.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
@@ -66,37 +74,116 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
         ),
         data: (data) {
           final window = trailingDays(data.days, _days);
+          final peak = window.fold<int>(
+            0,
+            (max, day) => day.views > max ? day.views : max,
+          );
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [
-              Text(
-                homiziText(
-                  context,
-                  'Views, saves, and interests for this listing. Only you can see this.',
-                ),
-              ),
-              const SizedBox(height: 16),
-              SegmentedButton<int>(
-                segments: [
-                  ButtonSegment(
-                    value: 7,
-                    label: Text(homiziText(context, '7 days')),
+              Row(
+                children: [
+                  Expanded(
+                    child: HandoffStat(
+                      value: '${data.viewsFor(_days)}',
+                      label: 'Views',
+                      meaning: IconTileMeaning.chat,
+                      icon: Icons.visibility_outlined,
+                    ),
                   ),
-                  ButtonSegment(
-                    value: 30,
-                    label: Text(homiziText(context, '30 days')),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: HandoffStat(
+                      value: '${data.interests}',
+                      label: 'Interested',
+                      meaning: IconTileMeaning.likes,
+                      icon: Icons.favorite_border,
+                      tone: HandoffTone.roommate,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: HandoffStat(
+                      value: '${data.visitRequests}',
+                      label: 'Visits',
+                      meaning: IconTileMeaning.safety,
+                      icon: Icons.calendar_today_outlined,
+                      tone: HandoffTone.success,
+                    ),
                   ),
                 ],
-                selected: {_days},
-                onSelectionChanged: (value) {
-                  setState(() => _days = value.first);
-                },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              HandoffTabs(
+                labels: const ['7 days', '30 days'],
+                index: _days == 30 ? 1 : 0,
+                onChanged: (index) =>
+                    setState(() => _days = index == 1 ? 30 : 7),
+              ),
+              const SizedBox(height: 12),
               Text(
                 homiziText(context, '${data.viewsFor(_days)} views'),
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: handoffHeadline.copyWith(fontSize: 22),
               ),
+              const SizedBox(height: 12),
+              if (window.isNotEmpty && peak > 0)
+                HandoffSection(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _days == 7 ? 'Views this week' : 'Views',
+                        style: handoffSectionTitle,
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 120,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (var i = 0; i < window.length; i++)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 3,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (window[i].views > 0)
+                                        HandoffGrow(
+                                          delay: Duration(milliseconds: 60 * i),
+                                          child: Container(
+                                            height:
+                                                96 * (window[i].views / peak),
+                                            decoration: BoxDecoration(
+                                              color: i == window.length - 1
+                                                  ? HomiziColors.accent
+                                                  : const Color(0xFFF4C6B3),
+                                              borderRadius:
+                                                  const BorderRadius.vertical(
+                                                    top: Radius.circular(6),
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        _weekday(window[i].day),
+                                        style: handoffLabel.copyWith(
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 12),
               ListingStatsChart(days: window),
               const SizedBox(height: 16),
@@ -109,6 +196,11 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
       ),
     );
   }
+}
+
+String _weekday(DateTime day) {
+  const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  return letters[day.weekday - 1];
 }
 
 class _StatTile extends StatelessWidget {

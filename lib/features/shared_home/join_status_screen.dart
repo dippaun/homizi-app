@@ -16,6 +16,7 @@ import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Rent split prefilled with the housemates and the home.
 String rentSplitPathFor(SharedHome? home, JoinRequest request) {
@@ -94,7 +95,7 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
       JoinStatus.movedIn => 'Welcome home',
       JoinStatus.declined => 'Request declined',
       JoinStatus.withdrawn => 'Request withdrawn',
-      _ => 'Join request',
+      _ => 'Your request',
     };
     return PopScope(
       canPop: !_showHome,
@@ -103,39 +104,34 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           _back();
         }
       },
-      child: Scaffold(
-        key: const Key('join-status-screen'),
-        backgroundColor: HomiziColors.surface,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
+      child: HandoffScaffold(
+        scaffoldKey: const Key('join-status-screen'),
+        bar: HandoffBar(
+          title: homiziText(context, title),
           leading: HomiziBackButton(onPressed: _back),
-          title: Text(homiziText(context, title)),
         ),
-        body: SafeArea(
-          top: false,
-          child: request == null
-              ? EmptyState(
-                  title: 'Request not found',
-                  message: 'It may have been sent from another device.',
-                  actionLabel: 'See shared homes',
-                  onAction: () =>
-                      context.pushReplacement(SharedHomePaths.results()),
-                )
-              : ListView(
-                  key: const Key('join-status-list'),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                  children: switch (request.status) {
-                    JoinStatus.pending => _sent(request, home),
-                    JoinStatus.accepted =>
-                      _showHome
-                          ? _yourHome(request, home)
-                          : _accepted(request, home),
-                    JoinStatus.movedIn => _movedIn(request, home),
-                    JoinStatus.declined ||
-                    JoinStatus.withdrawn => _closed(request),
-                  },
-                ),
-        ),
+        body: request == null
+            ? EmptyState(
+                title: 'Request not found',
+                message: 'It may have been sent from another device.',
+                actionLabel: 'See shared homes',
+                onAction: () =>
+                    context.pushReplacement(SharedHomePaths.results()),
+              )
+            : ListView(
+                key: const Key('join-status-list'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                children: switch (request.status) {
+                  JoinStatus.pending => _sent(request, home),
+                  JoinStatus.accepted =>
+                    _showHome
+                        ? _yourHome(request, home)
+                        : _accepted(request, home),
+                  JoinStatus.movedIn => _movedIn(request, home),
+                  JoinStatus.declined ||
+                  JoinStatus.withdrawn => _closed(request),
+                },
+              ),
       ),
     );
   }
@@ -154,8 +150,81 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
   List<Widget> _sent(JoinRequest request, SharedHome? home) {
     final text = Theme.of(context).textTheme;
     final notifier = ref.read(joinRequestsProvider.notifier);
+    final host = request.hostName.trim().isEmpty
+        ? 'the host'
+        : request.hostName.split(' ').first;
     return [
-      const ShDoneMark(icon: Icons.mark_email_read_outlined),
+      HandoffSection(
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 72,
+                height: 60,
+                child: ListingPhoto(
+                  asset: home == null || home.listing.photoAssets.isEmpty
+                      ? null
+                      : home.listing.photoAssets.first,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    request.homeTitle.isEmpty
+                        ? request.homeTag
+                        : request.homeTitle,
+                    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    homiziText(context, 'Sent ${_sentWhen(request.sentAt)}'),
+                    style: handoffLabel,
+                  ),
+                ],
+              ),
+            ),
+            const HandoffPill(
+              label: 'Waiting',
+              tone: HandoffTone.caution,
+              icon: Icons.schedule,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      HandoffSection(
+        child: Column(
+          children: [
+            _Step(
+              done: true,
+              index: 1,
+              title: 'Request sent',
+              detail: '$host was notified',
+            ),
+            _Step(
+              done: false,
+              current: true,
+              index: 2,
+              title: 'Waiting for $host',
+              detail: 'We will show the reply here',
+            ),
+            const _Step(
+              done: false,
+              index: 3,
+              title: 'Visit and move in',
+              detail: 'Chat opens when they agree',
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      HandoffBanner(
+        text: homiziText(context, "We'll notify you the moment $host replies."),
+      ),
       const SizedBox(height: 14),
       Text(
         homiziText(context, 'Join request sent'),
@@ -522,4 +591,84 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
       ),
     );
   }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.done,
+    required this.index,
+    required this.title,
+    required this.detail,
+    this.current = false,
+  });
+
+  final bool done;
+  final bool current;
+  final int index;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = done
+        ? const CircleAvatar(
+            radius: 14,
+            backgroundColor: HomiziColors.success,
+            child: Icon(Icons.check, color: HomiziColors.white, size: 16),
+          )
+        : Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: current ? HomiziColors.accent : const Color(0xFFC9C5BE),
+                width: 2.5,
+              ),
+            ),
+            child: Text(
+              '$index',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: current ? HomiziColors.accent : const Color(0xFFC9C5BE),
+              ),
+            ),
+          );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          mark,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, title),
+                  style: handoffBody.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: done || current
+                        ? HomiziColors.ink
+                        : HomiziColors.muted,
+                  ),
+                ),
+                Text(homiziText(context, detail), style: handoffLabel),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _sentWhen(DateTime sent) {
+  final local = sent.toLocal();
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '${local.day}/${local.month} $hour:$minute';
 }

@@ -5,13 +5,13 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class BrokerListingsScreen extends ConsumerWidget {
   const BrokerListingsScreen({super.key});
@@ -19,19 +19,24 @@ class BrokerListingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(ownerListingsProvider);
-    return Scaffold(
-      key: const Key('broker-listings-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Listings')),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('broker-new-listing'),
-        onPressed: () => context.push('${RoutePaths.listingEditor}?fresh=1'),
-        icon: const Icon(Icons.add_home_outlined),
-        label: Text(homiziText(context, 'New listing')),
+    final count = listings.asData?.value.length;
+    return HandoffScaffold(
+      scaffoldKey: const Key('broker-listings-screen'),
+      bar: HandoffBar(
+        title: count == null ? 'My listings' : 'My listings · $count',
+        onBack: () => handoffLeave(context),
+        trailing: TextButton(
+          key: const Key('broker-new-listing'),
+          onPressed: () => context.push('${RoutePaths.listingEditor}?fresh=1'),
+          child: const Text(
+            '+ Add',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+              color: HomiziColors.accent,
+            ),
+          ),
+        ),
       ),
       body: listings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -51,25 +56,7 @@ class BrokerListingsScreen extends ConsumerWidget {
                   context.push('${RoutePaths.listingEditor}?fresh=1'),
             );
           }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-            children: [
-              Text(
-                homiziText(
-                  context,
-                  'Homes you manage. Open one to edit, see leads, or plan a visit.',
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final listing in rows)
-                BrokerTapCard(
-                  cardKey: Key('broker-listing-card-${listing.id}'),
-                  onTap: () =>
-                      context.push(RoutePaths.brokerListing(listing.id)),
-                  child: _ListingSummary(listing: listing),
-                ),
-            ],
-          );
+          return _BrokerListingTabs(rows: rows);
         },
       ),
     );
@@ -183,6 +170,93 @@ class _ListingSummary extends StatelessWidget {
       ],
       lines: [
         '${listing.interests} interests · ${listing.visitRequests} visit requests',
+      ],
+    );
+  }
+}
+
+class _BrokerListingTabs extends StatefulWidget {
+  const _BrokerListingTabs({required this.rows});
+
+  final List<OwnerListing> rows;
+
+  @override
+  State<_BrokerListingTabs> createState() => _BrokerListingTabsState();
+}
+
+class _BrokerListingTabsState extends State<_BrokerListingTabs> {
+  var _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final live = [
+      for (final row in widget.rows)
+        if (row.chip != 'draft' && row.chip != 'rented') row,
+    ];
+    final drafts = [
+      for (final row in widget.rows)
+        if (row.chip == 'draft') row,
+    ];
+    final rented = [
+      for (final row in widget.rows)
+        if (row.chip == 'rented') row,
+    ];
+    final shown = switch (_tab) {
+      1 => drafts,
+      2 => rented,
+      _ => live,
+    };
+    String label(String name, int count) => count > 0 ? '$name · $count' : name;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      children: [
+        HandoffTabs(
+          labels: [
+            label('Live', live.length),
+            label('Draft', drafts.length),
+            label('Rented', rented.length),
+          ],
+          index: _tab,
+          onChanged: (index) => setState(() => _tab = index),
+        ),
+        const SizedBox(height: 12),
+        if (shown.isEmpty)
+          Text(
+            homiziText(context, 'Nothing in this tab yet.'),
+            style: handoffLabel,
+          )
+        else
+          HandoffRowGroup(
+            children: [
+              for (var i = 0; i < shown.length; i++)
+                HandoffRow(
+                  rowKey: Key('broker-listing-card-${shown[i].id}'),
+                  title: shown[i].title,
+                  subtitle: [
+                    if (shown[i].place.trim().isNotEmpty &&
+                        shown[i].place.trim() != ',')
+                      shown[i].place.trim(),
+                    '${shown[i].views} views',
+                  ].join(' · '),
+                  divider: i != shown.length - 1,
+                  trailing: HandoffPill(
+                    label: ownerChipLabel(shown[i].chip),
+                    tone: shown[i].chip == 'live'
+                        ? HandoffTone.success
+                        : HandoffTone.caution,
+                  ),
+                  onTap: () =>
+                      context.push(RoutePaths.brokerListing(shown[i].id)),
+                ),
+            ],
+          ),
+        const SizedBox(height: 12),
+        const HandoffBanner(
+          text:
+              'Every listing needs the owner\'s written permission. Upload it once per owner.',
+          tone: HandoffTone.success,
+          icon: Icons.verified_user_outlined,
+        ),
       ],
     );
   }

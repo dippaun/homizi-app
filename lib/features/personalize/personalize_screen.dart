@@ -8,6 +8,7 @@ import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_flow.dart';
 import 'package:homizi/features/roles/role_onboarding_widgets.dart';
@@ -145,74 +146,184 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(personalizationProvider);
-    return RoleFlowScaffold(
-      screenKey: const Key('personalize-screen'),
-      title: 'Personalize',
+    return HandoffScaffold(
+      scaffoldKey: const Key('personalize-screen'),
+      backgroundColor: HomiziColors.white,
+      bar: const HandoffBar(title: 'Almost done', leading: HomiziBackButton()),
+      bottom: HandoffBottomBar(
+        child: HandoffCta(
+          buttonKey: const Key('personalize-save'),
+          label: 'Continue',
+          onPressed: _save,
+        ),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
         children: [
-          const RoleFlowIntro(
-            'Tell HOMIZI what you are looking for. Language and appearance stay in Settings.',
+          Text(
+            homiziText(context, 'How should the app look?'),
+            style: handoffHeadline.copyWith(fontSize: 22),
           ),
-          const SizedBox(height: 20),
-          const RoleFlowLabel('Preferred city'),
+          Text(
+            homiziText(context, 'You can change these anytime in Settings.'),
+            style: handoffLabel,
+          ),
           const SizedBox(height: 8),
-          PlaceAutocompleteField(
-            controller: _city,
-            fieldKey: const Key('personalize-city'),
-            hintText: homiziText(context, 'Search a city'),
-            labelText: homiziText(context, 'City'),
-            stackedLabel: true,
-            prefixIcon: const Icon(Icons.location_city_outlined),
-            includedPrimaryTypes: const ['locality'],
-            nearbyLocalities: catalogCitySuggestions(),
-            helperText: homiziText(
-              context,
-              'Choose a city from the suggestions.',
+          if (_accepted.isNotEmpty)
+            HandoffSection(
+              child: Row(
+                children: [
+                  const Icon(Icons.apartment, color: HomiziColors.muted),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'City',
+                          style: handoffLabel.copyWith(fontSize: 12.5),
+                        ),
+                        Text(
+                          _accepted,
+                          style: handoffBody.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const HandoffPill(
+                    label: 'From sign-up',
+                    tone: HandoffTone.success,
+                    icon: Icons.verified_user_outlined,
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            const RoleFlowLabel('City'),
+            const SizedBox(height: 8),
+            PlaceAutocompleteField(
+              controller: _city,
+              fieldKey: const Key('personalize-city'),
+              hintText: homiziText(context, 'Search a city'),
+              labelText: homiziText(context, 'City'),
+              stackedLabel: true,
+              prefixIcon: const Icon(Icons.location_city_outlined),
+              includedPrimaryTypes: const ['locality'],
+              nearbyLocalities: catalogCitySuggestions(),
+              helperText: homiziText(
+                context,
+                'Choose a city from the suggestions.',
+              ),
+              onChanged: _onCityTyped,
+              onSelected: (place) {
+                final name = pickedCityName(place);
+                if (name.isEmpty) {
+                  return;
+                }
+                _acceptCity(name);
+              },
             ),
-            onChanged: _onCityTyped,
-            onSelected: (place) {
-              final name = pickedCityName(place);
-              if (name.isEmpty) {
-                return;
-              }
-              _acceptCity(name);
-            },
+            const SizedBox(height: 12),
+            OptionGrid(
+              children: [
+                for (final city in personalCities)
+                  OptionTile(
+                    key: Key('personalize-city-$city'),
+                    label: homiziText(context, city),
+                    icon: _cityIcon(city),
+                    selected: _accepted == city,
+                    onTap: () => _acceptCity(city),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('personalize-locate'),
+              onPressed: _locating ? null : () => unawaited(_locate()),
+              icon: _locating
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location_outlined),
+              label: Text(homiziText(context, 'Use my location')),
+            ),
+            if (prefs.locationNote.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                key: const Key('personalize-location-note'),
+                homiziText(context, prefs.locationNote),
+                style: const TextStyle(color: HomiziColors.inkSoft),
+              ),
+            ],
+          ],
+          const SizedBox(height: 16),
+          const Text(
+            'Language',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 12),
-          OptionGrid(
+          const SizedBox(height: 8),
+          Row(
             children: [
-              for (final city in personalCities)
-                OptionTile(
-                  key: Key('personalize-city-$city'),
-                  label: homiziText(context, city),
-                  icon: _cityIcon(city),
-                  selected: _accepted == city,
-                  onTap: () => _acceptCity(city),
+              Expanded(
+                child: HandoffChoice(
+                  choiceKey: const Key('personalize-language-en'),
+                  title: 'English',
+                  subtitle: 'Aa',
+                  selected: prefs.language != 'hi',
+                  onTap: () => ref
+                      .read(personalizationProvider.notifier)
+                      .setLanguage('en'),
                 ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HandoffChoice(
+                  choiceKey: const Key('personalize-language-hi'),
+                  title: 'हिन्दी',
+                  subtitle: 'अ',
+                  selected: prefs.language == 'hi',
+                  onTap: () => ref
+                      .read(personalizationProvider.notifier)
+                      .setLanguage('hi'),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            key: const Key('personalize-locate'),
-            onPressed: _locating ? null : () => unawaited(_locate()),
-            icon: _locating
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.my_location_outlined),
-            label: Text(homiziText(context, 'Use my location')),
+          const SizedBox(height: 16),
+          const Text(
+            'Theme',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
-          if (prefs.locationNote.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              key: const Key('personalize-location-note'),
-              homiziText(context, prefs.locationNote),
-              style: const TextStyle(color: HomiziColors.inkSoft),
-            ),
-          ],
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: HandoffChoice(
+                  choiceKey: const Key('personalize-theme-light'),
+                  title: 'Light',
+                  selected: prefs.theme != 'dark',
+                  onTap: () => ref
+                      .read(personalizationProvider.notifier)
+                      .setTheme('light'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HandoffChoice(
+                  choiceKey: const Key('personalize-theme-dark'),
+                  title: 'Dark',
+                  selected: prefs.theme == 'dark',
+                  onTap: () => ref
+                      .read(personalizationProvider.notifier)
+                      .setTheme('dark'),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 20),
           const RoleFlowLabel('What are you looking for?'),
           const SizedBox(height: 8),
@@ -286,12 +397,6 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
           RoleFlowError(
             message: _error,
             errorKey: const Key('personalize-error'),
-          ),
-          const SizedBox(height: 20),
-          RoleFlowContinue(
-            buttonKey: const Key('personalize-save'),
-            label: 'Continue',
-            onPressed: _save,
           ),
         ],
       ),

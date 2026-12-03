@@ -20,6 +20,7 @@ import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/role_questions.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 const partnerSteps = ['Basic Info', 'Business Details', 'Verification'];
 
@@ -336,55 +337,76 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     final draft = ref.watch(partnerApplicationProvider);
     final stepper = _page == 0 ? null : _page - 1;
     final blocker = _pageBlocker();
-    return PostPropertyPage(
-      pageKey: Key(_page == 0 ? 'post-partner-type' : 'post-partner-step'),
-      onBack: _back,
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (blocker != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                homiziText(context, blocker),
-                key: const Key('post-partner-note'),
-                style: const TextStyle(
-                  color: HomiziColors.error,
-                  fontWeight: FontWeight.w700,
+    final pg = draft.partnerType == 'pg';
+    return HandoffScaffold(
+      scaffoldKey: Key(_page == 0 ? 'post-partner-type' : 'post-partner-step'),
+      bar: HandoffBar(
+        title: pg ? 'List your PG' : 'List a property',
+        onBack: _back,
+        backKey: const Key('post-property-back'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${_page + 1} of 4',
+              style: handoffLabel.copyWith(fontWeight: FontWeight.w600),
+            ),
+            HandoffIconButton(
+              buttonKey: const Key('post-property-home'),
+              label: 'Home',
+              icon: Icons.home_outlined,
+              onPressed: () => context.go(RoutePaths.home),
+            ),
+          ],
+        ),
+      ),
+      bottom: HandoffBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (blocker != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  homiziText(context, blocker),
+                  key: const Key('post-partner-note'),
+                  style: const TextStyle(
+                    color: HomiziColors.error,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
+            HandoffCta(
+              buttonKey: Key(
+                _page == 3 ? 'post-submit' : 'post-partner-continue',
+              ),
+              label: _page == 3 ? 'Submit for review' : 'Continue',
+              busy: _busy,
+              onPressed: _busy
+                  ? null
+                  : () {
+                      final block = _pageBlocker();
+                      if (block != null) {
+                        _reveal(block);
+                        return;
+                      }
+                      switch (_page) {
+                        case 0:
+                          _continueType();
+                        case 1:
+                          _continueBasic();
+                        case 2:
+                          _continueBusiness();
+                        default:
+                          unawaited(
+                            _submit(verifyLater: _documentsMissing(draft)),
+                          );
+                      }
+                    },
             ),
-          PostGradientButton(
-            buttonKey: Key(
-              _page == 3 ? 'post-submit' : 'post-partner-continue',
-            ),
-            label: _page == 3 ? 'Submit Application' : 'Continue',
-            busy: _busy,
-            ready: blocker == null && !_busy,
-            onPressed: _busy
-                ? null
-                : () {
-                    final block = _pageBlocker();
-                    if (block != null) {
-                      _reveal(block);
-                      return;
-                    }
-                    switch (_page) {
-                      case 0:
-                        _continueType();
-                      case 1:
-                        _continueBasic();
-                      case 2:
-                        _continueBusiness();
-                      default:
-                        unawaited(
-                          _submit(verifyLater: _documentsMissing(draft)),
-                        );
-                    }
-                  },
-          ),
-        ],
+          ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 140),
@@ -396,7 +418,15 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           if (_page == 0) _typePage(draft.partnerType),
           if (_page == 1) _basicPage(),
           if (_page == 2) _businessPage(draft.partnerType),
-          if (_page == 3) _verifyPage(draft),
+          if (_page == 3) ...[
+            _verifyPage(draft),
+            const SizedBox(height: 12),
+            const HandoffBanner(
+              text:
+                  'We check documents within a day. You can prepare listings meanwhile.',
+              icon: Icons.schedule,
+            ),
+          ],
           if (blocker == null && _note != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -419,16 +449,6 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Image.asset(
-            'assets/images/home/apartment.webp',
-            height: 140,
-            width: double.infinity,
-            fit: BoxFit.cover,
-          ),
-        ),
-        const SizedBox(height: 16),
         Text(
           homiziText(context, 'Become a Property Partner'),
           style: const TextStyle(
@@ -752,55 +772,13 @@ class _TypeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? HomiziColors.homiziLavender : HomiziColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: selected ? HomiziColors.homiziPurple : HomiziColors.line,
-        ),
-      ),
-      child: InkWell(
-        key: tileKey,
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Icon(icon, color: HomiziColors.logoOrange),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, title),
-                      style: const TextStyle(
-                        color: HomiziColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      homiziText(context, detail),
-                      style: const TextStyle(
-                        color: HomiziColors.inkSoft,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected
-                    ? HomiziColors.homiziPurple
-                    : HomiziColors.muted,
-              ),
-            ],
-          ),
-        ),
-      ),
+    return HandoffChoice(
+      choiceKey: tileKey,
+      title: homiziText(context, title),
+      subtitle: homiziText(context, detail),
+      selected: selected,
+      onTap: onTap,
+      leading: IconTile(icon: icon, meaning: iconMeaning(icon), label: title),
     );
   }
 }
@@ -822,46 +800,24 @@ class _DocRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: HomiziColors.line),
-      ),
-      child: InkWell(
-        key: rowKey,
-        borderRadius: BorderRadius.circular(16),
+    return HandoffSection(
+      padding: EdgeInsets.zero,
+      child: HandoffRow(
+        rowKey: rowKey,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Icon(
-                done ? Icons.verified : Icons.upload_file_outlined,
-                color: done ? HomiziColors.success : HomiziColors.logoOrange,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  homiziText(context, title),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Text(
-                homiziText(
-                  context,
-                  done ? (stored ? 'Saved' : 'Added') : 'Upload',
-                ),
-                style: TextStyle(
-                  color: done ? HomiziColors.success : HomiziColors.inkSoft,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+        divider: false,
+        leading: IconTile(
+          icon: done ? Icons.verified : Icons.upload_file_outlined,
+          meaning: done ? IconTileMeaning.safety : IconTileMeaning.alerts,
+          label: title,
+        ),
+        title: homiziText(context, title),
+        subtitle: done
+            ? (stored ? 'Uploaded · being checked' : 'Added')
+            : 'Tap to upload',
+        trailing: HandoffPill(
+          label: done ? 'Uploaded' : 'Upload',
+          tone: done ? HandoffTone.success : HandoffTone.accent,
         ),
       ),
     );

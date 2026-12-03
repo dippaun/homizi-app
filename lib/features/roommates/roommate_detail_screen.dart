@@ -17,6 +17,7 @@ import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
+import 'package:homizi/ui/kit/handoff_layout.dart';
 
 class RoommateDetailScreen extends ConsumerStatefulWidget {
   const RoommateDetailScreen({required this.seekerId, super.key});
@@ -146,15 +147,41 @@ class _RoommateDetailScreenState extends ConsumerState<RoommateDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final seeker = _seeker;
+    final ready = !_loading && _error == null && seeker != null;
     return MinTouchScope(
-      child: Scaffold(
-        key: const Key('flatmate-person'),
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: const HomiziBackButton(),
-          title: Text(homiziText(context, seeker?.name ?? 'Roommate')),
-        ),
+      child: HandoffScaffold(
+        scaffoldKey: const Key('flatmate-person'),
+        bar: ready
+            ? null
+            : HandoffBar(
+                title: homiziText(context, seeker?.name ?? 'Roommate'),
+                leading: const HomiziBackButton(),
+              ),
+        bottom: ready
+            ? HandoffBottomBar(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HandoffCta(
+                      buttonKey: const Key('flatmate-interested'),
+                      label: homiziText(context, 'Interested'),
+                      busy: _busy,
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_act(pass: false)),
+                    ),
+                    const SizedBox(height: 8),
+                    HandoffSecondaryCta(
+                      buttonKey: const Key('flatmate-pass'),
+                      label: homiziText(context, 'Pass'),
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_act(pass: true)),
+                    ),
+                  ],
+                ),
+              )
+            : null,
         body: _body(seeker),
       ),
     );
@@ -171,81 +198,236 @@ class _RoommateDetailScreenState extends ConsumerState<RoommateDetailScreen> {
         onRetry: _load,
       );
     }
+    final lives = _howTheyLive(seeker);
+    final looking = _lookingFor(seeker);
+    final role = [
+      if (seeker.profession.trim().isNotEmpty) seeker.profession.trim(),
+      if (seeker.localityLabel.trim().isNotEmpty) seeker.localityLabel.trim(),
+    ].join(' · ');
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      padding: EdgeInsets.zero,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: AspectRatio(
-            aspectRatio: 1.4,
-            child: InitialsPortrait(
-              name: seeker.name,
-              gender: seeker.traits.gender,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                seeker.name,
-                style: Theme.of(context).textTheme.headlineSmall,
+        SizedBox(
+          height: 360,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PersonPhoto(name: seeker.name, photoRef: seeker.photoRef),
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00171A21), Color(0xC7171A21)],
+                      stops: [0.4, 1],
+                    ),
+                  ),
+                ),
               ),
-            ),
-            CompatibilityChip(
-              seekerId: seeker.id,
-              score: seeker.score,
-              onPressed: _score,
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text('${seeker.age} · ${seeker.profession}'),
-        if (seeker.trust.anyIdentity) ...[
-          const SizedBox(height: 12),
-          IdentityBadgeRow(badges: seeker.trust),
-        ],
-        const SizedBox(height: 12),
-        Text(seeker.localityLabel),
-        const SizedBox(height: 4),
-        Text(seeker.budgetLabel),
-        const SizedBox(height: 4),
-        Text(homiziText(context, seeker.moveInLabel)),
-        if (seeker.traits.thoughts.trim().isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(
-            homiziText(context, 'Looking for'),
-            style: Theme.of(context).textTheme.titleMedium,
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 4,
+                left: 4,
+                child: const HomiziBackButton(),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      seeker.age > 0
+                          ? '${seeker.name}, ${seeker.age}'
+                          : seeker.name,
+                      style: handoffHeadline.copyWith(
+                        color: HomiziColors.white,
+                        fontSize: 26,
+                      ),
+                    ),
+                    if (role.isNotEmpty)
+                      Text(
+                        role,
+                        style: handoffLabel.copyWith(color: HomiziColors.white),
+                      ),
+                    if (seeker.trust.anyIdentity) ...[
+                      const SizedBox(height: 8),
+                      const HandoffPill(
+                        label: 'Verified',
+                        tone: HandoffTone.success,
+                        icon: Icons.verified_outlined,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(seeker.traits.thoughts.trim()),
-        ],
-        const SizedBox(height: 20),
-        FilledButton(
-          key: const Key('flatmate-compatibility'),
-          onPressed: _score,
-          child: Text(homiziText(context, 'Compatibility')),
         ),
-        const SizedBox(height: 8),
-        FilledButton(
-          key: const Key('flatmate-interested'),
-          onPressed: _busy ? null : () => unawaited(_act(pass: false)),
-          child: Text(homiziText(context, 'Interested')),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('flatmate-pass'),
-          onPressed: _busy ? null : () => unawaited(_act(pass: true)),
-          child: Text(homiziText(context, 'Pass')),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('flatmate-open-chats'),
-          onPressed: () => context.go(RoutePaths.matches),
-          child: Text(homiziText(context, 'Chats')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          child: Column(
+            children: [
+              if (seeker.score > 0)
+                HandoffSection(
+                  child: Row(
+                    children: [
+                      CompatibilityChip(
+                        seekerId: seeker.id,
+                        score: seeker.score,
+                        onPressed: _score,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homiziText(context, 'Homizi Fit with you'),
+                              style: handoffBody.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              homiziText(context, 'From the answers you share'),
+                              style: handoffLabel,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (seeker.trust.anyIdentity) ...[
+                const SizedBox(height: 12),
+                IdentityBadgeRow(badges: seeker.trust),
+              ],
+              if (lives.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                HandoffSection(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'How ${_first(seeker.name)} lives'),
+                        style: handoffSectionTitle.copyWith(fontSize: 17),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final line in lives)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: HomiziColors.soft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                line,
+                                style: handoffBody.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (looking.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                HandoffSection(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'Looking for'),
+                        style: handoffSectionTitle.copyWith(fontSize: 17),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(looking, style: handoffLabel.copyWith(fontSize: 14)),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              HandoffSecondaryCta(
+                buttonKey: const Key('flatmate-compatibility'),
+                label: homiziText(context, 'Compatibility'),
+                onPressed: _score,
+              ),
+              const SizedBox(height: 8),
+              HandoffSecondaryCta(
+                buttonKey: const Key('flatmate-open-chats'),
+                label: homiziText(context, 'Chats'),
+                onPressed: () => context.go(RoutePaths.matches),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
+}
+
+String _first(String name) {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) {
+    return 'they';
+  }
+  return trimmed.split(' ').first;
+}
+
+List<String> _howTheyLive(RoommateSeeker seeker) {
+  final traits = seeker.traits;
+  return [
+    switch (traits.food) {
+      'veg' => 'Vegetarian',
+      'eggetarian' => 'Eggetarian',
+      'non_veg' => 'Non-vegetarian',
+      _ => '',
+    },
+    switch (traits.smoking) {
+      'never' => 'Non-smoker',
+      'sometimes' => 'Smokes sometimes',
+      'regularly' => 'Smokes',
+      _ => '',
+    },
+    switch (traits.sleep) {
+      'early' => 'Early riser',
+      'night' => 'Night owl',
+      'flexible' => 'Flexible sleep',
+      _ => '',
+    },
+    switch (traits.cleanliness) {
+      5 || 4 => 'Very tidy',
+      3 => 'Tidy',
+      1 || 2 => 'Relaxed about tidying',
+      _ => '',
+    },
+    if (traits.pets == 'none') 'No pets',
+    if (traits.pets == 'has') 'Has pets',
+    if (traits.pets == 'ok') 'Pets are ok',
+  ].where((line) => line.isNotEmpty).toList();
+}
+
+String _lookingFor(RoommateSeeker seeker) {
+  final thoughts = seeker.traits.thoughts.trim();
+  final bio = seeker.bio.trim();
+  final bits = <String>[
+    if (thoughts.isNotEmpty) thoughts,
+    if (bio.isNotEmpty && bio != thoughts) bio,
+    if (seeker.localityLabel.trim().isNotEmpty) seeker.localityLabel,
+    if (seeker.budgetLabel != 'Budget not set') seeker.budgetLabel,
+    if (seeker.traits.moveIn != null) seeker.moveInLabel,
+  ];
+  return bits.join(' · ');
 }

@@ -163,186 +163,193 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   @override
   Widget build(BuildContext context) {
     final years = [for (var year = 2025; year <= 2028; year++) year];
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Rent receipts'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Rent receipt')),
       ),
-      body: Column(
+      body: HandoffPage(
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.soft,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          Text(
+            homiziText(
+              context,
+              "Download monthly receipts for HRA. The owner's PAN is added when they share it.",
+            ),
+            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
+          ),
+          if (_saved.isEmpty)
+            Text(
+              homiziText(
+                context,
+                'No receipts yet. A receipt stays on your account so you can download it again.',
+              ),
+              key: const Key('receipt-empty'),
+              style: handoffLabel,
+            )
+          else
+            HandoffSection(
+              padding: EdgeInsets.zero,
+              child: Column(
                 children: [
-                  Text(
-                    homiziText(
-                      context,
-                      'For a payment you already made. HOMIZI does not collect the rent.',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    key: const Key('receipt-tenant'),
-                    controller: _tenant,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Tenant'),
-                      hintText: homiziText(context, 'Tenant name'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('receipt-owner'),
-                    controller: _owner,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Owner'),
-                      hintText: homiziText(context, 'Owner name'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('receipt-address'),
-                    controller: _address,
-                    minLines: 2,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Property address'),
-                      hintText: homiziText(
-                        context,
-                        '18, 4th Cross, Koramangala 5th Block, Bengaluru',
+                  for (var i = 0; i < _saved.length; i++)
+                    HandoffRow(
+                      rowKey: Key('receipt-${_saved[i].id}'),
+                      title: monthSpan(
+                        _saved[i].periodStart,
+                        _saved[i].periodEnd,
+                      ),
+                      subtitle:
+                          '${_saved[i].tenantName} · ${formatInr(_saved[i].monthlyRentInr)}',
+                      leading: const IconTile(
+                        icon: Icons.description_outlined,
+                        meaning: IconTileMeaning.chat,
+                        label: 'Receipt',
+                      ),
+                      divider: i < _saved.length - 1,
+                      trailing: TextButton(
+                        key: Key('receipt-download-${_saved[i].id}'),
+                        onPressed: _busy
+                            ? null
+                            : () => unawaited(_save(again: _saved[i])),
+                        child: Text(homiziText(context, 'Download')),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('receipt-rent'),
-                    controller: _rent,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Monthly rent'),
-                      hintText: '28000',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _month(
-                          _startMonth,
-                          (value) => _startMonth = value,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _year(
-                          years,
-                          _startYear,
-                          (value) => _startYear = value,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _month(_endMonth, (value) => _endMonth = value),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _year(
-                          years,
-                          _endYear,
-                          (value) => _endYear = value,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('receipt-pan'),
-                    controller: _pan,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Owner PAN, optional'),
-                      hintText: homiziText(
-                        context,
-                        'Leave blank if you do not have it',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  KitChoiceField<String>(
-                    key: const Key('receipt-mode'),
-                    label: 'Payment mode',
-                    icon: RealLifeIcons.wallet,
-                    selected: _mode,
-                    options: [
-                      for (final mode in paymentModes)
-                        KitOption(
-                          value: mode,
-                          label: paymentModeLabel(mode),
-                          icon: RealLifeIcons.wallet,
-                        ),
-                    ],
-                    onChanged: (value) => setState(() => _mode = value),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    key: const Key('receipt-save'),
-                    onPressed: _busy ? null : () => unawaited(_save()),
-                    child: Text(homiziText(context, 'Generate PDF')),
-                  ),
-                  if (_note != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      homiziText(context, _note!),
-                      key: const Key('receipt-note'),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Text(
-                    homiziText(context, 'Past receipts'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  if (_saved.isEmpty)
-                    Text(
-                      homiziText(
-                        context,
-                        'No receipts yet. A receipt stays on your account so you can download it again.',
-                      ),
-                      key: const Key('receipt-empty'),
-                    )
-                  else
-                    for (final receipt in _saved)
-                      Card.filled(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          key: Key('receipt-${receipt.id}'),
-                          title: Text(receipt.tenantName),
-                          subtitle: Text(
-                            '${formatInr(receipt.monthlyRentInr)} · ${monthSpan(receipt.periodStart, receipt.periodEnd)}',
-                          ),
-                          trailing: IconButton(
-                            key: Key('receipt-download-${receipt.id}'),
-                            tooltip: homiziText(context, 'Download'),
-                            onPressed: _busy
-                                ? null
-                                : () => unawaited(_save(again: receipt)),
-                            icon: const Icon(Icons.download_outlined),
-                          ),
-                        ),
-                      ),
                 ],
               ),
             ),
+          if (_saved.isNotEmpty)
+            HandoffSecondaryCta(
+              label: homiziText(context, 'Download all for this year'),
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      for (final receipt in _saved) {
+                        await _save(again: receipt);
+                      }
+                    },
+            ),
+          HandoffSection(
+            child: Column(
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    'For a payment you already made. HOMIZI does not collect the rent.',
+                  ),
+                  style: handoffLabel,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('receipt-tenant'),
+                  controller: _tenant,
+                  decoration: _box(context, 'Tenant'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('receipt-owner'),
+                  controller: _owner,
+                  decoration: _box(context, 'Owner'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('receipt-address'),
+                  controller: _address,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: _box(context, 'Property address'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('receipt-rent'),
+                  controller: _rent,
+                  keyboardType: TextInputType.number,
+                  decoration: _box(context, 'Monthly rent'),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _month(
+                        _startMonth,
+                        (value) => _startMonth = value,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _year(
+                        years,
+                        _startYear,
+                        (value) => _startYear = value,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _month(_endMonth, (value) => _endMonth = value),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _year(
+                        years,
+                        _endYear,
+                        (value) => _endYear = value,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('receipt-pan'),
+                  controller: _pan,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: _box(context, 'Owner PAN, optional'),
+                ),
+                const SizedBox(height: 12),
+                KitChoiceField<String>(
+                  key: const Key('receipt-mode'),
+                  label: 'Payment mode',
+                  icon: RealLifeIcons.wallet,
+                  selected: _mode,
+                  options: [
+                    for (final mode in paymentModes)
+                      KitOption(
+                        value: mode,
+                        label: paymentModeLabel(mode),
+                        icon: RealLifeIcons.wallet,
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _mode = value),
+                ),
+                const SizedBox(height: 16),
+                HandoffCta(
+                  buttonKey: const Key('receipt-save'),
+                  label: homiziText(context, 'Generate PDF'),
+                  busy: _busy,
+                  onPressed: () => unawaited(_save()),
+                ),
+              ],
+            ),
           ),
+          if (_note != null)
+            Text(
+              homiziText(context, _note!),
+              key: const Key('receipt-note'),
+              style: handoffBody,
+            ),
         ],
       ),
+    );
+  }
+
+  InputDecoration _box(BuildContext context, String label) {
+    return InputDecoration(
+      labelText: homiziText(context, label),
+      filled: true,
+      fillColor: HomiziColors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 

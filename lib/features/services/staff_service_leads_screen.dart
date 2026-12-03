@@ -10,6 +10,7 @@ import 'package:homizi/features/moderation/moderation_providers.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_lead_gateway.dart';
 import 'package:homizi/features/services/service_providers.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class StaffServiceLeadsScreen extends ConsumerStatefulWidget {
   const StaffServiceLeadsScreen({super.key});
@@ -22,6 +23,7 @@ class StaffServiceLeadsScreen extends ConsumerStatefulWidget {
 class _StaffServiceLeadsScreenState
     extends ConsumerState<StaffServiceLeadsScreen> {
   var _loading = true;
+  var _tab = 0;
   String? _note;
   List<ServiceLead> _rows = const [];
 
@@ -84,64 +86,129 @@ class _StaffServiceLeadsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    final buckets = <String, List<ServiceLead>>{
+      'requested': [
+        for (final lead in _rows)
+          if (lead.status == 'requested') lead,
+      ],
+      'contacted': [
+        for (final lead in _rows)
+          if (lead.status == 'contacted') lead,
+      ],
+      'closed': [
+        for (final lead in _rows)
+          if (lead.status == 'closed') lead,
+      ],
+    };
+    final key = switch (_tab) {
+      1 => 'contacted',
+      2 => 'closed',
+      _ => 'requested',
+    };
+    final visible = buckets[key] ?? const <ServiceLead>[];
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Service leads'),
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Service requests')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
+          : Column(
               children: [
-                Text(
-                  homiziText(
-                    context,
-                    'Requests from people who asked a HOMIZI partner to contact them. Phone numbers and email addresses are not shown.',
-                  ),
-                ),
-                if (_note != null) ...[
-                  const SizedBox(height: 12),
-                  Text(homiziText(context, _note!)),
-                ],
-                if (_rows.isEmpty && _note == null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Text(homiziText(context, 'No requests yet.')),
-                  ),
-                for (final lead in _rows)
-                  Card(
-                    color: HomiziColors.white,
-                    child: ListTile(
-                      title: Text(homiziText(context, lead.kind.label)),
-                      subtitle: Text(
-                        '${lead.fromLocality}${lead.toLocality == null ? '' : ' to ${lead.toLocality}'}, ${lead.city}',
-                      ),
-                      trailing: DropdownButton<String>(
-                        value: lead.status,
-                        items: [
-                          for (final status in serviceLeadStatuses)
-                            DropdownMenuItem(
-                              value: status,
-                              child: Text(
-                                homiziText(context, switch (status) {
-                                  'contacted' => 'Contacted',
-                                  'closed' => 'Closed',
-                                  _ => 'Requested',
-                                }),
-                              ),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            unawaited(_setStatus(lead, value));
-                          }
-                        },
+                const ColoredBox(
+                  color: HomiziColors.ink,
+                  child: SizedBox(
+                    height: 36,
+                    width: double.infinity,
+                    child: Center(
+                      child: Text(
+                        'STAFF ONLY',
+                        style: TextStyle(
+                          color: HomiziColors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
+                ),
+                Expanded(
+                  child: HandoffPage(
+                    children: [
+                      HandoffTabs(
+                        labels: [
+                          'New · ${buckets['requested']!.length}',
+                          'Quoted · ${buckets['contacted']!.length}',
+                          'Done · ${buckets['closed']!.length}',
+                        ],
+                        index: _tab,
+                        onChanged: (value) => setState(() => _tab = value),
+                      ),
+                      Text(
+                        homiziText(
+                          context,
+                          'Requests from people who asked a HOMIZI partner to contact them. Phone numbers and email addresses are not shown.',
+                        ),
+                        style: handoffLabel,
+                      ),
+                      if (_note != null) Text(homiziText(context, _note!)),
+                      if (visible.isEmpty && _note == null)
+                        Text(
+                          homiziText(context, 'No requests yet.'),
+                          style: handoffLabel,
+                        )
+                      else if (visible.isNotEmpty)
+                        HandoffSection(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < visible.length; i++)
+                                HandoffRow(
+                                  title: homiziText(
+                                    context,
+                                    visible[i].kind.label,
+                                  ),
+                                  subtitle:
+                                      '${visible[i].fromLocality}${visible[i].toLocality == null ? '' : ' to ${visible[i].toLocality}'}, ${visible[i].city}',
+                                  leading: IconTile(
+                                    icon: Icons.home_repair_service_outlined,
+                                    meaning: IconTileMeaning.money,
+                                    label: visible[i].kind.label,
+                                  ),
+                                  divider: i < visible.length - 1,
+                                  trailing: DropdownButton<String>(
+                                    value: visible[i].status,
+                                    items: [
+                                      for (final status in serviceLeadStatuses)
+                                        DropdownMenuItem(
+                                          value: status,
+                                          child: Text(
+                                            homiziText(
+                                              context,
+                                              switch (status) {
+                                                'contacted' => 'Contacted',
+                                                'closed' => 'Closed',
+                                                _ => 'Requested',
+                                              },
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                    onChanged: (value) {
+                                      if (value != null) {
+                                        unawaited(
+                                          _setStatus(visible[i], value),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
     );

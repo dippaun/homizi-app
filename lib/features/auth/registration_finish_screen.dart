@@ -163,9 +163,9 @@ class _RegistrationFinishScreenState
     }
     return Scaffold(
       key: const Key('registration-finish-screen'),
-      backgroundColor: HomiziColors.white,
-      body: PageBackground(
-        variant: PageBackgroundVariant.soft,
+      backgroundColor: HomiziColors.soft,
+      body: ColoredBox(
+        color: HomiziColors.soft,
         child: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -229,47 +229,50 @@ class _RegistrationFinishScreenState
       'roommate' => 'Flatmate matches around $place are ready.',
       _ => 'Homes in $place are ready on your feed.',
     };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+    return ColoredBox(
+      color: HomiziColors.white,
       child: Column(
         children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.6, end: 1),
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeOutBack,
-            builder: (context, scale, child) {
-              return Transform.scale(scale: scale, child: child);
-            },
-            child: const Icon(
-              Icons.check_circle,
-              color: HomiziColors.success,
-              size: 64,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+              child: Column(
+                children: [
+                  const HandoffPop(
+                    child: Icon(
+                      Icons.check_circle,
+                      color: HomiziColors.success,
+                      size: 96,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    homiziText(context, "You're all set"),
+                    key: const Key('registration-success'),
+                    textAlign: TextAlign.center,
+                    style: handoffHeadline.copyWith(fontSize: 26),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(
+                      context,
+                      'Your answers are saved once and used everywhere: your profile, roommate card and Homizi Fit.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
+                  ),
+                  const SizedBox(height: 16),
+                  HandoffSection(child: Text(detail, style: handoffBody)),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            homiziText(context, "You're all set"),
-            key: const Key('registration-success'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
+          HandoffBottomBar(
+            child: HandoffCta(
+              buttonKey: const Key('registration-home'),
+              label: homiziText(context, 'Show my matches'),
+              onPressed: _home,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, detail),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.4),
-          ),
-          const Spacer(),
-          ShGradientButton(
-            buttonKey: const Key('registration-home'),
-            label: 'Home',
-            icon: Icons.home_rounded,
-            onPressed: _home,
           ),
         ],
       ),

@@ -14,6 +14,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
 import 'package:homizi/features/shell/role_nav.dart';
+import 'package:homizi/ui/kit/handoff_svg.dart';
 
 /// Circular saved photo for the Profile tab. Initials when no photo exists.
 class ProfileNavAvatar extends ConsumerWidget {
@@ -80,10 +81,10 @@ class HomiziBottomNav extends ConsumerWidget {
           NavigationDestination(
             icon: destination.label == 'Profile' && signedIn
                 ? const ProfileNavAvatar(selected: false)
-                : Icon(destination.icon),
+                : handoffNavIcon(destination.icon, selected: false),
             selectedIcon: destination.label == 'Profile' && signedIn
                 ? const ProfileNavAvatar(selected: true)
-                : Icon(destination.selectedIcon),
+                : handoffNavIcon(destination.selectedIcon, selected: true),
             label: homiziText(context, destination.label),
           ),
       ],

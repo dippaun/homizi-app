@@ -9,7 +9,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/verification/identity_verification_gateway.dart';
-import 'package:homizi/core/widgets/homizi_tab_header.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/profile_records.dart';
@@ -218,14 +217,11 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                               padding: const EdgeInsets.fromLTRB(4, 4, 20, 8),
                               child: Column(
                                 children: [
-                                  HomiziTabHeader(
-                                    title: Text(
-                                      homiziText(context, 'Profile'),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(color: HomiziColors.ink),
-                                    ),
+                                  HandoffBar(
+                                    title: homiziText(context, 'Your activity'),
+                                    onBack: () => handoffLeave(context),
+                                    backgroundColor: HomiziColors.soft,
+                                    showDivider: false,
                                   ),
                                   const SizedBox(height: 4),
                                   ProfilePhotoRow(
@@ -650,50 +646,71 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                                   Text(
                                     homiziText(context, 'My activity'),
                                     key: const Key('profile-activity'),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleLarge,
+                                    style: handoffSectionTitle,
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 8),
+                                  _HubStats(activity: _activity),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    homiziText(context, 'Recent'),
+                                    style: handoffSectionTitle,
+                                  ),
+                                  const SizedBox(height: 8),
                                   const PublishedActivitySection(),
-                                  _ActivityRow(
-                                    title: 'Saved',
-                                    icon: Icons.favorite_border,
-                                    count: _activity.savedCount,
-                                    onTap: () =>
-                                        _open(RoutePaths.saved, go: true),
+                                  HandoffRowGroup(
+                                    children: [
+                                      _ActivityRow(
+                                        title: 'Saved',
+                                        icon: Icons.favorite_border,
+                                        count: _activity.savedCount,
+                                        onTap: () =>
+                                            _open(RoutePaths.saved, go: true),
+                                      ),
+                                      _ActivityRow(
+                                        title: 'Recently viewed',
+                                        icon: Icons.history,
+                                        count: _activity.viewedAvailable
+                                            ? _activity.viewedCount
+                                            : null,
+                                        onTap: () =>
+                                            _open(RoutePaths.recentlyViewed),
+                                      ),
+                                      _ActivityRow(
+                                        title: 'Requests',
+                                        icon: Icons.assignment_outlined,
+                                        count: _activity.requestCount,
+                                        onTap: () =>
+                                            _open(RoutePaths.personalize),
+                                      ),
+                                      _ActivityRow(
+                                        title: 'Visits',
+                                        icon: Icons.event_outlined,
+                                        count: _activity.visitCount,
+                                        buttonKey: const Key(
+                                          'activity-open-visits',
+                                        ),
+                                        onTap: () => _open(visitsPath),
+                                      ),
+                                      _ActivityRow(
+                                        title: 'Matches',
+                                        icon: Icons.handshake_outlined,
+                                        count: _activity.matchCount,
+                                        onTap: () =>
+                                            _open(RoutePaths.matches, go: true),
+                                      ),
+                                    ],
                                   ),
-                                  _ActivityRow(
-                                    title: 'Recently viewed',
-                                    icon: Icons.history,
-                                    count: _activity.viewedAvailable
-                                        ? _activity.viewedCount
-                                        : null,
-                                    onTap: () =>
-                                        _open(RoutePaths.recentlyViewed),
-                                  ),
-                                  _ActivityRow(
-                                    title: 'Requests',
-                                    icon: Icons.assignment_outlined,
-                                    count: _activity.requestCount,
-                                    onTap: () => _open(RoutePaths.personalize),
-                                  ),
-                                  _ActivityRow(
-                                    title: 'Visits',
-                                    icon: Icons.event_outlined,
-                                    count: _activity.visitCount,
-                                    buttonKey: const Key(
-                                      'activity-open-visits',
+                                  if (_activity.requestCount > 0) ...[
+                                    const SizedBox(height: 12),
+                                    HandoffSecondaryCta(
+                                      label: homiziText(
+                                        context,
+                                        'See who asked about you',
+                                      ),
+                                      onPressed: () =>
+                                          _open(RoutePaths.profileInquiries),
                                     ),
-                                    onTap: () => _open(visitsPath),
-                                  ),
-                                  _ActivityRow(
-                                    title: 'Matches',
-                                    icon: Icons.handshake_outlined,
-                                    count: _activity.matchCount,
-                                    onTap: () =>
-                                        _open(RoutePaths.matches, go: true),
-                                  ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -961,38 +978,61 @@ class _ActivityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (count == null) {
+      return const SizedBox.shrink();
+    }
     final slug = title.toLowerCase().replaceAll(' ', '-');
-    return FadeUp(
-      delay: const Duration(milliseconds: 60),
-      child: InkWell(
-        key: buttonKey,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                _IconBadge(icon, title),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    homiziText(context, title),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Text(
-                  count == null ? '—' : '$count',
-                  key: Key('activity-$slug'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(width: 8),
-                const _RoundArrow(),
-              ],
-            ),
-          ),
-        ),
+    return HandoffRow(
+      rowKey: buttonKey,
+      title: homiziText(context, title),
+      leading: IconTile(icon: icon, meaning: iconMeaning(icon), label: title),
+      trailing: Text(
+        '$count',
+        key: Key('activity-$slug'),
+        style: handoffTitle.copyWith(fontSize: 16),
       ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _HubStats extends StatelessWidget {
+  const _HubStats({required this.activity});
+
+  final ProfileActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = <Widget>[
+      if (activity.viewedAvailable)
+        HandoffStat(
+          value: '${activity.viewedCount}',
+          label: 'Profile views',
+          meaning: IconTileMeaning.alerts,
+          icon: Icons.visibility_outlined,
+        ),
+      HandoffStat(
+        value: '${activity.matchCount}',
+        label: 'Matches',
+        meaning: IconTileMeaning.likes,
+        icon: Icons.favorite_border,
+        tone: HandoffTone.roommate,
+      ),
+      HandoffStat(
+        value: '${activity.requestCount}',
+        label: 'Inquiries',
+        meaning: IconTileMeaning.chat,
+        icon: Icons.mail_outline,
+        tone: HandoffTone.success,
+      ),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: tiles[i]),
+        ],
+      ],
     );
   }
 }

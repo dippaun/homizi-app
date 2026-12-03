@@ -8,11 +8,11 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
+import 'package:homizi/features/notifications/domain/notice_category.dart';
 import 'package:homizi/features/notifications/live_tenant_notices.dart';
 import 'package:homizi/features/notifications/notification_gateway.dart';
 import 'package:homizi/features/notifications/notification_providers.dart';
@@ -31,6 +31,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   var _loading = true;
   var _ticket = 0;
+  var _filter = NoticeCategory.all;
   String? _error;
   InboxSnapshot _inbox = const InboxSnapshot(items: []);
   var _live = const <TenantLiveNotice>[];
@@ -165,30 +166,56 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final live = [
       for (final item in _live)
-        if (!_hiddenLive.contains(item.id)) item,
+        if (!_hiddenLive.contains(item.id))
+          if (_filter == NoticeCategory.all) item,
+    ];
+    final notices = [
+      for (final notice in _inbox.items)
+        if (_filter == NoticeCategory.all ||
+            categoryForType(notice.type) == _filter)
+          notice,
     ];
     final unread = _inbox.items.any((item) => item.unread);
-    final empty = live.isEmpty && _inbox.items.isEmpty;
-    return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Notifications')),
-        actions: [
-          if (unread)
-            TextButton(
-              key: const Key('mark-all-read'),
-              onPressed: () => unawaited(
-                _apply(
-                  () => ref.read(notificationGatewayProvider).markAllRead(),
+    final empty = live.isEmpty && notices.isEmpty;
+    final now = DateTime.now();
+    bool isToday(DateTime time) {
+      final local = time.toLocal();
+      return local.year == now.year &&
+          local.month == now.month &&
+          local.day == now.day;
+    }
+
+    final today = [
+      for (final notice in notices)
+        if (isToday(notice.createdAt)) notice,
+    ];
+    final earlier = [
+      for (final notice in notices)
+        if (!isToday(notice.createdAt)) notice,
+    ];
+    return HandoffScaffold(
+      bar: HandoffBar(
+        title: homiziText(context, 'Notifications'),
+        onBack: () => handoffLeave(context),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (unread)
+              TextButton(
+                key: const Key('mark-all-read'),
+                onPressed: () => unawaited(
+                  _apply(
+                    () => ref.read(notificationGatewayProvider).markAllRead(),
+                  ),
                 ),
+                child: Text(homiziText(context, 'Mark all read')),
               ),
-              child: Text(homiziText(context, 'Mark all read')),
+            TextButton(
+              onPressed: () => context.push(RoutePaths.settings),
+              child: Text(homiziText(context, 'Settings')),
             ),
-        ],
+          ],
+        ),
       ),
       body: ColoredBox(
         color: HomiziColors.soft,
@@ -199,6 +226,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final category in const [
+                      NoticeCategory.all,
+                      NoticeCategory.matches,
+                      NoticeCategory.visits,
+                      NoticeCategory.listings,
+                    ])
+                      HandoffPill(
+                        label: category == NoticeCategory.listings
+                            ? 'Homes'
+                            : categoryLabel(category),
+                        tone: _filter == category
+                            ? HandoffTone.ink
+                            : HandoffTone.neutral,
+                        onTap: () => setState(() => _filter = category),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 Text(
                   homiziText(context, InboxCopy.safety),
                   key: const Key('inbox-safety'),
@@ -224,7 +273,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 else
                   Column(
                     key: const Key('notification-list'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (live.isNotEmpty || today.isNotEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text('TODAY', style: handoffLabel),
+                        ),
                       for (final item in live)
                         _LiveTile(
                           notice: item,
@@ -232,7 +287,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             _hiddenLive.add(item.id);
                           }),
                         ),
-                      for (final notice in _inbox.items)
+                      for (final notice in today)
                         Dismissible(
                           key: ValueKey(notice.id),
                           direction: DismissDirection.endToStart,
@@ -260,6 +315,40 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             ),
                           ),
                         ),
+                      if (earlier.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 8),
+                          child: Text('EARLIER', style: handoffLabel),
+                        ),
+                        for (final notice in earlier)
+                          Dismissible(
+                            key: ValueKey(notice.id),
+                            direction: DismissDirection.endToStart,
+                            onDismissed: (_) => unawaited(
+                              _apply(
+                                () => ref
+                                    .read(notificationGatewayProvider)
+                                    .dismiss(notice.id),
+                              ),
+                            ),
+                            background: Container(
+                              alignment: Alignment.centerRight,
+                              color: HomiziColors.mist,
+                              padding: const EdgeInsets.only(right: 16),
+                              child: const Icon(Icons.delete_outline),
+                            ),
+                            child: _NoticeTile(
+                              notice: notice,
+                              onMarkRead: () => unawaited(
+                                _apply(
+                                  () => ref
+                                      .read(notificationGatewayProvider)
+                                      .markRead(notice.id),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ],
                   ),
               ],
