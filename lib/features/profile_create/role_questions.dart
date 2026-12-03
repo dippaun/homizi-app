@@ -77,73 +77,111 @@ const brokerPayerOptions = <(String, String)>[
   ('both', 'Both'),
 ];
 
-bool ownerRegistrationReady(ProfileCreateDraft draft) {
+/// Every owner question is answered on this device or already on the server.
+///
+/// A question the server already holds is hidden on the page, so it has to
+/// count as answered here. Otherwise the page asks for nothing and still
+/// refuses Continue.
+bool ownerRegistrationReady(
+  ProfileCreateDraft draft, {
+  RegistrationGaps? saved,
+}) {
   if (!draft.roles.contains('host')) {
     return true;
   }
-  return profileTagged(draft.tags, 'owner_type') != null &&
-      profileTagged(draft.tags, 'owner_rel') != null &&
-      profileTagged(draft.tags, 'owner_count') != null &&
-      profileTagged(draft.tags, 'owner_reply') != null &&
-      _codes(draft.tags, 'owner_tenant').isNotEmpty &&
-      (profileTagged(draft.tags, 'owner_doc') ?? '').isNotEmpty;
+  bool onServer(String key) => saved?.answered(key) ?? false;
+  bool has(String prefix, String key) =>
+      profileTagged(draft.tags, prefix) != null || onServer(key);
+  final proof =
+      (profileTagged(draft.tags, 'owner_doc') ?? '').isNotEmpty ||
+      (saved?.uploaded.contains('ownership_proof') ?? false);
+  return has('owner_type', 'owner_type') &&
+      has('owner_rel', 'relation_to_property') &&
+      has('owner_count', 'properties_count') &&
+      has('owner_reply', 'owner_response_time') &&
+      (_codes(draft.tags, 'owner_tenant').isNotEmpty ||
+          onServer('preferred_tenant_types')) &&
+      proof;
 }
 
-bool brokerRegistrationReady(ProfileCreateDraft draft) {
+/// Same rule as [ownerRegistrationReady] for the broker questions.
+bool brokerRegistrationReady(
+  ProfileCreateDraft draft, {
+  RegistrationGaps? saved,
+}) {
   if (!draft.roles.contains('partner')) {
     return true;
   }
-  final type = profileTagged(draft.tags, 'broker_type');
-  final fee = profileTagged(draft.tags, 'broker_fee');
-  final years = int.tryParse(profileTagged(draft.tags, 'broker_years') ?? '');
-  if (type == null || fee == null || years == null || years < 0 || years > 60) {
+  bool onServer(String key) => saved?.answered(key) ?? false;
+  String? tag(String prefix) => profileTagged(draft.tags, prefix);
+  final type = tag('broker_type');
+  final fee = tag('broker_fee');
+  if (type == null && !onServer('broker_type')) {
     return false;
   }
-  if (type == 'agency') {
-    final agency = profileTagged(draft.tags, 'broker_agency') ?? '';
-    final address = profileTagged(draft.tags, 'broker_address') ?? '';
-    if (agency.trim().length < 2 || address.trim().length < 2) {
+  if (fee == null && !onServer('commission_model')) {
+    return false;
+  }
+  final yearsRaw = tag('broker_years');
+  if (yearsRaw == null) {
+    if (!onServer('years_experience')) {
+      return false;
+    }
+  } else {
+    final years = int.tryParse(yearsRaw);
+    if (years == null || years < 0 || years > 60) {
       return false;
     }
   }
-  if (_codes(draft.tags, 'broker_deal').isEmpty) {
+  if (type == 'agency') {
+    final agency = tag('broker_agency') ?? '';
+    final address = tag('broker_address') ?? '';
+    if (agency.trim().length < 2 && !onServer('agency_name')) {
+      return false;
+    }
+    if (address.trim().length < 2 && !onServer('office_address')) {
+      return false;
+    }
+  }
+  if (_codes(draft.tags, 'broker_deal').isEmpty && !onServer('deals_in')) {
     return false;
   }
-  if (_codes(draft.tags, 'broker_city').isEmpty) {
+  if (_codes(draft.tags, 'broker_city').isEmpty && !onServer('broker_cities')) {
     return false;
   }
-  if (_codes(draft.tags, 'broker_area').isEmpty) {
+  if (_codes(draft.tags, 'broker_area').isEmpty &&
+      !onServer('broker_localities')) {
     return false;
   }
-  if (fee != 'no_fee' && profileTagged(draft.tags, 'broker_payer') == null) {
+  if (fee != null &&
+      fee != 'no_fee' &&
+      tag('broker_payer') == null &&
+      !onServer('commission_charged_to')) {
     return false;
   }
   if (fee == 'fixed_amount' ||
       fee == 'percent_of_rent' ||
       fee == 'days_of_rent') {
-    final amount = num.tryParse(
-      profileTagged(draft.tags, 'broker_amount') ?? '',
-    );
-    if (amount == null || amount < 0) {
+    final amount = num.tryParse(tag('broker_amount') ?? '');
+    if ((amount == null || amount < 0) && !onServer('commission_value')) {
       return false;
     }
   }
-  final rera = profileTagged(draft.tags, 'broker_rera');
-  if (rera != 'yes' && rera != 'no') {
+  final rera = tag('broker_rera');
+  if (rera != 'yes' && rera != 'no' && !onServer('rera_registered')) {
     return false;
   }
   if (rera == 'yes') {
-    final number = profileTagged(draft.tags, 'broker_rera_no') ?? '';
-    if (!RegExp(r'^[A-Za-z0-9/-]{5,40}$').hasMatch(number)) {
+    final number = tag('broker_rera_no') ?? '';
+    if (!RegExp(r'^[A-Za-z0-9/-]{5,40}$').hasMatch(number) &&
+        !onServer('rera_number')) {
       return false;
     }
-    if (profileTagged(draft.tags, 'broker_rera_state') == null) {
+    if (tag('broker_rera_state') == null && !onServer('rera_state')) {
       return false;
     }
-    if (DateTime.tryParse(
-          profileTagged(draft.tags, 'broker_rera_till') ?? '',
-        ) ==
-        null) {
+    if (DateTime.tryParse(tag('broker_rera_till') ?? '') == null &&
+        !onServer('rera_valid_till')) {
       return false;
     }
   }
@@ -248,12 +286,13 @@ class RoleRegistrationQuestions extends ConsumerWidget {
       const SizedBox(height: 8),
       OutlinedButton.icon(
         key: const Key('owner-proof'),
-        onPressed: () => unawaited(_proof(ref)),
+        onPressed: () => unawaited(_proof(context, ref)),
         icon: const Icon(Icons.upload_file_outlined),
         label: Text(
           homiziText(
             context,
-            proof == null || proof.isEmpty
+            (proof == null || proof.isEmpty) &&
+                    !(missing?.uploaded.contains('ownership_proof') ?? false)
                 ? 'Upload ownership proof'
                 : 'Ownership proof saved',
           ),
@@ -453,20 +492,35 @@ class RoleRegistrationQuestions extends ConsumerWidget {
     );
   }
 
-  Future<void> _proof(WidgetRef ref) async {
+  Future<void> _proof(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final bytes = await ref.read(profileImageSourceProvider).pickProfilePhoto();
     if (bytes == null || bytes.isEmpty) {
       return;
     }
-    final saved = await saveListingSelfie(
-      bytes: bytes,
-      remote: listingSelfieRemoteForCurrentSession(
-        connect:
-            ref.read(appConfigProvider).connectsToSupabase && !demoModeOn(ref),
-      ),
-    );
-    final path = saved.storagePath;
+    String? path;
+    try {
+      final saved = await saveListingSelfie(
+        bytes: bytes,
+        remote: listingSelfieRemoteForCurrentSession(
+          connect:
+              ref.read(appConfigProvider).connectsToSupabase &&
+              !demoModeOn(ref),
+        ),
+      );
+      path = saved.storagePath;
+    } on Object {
+      path = null;
+    }
     if (path == null || path.isEmpty) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          key: Key('owner-proof-error'),
+          content: Text(
+            'The proof could not be uploaded. Check the connection and try again.',
+          ),
+        ),
+      );
       return;
     }
     await RegistrationRepository.mirrorRoleDocument(
@@ -475,6 +529,7 @@ class RoleRegistrationQuestions extends ConsumerWidget {
       storagePath: path,
     );
     onTags(profileWithTag(tags, 'owner_doc', path));
+    ref.invalidate(registrationMissingProvider('owner'));
   }
 }
 
