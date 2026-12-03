@@ -7,6 +7,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/profile/profile_deep_page.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
@@ -185,8 +186,11 @@ class _RoommateDetailScreenState extends ConsumerState<RoommateDetailScreen> {
     }
     final min = seeker.traits.budgetMinInr;
     final max = seeker.traits.budgetMaxInr;
+    final graph = ref.watch(socialGraphProvider).asData?.value;
     return ProfileDeepPage(
       own: false,
+      matched:
+          graph != null && graph.live && graph.matchedWith(seeker.id, city),
       name: seeker.name,
       occupation: seeker.profession,
       city: seeker.traits.city,

@@ -125,6 +125,10 @@ import 'package:homizi/features/tools/tools_screen.dart';
 import 'package:homizi/features/verification/kyc_screen.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 
+/// Root navigator. Interest and match dialogs use this so they sit above
+/// the page that is open.
+final homiziNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionRefresh();
   ref.listen(sessionProvider, (previous, next) => refresh.ping());
@@ -136,6 +140,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
+    navigatorKey: homiziNavigatorKey,
     initialLocation: RoutePaths.splash,
     refreshListenable: refresh,
     observers: [HomiziToastRouteObserver()],

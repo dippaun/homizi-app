@@ -14,6 +14,7 @@ import 'package:homizi/core/widgets/notifications_button.dart';
 import 'package:homizi/core/widgets/settings_button.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/contact_gate_panel.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
@@ -26,6 +27,8 @@ import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/own_contact_share.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
@@ -71,10 +74,14 @@ class MatchesScreen extends ConsumerWidget {
                 matchedAt: DateTime.utc(2026, 11, 2),
               ),
           ]
-        : mutualMatchRows(
-            discovery: discovery,
-            demoMode: demoMode,
-            roomieLikedIds: roomieLiked,
+        : _sameCityMatches(
+            mutualMatchRows(
+              discovery: discovery,
+              demoMode: demoMode,
+              roomieLikedIds: roomieLiked,
+            ),
+            ref.watch(socialGraphProvider).asData?.value,
+            ref.watch(feedCityProvider),
           );
     final status = preview != ViewStatus.ready
         ? preview
@@ -419,4 +426,18 @@ class _MatchScoreButton extends StatelessWidget {
       ),
     );
   }
+}
+
+List<MatchSummary> _sameCityMatches(
+  List<MatchSummary> matches,
+  SocialSnapshot? graph,
+  String viewerCity,
+) {
+  if (graph == null || !graph.live) {
+    return matches;
+  }
+  return [
+    for (final match in matches)
+      if (graph.showsUser(match.otherUserId, viewerCity)) match,
+  ];
 }

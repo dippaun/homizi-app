@@ -16,6 +16,7 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/host_public_profile.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_deep_page.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
@@ -1269,6 +1270,22 @@ class _Verification extends ConsumerWidget {
   }
 }
 
+Future<void> _likePerson(
+  BuildContext context,
+  WidgetRef ref,
+  Listing listing,
+) async {
+  final message = await ref
+      .read(socialGraphProvider.notifier)
+      .likePerson(listing.hostUserId);
+  if (!context.mounted || message == null) {
+    return;
+  }
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(homiziText(context, message))));
+}
+
 /// Public card for the person who posted a home. Hidden outside the viewer's city.
 class ListingPersonProfile extends ConsumerWidget {
   const ListingPersonProfile({required this.listing, super.key});
@@ -1279,6 +1296,11 @@ class ListingPersonProfile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(feedCityProvider).trim();
     final same = city.isNotEmpty && samePlaceCity(city, listing.city);
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final matched =
+        graph != null &&
+        graph.live &&
+        graph.matchedWith(listing.hostUserId, city);
     return Scaffold(
       backgroundColor: HomiziColors.soft,
       appBar: AppBar(
@@ -1310,6 +1332,8 @@ class ListingPersonProfile extends ConsumerWidget {
                   visitRequests: 0,
                 ),
               ],
+              matched: matched,
+              onLike: () => unawaited(_likePerson(context, ref, listing)),
               onMessage: () => unawaited(
                 openProfileChat(
                   context,

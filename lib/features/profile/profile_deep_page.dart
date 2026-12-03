@@ -57,6 +57,7 @@ class ProfileDeepPage extends StatelessWidget {
     this.onLike,
     this.onSkip,
     this.onMessage,
+    this.matched = false,
     this.fitPercent,
     this.error,
     super.key,
@@ -105,6 +106,7 @@ class ProfileDeepPage extends StatelessWidget {
   final VoidCallback? onLike;
   final VoidCallback? onSkip;
   final VoidCallback? onMessage;
+  final bool matched;
   final int? fitPercent;
   final String? error;
 
@@ -204,6 +206,11 @@ class ProfileDeepPage extends StatelessWidget {
                   const HandoffPill(
                     label: 'Verified',
                     tone: HandoffTone.success,
+                  ),
+                if (matched)
+                  const HandoffPill(
+                    label: 'Matched',
+                    tone: HandoffTone.roommate,
                   ),
                 if (line.isNotEmpty) ...[
                   const SizedBox(height: 6),
