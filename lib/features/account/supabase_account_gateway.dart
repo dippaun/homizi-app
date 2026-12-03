@@ -344,7 +344,7 @@ class SupabaseAccountGateway implements AccountGateway {
         AccountRole.host => 'host',
         AccountRole.both => 'tenant',
       };
-      await RegistrationRepository.startRole(wire);
+      await RegistrationRepository.activateRole(wire);
     });
   }
 
@@ -355,7 +355,7 @@ class SupabaseAccountGateway implements AccountGateway {
       throw const AccountFailure('Choose a role.');
     }
     _requireUser();
-    await _guard(() => RegistrationRepository.startRole(wire));
+    await _guard(() => RegistrationRepository.activateRole(wire));
   }
 
   @override
@@ -1142,7 +1142,7 @@ class SupabaseAccountGateway implements AccountGateway {
         }
       }
     }
-    final homiziWire = isHomiziRoleWire(storedWire) ? storedWire : null;
+    final homiziWire = homiziWireForRegistrationRole(storedWire);
     final role = switch (storedWire) {
       'owner' || 'pg_owner' || 'broker' || 'host' => AccountRole.host,
       'tenant' => AccountRole.tenant,

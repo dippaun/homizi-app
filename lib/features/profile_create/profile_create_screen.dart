@@ -313,12 +313,25 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     if (!mounted || missing.isEmpty) {
       return;
     }
+    const basic = {
+      'first_name',
+      'surname',
+      'public_name',
+      'date_of_birth',
+      'current_city',
+      'avatar',
+      'email',
+      'mobile',
+    };
+    final onBasic = missing.any(basic.contains);
     setState(() {
-      _step = profileStepListing;
+      _step = onBasic ? profileStepBasic : profileStepListing;
       _showDone = false;
-      _errors
-        ..clear()
-        ..['listing'] = 'Answer the questions on this page before continuing.';
+      _errors.clear();
+      if (!onBasic) {
+        _errors['listing'] =
+            'Answer the questions on this page before continuing.';
+      }
     });
   }
 
@@ -569,7 +582,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _put('cleaning', _choice(_cleaning, profileCleaningOptions, 'cleaning'));
     } else if (_step == profileStepListing) {
       final draft = _draft();
-      if (!ownerRegistrationReady(draft) || !brokerRegistrationReady(draft)) {
+      if (!ownerRegistrationReady(draft, saved: _savedAnswers('owner')) ||
+          !brokerRegistrationReady(draft, saved: _savedAnswers('broker'))) {
         _put('listing', 'Answer the questions on this page before continuing.');
       }
     } else if (_step == profileStepBudget) {
@@ -764,9 +778,14 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       return;
     }
     ref.read(registrationBypassProvider.notifier).markDone();
-    ref.read(registrationHomePassProvider.notifier).allow();
     ref.invalidate(registrationGateProvider);
     final router = GoRouter.maybeOf(context);
+    if (widget.registrationFinish && router != null) {
+      // Registration ends on "You're all set". Its button opens Home.
+      router.go('${RoutePaths.registerFinish}?ready=1');
+      return;
+    }
+    ref.read(registrationHomePassProvider.notifier).allow();
     if (router != null) {
       router.go(RoutePaths.home);
       return;
@@ -2926,16 +2945,23 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         if (!host && !partner && !sharer) {
           return true;
         }
-        if (host && !ownerRegistrationReady(draft)) {
+        if (host &&
+            !ownerRegistrationReady(draft, saved: _savedAnswers('owner'))) {
           return false;
         }
-        if (partner && !brokerRegistrationReady(draft)) {
+        if (partner &&
+            !brokerRegistrationReady(draft, saved: _savedAnswers('broker'))) {
           return false;
         }
         return !sharer || draft.tags.contains('asked:listing');
       default:
         return false;
     }
+  }
+
+  /// Answers the server already holds for [role]. Those questions are hidden.
+  RegistrationGaps? _savedAnswers(String role) {
+    return ref.read(registrationMissingProvider(role)).asData?.value;
   }
 
   int _advancePastFilled(int step) {
