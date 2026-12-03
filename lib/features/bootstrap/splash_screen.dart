@@ -374,11 +374,7 @@ class _WelcomeSlideshowState extends State<WelcomeSlideshow>
       offset: Offset(dx, dy),
       child: Transform.scale(
         scale: scale,
-        child: Image.asset(
-          asset,
-          fit: BoxFit.cover,
-          gaplessPlayback: true,
-        ),
+        child: Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true),
       ),
     );
   }
