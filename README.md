@@ -4,6 +4,22 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Live roommate feed and listing detail (3 Dec 2026)
+
+[PR 188](https://github.com/dippaun/homizi-app/pull/188). The roommate banner only appears when the saved answer is explicitly no, the Preferences FAB is gone (Priorities opens the saved preference editor), same-city live feeds refetch on foreground, and listing detail loads a property by id when it is not already in the in-memory feed. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs). The live cross-account feed, the opt-in banner, and listing-detail-by-id were not captured.
+
+<p>
+<img src="27-live-feed/01-sign-in.png" width="240" alt="Sign in with Get code CTA">
+<img src="27-live-feed/02-home.png" width="240" alt="Signed-out Home, Homes for you">
+<img src="27-live-feed/03-search.png" width="240" alt="Search Properties signed-out tenant gate">
+<img src="27-live-feed/04-roommates.png" width="240" alt="Signed-out Find a flatmate, Priorities in the header">
+<img src="27-live-feed/05-more.png" width="240" alt="More screen">
+<img src="27-live-feed/06-services.png" width="240" alt="Home services">
+<img src="27-live-feed/07-profile.png" width="240" alt="Profile sign-in gate">
+<img src="27-live-feed/08-post-property.png" width="240" alt="List a property chooser">
+<img src="27-live-feed/09-explore.png" width="240" alt="Explore with no other-city area grid">
+</p>
+
 ## Handoff polish: exact animations and city fixes (3 Dec 2026)
 
 [PR 187](https://github.com/dippaun/homizi-app/pull/187). Sign in says Get code, signed-out Explore hides other-city areas, and the roommate heading no longer falls back to Ahmedabad. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs). Animations such as typing dots, shine, pulse, the fit ring, and the pin drop need a signed-in session or a later interaction and are not shown here.
