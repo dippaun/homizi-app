@@ -4,6 +4,22 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Handoff HTML rebuild (3 Dec 2026)
+
+[PR 186](https://github.com/dippaun/homizi-app/pull/186). Every mapped app screen is marked layout replaced: yes in PARITY.md. Phone shots are 390×844 at scale 2, taken from the local web build. These are signed-out screens; headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs).
+
+<p>
+<img src="25-html-rebuild/01-sign-in.png" width="240" alt="Rebuilt Sign in, skyline removed">
+<img src="25-html-rebuild/02-home.png" width="240" alt="Signed-out Home, Homes for you">
+<img src="25-html-rebuild/03-search.png" width="240" alt="Search Properties signed-out tenant gate">
+<img src="25-html-rebuild/04-roommates.png" width="240" alt="Signed-out Find a flatmate empty state">
+<img src="25-html-rebuild/05-more.png" width="240" alt="Rebuilt More screen">
+<img src="25-html-rebuild/06-services.png" width="240" alt="Rebuilt Home services">
+<img src="25-html-rebuild/07-profile.png" width="240" alt="Profile sign-in gate">
+<img src="25-html-rebuild/08-post-property.png" width="240" alt="Rebuilt List a property chooser">
+<img src="25-html-rebuild/09-explore.png" width="240" alt="Rebuilt Explore">
+</p>
+
 ## Handoff parity and signed-in profile preview (3 Dec 2026)
 
 [PR 185](https://github.com/dippaun/homizi-app/pull/185). Profile Preview/Manage, the PARITY.md map, find-roomie sample-home removal, and shared pop/grow motion. Phone shots are 390×844 at scale 2, taken from the local web build. Headless Chrome could not complete demo login (Flutter canvaskit has no HTML inputs), so the new signed-in Preview/Manage layout was not captured. Profile is the signed-out gate; the roommate feed stays empty with no sample card.
