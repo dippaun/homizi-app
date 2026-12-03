@@ -37,6 +37,12 @@ This is off unless the build is compiled with `DEMO_LOGIN=true`. The gh-pages an
 
 On that build, `demo@homizi.in` or `9979099873` (also `+919979099873`) plus `123456` does not send an email or a text, and it does not use the resend wait or the wrong-code lock. `test5@homizi.in` with `000000` is unchanged.
 
+The same build also accepts `123456` for the seeded people in `lib/features/auth/demo_persona.dart` (Jay Mehta, Harsh Agarwal, and the other seed mailboxes that already have a profile and a listing, roommate post, seeker post, like, or chat). No email or text is sent. The screen does not offer "Create new profile" for them, and the app does not create a user. Sign-in is that existing account, so their listings, posts, likes, and chats are the ones already stored.
+
+That sign-in does nothing on the project until the owner pastes `docs/staging_apply_DEMO_PERSONA_LOGIN.sql`. The paste is not part of `supabase db push`. It updates the password of those 45 existing mailboxes to `123456` and rolls back if the count is not 45. It does not insert anyone. It does not change `test@homizi.in` or any personal mailbox. After the paste, the Auth password API accepts `123456` for those seed addresses from any client. The app only offers the code when `DEMO_LOGIN=true`.
+
+Three brokers can also type the phone already stored on their contact row: Meenal Deshpande `9812340011`, Farhan Qureshi `9812340022`, and Ritika Shah `9812340033`. Other seeded people have no phone on file, so they sign in with the email. Empty seed mailboxes, `qa+demo` copies whose role is still unset, and personal addresses are not accepted.
+
 After the code is accepted the screen asks:
 
 - **Continue previous profile** opens the last demo profile saved on this device.

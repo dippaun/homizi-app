@@ -141,10 +141,12 @@ class AppConfig {
   /// Login screens stay in the app for when this flag is off.
   final bool demoSkipLogin;
 
-  /// Testing login for `demo@homizi.in` and `9979099873` with code `123456`.
+  /// Testing login for `demo@homizi.in`, `9979099873`, and the seeded
+  /// people in `demoPersonas`, with code `123456`.
   ///
   /// Off unless the build is compiled with `DEMO_LOGIN=true`. It does not
-  /// replace `test5@homizi.in`.
+  /// replace `test5@homizi.in`. Seeded people sign in as themselves. The
+  /// `demo@homizi.in` address still opens a fresh profile.
   final bool demoLogin;
 
   /// Public hCaptcha site key. Empty means the security check stays off.
