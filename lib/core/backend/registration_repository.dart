@@ -40,6 +40,8 @@ class MemberFace {
 /// the callers and run first. A failed new write never undoes that.
 abstract final class RegistrationRepository {
   static final _plans = <String, Map<String, dynamic>>{};
+  static String? _planOwner;
+  static String? _boundUserId;
   static List<String> lastMissing = const [];
 
   static SupabaseClient? get _client {
@@ -50,12 +52,51 @@ abstract final class RegistrationRepository {
     }
   }
 
-  static String? get userId {
+  /// Auth id of the signed-in Supabase user, with no app-session check.
+  static String? get _authUserId {
     final id = _client?.auth.currentUser?.id ?? '';
     if (!isUuid(id)) {
       return null;
     }
     return id;
+  }
+
+  /// Remembers which app user may read and write the profile.
+  ///
+  /// A different id drops the cached registration plan. Own reads and writes
+  /// then wait until this id is the same as [userId].
+  static void bindSession(String? sessionUserId) {
+    final trimmed = sessionUserId?.trim() ?? '';
+    final next = trimmed.isEmpty ? null : trimmed;
+    if (next == _boundUserId) {
+      return;
+    }
+    _boundUserId = next;
+    _plans.clear();
+    _planOwner = null;
+  }
+
+  /// True when the app session and the Auth user are the same person.
+  static bool get sessionOwnsAuth {
+    final authId = _authUserId;
+    final bound = _boundUserId;
+    if (authId == null || bound == null) {
+      return false;
+    }
+    return authId == bound;
+  }
+
+  /// Auth user id for profile reads and writes.
+  ///
+  /// Null when nobody is signed in, or when the app session is a different
+  /// person (a new demo profile, or a session that was not signed out of Auth).
+  /// Callers must not fall back to a cached id.
+  static String? get userId {
+    final authId = _authUserId;
+    if (authId == null || authId != _boundUserId) {
+      return null;
+    }
+    return authId;
   }
 
   static Future<void> startRole(String role) async {
@@ -133,12 +174,20 @@ abstract final class RegistrationRepository {
     bool refresh = false,
   }) async {
     final wire = RegistrationCodec.registrationRole(role) ?? 'tenant';
+    final id = userId;
+    if (_planOwner != id) {
+      _plans.clear();
+      _planOwner = id;
+    }
+    if (id == null) {
+      return null;
+    }
     if (!refresh && _plans[wire] != null) {
       return _plans[wire];
     }
     final client = _client;
-    if (client == null || userId == null) {
-      return _plans[wire];
+    if (client == null) {
+      return null;
     }
     try {
       final raw = await client.rpc<dynamic>(
@@ -207,7 +256,10 @@ abstract final class RegistrationRepository {
     return RegistrationGaps(known: known, blank: blank, uploaded: uploaded);
   }
 
-  static void clearPlan() => _plans.clear();
+  static void clearPlan() {
+    _plans.clear();
+    _planOwner = null;
+  }
 
   static Future<List<String>> submitRole(String role) async {
     final client = _client;

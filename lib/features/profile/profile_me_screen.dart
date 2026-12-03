@@ -83,6 +83,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   List<OwnerListing> _listings = const [];
   ProfileCreateDraft _draft = const ProfileCreateDraft();
   String? _error;
+  String? _loadedUserId;
   var _tab = 0;
   var _manage = false;
   var _slide = 0;
@@ -98,21 +99,41 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     unawaited(_load());
   }
 
+  bool _sameUser(String? uid) {
+    return mounted && ref.read(sessionProvider).userId == uid;
+  }
+
   Future<void> _load() async {
+    final uid = ref.read(sessionProvider).userId;
+    if (_loadedUserId != uid) {
+      _loadedUserId = uid;
+      _draft = const ProfileCreateDraft();
+      _profile = const TenantProfile();
+    }
+    if (!_sameUser(uid)) {
+      return;
+    }
     setState(() => _error = null);
     final store = ref.read(profileCreateStoreProvider);
     await store.restoreDevice();
-    _draft = await store.hydrate(store.draft);
+    if (!_sameUser(uid)) {
+      return;
+    }
+    final hydrated = await store.hydrate(store.draft);
+    if (!_sameUser(uid)) {
+      return;
+    }
+    _draft = hydrated;
     try {
       final profile = await ref
           .read(accountGatewayProvider)
           .loadTenantProfile();
-      if (!mounted) {
+      if (!_sameUser(uid)) {
         return;
       }
       setState(() => _profile = profile);
     } on AccountFailure catch (error) {
-      if (!mounted) {
+      if (!_sameUser(uid)) {
         return;
       }
       setState(() => _error = error.message);
@@ -157,21 +178,21 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       final hostProfile = await ref
           .read(accountGatewayProvider)
           .loadHostProfile();
-      if (mounted) {
+      if (_sameUser(uid)) {
         _draft = await adoptSharedAnswers(
           ref,
           _draft,
           hostCompany: hostProfile.companyName,
         );
-        if (!mounted) {
+        if (!_sameUser(uid)) {
           return;
         }
         setState(() => _hostCreated = hostProfile.created);
       }
     } on Object {
-      if (mounted) {
+      if (_sameUser(uid)) {
         _draft = await adoptSharedAnswers(ref, _draft);
-        if (!mounted) {
+        if (!_sameUser(uid)) {
           return;
         }
         setState(() => _hostCreated = false);

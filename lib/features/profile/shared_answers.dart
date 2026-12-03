@@ -15,6 +15,7 @@ import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
+import 'package:homizi/features/session/session_controller.dart';
 
 /// City already saved somewhere other than the profile draft.
 ///
@@ -78,6 +79,7 @@ Future<ProfileCreateDraft> adoptSharedAnswers(
   ProfileCreateDraft draft, {
   String hostCompany = '',
 }) async {
+  final uid = ref.read(sessionProvider).userId;
   var next = draft;
   final city = await knownCity(ref, draft);
   if (next.city.trim().isEmpty && city.isNotEmpty) {
@@ -99,8 +101,14 @@ Future<ProfileCreateDraft> adoptSharedAnswers(
       tags: _tagsFromPriorities(next.tags, priorities),
     );
   }
+  if (ref.read(sessionProvider).userId != uid) {
+    return draft;
+  }
   if (next != draft) {
     await ref.read(profileCreateStoreProvider).save(next);
+  }
+  if (ref.read(sessionProvider).userId != uid) {
+    return draft;
   }
   await _adoptOffice(ref, next);
   await publishSharedAnswers(ref, next);

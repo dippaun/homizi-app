@@ -1,16 +1,24 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
+import 'package:homizi/core/storage/storage_key.dart';
 import 'package:homizi/core/verification/identity_verification_gateway.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/session/session_state.dart';
 
-/// On-device copy of the demo profile photo. Survives reload and sign-in.
-const demoAvatarPrefsKey = 'homizi.demo_profile_avatar';
+/// On-device copy of one demo profile's photo.
+///
+/// The `flutter.homizi.` prefix keeps it under that person's storage scope.
+/// It is not shared across accounts.
+const demoAvatarPrefsKey = 'flutter.homizi.demo_avatar';
+
+/// Older builds stored every demo photo in this one device key.
+const legacyDemoAvatarPrefsKey = 'homizi.demo_profile_avatar';
 
 /// Widget tests never answer the preferences channel, so a wait would hang.
 bool _demoDeviceAnswers() {
@@ -26,6 +34,21 @@ class DemoAccountGateway
   HostProfile _host = const HostProfile();
   AccountRole? _role;
   String? _homiziWire;
+  String? _boundUserId;
+
+  /// Drops this gateway's memory when the signed-in person changes.
+  ///
+  /// The same instance is kept for the process. A new id must not keep the
+  /// previous name, photo, or role.
+  void bindUser(String? userId) {
+    final trimmed = userId?.trim() ?? '';
+    final next = trimmed.isEmpty ? null : trimmed;
+    if (next == _boundUserId) {
+      return;
+    }
+    _boundUserId = next;
+    resetForNewDemo();
+  }
 
   @override
   Future<AccountSnapshot?> restore({required String policyVersion}) async =>
@@ -127,6 +150,9 @@ class DemoAccountGateway
     _host = const HostProfile();
     _role = null;
     _homiziWire = null;
+    if (_demoDeviceAnswers()) {
+      unawaited(removeDeviceStringRaw(legacyDemoAvatarPrefsKey));
+    }
   }
 
   @override
@@ -143,6 +169,7 @@ class DemoAccountGateway
     _homiziWire = null;
     if (_demoDeviceAnswers()) {
       await removeDeviceString(demoAvatarPrefsKey);
+      await removeDeviceStringRaw(legacyDemoAvatarPrefsKey);
     }
     return 'Deleted on this device. The server was not updated.';
   }
@@ -150,7 +177,8 @@ class DemoAccountGateway
   @override
   Future<TenantProfile> loadTenantProfile() async {
     final current = _tenant.avatarUrl?.trim() ?? '';
-    if (current.isEmpty && _demoDeviceAnswers()) {
+    final scoped = _boundUserId == null || activeStorageUserId == _boundUserId;
+    if (current.isEmpty && scoped && _demoDeviceAnswers()) {
       final stored = await readDeviceString(demoAvatarPrefsKey);
       if (stored != null && stored.trim().isNotEmpty) {
         _tenant = _tenant.copyWith(avatarUrl: stored.trim());
@@ -189,6 +217,7 @@ class DemoAccountGateway
     _tenant = _tenant.copyWith(clearAvatar: true);
     if (_demoDeviceAnswers()) {
       await removeDeviceString(demoAvatarPrefsKey);
+      await removeDeviceStringRaw(legacyDemoAvatarPrefsKey);
     }
   }
 
