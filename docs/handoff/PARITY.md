@@ -43,7 +43,7 @@ Status **partial** means the route exists, data bindings stay, and shared motion
 | Kyc | `features/verification/kyc_screen.dart` | `/verify` | **layout replaced: yes** | title is Verify your identity. Scan line not copied. DigiLocker stays hidden until keys exist |
 | SignupDone | `features/auth/registration_finish_screen.dart` | `/register/finish` | partial | rise |
 | ProfileGaps | `features/profile/profile_gaps_screen.dart` | opened from profile | **layout replaced: yes** | soft page, percent, missing answers |
-| Home | `features/home/home_screen.dart`, `flats_swipe_deck.dart` | `/home`, `/flats` | partial | swipe deck is `HomiziSwipeDeck` / the flats deck. Nudge ring not copied |
+| Home | `features/home/home_screen.dart`, `flats_swipe_deck.dart` | `/home`, `/flats` | **layout replaced: yes** | heading uses the saved city. Swipe deck stays. Nudge ring not copied |
 | TenantHome | `features/tenant_flow/tenant_flow_screen.dart` | `/flow/tenant` | partial | rise |
 | Search | `features/search_properties/search_properties_screen.dart` | `/search/matches` | partial | rise |
 | Explore | `features/discovery/explore_screen.dart` | `/explore` | partial | rise |

@@ -37,7 +37,7 @@ class HomeScreen extends ConsumerWidget {
         constraints: const BoxConstraints(maxWidth: homeHubMaxWidth),
         child: Scaffold(
           key: const Key('home-screen'),
-          backgroundColor: HomiziColors.white,
+          backgroundColor: HomiziColors.soft,
           appBar: HomiziHomeBar(actions: [if (signedIn) const _NotifyButton()]),
           body: const HomiziErrorBoundary(child: _HomeBody()),
         ),
@@ -74,6 +74,7 @@ class _HomeBody extends StatelessWidget {
       key: const Key('home-scroll'),
       padding: const EdgeInsets.only(bottom: 28),
       children: const [
+        _HomeHeading(),
         _Hero(),
         SizedBox(height: 8),
         Padding(
@@ -86,6 +87,28 @@ class _HomeBody extends StatelessWidget {
           child: _RentalStrip(),
         ),
       ],
+    );
+  }
+}
+
+class _HomeHeading extends ConsumerWidget {
+  const _HomeHeading();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final city = ref.watch(feedCityProvider).trim();
+    final title = city.isEmpty ? 'Homes for you' : 'Homes for you in $city';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_page, 4, _page, 8),
+      child: Text(
+        homiziText(context, title),
+        style: const TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          color: HomiziColors.ink,
+        ),
+      ),
     );
   }
 }
