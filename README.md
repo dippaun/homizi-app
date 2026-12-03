@@ -4,6 +4,18 @@ Updated 3 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Profile rebuild and Search app bar (4 Dec 2026)
+
+[PR 194](https://github.com/dippaun/homizi-app/pull/194). Search uses “Homes for you” / “Homes in &lt;city&gt;” in the app bar with a magnifier (Deep search) and Filters; the swipe card fills the space under it. `/search/deep` is public. The rebuilt Profile panels need a signed-in session, so the live shot is the locked preview. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are visible. Signed-out `/search/deep` stayed on Explore (back + Change city) and did not redirect to Login.
+
+<p>
+<img src="32-profile/01-sign-in.png" width="240" alt="Live Sign in with Get code, Google, and Create account visible">
+<img src="32-profile/02-home.png" width="240" alt="Home feed">
+<img src="32-profile/03-search-deck.png" width="240" alt="Search tab with magnifier, Filters, and a full-bleed card">
+<img src="32-profile/04-deep-search.png" width="240" alt="Signed-out Deep search opens Explore, not Login">
+<img src="32-profile/05-profile.png" width="240" alt="Profile locked preview when signed out">
+</p>
+
 ## Restored Home and footer, swipe deck on Search (4 Dec 2026)
 
 [PR 193](https://github.com/dippaun/homizi-app/pull/193). The pre-redesign Home (“Find a place.” and action cards) and role/guest footer are back. The full-bleed swipe deck, with a Deep search button, now lives on the Search tab (`/explore`). Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code, Google, and Create account are all visible in the first viewport. Opening `/search/deep` while signed out currently redirects to Login (it is not in the public-browse list).
