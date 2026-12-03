@@ -4,6 +4,18 @@ Updated 4 Dec 2026 · sections 1–5 further down are earlier gallery sets.
 
 Live site: https://dippaun.github.io/homizi-app/ · login test5@homizi.in / 000000
 
+## Same-city Roommate Finder with match % (4 Dec 2026)
+
+[PR 205](https://github.com/dippaun/homizi-app/pull/205). The Roommate Finder lists every same-city post and shows a match percent, including when preferences are blank. `supabase/migrations/20261206120000_roommate_list_same_city.sql` was merged as a file only and was not applied. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button. Headless Chrome typed `roommate-028@example.test` and 123456 (the seeded demo-account path); Verify and continue did not complete the session, so Ahmedabad posts with % were not confirmed live. Signed-out `/roommate` shows the empty “No roommate posts in your city yet” state. The widget tests cover same-city cards and match percents.
+
+<p>
+<img src="41-roommate-finder/01-sign-in.png" width="240" alt="Live Sign in with Get code and Create account, and no Google button">
+<img src="41-roommate-finder/02-finder-signed-out.png" width="240" alt="Signed-out Roommate Finder, no posts in city">
+<img src="41-roommate-finder/03-persona-email.png" width="240" alt="Sign in with roommate-028@example.test entered">
+<img src="41-roommate-finder/04-persona-code.png" width="240" alt="Demo account code screen, enter 123456, no email sent">
+<img src="41-roommate-finder/05-code-entered.png" width="240" alt="123456 entered in the demo email code boxes">
+</p>
+
 ## Per-user profile isolation (4 Dec 2026)
 
 [PR 204](https://github.com/dippaun/homizi-app/pull/204). Each signed-in profile stays on its own account: demo login signs the previous user out, and caches are cleared on sign-out or switch. The isolation behaviour is covered by `test/features/account/account_isolation_test.dart`; headless Chrome cannot complete a second demo session, so the live shots are signed-out. `docs/not_applied_seed_profile_cleanup.sql` was merged as a file only and was not applied. Shots are 390×844 at scale 2, taken from the live GitHub Pages build after the md5 matched. Login check: Get code and Create account are visible; there is no Google button.
