@@ -355,7 +355,33 @@ class _RegistrationFinishScreenState
                       style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
                     ),
                     const SizedBox(height: 16),
-                    HandoffSection(child: Text(detail, style: handoffBody)),
+                    HandoffSection(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          HandoffRow(
+                            title: 'Homes that match you',
+                            subtitle: 'Sorted by Homizi Fit',
+                            onTap: _home,
+                          ),
+                          HandoffRow(
+                            title: 'Possible flatmates',
+                            subtitle: place == 'your city'
+                                ? 'In your city'
+                                : 'In $place',
+                            onTap: () => context.go(RoutePaths.roommate),
+                          ),
+                          HandoffRow(
+                            title: 'Verify to get a badge',
+                            subtitle: detail,
+                            divider: false,
+                            trailing: const HandoffPill(label: 'Later'),
+                            onTap: () =>
+                                context.push(RoutePaths.verifyIdentity),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),

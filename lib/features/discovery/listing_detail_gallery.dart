@@ -3,6 +3,7 @@ import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/listing_photo_flight.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 
@@ -35,12 +36,17 @@ class ListingDetailGallery extends StatefulWidget {
 
 class _ListingDetailGalleryState extends State<ListingDetailGallery> {
   late final PageController _page;
+  late final bool _fromCard;
   var _index = 0;
 
   @override
   void initState() {
     super.initState();
     _page = PageController();
+    final tag = widget.heroTag;
+    const prefix = 'listing-photo-';
+    final id = tag.startsWith(prefix) ? tag.substring(prefix.length) : tag;
+    _fromCard = ListingPhotoFlight.take(id) != null;
   }
 
   @override
@@ -153,7 +159,22 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
       children: [
         HeroMode(
           enabled: current && TickerMode.valuesOf(context).enabled,
-          child: Hero(tag: widget.heroTag, child: hero),
+          child: Hero(
+            tag: widget.heroTag,
+            child: _fromCard
+                ? TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.82, end: 1),
+                    duration: const Duration(milliseconds: 320),
+                    curve: const Cubic(0.2, 0.8, 0.2, 1),
+                    builder: (context, scale, child) => Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.topCenter,
+                      child: child,
+                    ),
+                    child: hero,
+                  )
+                : hero,
+          ),
         ),
         if (photos.isNotEmpty) ...[
           const SizedBox(height: 12),

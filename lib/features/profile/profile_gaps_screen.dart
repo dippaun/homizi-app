@@ -61,7 +61,7 @@ class _ProfileGapsScreenState extends State<ProfileGapsScreen> {
               fontFamily: 'PlusJakartaSans',
               fontSize: 32,
               fontWeight: FontWeight.w800,
-              color: HomiziColors.logoOrange,
+              color: HomiziColors.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -72,7 +72,7 @@ class _ProfileGapsScreenState extends State<ProfileGapsScreen> {
               minHeight: 6,
               color: score.complete
                   ? HomiziColors.success
-                  : HomiziColors.logoOrange,
+                  : HomiziColors.primary,
               backgroundColor: HomiziColors.line,
             ),
           ),

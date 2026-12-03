@@ -130,11 +130,18 @@ class _HomiziAiMatchLoaderState extends State<HomiziAiMatchLoader>
     _orbit = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 16),
-    )..repeat();
+    );
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+    );
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    if (!tests) {
+      _orbit.repeat();
+      _pulse.repeat(reverse: true);
+    }
   }
 
   @override

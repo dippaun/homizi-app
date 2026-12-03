@@ -59,7 +59,7 @@ void main() {
   ) async {
     await _pump(tester, const Size(390, 1400));
 
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.text('Homes for you'), findsOneWidget);
     expect(find.text('Find your people.'), findsOneWidget);
     expect(find.text('Rent smarter, live better.'), findsOneWidget);
     expect(find.text('Explore rentals'), findsOneWidget);
