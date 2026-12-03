@@ -55,7 +55,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Get code'), findsOneWidget);
-    expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
+    expect(find.byKey(const Key('auth-phone-prefix')), findsOneWidget);
     await _shoot(tester, '02-sign-in');
     expect(find.byType(BackButton), findsOneWidget);
 

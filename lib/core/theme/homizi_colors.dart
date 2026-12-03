@@ -78,6 +78,9 @@ abstract final class HomiziColors {
   static const Color shadowStrong = Color(0x33172033);
   static const Color shadowNight = Color(0x66000000);
 
+  /// Dark scrim at the foot of photo headers, so white text stays readable.
+  static const Color heroScrim = Color(0xCC172033);
+
   static const Color accentDisabled = Color(0x7AF47B0B);
   static const Color accentHover = Color(0x14F47B0B);
   static const Color inkPressed = Color(0x24172033);

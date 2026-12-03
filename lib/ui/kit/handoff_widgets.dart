@@ -164,7 +164,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PressScale(
+    return PressScale(
       child: FilledButton(
         key: buttonKey,
         onPressed: onPressed,
@@ -196,7 +196,7 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PressScale(
+    return PressScale(
       child: OutlinedButton(
         key: buttonKey,
         onPressed: onPressed,
@@ -335,23 +335,17 @@ class _FadeUpState extends State<FadeUp> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
+    const rise = Duration(milliseconds: 500);
+    final total = widget.delay + rise;
+    final start = total.inMilliseconds == 0
+        ? 0.0
+        : widget.delay.inMilliseconds / total.inMilliseconds;
+    _controller = AnimationController(vsync: this, duration: total);
     _curved = CurvedAnimation(
       parent: _controller,
-      curve: const Cubic(0.2, 0.8, 0.2, 1),
+      curve: Interval(start, 1, curve: const Cubic(0.2, 0.8, 0.2, 1)),
     );
-    if (widget.delay == Duration.zero) {
-      _controller.forward();
-    } else {
-      Future<void>.delayed(widget.delay, () {
-        if (mounted) {
-          _controller.forward();
-        }
-      });
-    }
+    _controller.forward();
   }
 
   @override
@@ -590,16 +584,16 @@ class HandoffGrow extends StatelessWidget {
   }
 }
 
-class _PressScale extends StatefulWidget {
-  const _PressScale({required this.child});
+class PressScale extends StatefulWidget {
+  const PressScale({required this.child, super.key});
 
   final Widget child;
 
   @override
-  State<_PressScale> createState() => _PressScaleState();
+  State<PressScale> createState() => _PressScaleState();
 }
 
-class _PressScaleState extends State<_PressScale> {
+class _PressScaleState extends State<PressScale> {
   var _down = false;
 
   @override

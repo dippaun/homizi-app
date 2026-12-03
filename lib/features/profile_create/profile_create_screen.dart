@@ -1745,22 +1745,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           },
         ),
         if (_errors['city'] != null) _error(_errors['city']!),
-        const SizedBox(height: 16),
-        const _InfoCard(
-          title: 'Key Profile Fields',
-          lines: [
-            'Full Name — for verification & records only (not visible publicly)',
-            'Nick Name + Surname — shown on your public profile',
-            'Date of Birth — DD / MM / YYYY (Year is mandatory)',
-            'Gender & Occupation',
-            'Language Known — Hindi / English / Marathi / Gujarati / Others',
-            'Mobile & Email — OTP verification',
-            'Aadhaar Verification — secure & authorised',
-            'Live Selfie — mandatory (private)',
-            'Profile Photo — appear in public profile',
-            'Terms, Privacy Policy & Consent — mandatory',
-          ],
-        ),
       ],
     );
   }

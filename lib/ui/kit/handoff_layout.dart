@@ -790,10 +790,11 @@ class HandoffCta extends StatelessWidget {
             ),
           ),
           child: Stack(
+            fit: StackFit.expand,
             alignment: Alignment.center,
             children: [
-              Text(busy ? 'Please wait' : label),
-              const Positioned.fill(child: _Shine()),
+              Center(child: Text(busy ? 'Please wait' : label)),
+              const _Shine(),
             ],
           ),
         ),

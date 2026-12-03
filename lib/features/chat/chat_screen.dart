@@ -552,14 +552,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ),
       );
     }
-    if (messages.isNotEmpty && messages.last.mine) {
-      children.add(
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: HandoffTypingDots(),
-        ),
-      );
-    }
     return children;
   }
 }

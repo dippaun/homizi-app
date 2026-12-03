@@ -575,7 +575,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                ListingWhyMatch(listing: listing, match: matchScore),
+                if (showFit)
+                  ListingWhyMatch(listing: listing, match: matchScore),
                 const SizedBox(height: 8),
                 if (!_summaryIsBoilerplate(listing.summary)) ...[
                   Text(
