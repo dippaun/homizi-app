@@ -60,7 +60,7 @@ Future<void> _pump(
 void _expectHome(WidgetTester tester) {
   expect(find.byKey(const Key('home-screen')), findsOneWidget);
   expect(find.text('Find a place.'), findsOneWidget);
-  expect(find.text('Create Your Profile'), findsWidgets);
+  expect(find.text('Create Your Profile'), findsNothing);
   expect(find.text('Explore rentals'), findsNothing);
   expect(find.byKey(const Key('home-rentals')), findsNothing);
   expect(find.byKey(const Key('splash-search')), findsNothing);
@@ -71,28 +71,54 @@ void _expectHome(WidgetTester tester) {
   expect(find.text('Agree and continue'), findsNothing);
 }
 
+void _expectWelcome(WidgetTester tester) {
+  expect(find.byKey(const Key('splash-search')), findsOneWidget);
+  expect(find.text('Homizi'), findsOneWidget);
+  expect(find.text('Find a home. Find your people.'), findsOneWidget);
+  expect(find.text('Get started'), findsOneWidget);
+  expect(find.text('I already have an account'), findsOneWidget);
+  expect(find.byKey(const Key('home-screen')), findsNothing);
+  expect(find.byKey(const Key('contact-field')), findsNothing);
+  expect(
+    GoRouter.of(
+      tester.element(find.byKey(const Key('splash-search'))),
+    ).state.uri.path,
+    RoutePaths.splash,
+  );
+}
+
+Future<void> _expectLogin(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  expect(find.byKey(const Key('splash-search')), findsNothing);
+  expect(find.byKey(const Key('contact-field')), findsOneWidget);
+  expect(
+    GoRouter.of(
+      tester.element(find.byKey(const Key('contact-field'))),
+    ).state.uri.path,
+    RoutePaths.login,
+  );
+}
+
 void main() {
-  testWidgets('splash opens Home for a first visit', (tester) async {
+  testWidgets('a guest stays on the welcome screen until Get started', (
+    tester,
+  ) async {
     await _pump(tester, null);
-    expect(find.byKey(const Key('splash-search')), findsOneWidget);
-    expect(
-      GoRouter.of(
-        tester.element(find.byKey(const Key('splash-search'))),
-      ).state.uri.path,
-      RoutePaths.splash,
-    );
+    await tester.pump(const Duration(seconds: 3));
+    _expectWelcome(tester);
 
     await tester.tap(find.byKey(const Key('splash-sign-in')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await _expectLogin(tester);
+  });
 
-    _expectHome(tester);
-    expect(
-      GoRouter.of(
-        tester.element(find.byKey(const Key('home-screen'))),
-      ).state.uri.path,
-      RoutePaths.home,
-    );
+  testWidgets('I already have an account opens login', (tester) async {
+    await _pump(tester, _FirstVisit.new);
+    await tester.pump(const Duration(seconds: 3));
+    _expectWelcome(tester);
+
+    await tester.tap(find.byKey(const Key('splash-has-account')));
+    await _expectLogin(tester);
   });
 
   testWidgets('splash opens Home when a role is still unset', (tester) async {
@@ -109,9 +135,9 @@ void main() {
     expect(find.byKey(const Key('home-custom-section')), findsOneWidget);
   });
 
-  testWidgets('splash opens Home before consent', (tester) async {
+  testWidgets('a signed-out guest waits on the welcome screen', (tester) async {
     await _pump(tester, _FirstVisit.new);
-    await tester.pump(const Duration(milliseconds: 50));
-    _expectHome(tester);
+    await tester.pump(const Duration(seconds: 3));
+    _expectWelcome(tester);
   });
 }

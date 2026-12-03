@@ -87,6 +87,11 @@ void main() {
       ),
     );
     await tester.pump();
+    final splash = find.byKey(const Key('splash-search'));
+    if (splash.evaluate().isNotEmpty) {
+      GoRouter.of(tester.element(splash)).go(RoutePaths.home);
+      await tester.pump();
+    }
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));
       if (find.byKey(const Key('home-screen')).evaluate().isNotEmpty) {
