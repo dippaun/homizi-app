@@ -1,0 +1,15 @@
+diff --git a/lib/features/auth/login_screen.dart b/lib/features/auth/login_screen.dart
+index de6e42f..f3802cd 100644
+--- a/lib/features/auth/login_screen.dart
++++ b/lib/features/auth/login_screen.dart
+@@ -1843,7 +1843,9 @@ class _GradientButton extends StatelessWidget {
+             alignment: Alignment.center,
+             children: [
+               child,
+-              const IgnorePointer(child: HandoffButtonShine()),
++              const Positioned.fill(
++                child: IgnorePointer(child: HandoffButtonShine()),
++              ),
+             ],
+           ),
+         ),

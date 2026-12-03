@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign-up: what are you looking for</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.fill{animation:fill 1s cubic-bezier(.2,.8,.2,1) both}@keyframes fill{from{width:28%}to{width:42%}}
+.opt{position:relative;border-radius:16px;overflow:hidden;cursor:pointer;padding:0;text-align:left;font-family:Inter,sans-serif;background:#FFFFFF;transition:transform .12s}
+.opt:active{transform:scale(.97)}
+.opt img{width:100%;height:84px;object-fit:cover;display:block}
+.tick{animation:tick .3s cubic-bezier(.3,1.6,.5,1) both}@keyframes tick{from{transform:scale(.3)}}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><a class="ib" href="Otp.dc.html" aria-label="Back" style="box-shadow:none;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#171A21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><span class="H" style="flex:1;font-size:17px">Create your profile</span><span class="lbl" style="font-size:13px;font-weight:600">Step 3 of 7</span></div>
+<div style="height:4px;background:#EEECE8;flex:none"><div class="fill" style="height:100%;background:#D63E12"></div></div>
+<div style="padding:20px 16px 0;flex:1;display:flex;flex-direction:column;gap:6px">
+  <h1 class="H" style="font-size:24px;margin:0">What are you looking for?</h1>
+  <div class="lbl" style="font-size:14.5px">Pick all that fit. You'll only be asked this once.</div>
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin-top:12px">
+    <sc-for list="{{opts}}" as="o" hint-placeholder-count="6">
+      <button type="button" class="opt" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}">
+        <img src="{{o.img}}" alt="">
+        <span style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:6px"><span><b style="display:block;font-size:14.5px;color:#171A21">{{o.label}}</b><span style="font-size:12px;color:#57606A">{{o.sub}}</span></span>
+          <sc-if value="{{o.sel}}" hint-placeholder-val="{{false}}"><svg class="tick" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#D63E12"></circle><path d="M7 12.5 L10.5 16 L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+          <sc-if value="{{o.unsel}}" hint-placeholder-val="{{true}}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#C9C5BE" stroke-width="2"></circle></svg></sc-if>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#E9F6EE;color:#14632F;font-size:13px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#14632F" fill="none" stroke="#14632F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z"/><path d="M9 12 L11 14 L15 10"/></svg>Used on your profile, roommate card and Homizi Fit. Never asked again.</div>
+</div>
+<div style="padding:12px 16px 20px;background:#FFFFFF;border-top:1px solid #EEECE8;display:flex;gap:10px">
+  <a class="sec2" href="Otp.dc.html" style="flex:1">Back</a>
+  <a class="cta" href="Office.dc.html" style="flex:2">Continue ({{count}} picked)</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { picked: { private_room: true, flatmate: true } }; }
+  renderVals() {
+    const P = this.state.picked;
+    const list = [['entire_home', 'Entire home', 'Just for you', '/_blob/ae6ca8020af6e6018938b4d7b1ec2789'], ['private_room', 'Private room', 'Your own room', '/_blob/9b736e4bd11c2daff0ca2760b7a1493a'],
+      ['shared_room', 'Shared room', 'Share a room', '/_blob/35708f0a8120aea40fea1b905ecc5484'], ['pg', 'PG', 'Meals and services', '/_blob/8683f8026892946eff58fae8c0889894'],
+      ['flatmate', 'A flatmate', 'Someone to live with', '/_blob/5e89db848901f4161ac8b6f9a303a75b'], ['host', 'I have a room', 'Find someone for it', '/_blob/38831e9972b0c4f1ef46a826ce4d2d90']];
+    return {
+      count: Object.values(P).filter(Boolean).length,
+      opts: list.map(([k, l, s, img]) => { const on = !!P[k]; return { label: l, sub: s, img, sel: on, unsel: !on, on: String(on),
+        style: on ? 'border:2.5px solid #D63E12;box-shadow:0 4px 12px rgba(214,62,18,.18)' : 'border:1.5px solid #E4E2DE',
+        pick: () => this.setState({ picked: { ...P, [k]: !on } }) }; }),
+    };
+  }
+}
+</script>
+</body>
+</html>

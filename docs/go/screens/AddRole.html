@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a role</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.ring{stroke-dasharray:var(--c);stroke-dashoffset:var(--c);animation:ringf 1.3s cubic-bezier(.2,.8,.2,1) .2s forwards}@keyframes ringf{to{stroke-dashoffset:var(--o)}}
+.pop{animation:pop .4s cubic-bezier(.3,1.4,.5,1) both}@keyframes pop{from{transform:scale(.85);opacity:0}}
+.rs{animation:rs .4s ease-out both}@keyframes rs{from{transform:translateY(10px);opacity:0}}
+.pul{animation:pul 1.8s ease-in-out infinite}@keyframes pul{0%,100%{box-shadow:0 0 0 0 rgba(214,62,18,.45)}50%{box-shadow:0 0 0 7px rgba(214,62,18,0)}}
+.grow{animation:grow 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom!important}@keyframes grow{from{transform:scaleY(0)}}
+.wid{animation:wid 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes wid{from{width:0}}
+.tk{stroke-dasharray:16;stroke-dashoffset:16;animation:tk .45s ease-out forwards}@keyframes tk{to{stroke-dashoffset:0}}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #F1EFEB;text-decoration:none;color:#171A21}
+.row:last-child{border-bottom:0}
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><a class="ib" href="MyProfile.dc.html" aria-label="Back" style="box-shadow:none;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#171A21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><span class="H" style="flex:1;font-size:17px">Add a role</span></div><div class="pg" style="padding:14px 16px;padding-bottom:98px;display:flex;flex-direction:column;gap:12px;flex:1"><div style="font-size:14px;font-weight:700">What would you like to add?</div><div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px"><button type="button" onClick="{{pick_owner}}" aria-pressed="{{on_owner}}" style="{{st_owner}}"><img src="/_blob/23ebfaabecaa0be1a919937cca1b4e1f" alt="" style="width:100%;height:64px;object-fit:cover;border-radius:10px;display:block"><b style="font-size:13.5px">Owner</b></button><button type="button" onClick="{{pick_pg}}" aria-pressed="{{on_pg}}" style="{{st_pg}}"><img src="/_blob/35708f0a8120aea40fea1b905ecc5484" alt="" style="width:100%;height:64px;object-fit:cover;border-radius:10px;display:block"><b style="font-size:13.5px">PG owner</b></button><button type="button" onClick="{{pick_broker}}" aria-pressed="{{on_broker}}" style="{{st_broker}}"><img src="/_blob/4e37fa75a0ee20e33a02a8a20aa03e0f" alt="" style="width:100%;height:64px;object-fit:cover;border-radius:10px;display:block"><b style="font-size:13.5px">Broker</b></button></div><section class="card" style="padding:16px;"><div style="font-size:12.5px;font-weight:700;color:#14632F;margin-bottom:6px">ALREADY DONE: FROM YOUR PROFILE</div><div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#14632F"></circle><path class="tk" style="animation-delay:0.0s" d="M7 12.5 L10.5 16 L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><b style="display:block;font-size:15px;color:#171A21">Name and photo</b><span class="lbl" style="font-size:13px">Asha K</span></span></div><div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#14632F"></circle><path class="tk" style="animation-delay:0.2s" d="M7 12.5 L10.5 16 L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><b style="display:block;font-size:15px;color:#171A21">Mobile and email</b><span class="lbl" style="font-size:13px">Verified</span></span></div><div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#14632F"></circle><path class="tk" style="animation-delay:0.4s" d="M7 12.5 L10.5 16 L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><b style="display:block;font-size:15px;color:#171A21">Identity check</b><span class="lbl" style="font-size:13px">Verified</span></span></div></section><div style="font-size:14px;font-weight:700">Only {{count}} new questions for {{label}}</div><div class="card" style="overflow:hidden"><sc-for list="{{qs}}" as="q" hint-placeholder-count="4"><div class="row"><span class="ti v" style="width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#62A8FF,#2F6BEA)"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#FFFFFF" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 H14 L19 8 V21 H6 Z M14 3 V8 H19 M9 13 H16 M9 17 H14"/></svg></span><span style="font-size:14.5px">{{q}}</span></div></sc-for></div></div><div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 20px;background:#FFFFFF;border-top:1px solid #EEECE8;display:flex;flex-direction:column;gap:10px"><a class="cta" href="{{next}}">Start · about 2 minutes</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { r: 'owner' }; }
+  renderVals() {
+    const R = { owner: ['owner', ['How you own the home', 'Homes you rent out', 'Preferred tenants', 'Proof of ownership']], pg: ['PG owners', ['PG name and beds', 'Meals and services', 'House rules', 'Licence or lease']], broker: ['brokers', ['Agency and experience', 'Areas you cover', 'Your fee', 'RERA number']] };
+    const N = { owner: 'HostProfile.dc.html', pg: 'PartnerPost.dc.html', broker: 'Broker.dc.html' };
+    const out = { next: N[this.state.r], label: R[this.state.r][0], qs: R[this.state.r][1], count: R[this.state.r][1].length };
+    Object.keys(R).forEach((k) => { const on = this.state.r === k; out['on_' + k] = String(on); out['pick_' + k] = () => this.setState({ r: k });
+      out['st_' + k] = 'padding:6px;border-radius:14px;cursor:pointer;font-family:Inter,sans-serif;color:#171A21;display:flex;flex-direction:column;gap:6px;align-items:center;' + (on ? 'background:#FFF1E8;border:2px solid #D63E12' : 'background:#FFFFFF;border:1.5px solid #E4E2DE'); });
+    return out;
+  }
+}
+</script>
+</body>
+</html>

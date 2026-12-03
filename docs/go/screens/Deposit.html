@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deposit tracker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.ring{stroke-dasharray:var(--c);stroke-dashoffset:var(--c);animation:ringf 1.3s cubic-bezier(.2,.8,.2,1) .2s forwards}@keyframes ringf{to{stroke-dashoffset:var(--o)}}
+.pop{animation:pop .4s cubic-bezier(.3,1.4,.5,1) both}@keyframes pop{from{transform:scale(.85);opacity:0}}
+.rs{animation:rs .4s ease-out both}@keyframes rs{from{transform:translateY(10px);opacity:0}}
+.pul{animation:pul 1.8s ease-in-out infinite}@keyframes pul{0%,100%{box-shadow:0 0 0 0 rgba(214,62,18,.45)}50%{box-shadow:0 0 0 7px rgba(214,62,18,0)}}
+.grow{animation:grow 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom!important}@keyframes grow{from{transform:scaleY(0)}}
+.wid{animation:wid 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes wid{from{width:0}}
+.tk{stroke-dasharray:16;stroke-dashoffset:16;animation:tk .45s ease-out forwards}@keyframes tk{to{stroke-dashoffset:0}}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #F1EFEB;text-decoration:none;color:#171A21}
+.row:last-child{border-bottom:0}
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><a class="ib" href="ToolsHub.dc.html" aria-label="Back" style="box-shadow:none;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#171A21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><span class="H" style="flex:1;font-size:17px">Deposit tracker</span></div><div class="pg" style="padding:14px 16px;padding-bottom:14px;display:flex;flex-direction:column;gap:12px;flex:1"><section class="card" style="padding:16px;"><div class="lbl" style="font-size:13px">Your deposit with Rohan</div><b class="H" style="font-size:30px;display:block;margin-top:4px">₹29,000</b><div style="height:10px;border-radius:10px;background:#F1EFEB;overflow:hidden;margin-top:12px"><div class="wid" style="height:100%;width:100%;background:#14632F"></div></div><div class="lbl" style="font-size:12.5px;margin-top:6px">Paid in full on 2 Dec 2026 · receipt saved</div></section><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="H" style="font-size:17px;margin:0">Deductions agreed at move-out</h2></div><section class="card" style="overflow:hidden"><div class="row"><span class="ti v" style="background:linear-gradient(145deg,#FFA061,#E8531B)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#FFFFFF" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 L12 4 L21 11 V20 H3 Z"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">None yet</b><span class="lbl" style="display:block;font-size:13px">You'll both see and approve any deduction here</span></span></div></section><div class="nt" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#FFF1E8;color:#C2410C;font-size:13.5px;font-weight:600"><span class="nb" style="background:linear-gradient(145deg,#FF85B0,#E0336E)"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#FFFFFF" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16 L15 11 L5 19"/></svg></span><span>Your move-in photos protect your deposit. 3 rooms left to photograph.</span></div><a class="sec2" href="Checklist.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#171A21" fill="none" stroke="#171A21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z"/><path d="M9 12 L11 14 L15 10"/></svg>Open move-in checklist</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

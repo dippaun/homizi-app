@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Office</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C2410C}a:hover{color:#9A3412}
+.x svg *{transform-box:fill-box;transform-origin:center}
+.H{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-.3px}
+.cta{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.sec2{height:52px;border-radius:14px;border:1.5px solid #D9D6D0;background:#FFFFFF;color:#171A21;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn{height:52px;border:0;border-radius:14px;background:#D63E12;color:#FFFFFF;font-family:Inter,sans-serif;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.rise{animation:rise .5s ease-out both}@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(23,26,33,.16)}
+.bar{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;border-bottom:1px solid #EEECE8;background:#FFFFFF}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #EEECE8}
+.lbl{font-size:13px;color:#57606A}
+.ok{background:#E9F6EE;color:#14632F}.pu{background:#F1EDFD;color:#5B3CC4}.or{background:#FFF1E8;color:#9A3412}.gr{background:#F6F5F3;color:#3D444D}
+
+.ti{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ti.v{box-shadow:0 4px 10px -3px rgba(23,26,33,.28),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ti.v::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%);pointer-events:none}
+.row:hover .ti.v,a:hover>.ti.v{transform:rotate(-6deg) scale(1.08)}
+.nb{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 8px -3px rgba(23,26,33,.3)}
+.pg>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.06s}.pg>*:nth-child(3){animation-delay:.12s}.pg>*:nth-child(4){animation-delay:.18s}.pg>*:nth-child(5){animation-delay:.24s}.pg>*:nth-child(n+6){animation-delay:.3s}
+a.row,a.card,.cta,.sec2,.btn,.chip,button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+a.row:hover{background:#FBFAF8}a.row:active,a.card:active,.cta:active,.sec2:active,.btn:active,button:active{transform:scale(.97)}
+a.card:hover{box-shadow:0 8px 22px -10px rgba(23,26,33,.25)}
+.cta,.btn{position:relative;overflow:hidden;box-shadow:0 6px 16px -6px rgba(214,62,18,.55)}
+.cta::after,.btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));animation:shine 3.6s ease-in-out 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.card{box-shadow:0 1px 2px rgba(23,26,33,.04)}
+
+.pin{animation:pin .8s cubic-bezier(.3,1.5,.5,1) both}@keyframes pin{from{transform:translateY(-30px);opacity:0}}
+.rg{animation:rg 2.4s ease-out infinite}@keyframes rg{0%{transform:scale(.3);opacity:.6}100%{transform:scale(1);opacity:0}}
+.seg{min-height:64px;border-radius:12px;font-family:Inter,sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;color:#171A21;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+@media (prefers-reduced-motion:reduce){.x *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="x" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F6F5F3;font-family:Inter,system-ui,sans-serif;color:#171A21;display:flex;flex-direction:column;font-size:15px">
+<div class="bar"><a class="ib" href="SignUp.dc.html" aria-label="Back" style="box-shadow:none;background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#171A21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><span class="H" style="flex:1;font-size:17px">Where do you work or study?</span><span class="lbl" style="font-size:13px;font-weight:600">4 of 7</span></div>
+<div style="height:200px;position:relative;flex:none;background:#EEF2EC;overflow:hidden">
+  <svg width="390" height="200" viewBox="0 0 390 200" role="img" aria-label="Map with your office marked">
+    <rect x="230" y="0" width="160" height="80" fill="#DDEBD5"></rect><rect x="0" y="140" width="120" height="60" fill="#D9E6F2"></rect>
+    <path d="M-10 70 C 90 50, 170 130, 400 90 M60 -10 C 80 80, 60 150, 100 210 M250 -10 C 270 80, 310 140, 280 210" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"></path>
+    <circle class="rg" cx="195" cy="104" r="90" fill="#D63E12" fill-opacity=".12" stroke="#D63E12" stroke-width="1.5"></circle>
+    <g class="pin"><path d="M195 110 C185 97 180 90 180 82 C180 73 187 66 195 66 C203 66 210 73 210 82 C210 90 205 97 195 110 Z" fill="#D63E12"></path><circle cx="195" cy="82" r="5" fill="#FFFFFF"></circle></g>
+  </svg>
+  <span class="chip" style="position:absolute;left:12px;bottom:12px;background:#FFFFFF;color:#171A21;box-shadow:0 2px 6px rgba(23,26,33,.15)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#D63E12" fill="none" stroke="#D63E12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16 L10 9 H15 L18 16 M10 9 L8 6 H6 M13 9 L15 5 H17"/></svg>Shaded area: 30 min by bike</span>
+</div>
+<div style="background:#FFFFFF;flex:1;padding:16px;display:flex;flex-direction:column;gap:12px">
+  <label for="q" style="font-size:14px;font-weight:600">Office or college address</label>
+  <div style="height:50px;border-radius:12px;border:1.5px solid #171A21;display:flex;align-items:center;gap:10px;padding:0 12px;margin-top:-6px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#57606A" fill="none" stroke="#57606A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7 V5 H15 V7 M3 13 H21"/></svg><input id="q" value="Hinjewadi Phase 1, Pune" style="flex:1;border:0;outline:none;font-size:15px;font-family:Inter,sans-serif;min-width:0"></div>
+  <div style="font-size:14px;font-weight:600;margin-top:4px">How do you usually travel?</div>
+  <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px">
+    <sc-for list="{{modes}}" as="m" hint-placeholder-count="4"><button type="button" class="seg" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}"><span style="{{m.dot}}"></span>{{m.label}}</button></sc-for>
+  </div>
+  <div style="font-size:14px;font-weight:600;margin-top:4px">Longest trip you're happy with</div>
+  <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px">
+    <sc-for list="{{mins}}" as="m" hint-placeholder-count="4"><button type="button" class="seg" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}};min-height:48px">{{m.label}}</button></sc-for>
+  </div>
+  <div class="lbl" style="font-size:12.5px">Homes are ranked by real travel time to this place.</div>
+</div>
+<div style="padding:12px 16px 20px;background:#FFFFFF;border-top:1px solid #EEECE8"><a class="cta" href="Personalize.dc.html">Save office</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: 'bike', min: 30 }; }
+  renderVals() {
+    const s = (on) => on ? 'background:#FFF1E8;border:2px solid #D63E12' : 'background:#FFFFFF;border:1.5px solid #E4E2DE';
+    const col = { bike: '#D63E12', car: '#171A21', bus: '#5B3CC4', walk: '#14632F' };
+    return {
+      modes: [['bike', 'Bike'], ['car', 'Car'], ['bus', 'Bus/metro'], ['walk', 'Walk']].map(([k, l]) => ({ label: l, on: String(this.state.mode === k), style: s(this.state.mode === k),
+        dot: 'width:20px;height:20px;border-radius:6px;background:' + col[k], pick: () => this.setState({ mode: k }) })),
+      mins: [15, 30, 45, 60].map((k) => ({ label: k + ' min', on: String(this.state.min === k), style: s(this.state.min === k), pick: () => this.setState({ min: k }) })),
+    };
+  }
+}
+</script>
+</body>
+</html>
