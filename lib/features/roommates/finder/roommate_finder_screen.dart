@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
@@ -38,6 +39,26 @@ class RoommateFinderScreen extends ConsumerStatefulWidget {
 
 const roommatePostChoiceKey = 'roommate_finder_post';
 
+/// Whether this person is listed as a roommate seeker.
+///
+/// `discoverable_as_flatmate` wins. A missing flag falls back to the legacy
+/// flatmate role, the saved ask, the device choice, or the old brief.
+bool roommateSeekerListed({
+  bool? discoverable,
+  bool legacyFlatmate = false,
+  bool? briefPosted,
+  bool askPosted = false,
+  String? deviceChoice,
+}) {
+  if (discoverable != null) {
+    return discoverable;
+  }
+  if (legacyFlatmate || briefPosted == true || askPosted) {
+    return true;
+  }
+  return deviceChoice == 'allow';
+}
+
 bool roommatePostTestsSkipPrompt() {
   return WidgetsBinding.instance.runtimeType.toString().contains('Test');
 }
@@ -47,7 +68,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   var _wants = false;
   var _editWant = false;
   var _post = 'allow';
-  var _postAsked = false;
 
   @override
   void initState() {
@@ -59,26 +79,47 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       if (roommatePostTestsSkipPrompt()) {
         setState(() => _askReady = true);
       } else {
-        await RoommateAskStore.read();
+        final savedAsk = await RoommateAskStore.read();
         if (!mounted) {
           return;
         }
         setState(() => _askReady = true);
         final brief = await LiveAccountSync.loadRoommateBrief();
+        final tenant = await RegistrationRepository.ownTenant();
         if (!mounted) {
           return;
         }
-        final posted = brief?['profilePosted'] == true;
-        final asked = brief?['postAsked'] == true;
+        final flag = tenant?['discoverable_as_flatmate'];
+        final looking = tenant?['looking_for'];
+        final legacyFlatmate =
+            looking is List &&
+            looking.any((item) => item.toString() == 'flatmate');
         final saved = await readDeviceString(roommatePostChoiceKey);
         if (!mounted) {
           return;
         }
-        final allow = posted || saved == 'allow';
-        setState(() {
-          _postAsked = asked || saved == 'allow' || saved == 'decline';
-          _post = allow ? 'allow' : 'decline';
-        });
+        final listed = roommateSeekerListed(
+          discoverable: flag is bool ? flag : null,
+          legacyFlatmate: legacyFlatmate,
+          briefPosted: brief?['profilePosted'] == true
+              ? true
+              : brief?['profilePosted'] == false
+              ? false
+              : null,
+          askPosted: savedAsk?.profilePosted == true,
+          deviceChoice: saved,
+        );
+        setState(() => _post = listed ? 'allow' : 'decline');
+        if (listed && !ref.read(finderProvider).ask.profilePosted) {
+          ref
+              .read(finderProvider.notifier)
+              .saveAsk(
+                ref
+                    .read(finderProvider)
+                    .ask
+                    .copyWith(profilePosted: true, postAsked: true),
+              );
+        }
       }
       if (ref.read(finderProvider).people.isEmpty) {
         await ref.read(finderProvider.notifier).load();
@@ -100,10 +141,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     if (!mounted) {
       return;
     }
-    setState(() {
-      _postAsked = true;
-      _post = allow ? 'allow' : 'decline';
-    });
+    setState(() => _post = allow ? 'allow' : 'decline');
   }
 
   Future<RoommateAsk> _withMainProfile(RoommateAsk ask) async {
@@ -282,7 +320,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     final deck = snapshot.people.isEmpty && !_signedIn
         ? narrowed
         : snapshot.deck;
-    final optedOut = _signedIn && !_postAsked && _post == 'decline';
+    final optedOut = _signedIn && _post != 'allow';
     return Column(
       key: const Key('roommate-scroll'),
       children: [

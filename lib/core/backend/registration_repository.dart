@@ -1232,6 +1232,11 @@ abstract final class RegistrationRepository {
     final share = draft.roles.contains('sharer');
     final answeredShare =
         draft.tags.contains('asked:listing') || draft.termsComplete;
+    final existing = await ownTenant();
+    final already = existing?['discoverable_as_flatmate'];
+    final keepListed = already == false
+        ? false
+        : draft.tags.contains(roommateGoalTag) || already == true;
     await mirrorTenant(
       city: draft.city,
       budgetMin: draft.budgetMin,
@@ -1249,7 +1254,7 @@ abstract final class RegistrationRepository {
     if (answeredShare) {
       extra['has_place_to_share'] = share;
     }
-    if (draft.tags.contains('goal:roommate')) {
+    if (keepListed) {
       extra['discoverable_as_flatmate'] = true;
       final looking = RegistrationCodec.lookingForAll(draft.lookingFor);
       if (!looking.contains('flatmate')) {
