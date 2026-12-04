@@ -11,6 +11,7 @@ import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_prompt.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/session/session_reset.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -45,9 +46,11 @@ class HomiziApp extends ConsumerWidget {
           router: router,
           hideSignIn: hideSignIn,
           child: _SocialSession(
-            child: SocialPromptHost(
-              child: HomiziErrorBoundary(
-                child: child ?? const HomiziErrorFallback(detail: ''),
+            child: MatchAiProfileBinder(
+              child: SocialPromptHost(
+                child: HomiziErrorBoundary(
+                  child: child ?? const HomiziErrorFallback(detail: ''),
+                ),
               ),
             ),
           ),

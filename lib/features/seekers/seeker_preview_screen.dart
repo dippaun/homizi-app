@@ -10,9 +10,14 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/matching/match_ai.dart';
+import 'package:homizi/features/matching/match_ai_facts.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/priorities/host_seeker_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
+import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
 import 'package:homizi/features/seekers/seeker_confirm_screen.dart';
@@ -109,6 +114,9 @@ class _SeekerPreviewScreenState extends ConsumerState<SeekerPreviewScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
                     _Header(args: args),
+                    MatchAiExplanationSlot(
+                      request: _seekerAiRequest(ref, args),
+                    ),
                     if (priorityMatch != null) ...[
                       const SizedBox(height: 12),
                       SeekerPriorityBreakdown(match: priorityMatch),
@@ -1148,5 +1156,29 @@ BoxDecoration _cardDecoration() {
         offset: Offset(0, 3),
       ),
     ],
+  );
+}
+
+MatchAiRequest _seekerAiRequest(WidgetRef ref, SeekerPreviewArgs args) {
+  final priorities = ref.watch(searchPrioritiesProvider);
+  final host = ref.watch(hostTenantPrioritiesProvider);
+  final facts = seekerCandidateFacts(args.profile);
+  final about = args.profile.about.trim();
+  if (about.isNotEmpty) {
+    facts['about'] = about;
+  }
+  return MatchAiRequest(
+    targetKind: 'roommate',
+    targetId: args.profile.id,
+    viewer: matchAiAnswered(
+      priorities: priorities,
+      host: host,
+      hostRole: matchAiHostRole(ref.watch(currentRoleProvider)),
+    ),
+    viewerBio: matchAiBio('', priorities.lifestyleNote),
+    other: facts,
+    otherText: about,
+    factors: const [],
+    shownPercent: args.fit.percent,
   );
 }

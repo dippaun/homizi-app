@@ -16,6 +16,7 @@ import 'package:homizi/features/discovery/discovery_gateway.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby.dart';
 import 'package:homizi/features/post_analyzer/property_card_data.dart';
@@ -478,6 +479,10 @@ class _BestMatchesDeckState extends ConsumerState<BestMatchesDeck>
                   ),
                 ),
               ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: MatchAiPromptStrip(),
+            ),
             if (_note != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),

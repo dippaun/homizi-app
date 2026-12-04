@@ -15,6 +15,9 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/listings/published_search.dart';
+import 'package:homizi/features/matching/match_ai.dart';
+import 'package:homizi/features/matching/match_ai_store.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
@@ -64,7 +67,36 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
         for (final fit in fits)
           if (samePlaceCity(fit.seeker.city, fit.listing.city)) fit,
       ];
-      local.sort((a, b) => b.percent.compareTo(a.percent));
+      local.sort((a, b) {
+        final byScore = b.percent.compareTo(a.percent);
+        if (byScore != 0) {
+          return byScore;
+        }
+        final profile = ref.read(matchAiProfileProvider);
+        final byTie =
+            aiTieBreakScore(
+              profile: profile,
+              candidate: {
+                'city': a.seeker.city,
+                'location': a.seeker.locality,
+                'budget': a.seeker.budgetLabel,
+              },
+            ).compareTo(
+              aiTieBreakScore(
+                profile: profile,
+                candidate: {
+                  'city': b.seeker.city,
+                  'location': b.seeker.locality,
+                  'budget': b.seeker.budgetLabel,
+                },
+              ),
+            );
+        // Higher tie should sort first, so compare b's tie to a's tie.
+        if (byTie != 0) {
+          return -byTie;
+        }
+        return a.seeker.name.compareTo(b.seeker.name);
+      });
       if (!mounted) {
         return;
       }
@@ -227,33 +259,44 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
               message:
                   'When a tenant saves preferences that fit a home you published, they show up here.',
             )
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: RoommateDeckCard(
-                person: _person(current),
-                percent: current.percent,
-                viewerCity: current.listing.city,
-                reasons: [
-                  for (final factor in current.forward.factors)
-                    if (factor.matched && factor.detail.trim().isNotEmpty)
-                      factor.detail.trim(),
-                ],
-                onOpen: () => unawaited(
-                  openProfileChat(
-                    context,
-                    ref,
-                    otherUserId: current.seeker.userId,
-                    name: current.seeker.name,
-                    avatarUrl: current.seeker.photoRef,
-                    listingId: current.listing.id,
-                    listingTitle: current.listing.title,
-                    place: current.listing.locality,
-                    suggestGreeting: true,
+          : Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: MatchAiPromptStrip(),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: RoommateDeckCard(
+                      person: _person(current),
+                      percent: current.percent,
+                      viewerCity: current.listing.city,
+                      reasons: [
+                        for (final factor in current.forward.factors)
+                          if (factor.matched && factor.detail.trim().isNotEmpty)
+                            factor.detail.trim(),
+                      ],
+                      onOpen: () => unawaited(
+                        openProfileChat(
+                          context,
+                          ref,
+                          otherUserId: current.seeker.userId,
+                          name: current.seeker.name,
+                          avatarUrl: current.seeker.photoRef,
+                          listingId: current.listing.id,
+                          listingTitle: current.listing.title,
+                          place: current.listing.locality,
+                          suggestGreeting: true,
+                        ),
+                      ),
+                      onSkip: () =>
+                          setState(() => _gone.add(current.seeker.userId)),
+                      onInterested: () => unawaited(_like(current)),
+                    ),
                   ),
                 ),
-                onSkip: () => setState(() => _gone.add(current.seeker.userId)),
-                onInterested: () => unawaited(_like(current)),
-              ),
+              ],
             ),
     );
   }

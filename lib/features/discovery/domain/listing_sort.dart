@@ -8,6 +8,7 @@ List<Listing> sortListings(
   ListingSort sort, {
   Map<String, int> viewsToday = const {},
   Map<String, int> matchScores = const {},
+  Map<String, int> tieBreaks = const {},
 }) {
   final copy = [...listings];
   switch (sort) {
@@ -19,6 +20,10 @@ List<Listing> sortListings(
         ).compareTo(_score(a, matchScores));
         if (byScore != 0) {
           return byScore;
+        }
+        final byTie = (tieBreaks[b.id] ?? 0).compareTo(tieBreaks[a.id] ?? 0);
+        if (byTie != 0) {
+          return byTie;
         }
         return compareNewest(a, b);
       });

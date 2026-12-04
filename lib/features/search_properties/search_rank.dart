@@ -42,6 +42,7 @@ List<RankedHome> rankHomes({
   required List<Listing> listings,
   required PropertySearch search,
   Map<String, ListingMatch> matches = const {},
+  Map<String, int> tieBreaks = const {},
 }) {
   final requirement = search.toRequirement();
   final viewer = requirement.city.trim();
@@ -61,7 +62,7 @@ List<RankedHome> rankHomes({
               ),
         ),
   ];
-  ranked.sort(_byMatch);
+  ranked.sort((a, b) => _byMatch(a, b, tieBreaks));
   return ranked;
 }
 
@@ -70,8 +71,9 @@ List<RankedHome> rankHomes({
 /// row and the listing it opens show the same percent.
 List<RankedHome> rankedByMatch(
   List<RankedHome> homes,
-  Map<String, ListingMatch> matches,
-) {
+  Map<String, ListingMatch> matches, {
+  Map<String, int> tieBreaks = const {},
+}) {
   final order = <String, int>{
     for (var i = 0; i < homes.length; i++) homes[i].listing.id: i,
   };
@@ -92,19 +94,33 @@ List<RankedHome> rankedByMatch(
       if (byScore != 0) {
         return byScore;
       }
+      final byTie = (tieBreaks[b.listing.id] ?? 0).compareTo(
+        tieBreaks[a.listing.id] ?? 0,
+      );
+      if (byTie != 0) {
+        return byTie;
+      }
     }
     return (order[a.listing.id] ?? 0).compareTo(order[b.listing.id] ?? 0);
   });
   return rescored;
 }
 
-int _byMatch(RankedHome a, RankedHome b) {
+int _byMatch(RankedHome a, RankedHome b, Map<String, int> tieBreaks) {
   final score = b.match.score.compareTo(a.match.score);
   if (score != 0 && a.match.showBadge && b.match.showBadge) {
     return score;
   }
   if (a.match.showBadge != b.match.showBadge) {
     return a.match.showBadge ? -1 : 1;
+  }
+  if (a.match.showBadge && b.match.showBadge) {
+    final byTie = (tieBreaks[b.listing.id] ?? 0).compareTo(
+      tieBreaks[a.listing.id] ?? 0,
+    );
+    if (byTie != 0) {
+      return byTie;
+    }
   }
   // Equal percents keep the order the caller already chose.
   return 0;
