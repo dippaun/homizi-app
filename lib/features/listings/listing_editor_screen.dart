@@ -1071,10 +1071,9 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             if (!mounted) {
               return;
             }
-            context.go(RoutePaths.home);
-          } else {
-            context.go(RoutePaths.postOwnerDone);
           }
+          // Every post ends on the confirmation page, PG included.
+          context.go(RoutePaths.postOwnerDone);
         }
         return;
       }
