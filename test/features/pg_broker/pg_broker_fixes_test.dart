@@ -45,7 +45,6 @@ void main() {
         amenities: [],
         summary: '',
         bedrooms: 4,
-        photoAssets: [],
       );
       expect(listing.bhkLabel, 'PG');
     });
