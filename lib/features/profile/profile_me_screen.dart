@@ -379,6 +379,34 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final next = profileViewIsHost(id) ? profileViewHost : profileViewTenant;
     setState(() => _roleChoice = next);
     unawaited(writeProfileViewRole(ref.read(sessionProvider).userId, next));
+    unawaited(_persistViewRole(next));
+  }
+
+  /// The profile Tenant / Host switch is the app role, not just this page.
+  /// Host mode uses the host nav and host home; tenant mode keeps tenant nav.
+  Future<void> _persistViewRole(String view) async {
+    final current = ref.read(currentRoleProvider);
+    if (view == profileViewHost &&
+        (current == HomiziRole.host || current == HomiziRole.broker)) {
+      return;
+    }
+    if (view == profileViewTenant && current == HomiziRole.tenant) {
+      return;
+    }
+    final wire = view == profileViewHost ? 'host' : 'tenant';
+    setState(() => _switching = true);
+    final message = await ref
+        .read(sessionProvider.notifier)
+        .selectPrimaryRole(wire);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _switching = false);
+    if (message != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   ProfileCompleteness _score() {
