@@ -88,6 +88,10 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   ProfileCreateDraft _draft = const ProfileCreateDraft();
   String? _error;
   String? _loadedUserId;
+
+  /// False until the first full load ends. The completion ring stays hidden
+  /// meanwhile, because each late answer moved the percentage up and down.
+  var _settled = false;
   var _tab = 0;
   var _manage = false;
   var _slide = 0;
@@ -112,6 +116,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final uid = ref.read(sessionProvider).userId;
     if (_loadedUserId != uid) {
       _loadedUserId = uid;
+      _settled = false;
       _draft = const ProfileCreateDraft();
       _profile = const TenantProfile();
       _roleChoice = peekProfileViewRole(uid);
@@ -221,6 +226,9 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final storedRole = await readProfileViewRole(uid);
     if (_sameUser(uid) && storedRole != null && storedRole != _roleChoice) {
       setState(() => _roleChoice = storedRole);
+    }
+    if (_sameUser(uid)) {
+      setState(() => _settled = true);
     }
   }
 
@@ -609,7 +617,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                 _draft.email.trim().isNotEmpty,
             numberPrivate: _draft.mobile.trim().isNotEmpty,
             role: role,
-            percent: score.total == 0 ? null : score.percent,
+            percent: !_settled || score.total == 0 ? null : score.percent,
             gaps: [for (final gap in score.gaps) profileGapTitle(gap)],
             onAnswer: () => unawaited(_openMissing()),
             budgetMin: budgetMin,

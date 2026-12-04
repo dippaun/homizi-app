@@ -72,6 +72,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String? _cleaning;
   String? _pets;
   late List<String> _tags;
+
+  /// Structured tags such as `asked:budget`. Kept on save, never shown.
+  late List<String> _internalTags;
   late List<String> _documents;
   Uint8List? _bytes;
   String? _photoRef;
@@ -99,7 +102,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _cooking = draft.cooking;
     _cleaning = draft.cleaning;
     _pets = draft.pets;
-    _tags = [...draft.tags];
+    _internalTags = [
+      for (final tag in draft.tags)
+        if (tag.contains(':')) tag,
+    ];
+    _tags = [
+      for (final tag in draft.tags)
+        if (!tag.contains(':')) tag,
+    ];
     _documents = [...draft.documents];
     _bytes = widget.photoBytes;
     _photoRef = widget.photoRef;
@@ -126,7 +136,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       cooking: _cooking,
       cleaning: _cleaning,
       pets: _pets,
-      tags: _tags,
+      tags: [..._internalTags, ..._tags],
       documents: _documents,
     );
   }

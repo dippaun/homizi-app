@@ -482,12 +482,9 @@ class SupabaseAccountGateway implements AccountGateway {
           .eq('user_id', user.id)
           .maybeSingle(),
     );
-    if (card == null) {
-      throw const AccountFailure(
-        'Your profile row is missing. Sign out and try the development code again.',
-      );
-    }
-    final row = _map(card);
+    // Owners, PG owners and brokers often have no public member card yet.
+    // Show their identity details instead of a developer error.
+    final row = card == null ? <String, dynamic>{} : _map(card);
     final identity = await RegistrationRepository.ownIdentity();
     final tenant = await RegistrationRepository.ownTenant();
     final preferenceRows = <Map<String, dynamic>>[

@@ -162,14 +162,20 @@ SocialSnapshot? _liveGraph(WidgetRef ref) {
 }
 
 int _likedCount(WidgetRef ref) {
+  // The tab never shows fewer than the Liked list below it. The live graph
+  // missed homes liked from the listing page, so the tab read 0 over two
+  // liked homes.
+  final shown = _likedHomes(ref).length + _likedPeople(ref).length;
   final graph = _liveGraph(ref);
   if (graph != null) {
     final city = ref.watch(feedCityProvider);
-    return graph.outgoingPeople(city).length +
+    final live =
+        graph.outgoingPeople(city).length +
         graph.outgoingHomes(city).length +
         graph.incomingPeople(city).length;
+    return live > shown ? live : shown;
   }
-  return _likedHomes(ref).length + _likedPeople(ref).length;
+  return shown;
 }
 
 int _matchCount(WidgetRef ref) {
