@@ -114,39 +114,27 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
   }
 
   @override
-  Future<String> likeListing(Listing listing) async {
+  Future<String> likeListing(Listing listing) {
     if (!isUuid(listing.id)) {
       return _local.likeListing(listing);
     }
-    try {
-      return await _remote.likeListing(listing);
-    } catch (_) {
-      return _local.likeListing(listing);
-    }
+    return _remote.likeListing(listing);
   }
 
   @override
-  Future<String> passListing(Listing listing) async {
+  Future<String> passListing(Listing listing) {
     if (!isUuid(listing.id)) {
       return _local.passListing(listing);
     }
-    try {
-      return await _remote.passListing(listing);
-    } catch (_) {
-      return _local.passListing(listing);
-    }
+    return _remote.passListing(listing);
   }
 
   @override
-  Future<String> undoListing(Listing listing) async {
+  Future<String> undoListing(Listing listing) {
     if (!isUuid(listing.id)) {
       return _local.undoListing(listing);
     }
-    try {
-      return await _remote.undoListing(listing);
-    } catch (_) {
-      return _local.undoListing(listing);
-    }
+    return _remote.undoListing(listing);
   }
 
   @override
@@ -300,35 +288,26 @@ class GuestBrowseDiscovery implements DiscoveryGateway {
 
   @override
   Future<String> likeListing(Listing listing) {
-    if (!isUuid(listing.id)) {
-      return _local.likeListing(listing);
+    if (!signedIn()) {
+      throw const DiscoveryFailure('Sign in before continuing.');
     }
-    return _liveOrSample(
-      () => _remote.likeListing(listing),
-      () => _local.likeListing(listing),
-    );
+    return _remote.likeListing(listing);
   }
 
   @override
   Future<String> passListing(Listing listing) {
-    if (!isUuid(listing.id)) {
-      return _local.passListing(listing);
+    if (!signedIn()) {
+      throw const DiscoveryFailure('Sign in before continuing.');
     }
-    return _liveOrSample(
-      () => _remote.passListing(listing),
-      () => _local.passListing(listing),
-    );
+    return _remote.passListing(listing);
   }
 
   @override
   Future<String> undoListing(Listing listing) {
-    if (!isUuid(listing.id)) {
-      return _local.undoListing(listing);
+    if (!signedIn()) {
+      throw const DiscoveryFailure('Sign in before continuing.');
     }
-    return _liveOrSample(
-      () => _remote.undoListing(listing),
-      () => _local.undoListing(listing),
-    );
+    return _remote.undoListing(listing);
   }
 
   @override

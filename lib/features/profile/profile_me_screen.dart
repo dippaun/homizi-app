@@ -38,6 +38,7 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/premium/premium_providers.dart';
+import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/profile/animated_profile_photo.dart';
 import 'package:homizi/features/profile/avatar_actions.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
@@ -50,6 +51,7 @@ import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
 import 'package:homizi/features/profile/profile_section_page.dart';
+import 'package:homizi/features/profile/profile_view_role.dart';
 import 'package:homizi/features/profile/shared_answers.dart';
 import 'package:homizi/features/profile/verification_panel.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
@@ -96,6 +98,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
   @override
   void initState() {
     super.initState();
+    _roleChoice = peekProfileViewRole(ref.read(sessionProvider).userId);
     unawaited(_load());
   }
 
@@ -109,6 +112,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       _loadedUserId = uid;
       _draft = const ProfileCreateDraft();
       _profile = const TenantProfile();
+      _roleChoice = peekProfileViewRole(uid);
     }
     if (!_sameUser(uid)) {
       return;
@@ -211,6 +215,10 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
       if (mounted) {
         setState(() => _listings = const []);
       }
+    }
+    final storedRole = await readProfileViewRole(uid);
+    if (_sameUser(uid) && storedRole != null && storedRole != _roleChoice) {
+      setState(() => _roleChoice = storedRole);
     }
   }
 
@@ -326,10 +334,30 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     return saved == true;
   }
 
-  ProfileCompleteness _score() {
-    final session = ref.read(sessionProvider);
+  String _viewRole() {
+    final uid = ref.read(sessionProvider).userId;
+    final choice = _loadedUserId == uid
+        ? _roleChoice
+        : peekProfileViewRole(uid);
+    if (choice == profileViewHost || choice == profileViewTenant) {
+      return choice!;
+    }
     final wire =
         ref.read(currentRoleProvider)?.name ?? profilePrimaryWire(_draft);
+    return profileViewRoleDefault(
+      wire: wire,
+      pgOwner: pgOwnerActive(ref.read(pgOwnerModeProvider)),
+    );
+  }
+
+  void _chooseViewRole(String id) {
+    final next = profileViewIsHost(id) ? profileViewHost : profileViewTenant;
+    setState(() => _roleChoice = next);
+    unawaited(writeProfileViewRole(ref.read(sessionProvider).userId, next));
+  }
+
+  ProfileCompleteness _score() {
+    final session = ref.read(sessionProvider);
     final requirement = ref.read(savedRequirementProvider).asData?.value;
     final signedInEmail = session.contact.contains('@')
         ? session.contact.trim()
@@ -337,16 +365,22 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final draft = _draft.email.trim().isEmpty && signedInEmail.isNotEmpty
         ? _draft.copyWith(email: signedInEmail)
         : _draft;
-    return profileWizardCompleteness(
+    final priorities = ref.read(hostTenantPrioritiesProvider);
+    return profileViewCompleteness(
+      viewRole: _viewRole(),
       draft: draft,
       profile: _profile,
       aadhaarVerified: _aadhaarVerified,
       phoneVerified: session.phoneVerified || _draft.mobileVerified,
       emailVerified: session.emailVerified || _draft.emailVerified,
-      roleWire: wire,
       hasOffice: _hasOffice || _draft.companyName.trim().isNotEmpty,
       prioritiesSaved: ref.read(searchPrioritiesProvider).saved,
       roommateSaved: requirement != null,
+      hasListing: profileHasListing(_listings),
+      preferredTenantReady: profilePreferredTenantReady(
+        tags: draft.tags,
+        priorities: priorities,
+      ),
     );
   }
 
@@ -396,6 +430,15 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
         await context.push(RoutePaths.priorities);
       case 'roommate':
         await _editRequirements();
+      case 'listings':
+      case 'property':
+        if (mounted) {
+          await context.push(RoutePaths.postProperty);
+        }
+      case 'preferred':
+        if (mounted) {
+          await context.push(RoutePaths.hostPriorities);
+        }
       case 'name':
         await _editNickname();
       case 'smoking':
@@ -441,10 +484,9 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     ref.watch(searchPrioritiesProvider);
     ref.watch(savedRequirementProvider);
     ref.watch(officeRevisionProvider);
-    final wire =
-        ref.watch(currentRoleProvider)?.name ?? profilePrimaryWire(_draft);
-    final host = profileHostSide(wire);
-    final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
+    ref.watch(currentRoleProvider);
+    ref.watch(pgOwnerModeProvider);
+    final hostPriorities = ref.watch(hostTenantPrioritiesProvider);
     final stats = profileDashboardStats(_activity);
     final graph = ref.watch(socialGraphProvider).asData?.value;
     final live = graph != null && graph.live ? graph : null;
@@ -460,11 +502,14 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
     final city = _profile.preferences.city.trim().isNotEmpty
         ? _profile.preferences.city.trim()
         : _draft.city.trim();
-    final role =
-        _roleChoice ??
-        (host || pgOwner
-            ? 'owner'
-            : (wire == 'broker' || wire == 'partner' ? 'broker' : 'tenant'));
+    final role = _viewRole();
+    final propertyDetails = profilePropertyDetailLines(
+      homes: _listings,
+      tags: _draft.tags,
+      companyName: _draft.companyName,
+    );
+    final preferredTenants = profilePreferredTenantLines(tags: _draft.tags);
+    final hostPriorityLines = profileHostPriorityLines(hostPriorities);
     final life = <String>[
       if ((_draft.food ?? '').trim().isNotEmpty) _draft.food!.trim(),
       if ((_draft.smoking ?? '').trim().isNotEmpty) _draft.smoking!.trim(),
@@ -511,10 +556,6 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                 _draft.email.trim().isNotEmpty,
             numberPrivate: _draft.mobile.trim().isNotEmpty,
             role: role,
-            brokerAdded:
-                wire == 'broker' ||
-                wire == 'partner' ||
-                _draft.roles.contains('partner'),
             percent: score.total == 0 ? null : score.percent,
             gaps: [for (final gap in score.gaps) profileGapTitle(gap)],
             onAnswer: () => unawaited(_openMissing()),
@@ -527,6 +568,10 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             homeType: types,
             areas: areas,
             homes: _listings,
+            propertyDetails: propertyDetails,
+            preferredTenants: preferredTenants,
+            hostPriorityLines: hostPriorityLines,
+            leadLines: profileLeadLines(_listings),
             life: life,
             quote: _aboutText,
             ageLabel: _draft.age == null ? '' : '${_draft.age}',
@@ -541,13 +586,7 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             error: _error,
             onEdit: () => unawaited(_openEdit()),
             onBell: () => context.push(RoutePaths.notifications),
-            onRole: (id) {
-              if (id == 'broker-start') {
-                unawaited(context.push(RoutePaths.partnerSetup));
-                return;
-              }
-              setState(() => _roleChoice = id);
-            },
+            onRole: _chooseViewRole,
             onListHome: () => context.push(RoutePaths.postProperty),
             onDashboard: () => context.push(RoutePaths.ownerDashboard),
             onMenu: (id) {

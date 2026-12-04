@@ -29,6 +29,7 @@ import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
+import 'package:homizi/features/priorities/priority_profile.dart';
 import 'package:homizi/features/priorities/priority_store.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
@@ -93,6 +94,7 @@ void resetUserCaches(Ref ref) {
   SmartMoveInterestStore.instance.clear();
   ref
     ..invalidate(searchPrioritiesProvider)
+    ..invalidate(priorityProfileProvider)
     ..invalidate(hostTenantPrioritiesProvider)
     ..invalidate(priorityStateProvider)
     ..invalidate(prioritySyncProvider)
@@ -113,6 +115,7 @@ void resetUserCaches(Ref ref) {
     ..invalidate(listingFilterProvider)
     ..invalidate(seekerDeckProvider)
     ..invalidate(officeRepositoryProvider)
+    ..invalidate(savedOfficeProvider)
     ..invalidate(officeRevisionProvider)
     ..invalidate(profileCreateStoreProvider)
     ..invalidate(recentlyViewedProvider)

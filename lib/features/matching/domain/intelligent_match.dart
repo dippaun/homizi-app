@@ -627,11 +627,15 @@ class RoomieFactorScore {
     required this.label,
     required this.fraction,
     required this.detail,
+    this.known = true,
   });
 
   final String label;
   final double fraction;
   final String detail;
+
+  /// False when nobody answered this habit, so it stays out of the percent.
+  final bool known;
 }
 
 class RoomieCompatibility {
@@ -752,14 +756,15 @@ MatchBreakdown scoreTenantListing({
   );
   final factors = <MatchFactorScore>[
     for (final id in priorities.order)
-      _tenantFactor(
-        id: id,
-        rank: priorities.rankOf(id),
-        priorities: priorities,
-        listing: listing,
-        minutes: minutes,
-        commute: commute,
-      ),
+      if (_tenantFactorKnown(id, priorities, listing))
+        _tenantFactor(
+          id: id,
+          rank: priorities.rankOf(id),
+          priorities: priorities,
+          listing: listing,
+          minutes: minutes,
+          commute: commute,
+        ),
   ];
   return _finish(
     factors: factors,
@@ -836,12 +841,52 @@ RoomieCompatibility roomieCompatibility(
       'sometimes',
       'often',
     ]),
-  ];
+  ].where((factor) => factor.known).toList();
   final total = factors.fold<double>(0, (sum, factor) => sum + factor.fraction);
   final percent = factors.isEmpty
       ? 0
       : (total / factors.length * 100).round().clamp(0, 100);
   return RoomieCompatibility(percent: percent, factors: factors);
+}
+
+bool _tenantFactorKnown(
+  TenantFactorId id,
+  TenantPriorities priorities,
+  Listing listing,
+) {
+  bool habit(String value) {
+    final key = value.trim().toLowerCase();
+    return key.isNotEmpty && key != 'undisclosed' && key != 'no_preference';
+  }
+
+  return switch (id) {
+    TenantFactorId.budget =>
+      priorities.budgetMinInr > 0 || priorities.budgetMaxInr > 0,
+    TenantFactorId.occupancy => priorities.occupancy.trim().isNotEmpty,
+    TenantFactorId.location =>
+      priorities.city.trim().isNotEmpty ||
+          priorities.localities.any((place) => place.trim().isNotEmpty),
+    TenantFactorId.moveIn => listing.availableOn != null,
+    TenantFactorId.gender =>
+      priorities.gender.trim().isNotEmpty &&
+          (priorities.gender == 'any' ||
+              listing.preferredTenants.any((item) => item.trim().isNotEmpty)),
+    TenantFactorId.propertyType => priorities.propertyTypes.any(
+      (type) => type.trim().isNotEmpty,
+    ),
+    TenantFactorId.lifestyle =>
+      (habit(priorities.smoking) || habit(priorities.drinking)) &&
+          listing.restrictions.any((rule) => rule.trim().isNotEmpty),
+    TenantFactorId.furnishing => priorities.furnishing.trim().isNotEmpty,
+    TenantFactorId.commute => true,
+    TenantFactorId.food => habit(priorities.food) || priorities.food == 'any',
+    TenantFactorId.bathroom =>
+      priorities.bathroom.trim().isNotEmpty &&
+          (priorities.bathroom == 'any' || listing.bathroom.trim().isNotEmpty),
+    TenantFactorId.amenities => priorities.amenities.any(
+      (item) => item.trim().isNotEmpty,
+    ),
+  };
 }
 
 LearnedSignals signalsAfterDecision(
@@ -1370,7 +1415,10 @@ double _occupancyFraction(String occupancy, int maxPeople) {
   if (occupancy == 'single') {
     return maxPeople <= 1 ? 1 : 0;
   }
-  return maxPeople >= 2 ? 1 : 0;
+  if (occupancy == 'shared') {
+    return maxPeople >= 2 ? 1 : 0;
+  }
+  return 0;
 }
 
 double _locationFraction(TenantPriorities priorities, Listing listing) {
@@ -1394,7 +1442,7 @@ double _locationFraction(TenantPriorities priorities, Listing listing) {
 
 double _moveFraction(DateTime wanted, DateTime? available) {
   if (available == null) {
-    return 1;
+    return 0;
   }
   final days = _daySpan(wanted, available);
   if (days <= 0) {
@@ -1413,10 +1461,16 @@ int _daySpan(DateTime from, DateTime to) {
 }
 
 double _genderFraction(String gender, List<String> accepted) {
+  if (gender.trim().isEmpty) {
+    return 0;
+  }
   if (gender == 'any') {
     return 1;
   }
-  if (accepted.isEmpty || accepted.contains('any')) {
+  if (accepted.isEmpty) {
+    return 0;
+  }
+  if (accepted.contains('any')) {
     return 1;
   }
   if (gender == 'women' &&
@@ -1445,7 +1499,7 @@ double _hostGender(String wanted, String actual) {
 
 double _propertyFraction(List<String> wanted, String propertyType) {
   if (wanted.isEmpty) {
-    return 1;
+    return 0;
   }
   final type = propertyType.trim().toLowerCase();
   for (final item in wanted) {
@@ -1481,8 +1535,17 @@ double _lifestyleFraction({
   required List<String> restrictions,
 }) {
   final text = restrictions.join(' ').toLowerCase();
-  if (text.isEmpty) {
-    return 1;
+  final smoke = smoking.trim().toLowerCase();
+  final drink = drinking.trim().toLowerCase();
+  final answered =
+      smoke == 'yes' ||
+      smoke == 'no' ||
+      smoke == 'occasional' ||
+      drink == 'yes' ||
+      drink == 'no' ||
+      drink == 'occasional';
+  if (!answered || text.isEmpty) {
+    return 0;
   }
   if (smoking == 'no' && text.contains('smoking allowed')) {
     return 0;
@@ -1503,7 +1566,10 @@ double _lifestyleFraction({
 double _furnishingFraction(String wanted, String actual) {
   final left = wanted.trim().toLowerCase();
   final right = actual.trim().toLowerCase();
-  if (left == 'any' || left.isEmpty || left == right) {
+  if (left.isEmpty) {
+    return 0;
+  }
+  if (left == 'any' || left == right) {
     return 1;
   }
   const order = ['unfurnished', 'semi_furnished', 'furnished'];
@@ -1531,7 +1597,10 @@ double _commuteFraction(int minutes, int maxMinutes) {
 double _bathroomFraction(String wanted, String actual) {
   final left = wanted.trim().toLowerCase();
   final right = actual.trim().toLowerCase();
-  if (left.isEmpty || left == 'any') {
+  if (left.isEmpty) {
+    return 0;
+  }
+  if (left == 'any') {
     return 1;
   }
   if (right.isEmpty) {
@@ -1545,7 +1614,7 @@ double _bathroomFraction(String wanted, String actual) {
 
 double _amenityFraction(List<String> wanted, List<String> have) {
   if (wanted.isEmpty) {
-    return 1;
+    return 0;
   }
   final owned = {for (final item in have) _amenityKey(item)};
   final asked = [for (final item in wanted) _amenityKey(item)];
@@ -1566,7 +1635,11 @@ String _amenityKey(String raw) {
 }
 
 double _foodFraction(String food, bool nonVegAllowed) {
-  if (food == 'any' || food == 'non_veg') {
+  final key = food.trim().toLowerCase();
+  if (key.isEmpty || key == 'undisclosed') {
+    return 0;
+  }
+  if (key == 'any' || key == 'non_veg' || key == 'both') {
     return 1;
   }
   return nonVegAllowed ? 0 : 1;
@@ -1659,8 +1732,21 @@ RoomieFactorScore _roomieLocation(RoomieProfile a, RoomieProfile b) {
   );
 }
 
+bool _habitBlank(String value) {
+  final key = value.trim().toLowerCase();
+  return key.isEmpty || key == 'undisclosed' || key == 'no_preference';
+}
+
 RoomieFactorScore _roomieHabit(String label, String viewer, String other) {
-  if (viewer == 'undisclosed' || other == 'undisclosed' || viewer == other) {
+  if (_habitBlank(viewer) || _habitBlank(other)) {
+    return RoomieFactorScore(
+      label: label,
+      fraction: 0,
+      detail: '$label was not answered',
+      known: false,
+    );
+  }
+  if (viewer == other) {
     return RoomieFactorScore(
       label: label,
       fraction: 1,
@@ -1689,11 +1775,15 @@ RoomieFactorScore _roomieHabit(String label, String viewer, String other) {
 }
 
 RoomieFactorScore _roomieFood(String viewer, String other) {
-  if (viewer == 'undisclosed' ||
-      other == 'undisclosed' ||
-      viewer == 'both' ||
-      other == 'both' ||
-      viewer == other) {
+  if (_habitBlank(viewer) || _habitBlank(other)) {
+    return const RoomieFactorScore(
+      label: 'Food',
+      fraction: 0,
+      detail: 'Food was not answered',
+      known: false,
+    );
+  }
+  if (viewer == 'both' || other == 'both' || viewer == other) {
     return const RoomieFactorScore(
       label: 'Food',
       fraction: 1,
@@ -1716,6 +1806,14 @@ RoomieFactorScore _roomieFood(String viewer, String other) {
 }
 
 RoomieFactorScore _roomieClean(int viewer, int other) {
+  if (viewer <= 0 || other <= 0) {
+    return const RoomieFactorScore(
+      label: 'Cleanliness',
+      fraction: 0,
+      detail: 'Cleanliness was not answered',
+      known: false,
+    );
+  }
   final gap = (viewer - other).abs();
   final fraction = switch (gap) {
     0 => 1.0,
@@ -1742,8 +1840,9 @@ RoomieFactorScore _roomieScale(
   if (left < 0 || right < 0) {
     return RoomieFactorScore(
       label: label,
-      fraction: 0.5,
-      detail: '$label is unset',
+      fraction: 0,
+      detail: '$label was not answered',
+      known: false,
     );
   }
   final gap = (left - right).abs();

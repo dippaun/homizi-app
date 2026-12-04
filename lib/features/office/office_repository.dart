@@ -143,18 +143,22 @@ class OfficeRepository {
 
   Future<void> load() async {
     final remoteOffices = await remote.load();
-    if (remoteOffices != null) {
+    if (remoteOffices != null && remoteOffices.isNotEmpty) {
       offices = _withPrimary(remoteOffices);
       savedRemotely = true;
+      await local.write(offices);
       return;
     }
-    if (remote is SkippingOfficeRemote) {
-      offices = _withPrimary(await local.read());
+    // Registration may have saved the workplace on this account before the
+    // remote row was readable. The device copy is scoped to the signed-in id.
+    final device = await local.read();
+    if (device.isNotEmpty) {
+      offices = _withPrimary(device);
       savedRemotely = false;
       return;
     }
     offices = const [];
-    savedRemotely = false;
+    savedRemotely = remoteOffices != null;
   }
 
   Future<OfficeSave> save(OfficeLocation office) async {
@@ -177,9 +181,7 @@ class OfficeRepository {
   Future<OfficeSave> _commit(List<OfficeLocation> next) async {
     offices = next;
     savedRemotely = await remote.write(offices);
-    if (remote is SkippingOfficeRemote) {
-      await local.write(offices);
-    }
+    await local.write(offices);
     return OfficeSave(offices: offices, remote: savedRemotely);
   }
 }
@@ -216,3 +218,12 @@ class OfficeRevision extends Notifier<int> {
 final officeRevisionProvider = NotifierProvider<OfficeRevision, int>(
   OfficeRevision.new,
 );
+
+/// The signed-in user's workplace, from account_offices or this account's
+/// device copy. Empty when registration never saved one.
+final savedOfficeProvider = FutureProvider<OfficeLocation?>((ref) async {
+  ref.watch(officeRevisionProvider);
+  final repo = ref.watch(officeRepositoryProvider);
+  await repo.load();
+  return repo.primary;
+});

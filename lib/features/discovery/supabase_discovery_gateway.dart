@@ -10,6 +10,7 @@ import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/feed_visibility.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
+import 'package:homizi/features/likes/like_repository.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -530,74 +531,45 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
     return hosts;
   }
 
+  LikeRepository get _likes => LikeRepository(
+    call: (name, params) => _client.rpc<dynamic>(name, params: params),
+    onError: debugLikeFailure,
+  );
+
   @override
   Future<String> likeListing(Listing listing) async {
     _requireUser();
-    if (!isUuid(listing.id)) {
-      throw const DiscoveryFailure('That home stays on this device.');
-    }
-    final interestRaw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_interest',
-        params: interestParams(targetId: listing.id, action: 'like'),
-      ),
+    final result = await _likes.likeProperty(
+      listingId: listing.id,
+      hostUserId: listing.hostUserId,
     );
-    final interest = parseInterestResponse(interestRaw);
-    if (!interest.ok) {
-      throw DiscoveryFailure(interestErrorMessage(interest.error));
+    if (!result.ok) {
+      throw DiscoveryFailure(result.message);
     }
-    if (!isUuid(listing.hostUserId)) {
-      return DiscoveryCopy.serverLike;
-    }
-    final matchRaw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_mutual_match',
-        params: mutualMatchParams(listing.hostUserId),
-      ),
-    );
-    final match = parseMutualMatchResponse(matchRaw);
-    if (match.ok || interest.matchId != null) {
-      return DiscoveryCopy.serverMatched;
-    }
-    return DiscoveryCopy.serverLike;
+    return result.message;
   }
 
   @override
   Future<String> passListing(Listing listing) async {
     _requireUser();
-    if (!isUuid(listing.id)) {
-      throw const DiscoveryFailure('That home stays on this device.');
+    final result = await _likes.passProperty(listing.id);
+    if (!result.ok) {
+      throw DiscoveryFailure(result.message);
     }
-    final raw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_interest',
-        params: interestParams(targetId: listing.id, action: 'pass'),
-      ),
-    );
-    final interest = parseInterestResponse(raw);
-    if (!interest.ok) {
-      throw DiscoveryFailure(interestErrorMessage(interest.error));
-    }
-    return DiscoveryCopy.serverPass;
+    return result.message;
   }
 
   @override
   Future<String> undoListing(Listing listing) async {
     _requireUser();
-    if (!isUuid(listing.id)) {
-      throw const DiscoveryFailure('That home stays on this device.');
-    }
-    final raw = await _guard(
-      () => _client.rpc<dynamic>(
-        'undo_last_interest',
-        params: {'p_target_type': 'property', 'p_target_id': listing.id},
-      ),
+    final result = await _likes.undo(
+      targetId: listing.id,
+      targetType: 'property',
     );
-    final interest = parseInterestResponse(raw);
-    if (!interest.ok) {
-      throw DiscoveryFailure(interestErrorMessage(interest.error));
+    if (!result.ok) {
+      throw DiscoveryFailure(result.message);
     }
-    return 'Last swipe undone.';
+    return result.message;
   }
 
   @override

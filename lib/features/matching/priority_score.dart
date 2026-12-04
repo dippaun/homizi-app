@@ -107,12 +107,17 @@ MatchResult scoreHostSeeker(
     seeker.budgetMinInr,
     seeker.budgetMaxInr,
   );
-  final genderFit = hostGenderMatchFraction(gender, seeker.gender);
+  final genderFit = gender == null
+      ? 0.0
+      : hostGenderMatchFraction(gender, seeker.gender);
   final occupancy = _hostOccupancy(listing, seeker);
   final profile = _tenantProfile(listing, seeker);
-  final property = seeker.propertyTypes.isEmpty
-      ? 1.0
-      : propertyMatchFraction(seeker.propertyTypes, listing.propertyType);
+  final propertyKnown = seeker.propertyTypes.any(
+    (type) => type.trim().isNotEmpty,
+  );
+  final property = propertyKnown
+      ? propertyMatchFraction(seeker.propertyTypes, listing.propertyType)
+      : 0.0;
   final rules = _rules(listing, seeker);
   final lifestyle = _lifestyle(listing, seeker);
   final lease = _lease(listing, seeker);
@@ -122,17 +127,17 @@ MatchResult scoreHostSeeker(
       rank: _rankOf(order, PriorityKey.propertyType),
       fraction: property,
       hard: false,
+      known: propertyKnown,
       matchedLine: 'Property type fits',
       missLine: 'Property type does not match',
     ),
     _Line(
       key: PriorityKey.tenantProfile,
       rank: _rankOf(order, PriorityKey.tenantProfile),
-      fraction: profile,
+      fraction: profile ?? 0,
       hard: false,
-      matchedLine: profile == 1 && listing.suitability.isEmpty
-          ? 'No tenant-profile limit'
-          : 'Tenant profile matches',
+      known: profile != null,
+      matchedLine: 'Tenant profile matches',
       missLine: 'Tenant profile does not match',
     ),
     _Line(
@@ -148,6 +153,7 @@ MatchResult scoreHostSeeker(
       rank: _rankOf(order, PriorityKey.gender),
       fraction: genderFit,
       hard: true,
+      known: gender != null && seeker.gender.trim().isNotEmpty,
       matchedLine: gender == 'any'
           ? 'Any gender is fine'
           : 'Gender preference matches',
@@ -156,9 +162,12 @@ MatchResult scoreHostSeeker(
     _Line(
       key: PriorityKey.occupancy,
       rank: _rankOf(order, PriorityKey.occupancy),
-      fraction: occupancy,
+      fraction: occupancy ?? 0,
       hard: true,
-      matchedLine: 'Occupancy fits',
+      known: occupancy != null,
+      matchedLine: seeker.occupancy.trim().toLowerCase() == 'any'
+          ? 'Any occupancy is fine'
+          : 'Occupancy fits',
       missLine: seeker.partySize > listing.occupancyMax
           ? 'Occupancy is impossible'
           : 'Occupancy preference does not match',
@@ -175,16 +184,18 @@ MatchResult scoreHostSeeker(
     _Line(
       key: PriorityKey.rules,
       rank: _rankOf(order, PriorityKey.rules),
-      fraction: rules,
+      fraction: rules ?? 0,
       hard: false,
+      known: rules != null,
       matchedLine: 'House rules fit',
       missLine: 'A house rule does not fit',
     ),
     _Line(
       key: PriorityKey.lifestyle,
       rank: _rankOf(order, PriorityKey.lifestyle),
-      fraction: lifestyle,
+      fraction: lifestyle ?? 0,
       hard: false,
+      known: lifestyle != null,
       matchedLine: 'Lifestyle matches',
       missLine: 'Lifestyle does not match',
     ),
@@ -206,10 +217,13 @@ List<PriorityKey> _hostOrder(List<PriorityKey>? priorityOrder) {
   return ordered;
 }
 
-String _listingGender(List<String> accepted) {
+String? _listingGender(List<String> accepted) {
   final keys = {for (final item in accepted) item.trim().toLowerCase()};
   keys.remove('');
-  if (keys.isEmpty || keys.contains('any')) {
+  if (keys.isEmpty) {
+    return null;
+  }
+  if (keys.contains('any')) {
     return 'any';
   }
   final women = keys.contains('female') || keys.contains('women');
@@ -226,12 +240,15 @@ String _listingGender(List<String> accepted) {
   return 'any';
 }
 
-double _hostOccupancy(Listing listing, TenantLead seeker) {
+double? _hostOccupancy(Listing listing, TenantLead seeker) {
+  final occupancy = seeker.occupancy.trim().toLowerCase();
+  if (occupancy.isEmpty) {
+    return null;
+  }
   if (seeker.partySize > listing.occupancyMax && listing.occupancyMax > 0) {
     return 0;
   }
-  final occupancy = seeker.occupancy.trim().toLowerCase();
-  if (occupancy.isEmpty || occupancy == 'any') {
+  if (occupancy == 'any') {
     return 1;
   }
   if (occupancy == 'single') {
@@ -240,17 +257,17 @@ double _hostOccupancy(Listing listing, TenantLead seeker) {
   return occupancyMatchFraction('shared', listing.occupancyMax);
 }
 
-double _tenantProfile(Listing listing, TenantLead seeker) {
+double? _tenantProfile(Listing listing, TenantLead seeker) {
   final text = listing.suitability.join(' ').toLowerCase();
   if (text.isEmpty) {
-    return 1;
+    return null;
   }
   final wantsWorking = text.contains('working');
   final wantsStudent = text.contains('student');
   final wantsFamily = text.contains('family');
   final wantsCouple = text.contains('couple');
   if (!wantsWorking && !wantsStudent && !wantsFamily && !wantsCouple) {
-    return 1;
+    return null;
   }
   if (wantsWorking && seeker.workingProfessional) {
     return 1;
@@ -267,7 +284,7 @@ double _tenantProfile(Listing listing, TenantLead seeker) {
   return 0;
 }
 
-double _rules(Listing listing, TenantLead seeker) {
+double? _rules(Listing listing, TenantLead seeker) {
   final text = listing.restrictions.join(' ').toLowerCase();
   var checks = 0;
   var hits = 0;
@@ -290,19 +307,30 @@ double _rules(Listing listing, TenantLead seeker) {
     }
   }
   if (checks == 0) {
-    return 1;
+    return null;
   }
   return hits / checks;
 }
 
-double _lifestyle(Listing listing, TenantLead seeker) {
-  final food = foodMatchFraction(seeker.roomie.food, listing.nonVegAllowed);
-  final clean = seeker.cleanliness <= 0
-      ? 0.0
+double? _lifestyle(Listing listing, TenantLead seeker) {
+  final foodRaw = seeker.roomie.food.trim().toLowerCase();
+  final foodKnown = foodRaw.isNotEmpty && foodRaw != 'undisclosed';
+  final cleanKnown = seeker.cleanliness > 0;
+  if (!foodKnown && !cleanKnown) {
+    return null;
+  }
+  final food = foodKnown
+      ? foodMatchFraction(seeker.roomie.food, listing.nonVegAllowed)
+      : null;
+  final clean = !cleanKnown
+      ? null
       : seeker.cleanliness >= 5
       ? 1.0
       : seeker.cleanliness / 5;
-  return (food + clean) / 2;
+  if (food != null && clean != null) {
+    return (food + clean) / 2;
+  }
+  return food ?? clean;
 }
 
 double? _lease(Listing listing, TenantLead seeker) {
@@ -363,7 +391,7 @@ MatchResult scoreRoommateRanked(
     }
     final points = rows.fold<int>(0, (sum, row) => sum + row.points);
     final maxPoints = rows.fold<int>(0, (sum, row) => sum + row.maxPoints);
-    final fraction = maxPoints == 0 ? 1.0 : points / maxPoints;
+    final fraction = maxPoints == 0 ? 0.0 : points / maxPoints;
     final missed = rows.where((row) => row.points == 0).toList();
     final matched = rows.where((row) => row.points == row.maxPoints).toList();
     lines.add(
@@ -372,6 +400,7 @@ MatchResult scoreRoommateRanked(
         rank: _rankOf(order, entry.key),
         fraction: fraction,
         hard: hardPriorityKeys.contains(entry.key),
+        known: maxPoints > 0,
         matchedLine: matched.isEmpty ? entry.key.name : matched.first.detail,
         missLine: missed.isEmpty
             ? '${entry.key.name} does not match'

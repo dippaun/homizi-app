@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
-import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/find_roomie/find_roomie_gateway.dart';
 import 'package:homizi/features/find_roomie/find_roomie_models.dart';
@@ -141,7 +140,7 @@ class FindRoomieController extends Notifier<FindRoomieState> {
     }
     final city = ref.read(feedCityProvider);
     final discovery = ref.read(discoveryProvider).listings;
-    final homes = discovery.isEmpty ? DemoCatalog.listings : discovery;
+    final homes = discovery;
     final self = ref.read(sessionProvider).userId ?? '';
     final base = deck.sample ? demoRoommateSeekers : deck.people;
     final seen = <String>{};

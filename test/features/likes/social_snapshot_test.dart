@@ -80,6 +80,15 @@ void main() {
     expect(snap.activeMatches('Mumbai'), isEmpty);
     expect(snap.matchedWith(pune, 'Pune'), isTrue);
     expect(snap.matchedWith(mumbai, 'Pune'), isFalse);
+    expect(
+      snap.incomingPeople('').map((person) => person.id),
+      unorderedEquals([pune, mumbai]),
+    );
+    expect(
+      snap.outgoingPeople('').map((person) => person.id),
+      unorderedEquals([pune, mumbai]),
+    );
+    expect(snap.activeMatches(''), hasLength(1));
   });
 
   test('a listing interest keeps that listing', () {

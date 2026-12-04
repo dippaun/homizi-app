@@ -80,7 +80,22 @@ void main() {
     expect(priorityMatchLine(full, ranks), 'Matches your top 5 priorities');
     expect(priorityMatchLine(missedBudget, ranks), 'Some preferences differ');
 
-    const priorities = SearchPriorities();
+    const priorities = SearchPriorities(
+      budgetMinInr: 8000,
+      budgetMaxInr: 15000,
+      occupancy: 'single',
+      locations: ['Bandra', 'Khar', 'Santacruz'],
+      city: 'Mumbai',
+      moveInYear: 2026,
+      moveInMonth: 5,
+      moveInDay: 1,
+      gender: 'any',
+      propertyTypes: ['flat', 'pg', 'shared_room'],
+      furnishing: 'furnished',
+      smoking: 'no',
+      drinking: 'no',
+      food: 'vegetarian',
+    );
     final close = _home(
       id: 'close',
       city: 'Mumbai',
@@ -111,7 +126,22 @@ void main() {
   });
 
   test('saved ranks change the scores and the order', () {
-    const base = SearchPriorities(saved: true);
+    const base = SearchPriorities(
+      saved: true,
+      budgetMinInr: 8000,
+      budgetMaxInr: 15000,
+      occupancy: 'single',
+      locations: ['Bandra', 'Khar', 'Santacruz'],
+      city: 'Mumbai',
+      moveInYear: 2026,
+      moveInMonth: 5,
+      moveInDay: 1,
+      furnishing: 'furnished',
+      smoking: 'no',
+      drinking: 'no',
+      food: 'vegetarian',
+      propertyTypes: ['flat'],
+    );
     final budgetLast = base.withRank(PriorityCriterion.budget, 8);
     final missesBudget = _home(
       id: 'pricey',
@@ -184,11 +214,11 @@ void main() {
       restrictions: const ['No smoking'],
     );
     final asSmoker = scoreListingWithPriorities(
-      const SearchPriorities(saved: true, smoking: 'yes'),
+      const SearchPriorities(saved: true, smoking: 'yes', drinking: 'no'),
       quiet,
     );
     final asNonSmoker = scoreListingWithPriorities(
-      const SearchPriorities(saved: true),
+      const SearchPriorities(saved: true, smoking: 'no', drinking: 'no'),
       quiet,
     );
     expect(asSmoker.score, lessThan(asNonSmoker.score));
@@ -211,9 +241,8 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    GoRouter.of(
-      tester.element(find.byKey(const Key('home-screen'))),
-    ).go(RoutePaths.explore);
+    GoRouter.of(tester.element(find.byKey(const Key('home-screen'))))
+        .go(RoutePaths.explore);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 

@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/browse/viewer_city.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
@@ -12,6 +14,8 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
 
 const browsePlaceStoreKey = 'flutter.homizi.browse_place';
 
@@ -262,8 +266,20 @@ final feedCityProvider = Provider<String>((ref) {
 /// left out. A same-city 0% stays.
 final locatedListingsProvider = Provider<List<Listing>>((ref) {
   final discovery = ref.watch(discoveryProvider);
-  final source = discovery.listings.isEmpty
+  final config = ref.watch(appConfigProvider);
+  final forceDemo = ref.watch(forceDemoModeProvider);
+  final session = ref.watch(sessionProvider);
+  final signedIn =
+      session.phase == SessionPhase.ready && (session.userId ?? '').isNotEmpty;
+  final offline =
+      !config.connectsToSupabase || forceDemo || config.demoSkipLogin;
+  // A signed-in feed that is still empty is empty. Demo cards cannot be
+  // liked on the server, and liking them used to say the like stayed on
+  // this device.
+  final source = discovery.listings.isNotEmpty
+      ? discovery.listings
+      : (!signedIn || offline || discovery.sample)
       ? DemoCatalog.listings
-      : discovery.listings;
+      : const <Listing>[];
   return orderListingsByCity(source, ref.watch(feedCityProvider));
 });
