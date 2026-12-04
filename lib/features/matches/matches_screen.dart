@@ -27,6 +27,7 @@ import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/own_contact_share.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
@@ -333,11 +334,10 @@ class _MatchCard extends StatelessWidget {
                   label: homiziText(context, 'Sample'),
                   tone: HandoffTone.success,
                 )
-              else if (scored != null)
-                HandoffPill(
-                  label: homiziText(context, '${scored.score}% Fit'),
-                  tone: HandoffTone.caution,
-                ),
+              else if ((match.listingId ?? '').isNotEmpty)
+                ListingFitBadge(listingId: match.listingId!)
+              else if (match.otherUserId.isNotEmpty)
+                FlatmateFitBadge(userId: match.otherUserId),
             ],
           ),
           if (match.trust.any) ...[

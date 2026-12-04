@@ -8,7 +8,8 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing_sort.dart';
 import 'package:homizi/features/discovery/listing_card.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 
 /// Match-sorted homes on the hub. Recent searches and recent areas stay off
@@ -19,25 +20,26 @@ class HomeMatches extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(locatedListingsProvider);
-    final matches = ref.watch(listingMatchesProvider);
+    final scores = watchListingScores(ref, [for (final row in listings) row.id]);
+    final fits = <String, FitResult?>{
+      for (final row in listings) row.id: watchListingFit(ref, row.id),
+    };
     final loading = ref.watch(discoveryProvider).loading && listings.isEmpty;
-    if (!loading && (listings.isEmpty || matches.isEmpty)) {
+    if (!loading && listings.isEmpty) {
       return const SizedBox.shrink();
     }
     final ordered = sortListings(
       listings,
       ListingSort.bestMatch,
-      matchScores: {
-        for (final entry in matches.entries) entry.key: entry.value.score,
-      },
+      matchScores: scores,
     );
     final best = [
       for (final listing in ordered)
-        if (matches[listing.id]?.isBest ?? false) listing,
+        if (fits[listing.id]?.band == 'great') listing,
     ];
     final rest = [
       for (final listing in ordered)
-        if (!(matches[listing.id]?.isBest ?? false)) listing,
+        if (fits[listing.id]?.band != 'great') listing,
     ].take(4).toList();
     if (best.isEmpty && rest.isEmpty) {
       return const SizedBox.shrink();

@@ -16,8 +16,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby.dart';
@@ -779,17 +778,13 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
 
   Widget _card(Listing listing) {
     final signedIn = ref.watch(signedInProvider);
-    final match = ref.watch(listingScorerProvider)(listing);
-    final scored = scoreFromListingMatch(match, listing);
-    final score = signedIn
-        ? scored
-        : const PropertyMatchScore(
-            percent: null,
-            topReasons: [],
-            missing: [],
-            importantMismatch: false,
-            strong: false,
-          );
+    const score = PropertyMatchScore(
+      percent: null,
+      topReasons: [],
+      missing: [],
+      importantMismatch: false,
+      strong: false,
+    );
     final nearby = cardNearbyPlaces(listing: listing, rows: _nearbyRows);
     final saved = ref.watch(discoveryProvider).savedIds.contains(listing.id);
     final data = propertyCardData(
@@ -858,14 +853,12 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
                             _noteInteraction();
                             unawaited(_heart(listing));
                           },
-                          onWhy: () {
-                            _noteInteraction();
-                            if (!match.showBadge) {
-                              context.push(RoutePaths.priorities);
-                              return;
-                            }
-                            showMatchBreakdown(context, match: match);
-                          },
+                          matchBadge: signedIn
+                              ? ListingFitBadge(
+                                  listingId: listing.id,
+                                  badgeKey: Key('flats-match-${listing.id}'),
+                                )
+                              : null,
                           onContact: () {
                             _noteInteraction();
                             unawaited(_contact(listing));
@@ -877,14 +870,6 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
                         ),
                         if (stamp != null)
                           Positioned.fill(child: IgnorePointer(child: stamp)),
-                        if (match.showBadge && match.score > 0)
-                          Positioned(
-                            top: 16,
-                            right: 16,
-                            child: IgnorePointer(
-                              child: _FitRing(score: match.score),
-                            ),
-                          ),
                         if (_liked)
                           const Positioned(
                             top: 28,
@@ -1120,42 +1105,6 @@ class _Stamp extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _FitRing extends StatelessWidget {
-  const _FitRing({required this.score});
-
-  final int score;
-
-  @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        HandoffRing(progress: score / 100, size: 36),
-        const SizedBox(height: 2),
-        TweenAnimationBuilder<int>(
-          tween: IntTween(begin: still ? score : 0, end: score),
-          duration: still ? Duration.zero : const Duration(milliseconds: 1100),
-          curve: const Cubic(0.2, 0.8, 0.2, 1),
-          builder: (context, value, _) {
-            return Text(
-              '$value%',
-              style: const TextStyle(
-                color: HomiziColors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-                shadows: [
-                  Shadow(blurRadius: 6, color: HomiziColors.shadowNight),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
     );
   }
 }

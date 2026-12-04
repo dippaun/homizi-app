@@ -18,6 +18,7 @@ class RoommateDeckCard extends StatefulWidget {
     required this.onInterested,
     this.quiet = false,
     this.viewerCity = '',
+    this.matchBadge,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class RoommateDeckCard extends StatefulWidget {
 
   /// The viewer's city. A different city draws the city chip.
   final String viewerCity;
+
+  /// Rules-engine badge. When set, it replaces [percent].
+  final Widget? matchBadge;
 
   @override
   State<RoommateDeckCard> createState() => _RoommateDeckCardState();
@@ -122,7 +126,8 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(4),
-                  child: CompatibilityRing(percent: widget.percent, size: 58),
+                  child: widget.matchBadge ??
+                      CompatibilityRing(percent: widget.percent, size: 58),
                 ),
               ),
             ),

@@ -11,6 +11,7 @@ import 'package:homizi/features/discovery/discovery_gateway.dart';
 import 'package:homizi/features/discovery/discovery_providers.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -127,6 +128,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       (gateway, listing) => gateway.likeListing(listing),
     );
     if (notice.ok) {
+      refreshFits(ref.read(fitEpochProvider.notifier));
       unawaited(
         ref
             .read(analyticsGatewayProvider)
@@ -136,12 +138,26 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     return notice;
   }
 
-  Future<DiscoveryNotice> pass(String listingId) {
-    return _act(listingId, (gateway, listing) => gateway.passListing(listing));
+  Future<DiscoveryNotice> pass(String listingId) async {
+    final notice = await _act(
+      listingId,
+      (gateway, listing) => gateway.passListing(listing),
+    );
+    if (notice.ok) {
+      refreshFits(ref.read(fitEpochProvider.notifier));
+    }
+    return notice;
   }
 
-  Future<DiscoveryNotice> undo(String listingId) {
-    return _act(listingId, (gateway, listing) => gateway.undoListing(listing));
+  Future<DiscoveryNotice> undo(String listingId) async {
+    final notice = await _act(
+      listingId,
+      (gateway, listing) => gateway.undoListing(listing),
+    );
+    if (notice.ok) {
+      refreshFits(ref.read(fitEpochProvider.notifier));
+    }
+    return notice;
   }
 
   Future<DiscoveryNotice> shareOwnContact(String matchId, String scope) {

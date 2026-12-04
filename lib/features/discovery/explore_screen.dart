@@ -17,17 +17,17 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/feed_page.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/domain/listing_sort.dart';
 import 'package:homizi/features/discovery/domain/locality.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/listing_card.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/poster_kind_filter.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/explore/saved_search.dart';
 import 'package:homizi/features/explore/tool_routes.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/maps/explore_map_view.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -281,7 +281,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     }
     final views = ref.watch(listingViewCountsProvider).value ?? const {};
     final signedIn = ref.watch(signedInProvider);
-    final scoreListing = ref.watch(listingScorerProvider);
     final sort = !signedIn && _sort == ListingSort.bestMatch
         ? ListingSort.newest
         : _sort;
@@ -289,8 +288,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final filtered = query.isEmpty
         ? source
         : applyFilters(source, ListingFilters(query: query));
-    final scores = {
-      for (final listing in filtered) listing.id: scoreListing(listing).score,
+    final scores = watchListingScores(ref, [for (final listing in filtered) listing.id]);
+    final fits = <String, FitResult?>{
+      for (final listing in filtered) listing.id: watchListingFit(ref, listing.id),
     };
     final cityName = ref.watch(feedCityProvider).trim();
     final ordered = orderListingsByCity(
@@ -820,9 +820,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       context,
                       listings: listings,
                       sort: sort,
-                      matches: {
+                      best: {
                         for (final listing in listings)
-                          listing.id: scoreListing(listing),
+                          listing.id: fits[listing.id]?.band == 'great',
                       },
                     ),
                   ),
@@ -839,15 +839,15 @@ List<Widget> _feedChildren(
   BuildContext context, {
   required List<Listing> listings,
   required ListingSort sort,
-  required Map<String, ListingMatch> matches,
+  required Map<String, bool> best,
 }) {
   final children = <Widget>[];
   var showedBest = false;
   var showedRest = false;
   for (final listing in listings) {
-    final best =
-        sort == ListingSort.bestMatch && (matches[listing.id]?.isBest ?? false);
-    if (best && !showedBest) {
+    final great =
+        sort == ListingSort.bestMatch && (best[listing.id] ?? false);
+    if (great && !showedBest) {
       children.add(
         const _FeedHeading(
           title: 'Best matches for you',
@@ -856,7 +856,7 @@ List<Widget> _feedChildren(
       );
       showedBest = true;
     }
-    if (!best && showedBest && !showedRest) {
+    if (!great && showedBest && !showedRest) {
       children.add(
         const _FeedHeading(
           title: 'More homes',

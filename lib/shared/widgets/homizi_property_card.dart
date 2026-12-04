@@ -112,6 +112,7 @@ class HomiziPropertyCard extends StatefulWidget {
     this.onSkip,
     this.onInterested,
     this.onWhy,
+    this.matchBadge,
     this.onNearby,
     this.scrollController,
     this.busy = false,
@@ -126,6 +127,9 @@ class HomiziPropertyCard extends StatefulWidget {
   final VoidCallback? onSkip;
   final VoidCallback? onInterested;
   final VoidCallback? onWhy;
+
+  /// Rules-engine badge. When set, it replaces the percent on [data].
+  final Widget? matchBadge;
 
   /// Opens the full nearby list. The icon row stays in this card.
   final VoidCallback? onNearby;
@@ -185,7 +189,8 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
       photos: [for (final photo in frames) photo.ref],
       photoSeed: data.id,
       verified: data.verifiedListing || data.hostVerified,
-      matchPercent: data.matchPercent,
+      matchPercent: widget.matchBadge == null ? data.matchPercent : null,
+      matchBadge: widget.matchBadge,
       matchKey: data.matchPercent == null
           ? null
           : Key('property-match-${data.matchPercent}'),
@@ -261,7 +266,9 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (widget.data.matchPercent != null)
+        if (widget.matchBadge != null)
+          widget.matchBadge!
+        else if (widget.data.matchPercent != null)
           _MatchBadge(percent: widget.data.matchPercent!, onTap: widget.onWhy),
         if (widget.data.verifiedListing && !widget.data.person)
           const _VerifiedListing(),

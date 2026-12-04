@@ -14,7 +14,7 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/discovery_gateway.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby.dart';
@@ -514,7 +514,13 @@ class _BestMatchesDeckState extends ConsumerState<BestMatchesDeck>
 
   Widget _card(RankedHome home) {
     final listing = home.listing;
-    final score = scoreFromListingMatch(home.match, listing);
+    const score = PropertyMatchScore(
+      percent: null,
+      topReasons: [],
+      missing: [],
+      importantMismatch: false,
+      strong: false,
+    );
     final nearby = cardNearbyPlaces(listing: listing, rows: _nearbyRows);
     final data = propertyCardData(
       listing: listing,
@@ -575,7 +581,10 @@ class _BestMatchesDeckState extends ConsumerState<BestMatchesDeck>
                   scrollController: _scroll,
                   onTap: () => _open(RoutePaths.listing(listing.id)),
                   onSave: () => unawaited(_heart(listing)),
-                  onWhy: () => showMatchBreakdown(context, match: home.match),
+                  matchBadge: ListingFitBadge(
+                    listingId: listing.id,
+                    badgeKey: Key('search-match-${listing.id}'),
+                  ),
                   onNearby: () => _openNearby(listing),
                 ),
               ),

@@ -124,6 +124,7 @@ class HomiziMatchCard extends StatelessWidget {
     this.lines = const [],
     this.badges = const [],
     this.matchPercent,
+    this.matchBadge,
     this.importantMismatch = false,
     this.strength,
     this.verified = false,
@@ -163,6 +164,9 @@ class HomiziMatchCard extends StatelessWidget {
   final List<String> lines;
   final List<String> badges;
   final int? matchPercent;
+
+  /// Rules-engine badge. When set, it replaces [matchPercent].
+  final Widget? matchBadge;
   final bool importantMismatch;
   final String? strength;
   final bool verified;
@@ -290,7 +294,9 @@ class HomiziMatchCard extends StatelessWidget {
             itemCount: frames.length,
             itemBuilder: (context, index) => frameAt(index),
           ),
-        if (matchPercent != null)
+        if (matchBadge != null)
+          Positioned(left: 12, top: 12, child: matchBadge!)
+        else if (matchPercent != null)
           Positioned(
             left: 12,
             top: 12,

@@ -12,6 +12,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/fit/learned_panel.dart';
 import 'package:homizi/features/priorities/host_priority_providers.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_profile.dart';
@@ -94,10 +95,17 @@ class PrioritiesScreen extends ConsumerWidget {
               onRetry: () =>
                   ref.read(priorityStateProvider.notifier).save(host: host),
             ),
-            PriorityPhase.ready => _PriorityGate(
-              host: host,
-              focus: focus,
-              editing: editing,
+            PriorityPhase.ready => Column(
+              children: [
+                const LearnedWeightsPanel(),
+                Expanded(
+                  child: _PriorityGate(
+                    host: host,
+                    focus: focus,
+                    editing: editing,
+                  ),
+                ),
+              ],
             ),
           },
         ),

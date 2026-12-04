@@ -164,12 +164,16 @@ class AnimatedMatchRing extends StatefulWidget {
     required this.percent,
     this.size = 72,
     this.labelKey,
+    this.label,
     super.key,
   });
 
   final int? percent;
   final double size;
   final Key? labelKey;
+
+  /// Replaces the counted percent, for example `~82%`.
+  final String? label;
 
   @override
   State<AnimatedMatchRing> createState() => _AnimatedMatchRingState();
@@ -223,7 +227,7 @@ class _AnimatedMatchRingState extends State<AnimatedMatchRing>
             ),
             child: Center(
               child: Text(
-                shown == null ? '—' : '$shown%',
+                widget.label ?? (shown == null ? '—' : '$shown%'),
                 key: widget.labelKey,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontFamily: 'PlusJakartaSans',
