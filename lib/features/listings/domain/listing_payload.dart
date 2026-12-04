@@ -604,7 +604,7 @@ ListingDraft listingDraftFromRow(
     listedBy: row['listed_by'] == 'broker' ? 'broker' : 'host',
     posterKind: row['listed_by'] == 'broker'
         ? posterBroker
-        : (propertyType == 'pg' ? posterPg : ''),
+        : (row['listed_by'] == 'pg' || propertyType == 'pg' ? posterPg : ''),
     brokerageTerms: _text(row['brokerage_terms']),
     amenities: _featureKeys(features, 'amenity'),
     restrictions: _featureKeys(features, 'restriction'),

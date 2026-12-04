@@ -32,7 +32,10 @@ class _OwnerFallback implements OwnerGateway {
       id.startsWith('demo-own-') || id.startsWith('sample-');
 
   List<OwnerListing> _withoutSeed(List<OwnerListing> rows) {
-    return [for (final row in rows) if (!_seedListing(row.id)) row];
+    return [
+      for (final row in rows)
+        if (!_seedListing(row.id)) row,
+    ];
   }
 
   @override

@@ -231,6 +231,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       if (!mounted) {
         return;
       }
+      if (loaded != null && wanted != null && _openedInWrongWizard(loaded)) {
+        // Edit from a list opened the room wizard. Reopen the one the
+        // listing was posted in, so a PG keeps its sharing prices and rules.
+        final mode = isPgDraft(loaded) ? 'pg=1' : 'broker=1';
+        context.pushReplacement('${RoutePaths.listingEditor}?id=$wanted&$mode');
+        return;
+      }
       if (loaded != null) {
         ref.read(listingDraftProvider.notifier).update(loaded);
         _ensureDemoPhotos();
@@ -242,6 +249,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     if (mounted) {
       setState(() => _loading = false);
     }
+  }
+
+  bool _openedInWrongWizard(ListingDraft loaded) {
+    if (isPgDraft(loaded)) {
+      return !widget.pgMode;
+    }
+    return loaded.listedBy == 'broker' && !widget.brokerMode;
   }
 
   void _ensureDemoPhotos() {
@@ -598,7 +612,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       _ => const <String>[],
     };
   }
-
 
   Future<void> _pickSlotPhoto(String label) async {
     final PickedListingPhoto? picked;

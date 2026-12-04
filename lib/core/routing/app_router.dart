@@ -1089,12 +1089,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) {
           final id = state.uri.queryParameters['id'];
           final fresh = state.uri.queryParameters['fresh'] == '1';
+          final broker = state.uri.queryParameters['broker'] == '1';
+          final pg = state.uri.queryParameters['pg'] == '1';
           return homiziTransitionPage(
             state,
             ListingFlow(
               propertyId: id,
               fresh: fresh,
-              brokerMode: state.uri.queryParameters['broker'] == '1',
+              brokerMode: broker,
+              pgMode: pg,
+              // A PG or broker listing is edited in the wizard it was posted in.
+              postFlow: id != null && (pg || broker),
               showMarketing: fresh && id == null,
             ),
           );

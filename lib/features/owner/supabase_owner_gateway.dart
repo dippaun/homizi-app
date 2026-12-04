@@ -53,9 +53,25 @@ class SupabaseOwnerGateway implements OwnerGateway {
 
   @override
   Future<String> act(String propertyId, String action) async {
-    _requireUser();
+    final user = _requireUser();
     if (!isUuid(propertyId)) {
       throw const OwnerFailure('That home stays on this device.');
+    }
+    if (action == 'remove') {
+      // Soft delete. The owner may update their own row, so this needs no
+      // new server function. The row stays for leads and audit.
+      final rows = await _guard(
+        () => _client
+            .from('properties')
+            .update({'status': 'removed'})
+            .eq('id', propertyId)
+            .eq('host_user_id', user.id)
+            .select('id'),
+      );
+      if (rows.isEmpty) {
+        throw OwnerFailure(ownerActionError('not_owner'));
+      }
+      return ownerActionMessage(action);
     }
     final raw = await _guard(
       () => _client.rpc<dynamic>(

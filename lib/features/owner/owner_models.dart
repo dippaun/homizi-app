@@ -128,10 +128,7 @@ OwnerListing ownerListingFromJson(Map<String, dynamic> json) {
     city: json['city']?.toString() ?? '',
     rentInr: _asInt(json['rent_inr']),
     status: json['status']?.toString() ?? 'draft',
-    chip: _ownerChip(
-      json['chip']?.toString(),
-      json['status']?.toString(),
-    ),
+    chip: _ownerChip(json['chip']?.toString(), json['status']?.toString()),
     views: _asInt(json['views']),
     saves: _asInt(json['saves']),
     interests: _asInt(json['interests']),
