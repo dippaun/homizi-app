@@ -177,7 +177,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         }
         final poster = widget.pgMode
             ? posterPg
-            : widget.brokerMode
+            : _brokerPoster
             ? posterBroker
             : widget.roomSharerMode
             ? posterRoomSharer
@@ -191,7 +191,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             .read(listingDraftProvider.notifier)
             .update(
               ListingDraft(
-                listedBy: widget.brokerMode ? 'broker' : 'host',
+                listedBy: _brokerPoster ? 'broker' : 'host',
                 city:
                     widget.spec &&
                         !widget.postFlow &&
@@ -250,6 +250,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       setState(() => _loading = false);
     }
   }
+
+  /// A signed-in broker lists as a broker on any listing route, so whole
+  /// homes are offered and the Listed by Broker badge is kept.
+  bool get _brokerPoster =>
+      widget.brokerMode || ref.read(currentRoleProvider) == HomiziRole.broker;
 
   bool _openedInWrongWizard(ListingDraft loaded) {
     if (isPgDraft(loaded)) {
@@ -1347,7 +1352,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         widget.spec &&
                                         !widget.postFlow &&
                                         !widget.pgMode &&
-                                        !widget.brokerMode &&
+                                        !_brokerPoster &&
                                         !widget.roomSharerMode,
                                     showTitle: !widget.postFlow,
                                     onTitleChanged: _onTitleEdited,
