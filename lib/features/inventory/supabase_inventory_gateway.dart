@@ -216,8 +216,11 @@ class SupabaseInventoryGateway implements InventoryGateway {
   Future<ListingWriteResult> publishListing(ListingDraft draft) async {
     final saved = await saveListing(draft);
     final blockers = saved.draft.publishBlockers();
+    // The shared-room check is for a tenant sharing the place they live in.
+    // An owner listing a private room is not sharing a rented flat, so that
+    // check (tenant registration, KYC, sublet papers) must not keep it a draft.
     final room =
-        saved.draft.listingIntent == 'room' ||
+        saved.draft.listingIntent == 'shared_space' ||
         saved.draft.propertyType == 'shared_room' ||
         saved.draft.posterKind == 'room_sharer';
     if (room) {

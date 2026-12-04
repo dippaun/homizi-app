@@ -242,7 +242,7 @@ class HomiziDateField extends StatelessWidget {
             onTap: () => _open(context),
             style: const TextStyle(color: HomiziColors.ink, fontSize: 16),
             decoration: kitInputDecoration(
-              hint: hint == null ? '1 Dec 2026' : homiziText(context, hint!),
+              hint: hint == null ? 'Choose a date' : homiziText(context, hint!),
               prefixIcon: const Icon(
                 RealLifeIcons.calendar,
                 color: HomiziColors.logoOrange,
