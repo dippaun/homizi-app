@@ -188,6 +188,25 @@ abstract final class HomiziTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: HomiziColors.soft,
       canvasColor: HomiziColors.white,
+      // The off track used surfaceContainerHighest (= soft), the same colour
+      // as the page, and had no outline, so an off switch was invisible.
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? HomiziColors.logoOrange
+              : HomiziColors.white,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? HomiziColors.logoOrange
+              : HomiziColors.muted,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? HomiziColors.white
+              : HomiziColors.muted,
+        ),
+      ),
     );
     final text = _type(base.textTheme);
     return base.copyWith(
