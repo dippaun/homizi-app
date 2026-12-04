@@ -600,11 +600,11 @@ class _LiveMatchesPane extends ConsumerWidget {
     final pairs = graph.activeMatches(city);
     final people = [
       for (final pair in pairs)
-        if (pair.home == null) pair,
+        if (pair.roommateMatch) pair,
     ];
     final homes = [
       for (final pair in pairs)
-        if (pair.home != null) pair,
+        if (!pair.roommateMatch) pair,
     ];
     return ListView(
       key: const Key('tenant-match-list'),
