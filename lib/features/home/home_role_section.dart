@@ -5,7 +5,7 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/home/home_matches.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
@@ -27,10 +27,69 @@ class HomeRoleSection extends ConsumerWidget {
     if (pgOwner || role == HomiziRole.host || role == HomiziRole.broker) {
       return HomeMyListings(broker: role == HomiziRole.broker);
     }
-    return const Padding(
-      key: Key('home-tenant-feed'),
-      padding: EdgeInsets.only(bottom: 12),
-      child: HomeMatches(),
+    return const SizedBox.shrink();
+  }
+}
+
+/// Short homes feed for tenants, shown under the Home tiles.
+///
+/// A fixed, contained block: at most three rows and a link to all homes, so
+/// the tiles above never move.
+class HomeTenantFeed extends ConsumerWidget {
+  const HomeTenantFeed({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(currentRoleProvider);
+    final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
+    if (pgOwner || role == HomiziRole.host || role == HomiziRole.broker) {
+      return const SizedBox.shrink();
+    }
+    final rows = ref.watch(locatedListingsProvider).take(3).toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('home-tenant-feed'),
+      padding: const EdgeInsets.only(top: 12),
+      child: HandoffSection(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      homiziText(context, 'Homes for you'),
+                      style: handoffSectionTitle,
+                    ),
+                  ),
+                  TextButton(
+                    key: const Key('home-feed-see-all'),
+                    onPressed: () => context.go(RoutePaths.explore),
+                    child: Text(homiziText(context, 'See all')),
+                  ),
+                ],
+              ),
+            ),
+            for (final row in rows)
+              HandoffRow(
+                title: row.title,
+                subtitle: [
+                  row.bhkLabel,
+                  if (row.locality.trim().isNotEmpty) row.locality.trim(),
+                  if (row.pg?.lowest != null)
+                    'From ${formatInr(row.pg!.lowest!)}/bed'
+                  else if (row.rentInr > 0)
+                    '${formatInr(row.rentInr)}/mo',
+                ].join(' · '),
+                onTap: () => context.push(RoutePaths.listing(row.id)),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
     );
   }
 }

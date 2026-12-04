@@ -418,6 +418,7 @@ class _ActionGrid extends ConsumerWidget {
               ),
             ),
           ],
+        if (signedIn) const HomeTenantFeed(),
       ],
     );
   }
