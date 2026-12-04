@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/features/profile/profile_view_role.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -26,7 +27,6 @@ class ProfileDeepPage extends StatelessWidget {
     this.emailOnFile = false,
     this.numberPrivate = false,
     this.role = 'tenant',
-    this.brokerAdded = false,
     this.percent,
     this.gaps = const [],
     this.onAnswer,
@@ -37,6 +37,10 @@ class ProfileDeepPage extends StatelessWidget {
     this.homeType = '',
     this.areas = '',
     this.homes = const [],
+    this.propertyDetails = const [],
+    this.preferredTenants = const [],
+    this.hostPriorityLines = const [],
+    this.leadLines = const [],
     this.life = const [],
     this.quote = '',
     this.ageLabel = '',
@@ -75,7 +79,6 @@ class ProfileDeepPage extends StatelessWidget {
   final bool emailOnFile;
   final bool numberPrivate;
   final String role;
-  final bool brokerAdded;
   final int? percent;
   final List<String> gaps;
   final VoidCallback? onAnswer;
@@ -86,6 +89,10 @@ class ProfileDeepPage extends StatelessWidget {
   final String homeType;
   final String areas;
   final List<OwnerListing> homes;
+  final List<String> propertyDetails;
+  final List<String> preferredTenants;
+  final List<String> hostPriorityLines;
+  final List<String> leadLines;
   final List<String> life;
   final String quote;
   final String ageLabel;
@@ -135,9 +142,11 @@ class ProfileDeepPage extends StatelessWidget {
           const SizedBox(height: 14),
           _ringCard(context),
         ],
-        const SizedBox(height: 14),
-        _roleSection(context),
-        if (life.isNotEmpty || quote.trim().isNotEmpty) ...[
+        if (_roleSection(context) case final section?) ...[
+          const SizedBox(height: 14),
+          section,
+        ],
+        if (!_host && (life.isNotEmpty || quote.trim().isNotEmpty)) ...[
           const SizedBox(height: 14),
           _life(context),
         ],
@@ -248,7 +257,7 @@ class ProfileDeepPage extends StatelessWidget {
             ),
           ),
         ),
-        if (role == 'owner' && homes.isNotEmpty) ...[
+        if (_host && homes.isNotEmpty) ...[
           const SizedBox(height: 14),
           _homes(context, editable: false),
         ],
@@ -444,6 +453,8 @@ class ProfileDeepPage extends StatelessWidget {
     );
   }
 
+  bool get _host => profileViewIsHost(role);
+
   List<Widget> get _chips => [
     if (idVerified)
       const HandoffPill(label: 'ID verified', tone: HandoffTone.success),
@@ -455,11 +466,13 @@ class ProfileDeepPage extends StatelessWidget {
 
   Widget _roleTabs(BuildContext context) {
     Widget tab(String id, String label) {
-      final selected = role == id;
+      final selected = _host ? id == profileViewHost : id == profileViewTenant;
       return Expanded(
         child: GestureDetector(
+          key: Key('profile-use-as-$id'),
           onTap: onRole == null ? null : () => onRole!(id),
-          child: DecoratedBox(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
             decoration: BoxDecoration(
               color: HomiziColors.white,
               borderRadius: BorderRadius.circular(12),
@@ -481,14 +494,9 @@ class ProfileDeepPage extends StatelessWidget {
       );
     }
 
-    final helper = switch (role) {
-      'owner' => 'Showing your owner details. Tap another role to switch.',
-      'broker' =>
-        brokerAdded
-            ? 'Showing your broker details. Tap another role to switch.'
-            : 'You have not added broker yet. It only takes the questions you have not answered.',
-      _ => 'Showing your tenant details. Tap another role to switch.',
-    };
+    final helper = _host
+        ? 'Showing your host details. Tap another role to switch.'
+        : 'Showing your tenant details. Tap another role to switch.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -499,15 +507,17 @@ class ProfileDeepPage extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            tab('tenant', 'Tenant'),
+            tab(profileViewTenant, 'Tenant'),
             const SizedBox(width: 8),
-            tab('owner', 'Owner'),
-            const SizedBox(width: 8),
-            tab('broker', 'Broker'),
+            tab(profileViewHost, 'Host'),
           ],
         ),
         const SizedBox(height: 8),
-        Text(homiziText(context, helper), style: handoffLabel),
+        Text(
+          homiziText(context, helper),
+          key: const Key('profile-use-as-helper'),
+          style: handoffLabel,
+        ),
       ],
     );
   }
@@ -515,6 +525,7 @@ class ProfileDeepPage extends StatelessWidget {
   Widget _ringCard(BuildContext context) {
     final value = (percent ?? 0).clamp(0, 100);
     return HandoffSection(
+      key: const Key('profile-role-completion'),
       child: Row(
         children: [
           SizedBox(
@@ -564,18 +575,61 @@ class ProfileDeepPage extends StatelessWidget {
     );
   }
 
-  Widget _roleSection(BuildContext context) {
-    return switch (role) {
-      'owner' => _homes(context, editable: true),
-      'broker' =>
-        brokerAdded
-            ? _noteCard(context, 'Your broker profile is on this account.')
-            : _addBroker(context),
-      _ => _move(context),
-    };
+  Widget? _roleSection(BuildContext context) {
+    if (_host) {
+      final blocks = <Widget>[
+        if (homes.isNotEmpty) _homes(context, editable: true),
+        if (propertyDetails.isNotEmpty)
+          _factCard(
+            context,
+            title: 'Property details',
+            lines: propertyDetails,
+            sectionKey: 'profile-section-property',
+          ),
+        if (preferredTenants.isNotEmpty)
+          _factCard(
+            context,
+            title: 'Preferred tenant',
+            lines: preferredTenants,
+            sectionKey: 'profile-section-preferred',
+          ),
+        if (hostPriorityLines.isNotEmpty)
+          _factCard(
+            context,
+            title: 'Host priorities',
+            lines: hostPriorityLines,
+            sectionKey: 'profile-section-host-priorities',
+          ),
+        if (leadLines.isNotEmpty)
+          _factCard(
+            context,
+            title: 'Leads',
+            lines: leadLines,
+            sectionKey: 'profile-section-leads',
+          ),
+      ];
+      if (blocks.isEmpty) {
+        return null;
+      }
+      return Column(
+        key: const Key('profile-host-sections'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < blocks.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            blocks[i],
+          ],
+        ],
+      );
+    }
+    final move = _move(context);
+    if (move == null) {
+      return null;
+    }
+    return move;
   }
 
-  Widget _move(BuildContext context) {
+  Widget? _move(BuildContext context) {
     final tiles = <(String, String)>[
       if (moveIn.trim().isNotEmpty) ('Move-in', moveIn.trim()),
       if (commute.trim().isNotEmpty) ('Commute', commute.trim()),
@@ -583,10 +637,11 @@ class ProfileDeepPage extends StatelessWidget {
       if (areas.trim().isNotEmpty) ('Areas', areas.trim()),
     ];
     final hasBudget = budgetMin != null || budgetMax != null;
-    if (!hasBudget && tiles.isEmpty && onEdit == null) {
-      return const SizedBox.shrink();
+    if (!hasBudget && tiles.isEmpty) {
+      return null;
     }
     return HandoffSection(
+      key: const Key('profile-section-my-move'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -664,13 +719,17 @@ class ProfileDeepPage extends StatelessWidget {
 
   Widget _homes(BuildContext context, {required bool editable}) {
     return HandoffSection(
+      key: Key(editable ? 'profile-section-listings' : 'profile-public-homes'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
-                child: Text('My homes', style: handoffSectionTitle),
+              Expanded(
+                child: Text(
+                  editable ? 'My listings' : 'My homes',
+                  style: handoffSectionTitle,
+                ),
               ),
               if (editable && onDashboard != null)
                 TextButton(
@@ -708,46 +767,34 @@ class ProfileDeepPage extends StatelessWidget {
     );
   }
 
-  Widget _addBroker(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line, width: 1.5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              homiziText(context, 'Add broker to your profile'),
-              style: handoffTitle.copyWith(fontSize: 16),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              homiziText(
-                context,
-                'Your name, photo and ID are already done. About 2 minutes.',
-              ),
-              textAlign: TextAlign.center,
-              style: handoffLabel,
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: onRole == null ? null : () => onRole!('broker-start'),
-              child: Text(homiziText(context, 'Start')),
-            ),
+  Widget _factCard(
+    BuildContext context, {
+    required String title,
+    required List<String> lines,
+    required String sectionKey,
+  }) {
+    final shown = [
+      for (final line in lines)
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    return HandoffSection(
+      key: Key(sectionKey),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: handoffSectionTitle),
+          for (final line in shown) ...[
+            const SizedBox(height: 8),
+            Text(line, style: handoffBody),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  Widget _noteCard(BuildContext context, String text) {
-    return HandoffSection(child: Text(homiziText(context, text)));
-  }
-
   Widget _life(BuildContext context) {
     return Column(
+      key: const Key('profile-section-life'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('How I live', style: handoffSectionTitle),
@@ -781,14 +828,42 @@ class ProfileDeepPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('$value', style: handoffTitle.copyWith(fontSize: 22)),
-              Text(label, style: handoffLabel),
+              Text(
+                '$value',
+                maxLines: 1,
+                style: handoffTitle.copyWith(fontSize: 22, height: 1.1),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: handoffLabel.copyWith(height: 1.1),
+              ),
             ],
           ),
         ),
       );
     }
 
+    final listingViews = homes.fold<int>(0, (sum, home) => sum + home.views);
+    final listingLeads = homes.fold<int>(
+      0,
+      (sum, home) => sum + home.interests,
+    );
+    final tiles = _host
+        ? <(String, int)>[
+            if (listingViews > 0) ('Listing views', listingViews),
+            if (listingLeads > 0) ('Leads', listingLeads),
+          ]
+        : <(String, int)>[
+            ('Matches', matches),
+            ('Saved homes', saved),
+            ('Profile views', views),
+            ('Inquiries', inquiries),
+          ];
+    if (tiles.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -796,25 +871,21 @@ class ProfileDeepPage extends StatelessWidget {
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
       childAspectRatio: 2.2,
-      children: [
-        tile('Matches', matches),
-        tile('Saved homes', saved),
-        tile('Profile views', views),
-        tile('Inquiries', inquiries),
-      ],
+      children: [for (final item in tiles) tile(item.$1, item.$2)],
     );
   }
 
   Widget _menu(BuildContext context) {
     final rows = <(String, String, String, IconData)>[
-      (
-        'answers',
-        'My answers',
-        'Lifestyle, budget, office',
-        Icons.person_outline,
-      ),
-      ('visits', 'Visits', '', Icons.event_outlined),
-      ('saved', 'Saved searches', '', Icons.bookmark_outline),
+      if (!_host)
+        (
+          'answers',
+          'My answers',
+          'Lifestyle, budget, office',
+          Icons.person_outline,
+        ),
+      if (!_host) ('visits', 'Visits', '', Icons.event_outlined),
+      if (!_host) ('saved', 'Saved searches', '', Icons.bookmark_outline),
       (
         'tools',
         'Tools',
