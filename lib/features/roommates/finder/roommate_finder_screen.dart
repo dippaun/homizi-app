@@ -13,6 +13,8 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/gender_tie_order.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
@@ -307,6 +309,22 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     );
   }
 
+  List<FinderPerson> _engineGenderDeck(FinderSnapshot snapshot) {
+    final deck = snapshot.deck;
+    final scores = watchFlatmateScores(ref, [
+      for (final person in deck) person.id,
+    ]);
+    return stableEngineGenderOrder(
+      items: deck,
+      engineScore: (person) => scores[person.id],
+      genderRank: (person) => genderTieRank(
+        preference: snapshot.ask.gender,
+        ownGender: snapshot.ask.ownGender,
+        personGender: person.seeker.traits.gender,
+      ),
+    );
+  }
+
   Widget _loaded(FinderSnapshot snapshot) {
     if (snapshot.error != null && snapshot.people.isEmpty) {
       return ErrorState(
@@ -322,7 +340,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 
   Widget _find(FinderSnapshot snapshot) {
-    final deck = snapshot.deck;
+    final deck = _engineGenderDeck(snapshot);
     final optedOut = _signedIn && _seeker == false;
     final savedCity = snapshot.viewerReady ? snapshot.city.trim() : '';
     final subtitle = savedCity.isEmpty

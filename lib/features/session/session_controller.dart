@@ -279,6 +279,7 @@ class SessionController extends Notifier<SessionState> {
   /// The request does not set a redirect. A link in the email is only a
   /// fallback, adopted by [adoptMagicLinkSession].
   Future<String?> requestEmailCode(String contact) async {
+    _useHostedAuthForRealContact(contact);
     if (!_hostedEmail()) {
       return 'A sign-in email is sent only for the staging project.';
     }
@@ -353,6 +354,7 @@ class SessionController extends Notifier<SessionState> {
     required String contact,
     required String code,
   }) async {
+    _useHostedAuthForRealContact(contact);
     final config = ref.read(appConfigProvider);
     final parsed = parseAuthContact(contact);
     if (parsed == null) {
@@ -572,8 +574,33 @@ class SessionController extends Notifier<SessionState> {
       if (hosted == null) {
         return null;
       }
+      if (config.connectsToSupabase) {
+        return hosted;
+      }
+    } else if (config.connectsToSupabase) {
+      return 'The demo test login is not configured in this build. No session was started. Use email or phone sign-in.';
     }
     return _openOnDeviceDemo(record, fresh: fresh);
+  }
+
+  /// A real email or phone sign-in must not stay on an on-device demo session.
+  ///
+  /// Demo, persona, client-test, and staging QA mailboxes keep the demo switch.
+  void _useHostedAuthForRealContact(String contact) {
+    if (!ref.read(forceDemoModeProvider)) {
+      return;
+    }
+    if (isDemoLoginContact(contact)) {
+      return;
+    }
+    if (demoPersonaForContact(contact) != null) {
+      return;
+    }
+    final email = parseAuthContact(contact)?.email?.trim().toLowerCase() ?? '';
+    if (email == clientTestDemoEmail || isStagingFreshTesterEmail(email)) {
+      return;
+    }
+    ref.read(forceDemoModeProvider.notifier).setEnabled(false);
   }
 
   Future<String?> _openOnDeviceDemo(
@@ -717,6 +744,7 @@ class SessionController extends Notifier<SessionState> {
       if (consentError != null) {
         return consentError;
       }
+      _useHostedAuthForRealContact(phone);
     }
     // Staging test numbers never call Twilio, on Verify Contact or on sign-in.
     if (_stagingPhoneTestCode(phone) != null) {
@@ -750,6 +778,9 @@ class SessionController extends Notifier<SessionState> {
     final phone = indianMobileE164(raw);
     if (phone == null) {
       return indianMobileInvalidMessage;
+    }
+    if (!link) {
+      _useHostedAuthForRealContact(phone);
     }
     final config = ref.read(appConfigProvider);
     final expected = _stagingPhoneTestCode(phone);

@@ -809,8 +809,9 @@ class RegistrationPlanScreen extends ConsumerWidget {
       load: () async {
         final raw = await RegistrationRepository.plan(wire, refresh: true);
         if (raw == null) {
-          throw const RegistrationSaveException(
-            'The questions could not be loaded.',
+          throw RegistrationSaveException(
+            RegistrationRepository.lastPlanError ??
+                'The questions could not be loaded.',
           );
         }
         return registrationPlanFromJson(raw);
