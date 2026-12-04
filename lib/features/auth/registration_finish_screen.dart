@@ -376,7 +376,7 @@ class _RegistrationFinishScreenState
                     Text(
                       homiziText(
                         context,
-                        'Your answers are saved once and used everywhere: your profile, roommate card and Homizi Fit.',
+                        'Your answers are saved once and used across Homizi, so nobody asks twice.',
                       ),
                       textAlign: TextAlign.center,
                       style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
