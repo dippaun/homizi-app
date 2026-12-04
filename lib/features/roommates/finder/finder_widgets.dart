@@ -122,7 +122,7 @@ class _RoundAction extends StatelessWidget {
       elevation: 2,
       shadowColor: HomiziColors.shadow,
       child: InkWell(
-        key: actionKey,
+        key: label == null ? actionKey : null,
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: Container(
@@ -140,20 +140,33 @@ class _RoundAction extends StatelessWidget {
     if (label == null) {
       return Tooltip(message: homiziText(context, tooltip), child: button);
     }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Tooltip(message: homiziText(context, tooltip), child: button),
-        const SizedBox(height: 6),
-        Text(
-          homiziText(context, label!),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w700,
-            fontSize: 12,
+    // The label under the circle is part of the same tap target, so a tap on
+    // "I'm Interested" (not only on the heart) records the like.
+    return Tooltip(
+      message: homiziText(context, tooltip),
+      child: GestureDetector(
+        key: actionKey,
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button,
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, label!),
+                style: const TextStyle(
+                  color: HomiziColors.ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
