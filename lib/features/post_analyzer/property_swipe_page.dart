@@ -20,7 +20,8 @@ import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/matching/match_catalog.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby_places_preview.dart';
@@ -74,22 +75,39 @@ class _PropertySwipePageState extends ConsumerState<PropertySwipePage>
     final ListingFilters filters =
         savedSearch?.toListingFilters() ?? ref.watch(listingFilterProvider);
     final session = ref.watch(matchControllerProvider);
-    final scoreListing = ref.watch(listingScorerProvider);
     final offline = keepHomesWhileOffline(
       error: discovery.error,
       hasHomes: discovery.listings.isNotEmpty,
     );
     final source = _source(discovery.listings);
     final visible = orderListingsByCity(source, ref.watch(feedCityProvider));
+    final scores = watchListingScores(ref, [for (final row in visible) row.id]);
+    final ranked = [...visible]..sort((a, b) {
+      final left = scores[a.id];
+      final right = scores[b.id];
+      if (left == null && right == null) {
+        return 0;
+      }
+      if (left == null) {
+        return 1;
+      }
+      if (right == null) {
+        return -1;
+      }
+      return right.compareTo(left);
+    });
+    const blank = PropertyMatchScore(
+      percent: null,
+      topReasons: [],
+      missing: [],
+      importantMismatch: false,
+      strong: false,
+    );
     final scored = [
-      for (final listing in visible)
+      for (final listing in ranked)
         if (!_gone.contains(listing.id) &&
             !discovery.likedIds.contains(listing.id))
-          ScoredProperty(
-            listing: listing,
-            // Same shared scorer as Explore and the listing detail screen.
-            score: scoreFromListingMatch(scoreListing(listing), listing),
-          ),
+          ScoredProperty(listing: listing, score: blank),
     ];
     final deck = filterScoredProperties(
       scored,
@@ -668,6 +686,7 @@ class _Deck extends StatelessWidget {
                 child: HomiziPropertyCard(
                   key: const Key('swipe-card'),
                   data: data,
+                  matchBadge: ListingFitBadge(listingId: current.listing.id),
                   busy: busy,
                   onTap: onOpen,
                   onSave: onSave,
@@ -719,6 +738,9 @@ class PropertyDetailPreview extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: HomiziPropertyCard(
                 data: data,
+                matchBadge: listing == null
+                    ? null
+                    : ListingFitBadge(listingId: listing!.id),
                 onSkip: onSkip,
                 onInterested: onInterested,
               ),

@@ -2,75 +2,54 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
-import 'package:homizi/features/matching/match_engine.dart';
-import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
 
-/// One home that passed the search hard filters.
+/// One home that passed the same-city rule.
 ///
-/// [match] is the existing listing engine. A hidden match is not shown as a
-/// percent. [distanceLabel] is [distanceUnavailableLabel] unless a provider
-/// returned a measured commute.
+/// [score] is the `flat_fit` percent when the rules engine has returned it.
+/// A missing score is not treated as 0. [distanceLabel] is
+/// [distanceUnavailableLabel] unless a provider returned a measured commute.
 class RankedHome {
   const RankedHome({
     required this.listing,
-    required this.match,
+    this.score,
     this.distanceLabel = distanceUnavailableLabel,
   });
 
   final Listing listing;
-  final ListingMatch match;
+  final int? score;
   final String distanceLabel;
 
-  int? get percent => match.showBadge ? match.score : null;
+  int? get percent => score;
 
   RankedHome withDistance(String label) {
-    return RankedHome(listing: listing, match: match, distanceLabel: label);
+    return RankedHome(listing: listing, score: score, distanceLabel: label);
   }
 }
 
-/// Every published home in the search city, best match first.
+/// Every published home in the search city.
 ///
 /// Hard filters do not drop a home. A 0% match in that city stays. Homes in
-/// another city are left out.
-///
-/// [matches] is `listingMatchesProvider`, the one listing scorer, so the
-/// percent on a result row is the percent on the listing it opens. A home
-/// missing from [matches] falls back to the same requirement scorer.
+/// another city are left out. Order follows [scores] from `flat_fit`.
 List<RankedHome> rankHomes({
   required List<Listing> listings,
   required PropertySearch search,
-  Map<String, ListingMatch> matches = const {},
+  Map<String, int> scores = const {},
 }) {
-  final requirement = search.toRequirement();
-  final viewer = requirement.city.trim();
+  final viewer = search.toRequirement().city.trim();
   final ranked = <RankedHome>[
     for (final listing in listings)
       if (viewer.isEmpty || samePlaceCity(listing.city, viewer))
-        RankedHome(
-          listing: listing,
-          match:
-              matches[listing.id] ??
-              listingMatchFromReport(
-                scoreMatch(
-                  seeker: seekerFromRequirement(requirement),
-                  subject: matchSubjectFromListing(listing),
-                  computedAt: DateTime.now(),
-                ),
-              ),
-        ),
+        RankedHome(listing: listing, score: scores[listing.id]),
   ];
-  ranked.sort(_byMatch);
+  ranked.sort(_byScore);
   return ranked;
 }
 
-/// [homes] re-scored with the shared listing scorer ([matches] is
-/// `listingMatchesProvider`) and re-sorted best match first, so a result
-/// row and the listing it opens show the same percent.
+/// Re-sorts [homes] by the `flat_fit` scores in [scores].
 List<RankedHome> rankedByMatch(
   List<RankedHome> homes,
-  Map<String, ListingMatch> matches,
+  Map<String, int> scores,
 ) {
   final order = <String, int>{
     for (var i = 0; i < homes.length; i++) homes[i].listing.id: i,
@@ -79,35 +58,33 @@ List<RankedHome> rankedByMatch(
     for (final home in homes)
       RankedHome(
         listing: home.listing,
-        match: matches[home.listing.id] ?? home.match,
+        score: scores[home.listing.id] ?? home.score,
         distanceLabel: home.distanceLabel,
       ),
   ];
   rescored.sort((a, b) {
-    if (a.match.showBadge != b.match.showBadge) {
-      return a.match.showBadge ? -1 : 1;
-    }
-    if (a.match.showBadge && b.match.showBadge) {
-      final byScore = b.match.score.compareTo(a.match.score);
-      if (byScore != 0) {
-        return byScore;
-      }
+    final byScore = _compareScore(a.score, b.score);
+    if (byScore != 0) {
+      return byScore;
     }
     return (order[a.listing.id] ?? 0).compareTo(order[b.listing.id] ?? 0);
   });
   return rescored;
 }
 
-int _byMatch(RankedHome a, RankedHome b) {
-  final score = b.match.score.compareTo(a.match.score);
-  if (score != 0 && a.match.showBadge && b.match.showBadge) {
-    return score;
+int _byScore(RankedHome a, RankedHome b) => _compareScore(a.score, b.score);
+
+int _compareScore(int? a, int? b) {
+  if (a == null && b == null) {
+    return 0;
   }
-  if (a.match.showBadge != b.match.showBadge) {
-    return a.match.showBadge ? -1 : 1;
+  if (a == null) {
+    return 1;
   }
-  // Equal percents keep the order the caller already chose.
-  return 0;
+  if (b == null) {
+    return -1;
+  }
+  return b.compareTo(a);
 }
 
 class RankedHomesController extends Notifier<List<RankedHome>> {

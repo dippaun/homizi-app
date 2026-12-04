@@ -100,6 +100,50 @@ abstract final class RegistrationRepository {
     return authId;
   }
 
+  /// Last reason [plan] could not load the questions. Cleared on the next call.
+  static String? lastPlanError;
+
+  /// Auth user that may load the registration plan.
+  ///
+  /// The JWT user is enough when the app session is not bound yet, or when the
+  /// bound id is an on-device demo id (`demo-…`) rather than another Auth user.
+  /// A different Auth UUID stays isolated.
+  static String? get planAuthUserId {
+    final authId = _authUserId;
+    if (authId == null) {
+      return null;
+    }
+    final bound = _boundUserId;
+    if (bound == null || bound == authId || !isUuid(bound)) {
+      return authId;
+    }
+    return null;
+  }
+
+  /// Waits briefly for the signed-in Auth user before the plan request.
+  static Future<String?> waitForPlanAuthUser({
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (true) {
+      final id = planAuthUserId;
+      if (id != null) {
+        return id;
+      }
+      final bound = _boundUserId;
+      if (_authUserId != null &&
+          bound != null &&
+          isUuid(bound) &&
+          bound != _authUserId) {
+        return null;
+      }
+      if (!DateTime.now().isBefore(end)) {
+        return planAuthUserId;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+  }
+
   static Future<void> startRole(String role) async {
     final client = _client;
     final id = userId;
@@ -202,13 +246,17 @@ abstract final class RegistrationRepository {
     String role, {
     bool refresh = false,
   }) async {
+    lastPlanError = null;
     final wire = RegistrationCodec.registrationRole(role) ?? 'tenant';
-    final id = userId;
+    final id = await waitForPlanAuthUser();
     if (_planOwner != id) {
       _plans.clear();
       _planOwner = id;
     }
     if (id == null) {
+      lastPlanError = _authUserId == null
+          ? 'Sign in to load your questions.'
+          : 'This device is signed in as a different profile. Sign in again to load your questions.';
       return null;
     }
     if (!refresh && _plans[wire] != null) {
@@ -216,6 +264,7 @@ abstract final class RegistrationRepository {
     }
     final client = _client;
     if (client == null) {
+      lastPlanError = 'Sign in to load your questions.';
       return null;
     }
     try {
@@ -228,11 +277,24 @@ abstract final class RegistrationRepository {
         _plans[wire] = decoded;
         return decoded;
       }
+      lastPlanError = 'The questions could not be loaded.';
     } on Object catch (error) {
       debugPrint('get_registration_plan: $error');
+      lastPlanError = _planRpcMessage(error);
       return _plans[wire];
     }
     return _plans[wire];
+  }
+
+  static String _planRpcMessage(Object error) {
+    final text = error.toString().trim();
+    if (text.contains('permission denied') || text.contains('42501')) {
+      return 'Sign in to load your questions.';
+    }
+    if (text.isEmpty) {
+      return 'The questions could not be loaded.';
+    }
+    return text;
   }
 
   /// The only write for a sign-up answer. Errors are raised for the field.
@@ -244,7 +306,7 @@ abstract final class RegistrationRepository {
   }) async {
     final client = _client;
     final wire = RegistrationCodec.registrationRole(role);
-    if (client == null || userId == null || wire == null) {
+    if (client == null || planAuthUserId == null || wire == null) {
       throw const RegistrationSaveException('Not signed in');
     }
     try {
@@ -453,7 +515,7 @@ abstract final class RegistrationRepository {
   static Future<List<String>> submitRegistration(String role) async {
     final client = _client;
     final wire = RegistrationCodec.registrationRole(role);
-    if (client == null || userId == null || wire == null) {
+    if (client == null || planAuthUserId == null || wire == null) {
       throw const RegistrationSaveException('Not signed in');
     }
     try {

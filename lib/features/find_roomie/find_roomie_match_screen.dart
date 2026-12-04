@@ -12,6 +12,10 @@ import 'package:homizi/features/find_roomie/find_roomie_models.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/find_roomie/find_roomie_widgets.dart';
+import 'package:homizi/features/fit/factor_row.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 
 class FindRoomieMatchScreen extends ConsumerWidget {
   const FindRoomieMatchScreen({required this.personId, super.key});
@@ -67,7 +71,7 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(findRoomieProvider);
     final person = state.person(personId)!;
-    final result = findRoomieMatch(state.deck.viewer, person.traits);
+    final fit = watchFlatmateFit(ref, person.id);
     final text = Theme.of(context).textTheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -80,9 +84,9 @@ class _Body extends ConsumerWidget {
               Positioned(
                 top: 12,
                 right: 12,
-                child: FindRoomiePercent(
-                  personId: person.id,
-                  percent: result.percent,
+                child: FlatmateFitBadge(
+                  userId: person.id,
+                  badgeKey: Key('find-roomie-percent-${person.id}'),
                 ),
               ),
             ],
@@ -124,23 +128,9 @@ class _Body extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final reason in result.topReasons.take(4))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: HomiziColors.success,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: Text(homiziText(context, reason))),
-              ],
-            ),
-          ),
-        if (result.topReasons.isEmpty)
+        for (final factor in fit?.factors ?? const <FitFactor>[])
+          FactorRow(factor: factor),
+        if (fit == null || fit.factors.isEmpty)
           Text(
             homiziText(
               context,

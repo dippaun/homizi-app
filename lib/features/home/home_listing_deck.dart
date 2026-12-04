@@ -11,9 +11,8 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
@@ -253,7 +252,6 @@ class _HomeListingDeckState extends ConsumerState<HomeListingDeck>
               .watch(discoveryProvider)
               .savedIds
               .contains(listing.id);
-          final scored = ref.watch(listingScorerProvider)(listing);
           return HandoffNudge(
             child: SizedBox(
               height: height,
@@ -268,14 +266,10 @@ class _HomeListingDeckState extends ConsumerState<HomeListingDeck>
                         viewerCity: widget.viewerCity,
                         saved: saved,
                         busy: _busy,
-                        match: scored.showBadge
-                            ? HomiziPhotoMatch(
-                                percent: scored.score,
-                                matchKey: Key('home-swipe-match-${listing.id}'),
-                                onTap: () =>
-                                    showMatchBreakdown(context, match: scored),
-                              )
-                            : null,
+                        matchBadge: ListingFitBadge(
+                          listingId: listing.id,
+                          badgeKey: Key('home-swipe-match-${listing.id}'),
+                        ),
                         canRewind: _index > 0,
                         onDrag: (delta) => setState(() => _dx += delta),
                         onRelease: _release,
@@ -287,17 +281,6 @@ class _HomeListingDeckState extends ConsumerState<HomeListingDeck>
                             unawaited(_commit(_DeckMove.shortlist)),
                         onChat: () => _openChat(listing),
                       ),
-                      if (scored.showBadge)
-                        Positioned(
-                          top: 16,
-                          right: 16,
-                          child: IgnorePointer(
-                            child: HandoffRing(
-                              progress: scored.score / 100,
-                              size: 36,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -317,7 +300,7 @@ class _SwipeCard extends StatelessWidget {
     required this.saved,
     required this.busy,
     required this.canRewind,
-    this.match,
+    this.matchBadge,
     required this.onDrag,
     required this.onRelease,
     required this.onOpen,
@@ -332,7 +315,7 @@ class _SwipeCard extends StatelessWidget {
   final bool saved;
   final bool busy;
   final bool canRewind;
-  final HomiziPhotoMatch? match;
+  final Widget? matchBadge;
   final ValueChanged<double> onDrag;
   final VoidCallback onRelease;
   final VoidCallback onOpen;
@@ -359,7 +342,7 @@ class _SwipeCard extends StatelessWidget {
       semanticLabel: listing.title,
       photos: [listing.photoAssets.first],
       verified: _verified,
-      match: match,
+      matchBadge: matchBadge,
       onTap: busy ? null : onOpen,
       onDragUpdate: busy ? null : onDrag,
       onDragEnd: busy ? null : onRelease,

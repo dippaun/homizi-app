@@ -124,26 +124,16 @@ void main() {
 
   test('search results re-use the shared match, best first', () {
     final listings = DemoCatalog.listings.take(6).toList();
-    final stale = [
-      for (final listing in listings)
-        RankedHome(listing: listing, match: const ListingMatch.hidden()),
-    ];
+    final stale = [for (final listing in listings) RankedHome(listing: listing)];
     final matches = {
-      for (final listing in listings)
-        listing.id: scoreListingForSeeker(
-          requirement: demoTenantRequirement,
-          listing: listing,
-        ),
+      for (var i = 0; i < listings.length; i++) listings[i].id: 10 + i,
     };
     final rows = rankedByMatch(stale, matches);
     for (final row in rows) {
-      expect(row.percent, matches[row.listing.id]!.score);
+      expect(row.percent, matches[row.listing.id]);
     }
     for (var i = 1; i < rows.length; i++) {
-      expect(
-        rows[i - 1].match.score,
-        greaterThanOrEqualTo(rows[i].match.score),
-      );
+      expect(rows[i - 1].score, greaterThanOrEqualTo(rows[i].score!));
     }
   });
 }

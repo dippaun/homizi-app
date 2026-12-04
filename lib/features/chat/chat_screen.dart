@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -18,6 +19,7 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
@@ -294,6 +296,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (widget.otherUserId != null && isUuid(widget.otherUserId!))
+                  FlatmateFitBadge(
+                    userId: widget.otherUserId!,
+                    badgeKey: const Key('chat-match-badge'),
+                  ),
                 InkWell(
                   key: const Key('chat-open-profile'),
                   onTap: () =>

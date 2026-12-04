@@ -71,6 +71,7 @@ class HomiziFullPhotoCard extends StatelessWidget {
     this.size = HomiziFullPhotoSize.deck,
     this.verified = false,
     this.match,
+    this.matchBadge,
     this.strength,
     this.footer,
     this.price,
@@ -99,6 +100,9 @@ class HomiziFullPhotoCard extends StatelessWidget {
   final HomiziFullPhotoSize size;
   final bool verified;
   final HomiziPhotoMatch? match;
+
+  /// Rules-engine badge drawn on the photo instead of [match].
+  final Widget? matchBadge;
   final String? strength;
   final Widget? footer;
   final String? price;
@@ -131,7 +135,8 @@ class HomiziFullPhotoCard extends StatelessWidget {
       compact: size == HomiziFullPhotoSize.compact,
       verified: verified,
       strength: strength,
-      matchPercent: scored?.percent,
+      matchPercent: matchBadge == null ? scored?.percent : null,
+      matchBadge: matchBadge,
       importantMismatch: scored?.importantMismatch ?? false,
       matchKey: scored?.matchKey,
       onMatchTap: scored?.onTap,

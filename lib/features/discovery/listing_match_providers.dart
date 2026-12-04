@@ -8,14 +8,10 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/listing_match_remote.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
-import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
-import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
-import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final savedRequirementProvider = FutureProvider<DetailedRequirement?>((
@@ -60,29 +56,10 @@ final activeRequirementProvider = Provider<DetailedRequirement>((ref) {
   return const DetailedRequirement();
 });
 
-/// The shared listing → seeker scorer. Every listing percent comes from
-/// [scoreMatch], so a card and the screen it opens agree. The provider
-/// rebuilds when the saved search, priorities, office, or roomie brief change.
+/// Kept so older call sites compile. Percents come from `flat_fit`, never
+/// from a score computed in Dart. This always hides the old badge.
 final listingScorerProvider = Provider<ListingMatch Function(Listing)>((ref) {
-  if (!ref.watch(signedInProvider)) {
-    return (_) => const ListingMatch.hidden();
-  }
-  if (!ref.watch(searchPrioritiesProvider).saved) {
-    return (_) => const ListingMatch.hidden();
-  }
-  final seeker = _seeker(ref);
-  final hosts = ref.watch(hostMatchFactsProvider).asData?.value ?? const {};
-  final computedAt = DateTime.now();
-  return (listing) => listingMatchFromReport(
-    scoreMatch(
-      seeker: seeker,
-      subject: matchSubjectFromListing(
-        listing,
-        host: hosts[listing.hostUserId],
-      ),
-      computedAt: computedAt,
-    ),
-  );
+  return (_) => const ListingMatch.hidden();
 });
 
 /// The poster's saved smoking and move-in, used when the listing left them
@@ -118,51 +95,6 @@ final savedMatchAnswersProvider = FutureProvider<SavedMatchAnswers>((
     lookingFor: store.draft.lookingFor,
   );
 });
-
-SeekerMatchInput _seeker(Ref ref) {
-  final search = ref.watch(savedPropertySearchProvider).asData?.value;
-  final priorities = ref.watch(searchPrioritiesProvider);
-  final savedRequirement = ref.watch(savedRequirementProvider).asData?.value;
-  ref.watch(officeRevisionProvider);
-  final office =
-      ref.watch(savedOfficeProvider).asData?.value ??
-      ref.watch(officeRepositoryProvider).primary;
-  final brief = ref.watch(roomieProvider).brief;
-  final SeekerMatchInput base;
-  if (search != null && search.toRequirement().isSpecified) {
-    base = seekerFromSearch(search, office: office, brief: brief);
-  } else if (priorities.saved) {
-    base = seekerFromPriorities(priorities, office: office, brief: brief);
-  } else if (savedRequirement != null && savedRequirement.isSpecified) {
-    base = seekerFromRequirement(
-      savedRequirement,
-      office: office,
-      brief: brief,
-    );
-  } else {
-    // Signup answers still score a home when no search was saved. An empty
-    // seeker stays hidden so a demo brief cannot invent one percent.
-    final saved = ref.watch(savedMatchAnswersProvider).asData?.value;
-    if (saved == null) {
-      return seekerWithSavedOffice(
-        const SeekerMatchInput(),
-        office,
-        brief: brief,
-      );
-    }
-    return seekerWithSavedOffice(
-      applySavedAnswers(const SeekerMatchInput(), saved),
-      office,
-      brief: brief,
-    );
-  }
-  final framed = frameSeeker(base, priorities);
-  final saved = ref.watch(savedMatchAnswersProvider).asData?.value;
-  if (saved == null) {
-    return framed;
-  }
-  return applySavedAnswers(framed, saved);
-}
 
 /// [listingScorerProvider] for every home in the feed, keyed by listing id.
 final listingMatchesProvider = Provider<Map<String, ListingMatch>>((ref) {
