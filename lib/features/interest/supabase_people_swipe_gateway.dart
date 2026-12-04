@@ -2,9 +2,9 @@ import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
-import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/interest/people_swipe_gateway.dart';
 import 'package:homizi/features/interest/tenant_card.dart';
+import 'package:homizi/features/likes/like_repository.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -117,40 +117,17 @@ class SupabasePeopleSwipeGateway implements PeopleSwipeGateway {
 
   Future<String> _interest(TenantCard card, String action) async {
     _requireUser();
-    if (!isUuid(card.userId)) {
-      throw const PeopleSwipeFailure('That profile stays on this device.');
-    }
-    final raw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_interest',
-        params: interestParams(
-          targetId: card.userId,
-          action: action,
-          targetType: 'user',
-        ),
-      ),
+    final likes = LikeRepository(
+      call: (name, params) => _client.rpc<dynamic>(name, params: params),
+      onError: debugLikeFailure,
     );
-    final interest = parseInterestResponse(raw);
-    if (!interest.ok) {
-      throw PeopleSwipeFailure(interestErrorMessage(interest.error));
+    final result = action == 'pass'
+        ? await likes.passUser(card.userId)
+        : await likes.likeUser(card.userId);
+    if (!result.ok) {
+      throw PeopleSwipeFailure(result.message);
     }
-    if (action == 'pass') {
-      return DiscoveryCopy.serverPass;
-    }
-    if (interest.matchId != null) {
-      return DiscoveryCopy.serverMatched;
-    }
-    final matchRaw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_mutual_match',
-        params: mutualMatchParams(card.userId),
-      ),
-    );
-    final match = parseMutualMatchResponse(matchRaw);
-    if (match.ok || match.matchId != null) {
-      return DiscoveryCopy.serverMatched;
-    }
-    return DiscoveryCopy.serverLike;
+    return result.message;
   }
 
   @override

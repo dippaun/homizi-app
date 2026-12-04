@@ -8,7 +8,7 @@ import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/supabase/live_social.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
-import 'package:homizi/features/discovery/domain/discovery_parse.dart';
+import 'package:homizi/features/likes/like_repository.dart';
 import 'package:homizi/features/likes/match_pair.dart';
 import 'package:homizi/features/likes/social_prompt.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
@@ -56,44 +56,30 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
   }
 
   Future<String?> likePerson(String userId) {
-    return _writeInterest(userId, 'user', 'like');
+    return _writeInterest(userId, 'like');
   }
 
   Future<String?> passPerson(String userId) {
-    return _writeInterest(userId, 'user', 'pass');
+    return _writeInterest(userId, 'pass');
   }
 
-  Future<String?> _writeInterest(
-    String userId,
-    String targetType,
-    String action,
-  ) async {
-    if (!isUuid(userId) || !_supabaseReady) {
+  Future<String?> _writeInterest(String userId, String action) async {
+    if (!_supabaseReady) {
       return 'That profile is not available.';
     }
-    try {
-      final raw = await Supabase.instance.client.rpc<dynamic>(
-        'create_interest',
-        params: interestParams(
-          targetId: userId,
-          action: action,
-          targetType: targetType,
-        ),
-      );
-      final interest = parseInterestResponse(raw);
-      if (!interest.ok) {
-        return switch (interest.error) {
-          'self' => 'You cannot like your own profile.',
-          'blocked' => 'This person is blocked.',
-          'not_visible' || 'not_found' => 'That profile is not available.',
-          _ => interestErrorMessage(interest.error),
-        };
-      }
-      _scheduleReload();
-      return null;
-    } on Object {
-      return 'That profile is not available.';
+    final likes = LikeRepository(
+      call: (name, params) =>
+          Supabase.instance.client.rpc<dynamic>(name, params: params),
+      onError: debugLikeFailure,
+    );
+    final result = action == 'pass'
+        ? await likes.passUser(userId)
+        : await likes.likeUser(userId);
+    if (!result.ok) {
+      return result.message;
     }
+    _scheduleReload();
+    return null;
   }
 
   void _listen() {

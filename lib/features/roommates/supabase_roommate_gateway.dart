@@ -2,8 +2,7 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/network/offline_failure.dart';
-import 'package:homizi/features/discovery/domain/discovery_parse.dart';
-import 'package:homizi/features/discovery/domain/discovery_state.dart';
+import 'package:homizi/features/likes/like_repository.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
 import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
@@ -237,49 +236,22 @@ class SupabaseRoommateGateway implements RoommateGateway {
 
   Future<String> _interest(RoommateSeeker seeker, String action) async {
     _requireUser();
-    if (!isUuid(seeker.id)) {
-      throw const RoommateFailure('That profile stays on this device.');
-    }
-    if (action == 'like') {
+    final likes = LikeRepository(
+      call: (name, params) => _client.rpc<dynamic>(name, params: params),
+      onError: debugLikeFailure,
+    );
+    final result = action == 'pass'
+        ? await likes.passUser(seeker.id)
+        : await likes.likeUser(seeker.id);
+    if (result.ok && action == 'like') {
       _liked.add(seeker.id);
-    } else {
+    } else if (result.ok) {
       _liked.remove(seeker.id);
     }
-    final raw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_interest',
-        params: interestParams(
-          targetId: seeker.id,
-          action: action,
-          targetType: 'user',
-        ),
-      ),
-    );
-    final interest = parseInterestResponse(raw);
-    if (!interest.ok) {
-      final code = interest.error;
-      final message = code == 'not_found' || code == 'not_visible'
-          ? 'That profile is not available.'
-          : interestErrorMessage(code);
-      throw RoommateFailure(message);
+    if (!result.ok) {
+      throw RoommateFailure(result.message);
     }
-    if (action == 'pass') {
-      return DiscoveryCopy.serverPass;
-    }
-    if (interest.matchId != null) {
-      return DiscoveryCopy.serverMatched;
-    }
-    final matchRaw = await _guard(
-      () => _client.rpc<dynamic>(
-        'create_mutual_match',
-        params: mutualMatchParams(seeker.id),
-      ),
-    );
-    final match = parseMutualMatchResponse(matchRaw);
-    if (match.ok || match.matchId != null) {
-      return DiscoveryCopy.serverMatched;
-    }
-    return DiscoveryCopy.serverLike;
+    return result.message;
   }
 
   User _requireUser() {

@@ -8,16 +8,38 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 
 void main() {
-  test('a missing live table falls back to sample homes', () async {
+  test('a missing live table does not keep a like on this device', () async {
     final gateway = GuestBrowseDiscovery(
       _MissingTable(),
       DemoDiscoveryGateway(),
       signedIn: () => true,
     );
     final state = await gateway.load();
-    expect(state.sample, isTrue);
-    expect(state.listings, isNotEmpty);
-    expect(await gateway.likeListing(state.listings.first), isNotEmpty);
+    expect(state.sample, isFalse);
+    expect(state.listings, isEmpty);
+    expect(
+      gateway.likeListing(
+        const Listing(
+          id: '55555555-5555-4555-8555-555555555502',
+          hostUserId: '66666666-6666-4666-8666-666666666666',
+          title: 'Live PG',
+          city: 'Ahmedabad',
+          locality: 'Navrangpura',
+          rentInr: 9000,
+          depositInr: 18000,
+          furnishing: 'furnished',
+          propertyType: 'pg',
+          hostDisplayName: 'Host',
+          amenities: [],
+          summary: 'A published home.',
+        ),
+      ),
+      throwsA(
+        predicate<DiscoveryFailure>(
+          (error) => !error.message.contains('kept on this device'),
+        ),
+      ),
+    );
   });
 
   test('a real feed is not marked sample', () async {

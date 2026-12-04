@@ -123,7 +123,7 @@ class SocialSnapshot {
       if (person == null || !seen.add(person.id)) {
         continue;
       }
-      if (!sameMemberCity(person.city, viewerCity)) {
+      if (!_personInCity(person, viewerCity)) {
         continue;
       }
       rows.add(person);
@@ -156,7 +156,7 @@ class SocialSnapshot {
       if (person == null || !seen.add(person.id)) {
         continue;
       }
-      if (!sameMemberCity(person.city, viewerCity)) {
+      if (!_personInCity(person, viewerCity)) {
         continue;
       }
       rows.add(person);
@@ -169,7 +169,7 @@ class SocialSnapshot {
     final rows = <IncomingInterest>[];
     for (final like in _incoming()) {
       final person = people[like.actorId];
-      if (person == null || !sameMemberCity(person.city, viewerCity)) {
+      if (person == null || !_personInCity(person, viewerCity)) {
         continue;
       }
       final home = like.targetType == 'property' ? homes[like.targetId] : null;
@@ -203,7 +203,7 @@ class SocialSnapshot {
       });
     for (final entry in ids) {
       final person = people[entry.key];
-      if (person == null || !sameMemberCity(person.city, viewerCity)) {
+      if (person == null || !_personInCity(person, viewerCity)) {
         continue;
       }
       rows.add(
@@ -229,7 +229,7 @@ class SocialSnapshot {
     if (person == null) {
       return false;
     }
-    return sameMemberCity(person.city, viewerCity);
+    return _personInCity(person, viewerCity);
   }
 
   /// True when this other user is an active same-city match.
@@ -277,6 +277,15 @@ class SocialSnapshot {
     ];
     rows.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return rows;
+  }
+
+  /// No saved city keeps the row. A saved city keeps the same city only.
+  bool _personInCity(SocialPerson person, String viewerCity) {
+    final city = viewerCity.trim();
+    if (city.isEmpty) {
+      return true;
+    }
+    return sameMemberCity(person.city, city);
   }
 
   bool _homeInCity(SocialHome home, String viewerCity) {
