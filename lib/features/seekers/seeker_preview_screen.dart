@@ -13,6 +13,7 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/priorities/host_seeker_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
 import 'package:homizi/features/seekers/seeker_confirm_screen.dart';
@@ -321,8 +322,9 @@ class _Header extends StatelessWidget {
                     context,
                     [
                       if (profile.age != null) '${profile.age}',
-                      profile.occupationLabel,
-                    ].join(' · '),
+                      if (engineShowsDetail(EngineDetail.occupation))
+                        profile.occupationLabel,
+                    ].where((part) => part.trim().isNotEmpty).join(' · '),
                   ),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: HomiziColors.inkSoft,
@@ -595,7 +597,8 @@ class _RequirementBody extends StatelessWidget {
                     ? profile.kindLabel
                     : profile.lookingWith,
               ),
-              if (profile.stayLabel.isNotEmpty)
+              if (engineShowsDetail(EngineDetail.stayDuration) &&
+                  profile.stayLabel.isNotEmpty)
                 _Fact(
                   icon: Icons.timelapse,
                   label: 'Stay Duration',
@@ -626,8 +629,10 @@ class _RequirementBody extends StatelessWidget {
           const SizedBox(height: 12),
           _Info(profile: profile),
         ],
-        const SizedBox(height: 12),
-        _AboutCard(profile: profile),
+        if (engineShowsDetail(EngineDetail.bio)) ...[
+          const SizedBox(height: 12),
+          _AboutCard(profile: profile),
+        ]
       ],
     );
   }
@@ -643,8 +648,10 @@ class _AboutBody extends StatelessWidget {
     return Column(
       children: [
         _Info(profile: profile),
-        const SizedBox(height: 12),
-        _AboutCard(profile: profile),
+        if (engineShowsDetail(EngineDetail.bio)) ...[
+          const SizedBox(height: 12),
+          _AboutCard(profile: profile),
+        ]
       ],
     );
   }

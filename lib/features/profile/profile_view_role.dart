@@ -7,6 +7,7 @@ import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/profile/profile_dashboard_model.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/role_questions.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 
 /// Profile tab view. Owner, broker, and property-partner data share Host.
 const profileViewTenant = 'tenant';
@@ -96,6 +97,10 @@ List<String> profilePropertyDetailLines({
     lines.add(text);
   }
 
+  // Owner / PG / broker sign-up business answers are no longer asked and
+  // are not read by flat_fit / flatmate_fit: show only the listing itself.
+  final business = engineShowsDetail(EngineDetail.hostBusinessDetails);
+
   for (final home in homes) {
     if (home.rentInr > 0) {
       add('Rent · ${formatInr(home.rentInr)} / month');
@@ -111,78 +116,80 @@ List<String> profilePropertyDetailLines({
       );
     }
   }
-  add(
-    _prefixed(
-      'You own as',
-      _option(ownerTypeOptions, profileTagged(tags, 'owner_type')),
-    ),
-  );
-  add(
-    _prefixed(
-      'Relation',
-      _option(ownerRelationOptions, profileTagged(tags, 'owner_rel')),
-    ),
-  );
-  add(
-    _prefixed(
-      'Homes rented out',
-      _option(ownerCountOptions, profileTagged(tags, 'owner_count')),
-    ),
-  );
-  add(
-    _prefixed(
-      'Reply time',
-      _option(ownerReplyOptions, profileTagged(tags, 'owner_reply')),
-    ),
-  );
-  if ((profileTagged(tags, 'owner_doc') ?? '').isNotEmpty) {
-    add('Ownership proof saved');
-  }
-  add(
-    _prefixed(
-      'You work as',
-      _option(brokerTypeOptions, profileTagged(tags, 'broker_type')),
-    ),
-  );
-  add(_prefixed('Agency', profileTagged(tags, 'broker_agency')));
-  add(_prefixed('Office', profileTagged(tags, 'broker_address')));
-  add(
-    _prefixed(
-      'How you charge',
-      _option(brokerFeeOptions, profileTagged(tags, 'broker_fee')),
-    ),
-  );
-  add(
-    _prefixed(
-      'Fee paid by',
-      _option(brokerPayerOptions, profileTagged(tags, 'broker_payer')),
-    ),
-  );
-  add(_prefixed('Fee amount', profileTagged(tags, 'broker_amount')));
-  final deals = [
-    for (final code in _codes(tags, 'broker_deal'))
-      ?_option(brokerDealOptions, code),
-  ];
-  if (deals.isNotEmpty) {
-    add('Deals in · ${deals.join(', ')}');
-  }
-  final cities = _codes(tags, 'broker_city');
-  if (cities.isNotEmpty) {
-    add('Cities · ${cities.join(', ')}');
-  }
-  final areas = _codes(tags, 'broker_area');
-  if (areas.isNotEmpty) {
-    add('Areas · ${areas.join(', ')}');
-  }
-  add(_prefixed('Years in real estate', profileTagged(tags, 'broker_years')));
-  final rera = profileTagged(tags, 'broker_rera');
-  if (rera == 'yes' || rera == 'no') {
-    add('RERA registered · ${rera == 'yes' ? 'Yes' : 'No'}');
-  }
-  add(_prefixed('RERA number', profileTagged(tags, 'broker_rera_no')));
-  final company = companyName.trim();
-  if (company.isNotEmpty) {
-    add('Company · $company');
+  if (business) {
+    add(
+      _prefixed(
+        'You own as',
+        _option(ownerTypeOptions, profileTagged(tags, 'owner_type')),
+      ),
+    );
+    add(
+      _prefixed(
+        'Relation',
+        _option(ownerRelationOptions, profileTagged(tags, 'owner_rel')),
+      ),
+    );
+    add(
+      _prefixed(
+        'Homes rented out',
+        _option(ownerCountOptions, profileTagged(tags, 'owner_count')),
+      ),
+    );
+    add(
+      _prefixed(
+        'Reply time',
+        _option(ownerReplyOptions, profileTagged(tags, 'owner_reply')),
+      ),
+    );
+    if ((profileTagged(tags, 'owner_doc') ?? '').isNotEmpty) {
+      add('Ownership proof saved');
+    }
+    add(
+      _prefixed(
+        'You work as',
+        _option(brokerTypeOptions, profileTagged(tags, 'broker_type')),
+      ),
+    );
+    add(_prefixed('Agency', profileTagged(tags, 'broker_agency')));
+    add(_prefixed('Office', profileTagged(tags, 'broker_address')));
+    add(
+      _prefixed(
+        'How you charge',
+        _option(brokerFeeOptions, profileTagged(tags, 'broker_fee')),
+      ),
+    );
+    add(
+      _prefixed(
+        'Fee paid by',
+        _option(brokerPayerOptions, profileTagged(tags, 'broker_payer')),
+      ),
+    );
+    add(_prefixed('Fee amount', profileTagged(tags, 'broker_amount')));
+    final deals = [
+      for (final code in _codes(tags, 'broker_deal'))
+        ?_option(brokerDealOptions, code),
+    ];
+    if (deals.isNotEmpty) {
+      add('Deals in · ${deals.join(', ')}');
+    }
+    final cities = _codes(tags, 'broker_city');
+    if (cities.isNotEmpty) {
+      add('Cities · ${cities.join(', ')}');
+    }
+    final areas = _codes(tags, 'broker_area');
+    if (areas.isNotEmpty) {
+      add('Areas · ${areas.join(', ')}');
+    }
+    add(_prefixed('Years in real estate', profileTagged(tags, 'broker_years')));
+    final rera = profileTagged(tags, 'broker_rera');
+    if (rera == 'yes' || rera == 'no') {
+      add('RERA registered · ${rera == 'yes' ? 'Yes' : 'No'}');
+    }
+    add(_prefixed('RERA number', profileTagged(tags, 'broker_rera_no')));
+    final company = companyName.trim();
+    if (company.isNotEmpty) {
+      add('Company · $company');
+    }
   }
   return lines;
 }
@@ -190,6 +197,9 @@ List<String> profilePropertyDetailLines({
 /// Preferred-tenant choices already saved on the owner questions.
 List<String> profilePreferredTenantLines({required List<String> tags}) {
   final lines = <String>[];
+  if (!engineShowsDetail(EngineDetail.hostBusinessDetails)) {
+    return lines;
+  }
   for (final code in _codes(tags, 'owner_tenant')) {
     final label = _option(ownerTenantOptions, code);
     if (label != null && !lines.contains(label)) {
@@ -282,17 +292,24 @@ ProfileCompleteness profileViewCompleteness({
     prioritiesSaved: true,
     roommateSaved: true,
   );
+  // Hosts are no longer asked gender, date of birth or preferred tenants in
+  // sign-up (none is read by flat_fit / flatmate_fit for a host).
   final gaps = <ProfileGap>[
     for (final gap in shared.gaps)
       if (gap.field != 'office' &&
           gap.field != 'priorities' &&
-          gap.field != 'roommate')
+          gap.field != 'roommate' &&
+          gap.field != 'gender' &&
+          gap.field != 'birth')
         gap,
     if (!hasListing) const ProfileGap(section: 'host', field: 'listings'),
-    if (!preferredTenantReady)
+    if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+        !preferredTenantReady)
       const ProfileGap(section: 'host', field: 'preferred'),
   ];
-  const total = 11;
+  // 11 before the trim; bio, email, occupation, gender, date of birth and
+  // preferred tenants are no longer asked of hosts.
+  final total = engineShowsDetail(EngineDetail.hostBusinessDetails) ? 11 : 5;
   return ProfileCompleteness(
     filled: (total - gaps.length).clamp(0, total),
     total: total,

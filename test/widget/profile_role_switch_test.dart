@@ -51,17 +51,18 @@ void main() {
       expect(peekProfileViewRole('user-b'), profileViewTenant);
       expect(profileViewIsHost('owner'), isTrue);
       expect(profileViewIsHost('broker'), isTrue);
+      // Trim 20261210: owner / broker business answers are no longer asked.
       expect(
         profilePropertyDetailLines(homes: const [], tags: _filledDraft.tags),
-        containsAll([
-          'You own as · Individual',
-          'Deals in · Residential rent',
-          'Cities · Ahmedabad',
-        ]),
+        isNot(
+          containsAll([
+            'You own as · Individual',
+            'Deals in · Residential rent',
+            'Cities · Ahmedabad',
+          ]),
+        ),
       );
-      expect(profilePreferredTenantLines(tags: _filledDraft.tags), [
-        'Families',
-      ]);
+      expect(profilePreferredTenantLines(tags: _filledDraft.tags), isEmpty);
     },
   );
 
@@ -137,7 +138,8 @@ void main() {
     expect(find.text('1 Jun 2026'), findsOneWidget);
     expect(find.textContaining('₹8,000'), findsOneWidget);
     expect(find.text('Roommate requirements'), findsOneWidget);
-    expect(find.textContaining('Quiet flatmate'), findsOneWidget);
+    // Trim 20261210: the bio is no longer asked or shown.
+    expect(find.textContaining('Quiet flatmate'), findsNothing);
     expect(find.text('My listings'), findsNothing);
     expect(find.text('Property details'), findsNothing);
     expect(find.text('Preferred tenant'), findsNothing);
@@ -156,10 +158,10 @@ void main() {
     expect(find.text('My listings'), findsOneWidget);
     expect(find.text('Lake view'), findsOneWidget);
     expect(find.text('Property details'), findsOneWidget);
-    expect(find.text('You own as · Individual'), findsOneWidget);
-    expect(find.text('Deals in · Residential rent'), findsOneWidget);
-    expect(find.text('Preferred tenant'), findsOneWidget);
-    expect(find.text('Families'), findsOneWidget);
+    expect(find.text('You own as · Individual'), findsNothing);
+    expect(find.text('Deals in · Residential rent'), findsNothing);
+    expect(find.text('Preferred tenant'), findsNothing);
+    expect(find.text('Families'), findsNothing);
     expect(find.text('Host priorities'), findsOneWidget);
     expect(find.text('Leads'), findsWidgets);
     expect(find.text('2 interested'), findsOneWidget);
@@ -209,9 +211,9 @@ void main() {
     );
     expect(find.text('My move'), findsNothing);
     expect(find.text('Roommate requirements'), findsNothing);
-    expect(find.text('You own as · Individual'), findsOneWidget);
-    expect(find.text('Families'), findsOneWidget);
-    expect(find.text('Deals in · Residential rent'), findsOneWidget);
+    expect(find.text('You own as · Individual'), findsNothing);
+    expect(find.text('Families'), findsNothing);
+    expect(find.text('Deals in · Residential rent'), findsNothing);
     expect(find.text('My listings'), findsOneWidget);
     expect(find.text('1 Jun 2026'), findsNothing);
 
@@ -229,7 +231,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('My move'), findsNothing);
-    expect(find.text('Families'), findsOneWidget);
+    expect(find.text('Families'), findsNothing);
     expect(peekProfileViewRole('user-b'), isNull);
   });
 }

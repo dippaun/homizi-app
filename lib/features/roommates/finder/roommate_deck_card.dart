@@ -5,6 +5,7 @@ import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
 
@@ -81,7 +82,9 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
     final otherCity = differentCityNote(person.traits.city, widget.viewerCity);
     final who = ageProfessionLine(
       age: person.seeker.age,
-      profession: person.field.trim().isEmpty
+      profession: !engineShowsDetail(EngineDetail.occupation)
+          ? ''
+          : person.field.trim().isEmpty
           ? person.seeker.profession
           : person.field,
     );

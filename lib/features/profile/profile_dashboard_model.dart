@@ -1,6 +1,7 @@
 import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 
 /// Counts shown on the profile dashboard. Missing activity is zero.
 class ProfileDashboardStats {
@@ -208,17 +209,20 @@ ProfileCompleteness profileWizardCompleteness({
     if (!photo) const ProfileGap(section: 'photo', field: 'photo'),
     if (name.trim().length < 2 && legal.length < 2)
       const ProfileGap(section: 'account', field: 'name'),
-    if (bio.isEmpty) const ProfileGap(section: 'about', field: 'bio'),
+    if (engineShowsDetail(EngineDetail.bio) && bio.isEmpty)
+      const ProfileGap(section: 'about', field: 'bio'),
     if (!scored.mobileVerified)
       const ProfileGap(section: 'account', field: 'phone'),
-    if (!scored.emailVerified && scored.email.trim().isEmpty)
+    if (engineShowsDetail(EngineDetail.email) &&
+        !scored.emailVerified &&
+        scored.email.trim().isEmpty)
       const ProfileGap(section: 'account', field: 'email'),
     if ((scored.gender ?? '').trim().isEmpty)
       const ProfileGap(section: 'basic', field: 'gender'),
     if (!ageKnown) const ProfileGap(section: 'basic', field: 'birth'),
     if (city.isEmpty && localities.isEmpty)
       const ProfileGap(section: 'basic', field: 'city'),
-    if (occupation.isEmpty)
+    if (engineShowsDetail(EngineDetail.occupation) && occupation.isEmpty)
       const ProfileGap(section: 'basic', field: 'occupation'),
     if (!officeReady) const ProfileGap(section: 'office', field: 'office'),
     if (!prioritiesReady)
@@ -226,7 +230,13 @@ ProfileCompleteness profileWizardCompleteness({
     if (!host && !roommateReady)
       const ProfileGap(section: 'requirements', field: 'roommate'),
   ];
-  final total = host ? 11 : 12;
+  // Bio, email and occupation are no longer asked by the engine's sign-up.
+  final dropped = [
+    EngineDetail.bio,
+    EngineDetail.email,
+    EngineDetail.occupation,
+  ].where((detail) => !engineShowsDetail(detail)).length;
+  final total = (host ? 11 : 12) - dropped;
   return ProfileCompleteness(
     filled: total - gaps.length,
     total: total,

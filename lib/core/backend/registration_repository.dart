@@ -3,6 +3,7 @@ import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -2542,14 +2543,18 @@ String _monthsToStay(int months) {
 /// True when the signup budget step has every answer `submit_role_registration`
 /// requires. A typed move-in date counts as exact; otherwise they pick.
 bool registrationBudgetReady(ProfileCreateDraft draft) {
-  if (answeredBhk(draft.tags).isEmpty || answeredStay(draft.tags) == null) {
+  if (answeredBhk(draft.tags).isEmpty ||
+      (engineShowsDetail(EngineDetail.stayDuration) &&
+          answeredStay(draft.tags) == null)) {
     return false;
   }
   final household = answeredHousehold(draft.tags);
   if (household == null) {
     return false;
   }
-  if (household == 'friends_group' && answeredOccupants(draft.tags) == null) {
+  if (engineShowsDetail(EngineDetail.occupantsCount) &&
+      household == 'friends_group' &&
+      answeredOccupants(draft.tags) == null) {
     return false;
   }
   return (answeredFlexibility(draft.tags) ??

@@ -67,9 +67,7 @@ void main() {
     await _names(tester);
     await tester.tap(find.byKey(const Key('profile-create-gender-Woman')));
     await tester.pump();
-    await tester.ensureVisible(find.byKey(const Key('occupation-Student')));
-    await tester.tap(find.byKey(const Key('occupation-Student')));
-    await tester.pump();
+    // Occupation is no longer asked (trim 20261210).
     await tester.ensureVisible(find.byKey(const Key('profile-create-city')));
     await tester.enterText(
       find.byKey(const Key('profile-create-city')),
@@ -81,7 +79,6 @@ void main() {
     expect(store.draft.birthDay, 15);
     expect(store.draft.birthMonth, 6);
     expect(store.draft.birthYear, 2000);
-    expect(store.draft.occupation, 'Student');
     final saved = profileCreateColumns(store.draft);
     expect(saved.age, DateTime.now().year - 2000);
   });
@@ -103,9 +100,7 @@ void main() {
     await _names(tester);
     await tester.tap(find.byKey(const Key('profile-create-gender-Woman')));
     await tester.pump();
-    await tester.ensureVisible(find.byKey(const Key('occupation-Student')));
-    await tester.tap(find.byKey(const Key('occupation-Student')));
-    await tester.pump();
+    // Occupation is no longer asked (trim 20261210).
     await tester.ensureVisible(find.byKey(const Key('profile-create-city')));
     await tester.enterText(
       find.byKey(const Key('profile-create-city')),
@@ -136,62 +131,7 @@ void main() {
     expect(_text(tester, 'profile-create-dob-year'), '$year');
   });
 
-  testWidgets('Other asks for the occupation and saves the typed words', (
-    tester,
-  ) async {
-    final store = await _open(
-      tester,
-      const ProfileCreateDraft(step: profileStepBasic),
-    );
-    expect(find.byKey(const Key('profile-occupation-other')), findsNothing);
-
-    await tester.ensureVisible(find.byKey(const Key('occupation-Other')));
-    await tester.tap(find.byKey(const Key('occupation-Other')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('profile-occupation-other')), findsOneWidget);
-    expect(find.text('Your occupation'), findsWidgets);
-
-    await _names(tester);
-    await tester.enterText(
-      find.byKey(const Key('profile-create-dob-day')),
-      '15',
-    );
-    await tester.enterText(
-      find.byKey(const Key('profile-create-dob-month')),
-      '06',
-    );
-    await tester.enterText(
-      find.byKey(const Key('profile-create-dob-year')),
-      '2000',
-    );
-    await tester.tap(find.byKey(const Key('profile-create-gender-Woman')));
-    await tester.pump();
-    await tester.ensureVisible(find.byKey(const Key('profile-create-city')));
-    await tester.enterText(
-      find.byKey(const Key('profile-create-city')),
-      'Ahmedabad',
-    );
-    await _continue(tester);
-    expect(find.text('Enter your occupation.'), findsWidgets);
-    await tester.tap(find.byKey(const Key('profile-create-alert-ok')));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(
-      find.byKey(const Key('profile-occupation-other')),
-    );
-    await tester.enterText(
-      find.byKey(const Key('profile-occupation-other')),
-      'Illustrator',
-    );
-    await tester.pump();
-    await _continue(tester);
-
-    expect(find.text('Your office'), findsOneWidget);
-    expect(store.draft.occupation, 'Illustrator');
-    expect(profileCreateColumns(store.draft).occupation, 'Illustrator');
-  });
-
-  testWidgets('a saved custom occupation prefills Other without a default', (
+  testWidgets('occupation is no longer asked on the basic step (trim)', (
     tester,
   ) async {
     await _open(
@@ -201,19 +141,9 @@ void main() {
         occupation: 'Illustrator',
       ),
     );
-    expect(
-      tester
-          .widget<OptionTile>(find.byKey(const Key('occupation-Other')))
-          .selected,
-      isTrue,
-    );
-    expect(
-      tester
-          .widget<OptionTile>(find.byKey(const Key('occupation-Student')))
-          .selected,
-      isFalse,
-    );
-    expect(_text(tester, 'profile-occupation-other'), 'Illustrator');
+    expect(find.byKey(const Key('occupation-Other')), findsNothing);
+    expect(find.byKey(const Key('occupation-Student')), findsNothing);
+    expect(find.byKey(const Key('profile-occupation-other')), findsNothing);
   });
 
   testWidgets('move-in opens the calendar and keeps the same date label', (
@@ -255,7 +185,7 @@ void main() {
     expect(_text(tester, 'profile-move-in'), label);
 
     await tester.tap(find.byKey(const Key('profile-bhk-1bhk')));
-    await tester.tap(find.byKey(const Key('profile-stay-1-2')));
+    // Stay duration is no longer asked (trim 20261210).
     await tester.tap(find.byKey(const Key('profile-household-alone')));
     await tester.pump();
     await _continue(tester);
@@ -320,10 +250,7 @@ Future<void> _names(WidgetTester tester) async {
     find.byKey(const Key('profile-create-nickname')),
     'Asha',
   );
-  await tester.enterText(
-    find.byKey(const Key('profile-create-surname')),
-    'Mehta',
-  );
+  // Surname is no longer asked (trim 20261210).
 }
 
 Future<void> _continue(WidgetTester tester) async {

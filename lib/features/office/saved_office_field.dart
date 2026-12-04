@@ -127,60 +127,6 @@ class _SavedOfficeFieldState extends ConsumerState<SavedOfficeField> {
               unawaited(_save(place));
             },
           ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, 'How do you usually travel?'),
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          OptionGrid(
-            children: [
-              for (final mode in TransportMode.values)
-                OptionTile(
-                  key: Key('office-mode-${mode.wire}'),
-                  label: mode.label,
-                  icon: switch (mode) {
-                    TransportMode.car => RealLifeIcons.car,
-                    TransportMode.twoWheeler => RealLifeIcons.bike,
-                    TransportMode.publicTransport => RealLifeIcons.bus,
-                    TransportMode.walk => RealLifeIcons.walk,
-                  },
-                  selected:
-                      (_mode ?? office?.transport) == mode && _mode != null,
-                  onTap: () {
-                    setState(() => _mode = mode);
-                    final picked = _picked;
-                    if (picked != null) {
-                      unawaited(_save(picked));
-                    }
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            homiziText(context, "Longest trip you're happy with"),
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          OptionGrid(
-            children: [
-              for (final minutes in commuteMinuteChoices)
-                OptionTile(
-                  key: Key('office-minutes-$minutes'),
-                  label: '$minutes min',
-                  icon: RealLifeIcons.calendar,
-                  selected: _minutes == minutes,
-                  onTap: () {
-                    setState(() => _minutes = minutes);
-                    final picked = _picked;
-                    if (picked != null) {
-                      unawaited(_save(picked));
-                    }
-                  },
-                ),
-            ],
-          ),
         ],
       ],
     );

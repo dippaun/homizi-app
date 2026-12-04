@@ -20,6 +20,7 @@ import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_deep_page.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 
@@ -154,7 +155,9 @@ class _HostProfileViewState extends ConsumerState<_HostProfileView> {
         children: [
           _ProfileHeader(story: story, anchor: widget.anchor),
           _NameBlock(story: story),
-          if (story.bio.isNotEmpty) _Bio(bio: story.bio),
+          if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+              story.bio.isNotEmpty)
+            _Bio(bio: story.bio),
           _Actions(onMessage: _message, onShare: _share),
           if (story.qualities.isNotEmpty || story.matchPercent != null)
             _Qualities(story: story, onMatch: widget.onMatch),
@@ -295,11 +298,12 @@ class _ProfileHeader extends StatelessWidget {
                   label: 'Rating',
                   star: story.ratingLabel != null,
                 ),
-                _Stat(
-                  statKey: const Key('host-stat-replies'),
-                  value: story.replyLabel ?? '—',
-                  label: 'Replies',
-                ),
+                if (engineShowsDetail(EngineDetail.hostBusinessDetails))
+                  _Stat(
+                    statKey: const Key('host-stat-replies'),
+                    value: story.replyLabel ?? '—',
+                    label: 'Replies',
+                  ),
               ],
             ),
           ),
@@ -495,12 +499,15 @@ class _NameBlock extends StatelessWidget {
               ),
             ],
           ),
-          if (story.occupation.isNotEmpty || story.city.isNotEmpty) ...[
+          if ((engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+                  story.occupation.isNotEmpty) ||
+              story.city.isNotEmpty) ...[
             const SizedBox(height: 4),
             Row(
               key: const Key('host-profile-meta'),
               children: [
-                if (story.occupation.isNotEmpty)
+                if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+                    story.occupation.isNotEmpty)
                   Flexible(
                     child: Text(
                       homiziText(context, story.occupation),
@@ -512,7 +519,9 @@ class _NameBlock extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (story.occupation.isNotEmpty && story.city.isNotEmpty)
+                if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+                    story.occupation.isNotEmpty &&
+                    story.city.isNotEmpty)
                   const Text(
                     ' · ',
                     style: TextStyle(
@@ -1064,13 +1073,16 @@ class _AboutTab extends StatelessWidget {
         children: [
           const _SectionTitle('Details'),
           const SizedBox(height: 8),
-          if (story.occupation.isNotEmpty)
+          if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+              story.occupation.isNotEmpty)
             _DetailLine(label: 'Work', value: story.occupation),
           _DetailLine(label: 'Role', value: story.roleLabel),
           if (cities.isNotEmpty) _DetailLine(label: 'Lists in', value: cities),
-          if (story.replyLabel != null)
+          if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+              story.replyLabel != null)
             _DetailLine(label: 'Usually replies', value: story.replyLabel!),
-          if (story.languages.isNotEmpty) ...[
+          if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+              story.languages.isNotEmpty) ...[
             const SizedBox(height: 18),
             const _SectionTitle('Languages'),
             const SizedBox(height: 8),

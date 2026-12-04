@@ -7,6 +7,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_view_role.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -146,7 +147,10 @@ class ProfileDeepPage extends StatelessWidget {
           const SizedBox(height: 14),
           section,
         ],
-        if (!_host && (life.isNotEmpty || quote.trim().isNotEmpty)) ...[
+        if (!_host &&
+            (life.isNotEmpty ||
+                (engineShowsDetail(EngineDetail.bio) &&
+                    quote.trim().isNotEmpty))) ...[
           const SizedBox(height: 14),
           _life(context),
         ],
@@ -236,7 +240,7 @@ class ProfileDeepPage extends StatelessWidget {
                     ],
                   ),
                 ],
-                if (quote.trim().isNotEmpty) ...[
+                if (engineShowsDetail(EngineDetail.bio) && quote.trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
                     '“${quote.trim()}”',
@@ -417,7 +421,9 @@ class ProfileDeepPage extends StatelessWidget {
 
   Widget _identity(BuildContext context) {
     final meta = [
-      if (occupation.trim().isNotEmpty) occupation.trim(),
+      if (engineShowsDetail(EngineDetail.occupation) &&
+          occupation.trim().isNotEmpty)
+        occupation.trim(),
       if (city.trim().isNotEmpty) city.trim(),
       if (office.trim().isNotEmpty) office.trim(),
     ].join(' · ');
@@ -579,14 +585,15 @@ class ProfileDeepPage extends StatelessWidget {
     if (_host) {
       final blocks = <Widget>[
         if (homes.isNotEmpty) _homes(context, editable: true),
-        if (propertyDetails.isNotEmpty)
+        if (engineVisibleHostDetailLines(propertyDetails).isNotEmpty)
           _factCard(
             context,
             title: 'Property details',
-            lines: propertyDetails,
+            lines: engineVisibleHostDetailLines(propertyDetails),
             sectionKey: 'profile-section-property',
           ),
-        if (preferredTenants.isNotEmpty)
+        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+            preferredTenants.isNotEmpty)
           _factCard(
             context,
             title: 'Preferred tenant',
@@ -806,7 +813,7 @@ class ProfileDeepPage extends StatelessWidget {
             children: [for (final chip in life) HandoffPill(label: chip)],
           ),
         ],
-        if (quote.trim().isNotEmpty) ...[
+        if (engineShowsDetail(EngineDetail.bio) && quote.trim().isNotEmpty) ...[
           const SizedBox(height: 10),
           const Text('My ideal flatmate', style: handoffLabel),
           Text('“${quote.trim()}”', style: handoffBody),
