@@ -93,13 +93,15 @@ MatchFactorId? _factorFor(PriorityCriterion criterion) => switch (criterion) {
 };
 
 List<MatchFactorId?> rankFactors(SearchPriorities priorities) => [
-  for (final criterion in priorities.activeOrdered) _factorFor(criterion),
+  for (final criterion in priorities.activeOrdered)
+    if (priorityCriterionAnswered(priorities, criterion)) _factorFor(criterion),
 ];
 
 Set<MatchFactorId> mustHaveFactors(SearchPriorities priorities) {
   final ids = <MatchFactorId>{};
   for (final criterion in priorities.activeOrdered) {
-    if (!priorities.isMustHave(criterion)) {
+    if (!priorities.isMustHave(criterion) ||
+        !priorityCriterionAnswered(priorities, criterion)) {
       continue;
     }
     final id = _factorFor(criterion);
@@ -401,25 +403,40 @@ SeekerMatchInput seekerFromPriorities(
 }) {
   return _withOffice(
     SeekerMatchInput(
-      budgetMinInr: priorities.budgetMinInr,
-      budgetMaxInr: priorities.budgetMaxInr,
-      occupancy: priorities.occupancy,
+      budgetMinInr: priorities.budgetMinInr > 0
+          ? priorities.budgetMinInr
+          : null,
+      budgetMaxInr: priorities.budgetMaxInr > 0
+          ? priorities.budgetMaxInr
+          : null,
+      occupancy:
+          priorityCriterionAnswered(priorities, PriorityCriterion.occupancy)
+          ? priorities.occupancy
+          : '',
       propertyTypes: [
         for (final type in priorities.propertyTypes)
-          if (type == 'flat') 'apartment' else type,
+          if (type.trim().isNotEmpty)
+            if (type == 'flat') 'apartment' else type,
       ],
-      city: priorities.city,
-      localities: priorities.locations,
-      moveIn: DateTime(
-        priorities.moveInYear,
-        priorities.moveInMonth,
-        priorities.moveInDay,
-      ),
+      city: priorities.city.trim().length >= 2 ? priorities.city.trim() : '',
+      localities: [
+        for (final place in priorities.locations)
+          if (place.trim().isNotEmpty) place.trim(),
+      ],
+      moveIn: priorities.hasMoveIn
+          ? DateTime(
+              priorities.moveInYear,
+              priorities.moveInMonth,
+              priorities.moveInDay,
+            )
+          : null,
       smoking: prioritySmoking(priorities),
       food: priorityFood(priorities),
       pets: priorityPets(priorities),
       schedule: prioritySchedule(priorities),
-      gender: priorities.gender,
+      gender: priorityCriterionAnswered(priorities, PriorityCriterion.gender)
+          ? priorities.gender
+          : '',
       mustHave: mustHaveFactors(priorities),
       priorityRank: rankFactors(priorities),
     ),
@@ -530,6 +547,13 @@ MatchSubject matchSubjectFromHostProperty(HostProperty property) {
     pets: property.petsAllowed ? 'allowed' : 'none',
   );
 }
+
+/// Pins the saved workplace onto [input] when the seeker has not set one.
+SeekerMatchInput seekerWithSavedOffice(
+  SeekerMatchInput input,
+  OfficeLocation? office, {
+  RoomieBrief? brief,
+}) => _withOffice(input, office, brief);
 
 SeekerMatchInput _withOffice(
   SeekerMatchInput input,

@@ -654,6 +654,9 @@ abstract final class RegistrationRepository {
     List<String> lookingFor = const [],
     String? occupation,
     String? about,
+    String? moveInDate,
+    List<String> furnishing = const [],
+    String? pets,
   }) async {
     final id = userId;
     final client = _client;
@@ -689,6 +692,22 @@ abstract final class RegistrationRepository {
     final bio = about?.trim() ?? '';
     if (bio.isNotEmpty && bio.length <= 500) {
       row['about_me'] = bio;
+    }
+    final day = moveInDate?.trim() ?? '';
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day)) {
+      row['move_in_date'] = day;
+    }
+    const furnishingValues = {'unfurnished', 'semi_furnished', 'furnished'};
+    final finishes = [
+      for (final item in furnishing)
+        if (furnishingValues.contains(item)) item,
+    ];
+    if (finishes.isNotEmpty) {
+      row['furnishing_preference'] = finishes;
+    }
+    const petValues = {'none', 'dog', 'cat', 'other'};
+    if (pets != null && petValues.contains(pets)) {
+      row['pets'] = pets;
     }
     if (row.length == 1) {
       return;
@@ -736,6 +755,9 @@ abstract final class RegistrationRepository {
     String? guests,
     String? work,
     int? cleanliness,
+    String? flatmateGender,
+    String? occupancy,
+    bool? petsWelcome,
   }) async {
     final id = userId;
     final client = _client;
@@ -759,6 +781,17 @@ abstract final class RegistrationRepository {
     if (cleanliness != null && cleanliness >= 1 && cleanliness <= 5) {
       row['cleanliness'] = cleanliness;
     }
+    const genders = {'any', 'women', 'men', 'same'};
+    if (flatmateGender != null && genders.contains(flatmateGender)) {
+      row['flatmate_gender_pref'] = flatmateGender;
+    }
+    const occupancies = {'single', 'shared', 'any'};
+    if (occupancy != null && occupancies.contains(occupancy)) {
+      row['flatmate_occupancy'] = occupancy;
+    }
+    if (petsWelcome != null) {
+      row['pets_welcome'] = petsWelcome;
+    }
     if (row.length == 1) {
       return;
     }
@@ -766,6 +799,18 @@ abstract final class RegistrationRepository {
       await startRole('tenant');
       await client.from('role_tenant_lifestyle').upsert(row);
     } on Object catch (error) {
+      if (row['food'] == 'both' && '$error'.contains('rtl_food')) {
+        row.remove('food');
+        if (row.length > 1) {
+          try {
+            await client.from('role_tenant_lifestyle').upsert(row);
+            return;
+          } on Object catch (again) {
+            debugPrint('role_tenant_lifestyle: $again');
+            return;
+          }
+        }
+      }
       debugPrint('role_tenant_lifestyle: $error');
       return;
     }
@@ -855,21 +900,34 @@ abstract final class RegistrationRepository {
       final rows = await client
           .from('account_offices')
           .select()
-          .eq('user_id', id)
-          .or('is_primary.eq.true,show_on_profile.eq.true');
-      return [
-        for (final row in rows)
-          {
-            ...Map<String, dynamic>.from(row),
-            'label': row['area'] ?? row['label'],
-            'primary': row['is_primary'] == true,
-            'transport': row['transport_mode'],
-          },
+          .eq('user_id', id);
+      final parsed = [
+        for (final row in rows) _officeRow(Map<String, dynamic>.from(row)),
       ];
+      if (parsed.isNotEmpty) {
+        return parsed;
+      }
     } on Object catch (error) {
       debugPrint('account_offices: $error');
-      return const [];
     }
+    final account = await myAccount();
+    final primary = account?['primary_office'];
+    if (primary is Map) {
+      return [_officeRow(Map<String, dynamic>.from(primary))];
+    }
+    return const [];
+  }
+
+  static Map<String, dynamic> _officeRow(Map<String, dynamic> row) {
+    final area = row['area']?.toString().trim() ?? '';
+    final label = row['label']?.toString().trim() ?? '';
+    final place = area.length >= 2 ? area : label;
+    return {
+      ...row,
+      'label': place,
+      'primary': row['is_primary'] == true || row['primary'] == true,
+      'transport': row['transport'] ?? row['transport_mode'],
+    };
   }
 
   static Future<void> mirrorMatch({
@@ -1513,6 +1571,32 @@ abstract final class RegistrationRepository {
       return value.isEmpty;
     }
     return false;
+  }
+
+  static Future<Map<String, dynamic>?> ownProfileDetails() async {
+    final id = userId;
+    final client = _client;
+    if (id == null || client == null) {
+      return null;
+    }
+    try {
+      final row = await client
+          .from('profile_details')
+          .select(
+            'smoking, drinking, food, cooking, pets, city, '
+            'budget_min_inr, budget_max_inr, localities, looking_for, '
+            'move_in_label, tags',
+          )
+          .eq('user_id', id)
+          .maybeSingle();
+      if (row == null) {
+        return null;
+      }
+      return Map<String, dynamic>.from(row);
+    } on Object catch (error) {
+      debugPrint('profile_details: $error');
+      return null;
+    }
   }
 
   static Future<Map<String, dynamic>?> ownLifestyle() async {
