@@ -338,7 +338,6 @@ void main() {
     expect(_chipSelected(tester, 'yes'), isFalse);
     expect(_chipSelected(tester, 'no'), isTrue);
   });
-
 }
 
 RegistrationPlan _flatmatePlan({Object? value, String state = 'answered'}) {
