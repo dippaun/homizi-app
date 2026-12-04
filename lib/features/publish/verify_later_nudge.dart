@@ -50,7 +50,9 @@ class VerifyLaterNudge extends StatelessWidget {
                   onPressed: () {
                     final router = GoRouter.maybeOf(context);
                     if (router != null) {
-                      router.push(RoutePaths.profileCreate);
+                      // The finished profile page returned straight to
+                      // Home. Open the identity step itself.
+                      router.push(RoutePaths.verifyIdentity);
                       return;
                     }
                     Navigator.of(context).push<void>(

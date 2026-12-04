@@ -247,7 +247,9 @@ Listing listingFromPropertyRow(
         homiziDayIso(_featureValue(features, 'wizard:possession') ?? ''),
     furnishing: _string(row['furnishing']) ?? 'semi_furnished',
     propertyType: _string(row['property_type']) ?? 'apartment',
-    hostDisplayName: hostName.trim().isEmpty ? 'Host' : hostName.trim(),
+    hostDisplayName: hostName.trim().isNotEmpty
+        ? hostName.trim()
+        : _pgName(row, features) ?? 'Host',
     amenities: grouped.amenities,
     restrictions: grouped.restrictions,
     suitability: grouped.suitability,
@@ -283,7 +285,21 @@ Listing listingFromPropertyRow(
       title: _string(row['title']) ?? '',
     ),
     nearbyPlaces: listingNearbyFromFeatures(features),
+    pg: parseListingPg(_featureValue(features, 'wizard:pg')),
   );
+}
+
+/// A PG with no public owner name shows the PG's own name, not "Host".
+String? _pgName(Map<String, dynamic> row, List<Map<String, dynamic>> features) {
+  final pg =
+      row['listed_by'] == 'pg' ||
+      row['property_type'] == 'pg' ||
+      _featureValue(features, 'wizard:poster') == 'pg';
+  if (!pg) {
+    return null;
+  }
+  final name = (_featureValue(features, 'wizard:tower') ?? '').trim();
+  return name.isEmpty ? null : name;
 }
 
 /// Host-saved `near:<kind>` rows. A row without a distance is dropped.

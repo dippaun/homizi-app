@@ -507,10 +507,10 @@ List<String> wizardGaps(ListingDraft draft) {
   if (draft.buildingKind.isEmpty) {
     gaps.add('Choose a property type.');
   }
-  if (draft.configuration.isEmpty) {
+  final pg = isPgDraft(draft);
+  if (!pg && draft.configuration.isEmpty) {
     gaps.add('Choose a configuration.');
   }
-  final pg = isPgDraft(draft);
   if (!pg && draft.areaSqft == null) {
     gaps.add('Enter the total area in sq ft.');
   }
@@ -552,10 +552,11 @@ List<String> wizardGaps(ListingDraft draft) {
   if (draft.partyingAllowed == null) {
     gaps.add('Say whether partying is allowed.');
   }
-  if (draft.suitableFor.isEmpty) {
+  // A PG sets who it is for in its own details.
+  if (!pg && draft.suitableFor.isEmpty) {
     gaps.add('Choose who the home suits.');
   }
-  if (draft.genderPreference.isEmpty) {
+  if (!pg && draft.genderPreference.isEmpty) {
     gaps.add('Choose who the home is open for.');
   }
   if (draft.preferredOccupation.isEmpty) {

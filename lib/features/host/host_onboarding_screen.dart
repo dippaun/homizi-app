@@ -874,8 +874,8 @@ class _HostOnboardingScreenState extends ConsumerState<HostOnboardingScreen> {
     setState(() {
       _error = null;
       _selfieNote = saved.storagePath == null
-          ? 'Selfie saved on this device.'
-          : 'Selfie saved in your photo bucket.';
+          ? 'Selfie saved.'
+          : 'Selfie saved to your account.';
     });
   }
 

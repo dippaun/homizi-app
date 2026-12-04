@@ -122,6 +122,7 @@ class ListingIdentityStep extends ConsumerWidget {
               onSend: onSendMobile,
               onVerify: onVerifyMobile,
               helper: demoIdentity ? 'Demo code 000000' : null,
+              sendLabel: 'Send code to mobile',
             ),
           ),
         if (emailVerified)
@@ -144,6 +145,7 @@ class ListingIdentityStep extends ConsumerWidget {
               onSend: onSendEmail,
               onVerify: onVerifyEmail,
               helper: demoIdentity ? 'Demo code 000000' : null,
+              sendLabel: 'Send code to email',
             ),
           ),
         if (aadhaarDone)
@@ -158,7 +160,7 @@ class ListingIdentityStep extends ConsumerWidget {
                 Text(
                   homiziText(
                     context,
-                    'Official Aadhaar checks stay on Digio. You can verify later and still publish.',
+                    'Aadhaar verification is coming soon. You can publish now and verify later.',
                   ),
                   style: const TextStyle(
                     fontFamily: 'Inter',
@@ -175,8 +177,10 @@ class ListingIdentityStep extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: TextButton(
                       key: const Key('host-open-digio'),
-                      onPressed: onOpenDigio,
-                      child: Text(homiziText(context, 'Open the Digio check')),
+                      onPressed: null,
+                      child: Text(
+                        homiziText(context, 'Aadhaar check: coming soon'),
+                      ),
                     ),
                   ),
                 ],
@@ -383,7 +387,7 @@ class ListingIdentityStep extends ConsumerWidget {
           child: TextButton(
             key: const Key('host-aadhaar-send'),
             onPressed: onSendAadhaar,
-            child: Text(homiziText(context, 'Send OTP')),
+            child: Text(homiziText(context, 'Send Aadhaar code')),
           ),
         ),
         if (aadhaarOtpSent) ...[
@@ -395,8 +399,7 @@ class ListingIdentityStep extends ConsumerWidget {
             decoration: profileFieldDecoration(
               context,
               label: 'Demo verification',
-              helper:
-                  'Demo verification — Digio is not live. The code is 000000.',
+              helper: 'Demo verification. The code is 000000.',
             ),
           ),
           Align(
@@ -422,6 +425,7 @@ class ListingIdentityStep extends ConsumerWidget {
     required VoidCallback onSend,
     required VoidCallback onVerify,
     required String? helper,
+    String sendLabel = 'Send OTP',
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -431,7 +435,7 @@ class ListingIdentityStep extends ConsumerWidget {
           child: TextButton(
             key: sendKey,
             onPressed: onSend,
-            child: Text(homiziText(context, 'Send OTP')),
+            child: Text(homiziText(context, sendLabel)),
           ),
         ),
         if (sent) ...[

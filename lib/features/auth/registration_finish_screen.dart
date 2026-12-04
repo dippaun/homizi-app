@@ -112,10 +112,16 @@ class _RegistrationFinishScreenState
       return;
     }
     setState(() => _busy = false);
-    final role = registrationRoleForGoals(
-      stored,
-      pg: ref.read(pgOwnerModeProvider).value == true,
-    );
+    // "I run a PG" is stored as `host`, so read the picked goal too.
+    // Without it a PG owner was registered as a plain owner.
+    final runsPg = _roles.contains('pg');
+    if (runsPg) {
+      unawaited(ref.read(pgOwnerModeProvider.notifier).enable());
+    }
+    final role = registrationRoleForGoals({
+      ..._roles,
+      ...stored,
+    }, pg: runsPg || ref.read(pgOwnerModeProvider).value == true);
     await context.push('${RoutePaths.registerPlan}?role=$role');
   }
 
@@ -260,14 +266,8 @@ class _RegistrationFinishScreenState
                   ),
                 ),
               ),
-              Text(
-                '2 of 7',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: HomiziColors.muted,
-                ),
-              ),
+              // No fixed "2 of 7": the plan that follows counts its own
+              // steps, and the two numbers disagreed.
               SizedBox(width: 16),
             ],
           ),
@@ -376,7 +376,7 @@ class _RegistrationFinishScreenState
                     Text(
                       homiziText(
                         context,
-                        'Your answers are saved once and used everywhere: your profile, roommate card and Homizi Fit.',
+                        'Your answers are saved once and used across Homizi, so nobody asks twice.',
                       ),
                       textAlign: TextAlign.center,
                       style: handoffLabel.copyWith(fontSize: 15, height: 1.5),

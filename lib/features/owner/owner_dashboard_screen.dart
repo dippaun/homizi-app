@@ -123,7 +123,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                       )
                     else
                       for (final listing in rows) ...[
-                        _OwnerListingCard(listing: listing),
+                        OwnerListingCard(listing: listing),
                         const SizedBox(height: 12),
                       ],
                     Row(
@@ -195,16 +195,18 @@ class _DashboardMessage extends StatelessWidget {
   }
 }
 
-class _OwnerListingCard extends ConsumerStatefulWidget {
-  const _OwnerListingCard({required this.listing});
+/// One listing with its Edit, Pause, Delete and lead actions. Reused by the
+/// partner workspace so brokers manage listings the same way.
+class OwnerListingCard extends ConsumerStatefulWidget {
+  const OwnerListingCard({required this.listing, super.key});
 
   final OwnerListing listing;
 
   @override
-  ConsumerState<_OwnerListingCard> createState() => _OwnerListingCardState();
+  ConsumerState<OwnerListingCard> createState() => OwnerListingCardState();
 }
 
-class _OwnerListingCardState extends ConsumerState<_OwnerListingCard> {
+class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
   var _busy = false;
 
   Future<void> _act(String action) async {
@@ -239,6 +241,13 @@ class _OwnerListingCardState extends ConsumerState<_OwnerListingCard> {
       if (mounted) {
         setState(() => _busy = false);
       }
+    }
+  }
+
+  Future<void> _confirmRemove() async {
+    final yes = await confirmListingDelete(context, widget.listing.title);
+    if (yes && mounted) {
+      await _act('remove');
     }
   }
 
@@ -433,6 +442,15 @@ class _OwnerListingCardState extends ConsumerState<_OwnerListingCard> {
                       style: TextStyle(color: scheme.error),
                     ),
                   ),
+                if (canRemoveListing(listing.status))
+                  TextButton(
+                    key: Key('delete-listing-${listing.id}'),
+                    onPressed: _busy ? null : () => unawaited(_confirmRemove()),
+                    child: Text(
+                      homiziText(context, 'Delete'),
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -560,4 +578,36 @@ class _InterestedTenantTile extends StatelessWidget {
       lines: [if (person.about.isNotEmpty) person.about],
     );
   }
+}
+
+/// Asks before a posted listing is taken down. Returns true on Delete.
+Future<bool> confirmListingDelete(BuildContext context, String title) async {
+  final answer = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: const Key('delete-listing-dialog'),
+      title: Text(homiziText(dialogContext, 'Delete this listing?')),
+      content: Text(
+        homiziText(
+          dialogContext,
+          '"$title" stops showing to tenants. Leads you already have stay in your inbox.',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(homiziText(dialogContext, 'Keep it')),
+        ),
+        TextButton(
+          key: const Key('delete-listing-confirm'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(
+            homiziText(dialogContext, 'Delete'),
+            style: const TextStyle(color: HomiziColors.error),
+          ),
+        ),
+      ],
+    ),
+  );
+  return answer ?? false;
 }

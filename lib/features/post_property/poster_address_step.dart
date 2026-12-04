@@ -70,7 +70,10 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
   }
 
   void _assign(TextEditingController controller, String value) {
-    if (controller.text == value) {
+    // The draft keeps trimmed text. Writing it back while the person types
+    // ate every space at the end of a word ("Swastik Society" became
+    // "SwastikSociety"), so only replace text that really differs.
+    if (controller.text == value || controller.text.trim() == value.trim()) {
       return;
     }
     controller.value = TextEditingValue(

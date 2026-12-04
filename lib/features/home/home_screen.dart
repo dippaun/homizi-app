@@ -10,6 +10,7 @@ import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/admin/admin_preview.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/home/home_role_section.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -262,7 +263,9 @@ class _HeroCopy extends StatelessWidget {
         Text(
           homiziText(
             context,
-            host ? 'List a room or a home you rent out.' : 'Rent smarter, live better.',
+            host
+                ? 'List a room or a home you rent out.'
+                : 'Rent smarter, live better.',
           ),
           style: const TextStyle(
             fontFamily: 'Inter',
@@ -351,14 +354,17 @@ bool _hostHome(HomiziRole? role, {required bool pgOwner}) {
 
 /// Slot that replaced the signed-in "Create Your Profile" tile.
 ///
-/// Empty for now, so the other tiles reflow. A later custom section can
-/// grow in this widget without moving the grid.
+/// Holds the role block: your listings for owners and brokers, a short
+/// homes feed for tenants. The block lives in home_role_section.dart.
 class HomeCustomSection extends StatelessWidget {
   const HomeCustomSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink(key: Key('home-custom-section'));
+    return const KeyedSubtree(
+      key: Key('home-custom-section'),
+      child: HomeRoleSection(),
+    );
   }
 }
 
@@ -412,6 +418,7 @@ class _ActionGrid extends ConsumerWidget {
               ),
             ),
           ],
+        if (signedIn) const HomeTenantFeed(),
       ],
     );
   }

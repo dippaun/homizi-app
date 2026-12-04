@@ -177,7 +177,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         }
         final poster = widget.pgMode
             ? posterPg
-            : widget.brokerMode
+            : _brokerPoster
             ? posterBroker
             : widget.roomSharerMode
             ? posterRoomSharer
@@ -191,7 +191,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             .read(listingDraftProvider.notifier)
             .update(
               ListingDraft(
-                listedBy: widget.brokerMode ? 'broker' : 'host',
+                listedBy: _brokerPoster ? 'broker' : 'host',
                 city:
                     widget.spec &&
                         !widget.postFlow &&
@@ -231,6 +231,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       if (!mounted) {
         return;
       }
+      if (loaded != null && wanted != null && _openedInWrongWizard(loaded)) {
+        // Edit from a list opened the room wizard. Reopen the one the
+        // listing was posted in, so a PG keeps its sharing prices and rules.
+        final mode = isPgDraft(loaded) ? 'pg=1' : 'broker=1';
+        context.pushReplacement('${RoutePaths.listingEditor}?id=$wanted&$mode');
+        return;
+      }
       if (loaded != null) {
         ref.read(listingDraftProvider.notifier).update(loaded);
         _ensureDemoPhotos();
@@ -242,6 +249,18 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     if (mounted) {
       setState(() => _loading = false);
     }
+  }
+
+  /// A signed-in broker lists as a broker on any listing route, so whole
+  /// homes are offered and the Listed by Broker badge is kept.
+  bool get _brokerPoster =>
+      widget.brokerMode || ref.read(currentRoleProvider) == HomiziRole.broker;
+
+  bool _openedInWrongWizard(ListingDraft loaded) {
+    if (isPgDraft(loaded)) {
+      return !widget.pgMode;
+    }
+    return loaded.listedBy == 'broker' && !widget.brokerMode;
   }
 
   void _ensureDemoPhotos() {
@@ -598,7 +617,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       _ => const <String>[],
     };
   }
-
 
   Future<void> _pickSlotPhoto(String label) async {
     final PickedListingPhoto? picked;
@@ -1053,10 +1071,9 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             if (!mounted) {
               return;
             }
-            context.go(RoutePaths.home);
-          } else {
-            context.go(RoutePaths.postOwnerDone);
           }
+          // Every post ends on the confirmation page, PG included.
+          context.go(RoutePaths.postOwnerDone);
         }
         return;
       }
@@ -1334,7 +1351,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         widget.spec &&
                                         !widget.postFlow &&
                                         !widget.pgMode &&
-                                        !widget.brokerMode &&
+                                        !_brokerPoster &&
                                         !widget.roomSharerMode,
                                     showTitle: !widget.postFlow,
                                     onTitleChanged: _onTitleEdited,

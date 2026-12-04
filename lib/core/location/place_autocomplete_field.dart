@@ -422,83 +422,102 @@ class _PlaceAutocompleteFieldState
               onChanged: _onChanged,
             ),
           ),
-          if (_failed)
-            ListTile(
-              key: const Key('place-suggestions-error'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.wifi_off, color: HomiziColors.error),
-              title: const Text("Couldn't load suggestions"),
-              trailing: TextButton(
-                key: const Key('place-suggestions-retry'),
-                onPressed: () => unawaited(_lookup(widget.controller.text)),
-                child: const Text('Retry'),
-              ),
-            )
-          else if (!settled && _suggestions.isNotEmpty && text == _lastQuery)
-            for (var index = 0; index < _suggestions.length; index++)
-              Material(
-                color: HomiziColors.white,
-                child: ListTile(
-                  key: Key('place-suggestion-$index'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.place_outlined,
-                    color: HomiziColors.logoOrange,
+          // Suggestions live in one node that is always there. Adding and
+          // removing rows next to the field on the web rebuilt the field's
+          // text host and dropped keys typed meanwhile ("Navrangpura"
+          // became "Nav").
+          Semantics(
+            container: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_failed)
+                  ListTile(
+                    key: const Key('place-suggestions-error'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.wifi_off,
+                      color: HomiziColors.error,
+                    ),
+                    title: const Text("Couldn't load suggestions"),
+                    trailing: TextButton(
+                      key: const Key('place-suggestions-retry'),
+                      onPressed: () =>
+                          unawaited(_lookup(widget.controller.text)),
+                      child: const Text('Retry'),
+                    ),
+                  )
+                else if (!settled &&
+                    _suggestions.isNotEmpty &&
+                    text == _lastQuery)
+                  for (var index = 0; index < _suggestions.length; index++)
+                    Material(
+                      color: HomiziColors.white,
+                      child: ListTile(
+                        key: Key('place-suggestion-$index'),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.place_outlined,
+                          color: HomiziColors.logoOrange,
+                        ),
+                        title: Text(_suggestions[index].label),
+                        onTap: () {
+                          _picking = true;
+                          unawaited(_choose(_suggestions[index]));
+                        },
+                      ),
+                    ),
+                for (var index = 0; index < local.length; index++)
+                  Material(
+                    color: HomiziColors.white,
+                    child: ListTile(
+                      key: Key('locality-suggestion-$index'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.near_me_outlined,
+                        color: HomiziColors.ink,
+                      ),
+                      title: Text(local[index].label),
+                      subtitle: const Text('Nearby locality'),
+                      onTap: () {
+                        _picking = true;
+                        unawaited(_choose(local[index]));
+                      },
+                    ),
                   ),
-                  title: Text(_suggestions[index].label),
-                  onTap: () {
-                    _picking = true;
-                    unawaited(_choose(_suggestions[index]));
-                  },
-                ),
-              ),
-          for (var index = 0; index < local.length; index++)
-            Material(
-              color: HomiziColors.white,
-              child: ListTile(
-                key: Key('locality-suggestion-$index'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.near_me_outlined,
-                  color: HomiziColors.ink,
-                ),
-                title: Text(local[index].label),
-                subtitle: const Text('Nearby locality'),
-                onTap: () {
-                  _picking = true;
-                  unawaited(_choose(local[index]));
-                },
-              ),
+                if (!_failed &&
+                    !widget.pickOnly &&
+                    _suggestions.isEmpty &&
+                    local.isEmpty &&
+                    widget.manualOption &&
+                    text.length >= 2 &&
+                    !spinning &&
+                    !_textIsSelected)
+                  Material(
+                    color: HomiziColors.white,
+                    child: ListTile(
+                      key: const Key('office-use-typed'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Use "$text"'),
+                      subtitle: Text(
+                        widget.manualSubtitle ??
+                            (mapsEnabled
+                                ? 'No place match. This address is saved as typed.'
+                                : 'Saved as typed. Distance unavailable.'),
+                      ),
+                      onTap: () => widget.onSelected(
+                        PlaceSuggestion(label: text, manual: true),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          if (!_failed &&
-              !widget.pickOnly &&
-              _suggestions.isEmpty &&
-              local.isEmpty &&
-              widget.manualOption &&
-              text.length >= 2 &&
-              !spinning &&
-              !_textIsSelected)
-            Material(
-              color: HomiziColors.white,
-              child: ListTile(
-                key: const Key('office-use-typed'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text('Use "$text"'),
-                subtitle: Text(
-                  widget.manualSubtitle ??
-                      (mapsEnabled
-                          ? 'No place match. This address is saved as typed.'
-                          : 'Saved as typed. Distance unavailable.'),
-                ),
-                onTap: () => widget.onSelected(
-                  PlaceSuggestion(label: text, manual: true),
-                ),
-              ),
-            ),
+          ),
         ],
       ),
     );

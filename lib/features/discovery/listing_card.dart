@@ -38,6 +38,7 @@ class ListingCard extends ConsumerWidget {
     final otherCity = differentCityNote(listing.city, viewerCity);
     final place = listingPlaceLine(listing.locality, listing.city);
     final badges = listingBadges(listing, published: publishedHome);
+    final pg = listing.pg;
     final verified = listingShowsVerified(
       hostVerified: badges.hostVerified,
       listingVerified: badges.verifiedListing,
@@ -46,7 +47,9 @@ class ListingCard extends ConsumerWidget {
     return HomiziMatchCard(
       cardKey: Key('listing-card-${listing.id}'),
       title: listing.title,
-      price: '${formatInr(listing.rentInr)}/mo',
+      price: pg?.lowest != null
+          ? 'From ${formatInr(pg!.lowest!)}/bed'
+          : '${formatInr(listing.rentInr)}/mo',
       locality: place,
       photos: listing.photoAssets,
       photoSeed: listing.id,
@@ -64,7 +67,16 @@ class ListingCard extends ConsumerWidget {
             chipKey: Key('different-city-${listing.id}'),
           ),
         HomiziCardChip('Deposit ${formatInr(listing.depositInr)}'),
-        HomiziCardChip('${listing.bhkLabel} · ${listing.furnishingLabel}'),
+        if (pg == null)
+          HomiziCardChip('${listing.bhkLabel} · ${listing.furnishingLabel}')
+        else ...[
+          HomiziCardChip(
+            'PG · ${listing.furnishingLabel}',
+            chipKey: Key('listing-card-pg-${listing.id}'),
+          ),
+          if (pg.genderLabel.isNotEmpty) HomiziCardChip(pg.genderLabel),
+          if (pg.mealsLabel.isNotEmpty) HomiziCardChip(pg.mealsLabel),
+        ],
         if (verified) const HomiziCardChip('Verified', verified: true),
         if (listing.trust.anyIdentity)
           const HomiziCardChip(

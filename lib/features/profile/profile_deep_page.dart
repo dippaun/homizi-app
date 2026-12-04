@@ -59,6 +59,8 @@ class ProfileDeepPage extends StatelessWidget {
     this.onListHome,
     this.onDashboard,
     this.onMenu,
+    this.broker = false,
+    this.hostLabel = 'Host',
     this.onLike,
     this.onSkip,
     this.onMessage,
@@ -111,6 +113,12 @@ class ProfileDeepPage extends StatelessWidget {
   final VoidCallback? onListHome;
   final VoidCallback? onDashboard;
   final void Function(String id)? onMenu;
+
+  /// Adds the partner workspace row for a broker.
+  final bool broker;
+
+  /// Name of the listing role: Host, PG owner, or Broker.
+  final String hostLabel;
   final VoidCallback? onLike;
   final VoidCallback? onSkip;
   final VoidCallback? onMessage;
@@ -503,7 +511,7 @@ class ProfileDeepPage extends StatelessWidget {
     }
 
     final helper = _host
-        ? 'Showing your host details. Tap another role to switch.'
+        ? 'Showing your ${hostLabel.toLowerCase()} details. Tap another role to switch.'
         : 'Showing your tenant details. Tap another role to switch.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,7 +525,7 @@ class ProfileDeepPage extends StatelessWidget {
           children: [
             tab(profileViewTenant, 'Tenant'),
             const SizedBox(width: 8),
-            tab(profileViewHost, 'Host'),
+            tab(profileViewHost, hostLabel),
           ],
         ),
         const SizedBox(height: 8),
@@ -895,6 +903,21 @@ class ProfileDeepPage extends StatelessWidget {
         ),
       if (!_host) ('visits', 'Visits', '', Icons.event_outlined),
       if (!_host) ('saved', 'Saved searches', '', Icons.bookmark_outline),
+      if (broker)
+        (
+          'partner',
+          'Partner workspace',
+          'Listings, leads and seeker demand',
+          Icons.handshake_outlined,
+        ),
+      (
+        'premium',
+        'HOMIZI Premium',
+        'Plans and benefits',
+        Icons.workspace_premium_outlined,
+      ),
+      ('settings', 'Settings', 'Account and notifications', Icons.settings),
+      ('language', 'Language', 'English or हिंदी', Icons.translate),
       (
         'tools',
         'Tools',

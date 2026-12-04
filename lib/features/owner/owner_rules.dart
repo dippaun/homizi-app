@@ -11,13 +11,14 @@ String ownerChipLabel(String chip) {
     'expired' => 'Expired',
     'removed' => 'Removed',
     '' => 'Draft',
-    final raw => raw.contains('_')
-        ? raw
-              .split('_')
-              .where((part) => part.isNotEmpty)
-              .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-              .join(' ')
-        : '${raw[0].toUpperCase()}${raw.substring(1)}',
+    final raw =>
+      raw.contains('_')
+          ? raw
+                .split('_')
+                .where((part) => part.isNotEmpty)
+                .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+                .join(' ')
+          : '${raw[0].toUpperCase()}${raw.substring(1)}',
   };
 }
 
@@ -40,6 +41,15 @@ bool canRenewListing(String status) =>
 
 bool canDeleteDraft(String status) => status == 'draft';
 
+/// A posted listing is archived (status `removed`), not erased. Tenants stop
+/// seeing it and its leads stay on record.
+bool canRemoveListing(String status) =>
+    status == 'published' ||
+    status == 'paused' ||
+    status == 'expired' ||
+    status == 'in_review' ||
+    status == 'rented';
+
 bool canSubmitForReview(String status) => status == 'draft';
 
 bool canEditListing(String status) => status != 'removed' && status != 'rented';
@@ -52,6 +62,7 @@ String ownerActionMessage(String action) {
     'renew' => 'The listing window is extended by 30 days.',
     'submit_review' => 'Submitted for review.',
     'delete_draft' => 'Draft deleted.',
+    'remove' => 'Listing deleted. Tenants no longer see it.',
     _ => 'Updated.',
   };
 }

@@ -204,6 +204,18 @@ class SupabaseAccountGateway implements AccountGateway {
   /// update leaves the local verified flag in place. A number already stored
   /// for someone else is refused.
   Future<void> _rememberTestPhone(String userId, String phoneE164) async {
+    // Staging marks its reserved test numbers verified on the server, so
+    // role registration accepts them. Older databases lack the function and
+    // fall back to saving the number only.
+    try {
+      await _client.rpc<dynamic>(
+        'confirm_staging_test_mobile',
+        params: {'p_mobile': phoneE164},
+      );
+      return;
+    } on Object {
+      // Not deployed yet, or not a reserved number. Save it as before.
+    }
     try {
       await _client.from('account_contacts').upsert({
         'user_id': userId,
@@ -470,12 +482,9 @@ class SupabaseAccountGateway implements AccountGateway {
           .eq('user_id', user.id)
           .maybeSingle(),
     );
-    if (card == null) {
-      throw const AccountFailure(
-        'Your profile row is missing. Sign out and try the development code again.',
-      );
-    }
-    final row = _map(card);
+    // Owners, PG owners and brokers often have no public member card yet.
+    // Show their identity details instead of a developer error.
+    final row = card == null ? <String, dynamic>{} : _map(card);
     final identity = await RegistrationRepository.ownIdentity();
     final tenant = await RegistrationRepository.ownTenant();
     final preferenceRows = <Map<String, dynamic>>[

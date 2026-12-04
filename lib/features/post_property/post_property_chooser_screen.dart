@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_property_choice.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -42,11 +43,25 @@ class _PostPropertyChooserScreenState
     }
     final path = switch (choice) {
       PostPropertyChoice.owner => RoutePaths.postOwner,
-      PostPropertyChoice.partner => RoutePaths.postPartner,
+      // A broker who already applied posts a listing. Sending them back to
+      // the partner form looped them through the application again.
+      PostPropertyChoice.partner =>
+        _partnerReady()
+            ? '${RoutePaths.postOwner}?broker=1'
+            : RoutePaths.postPartner,
       PostPropertyChoice.shared => RoutePaths.postShared,
       PostPropertyChoice.pg => '${RoutePaths.postPg}?list=1',
     };
     unawaited(context.push(path));
+  }
+
+  bool _partnerReady() {
+    if (ref.read(currentRoleProvider) == HomiziRole.broker) {
+      return true;
+    }
+    final application = ref.read(partnerApplicationProvider);
+    return application.savedOnServer ||
+        application.applicationId.trim().isNotEmpty;
   }
 
   @override

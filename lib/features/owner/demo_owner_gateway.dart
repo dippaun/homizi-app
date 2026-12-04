@@ -98,6 +98,13 @@ class DemoOwnerGateway implements OwnerGateway {
           );
         }
         home.status = 'in_review';
+      case 'remove':
+        if (!canRemoveListing(home.status)) {
+          throw const OwnerFailure(
+            'That action is not available for this listing.',
+          );
+        }
+        _memory.homes.remove(propertyId);
       case 'delete_draft':
         if (!canDeleteDraft(home.status)) {
           throw const OwnerFailure('Only a draft can be deleted.');

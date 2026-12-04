@@ -76,7 +76,7 @@ class _TrustBadgeSectionState extends ConsumerState<TrustBadgeSection> {
         Text(
           homiziText(
             context,
-            'Aadhaar verified and Face verified appear only after the server confirms them. HOMIZI stores the result, the time, the Digio request id, and the last 4 digits.',
+            'Aadhaar verified and Face verified appear only after the check is confirmed. HOMIZI keeps the result, the time and the last 4 digits, never the full Aadhaar number.',
           ),
         ),
         const SizedBox(height: 12),

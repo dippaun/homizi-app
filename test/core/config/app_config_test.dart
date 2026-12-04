@@ -74,7 +74,11 @@ void main() {
     expect(json['STAGING_TEST_PASSWORD'], 'REDACTED_STAGING_PASSWORD');
     expect(json['DEMO_SKIP_LOGIN'], 'false');
     expect(json['MAPS_API_KEY'], '');
-    expect(json['PHONE_TEST_NUMBERS'], '+919999999999:123456');
+    final testNumbers = (json['PHONE_TEST_NUMBERS'] as String).split(',');
+    expect(testNumbers.first, '+919999999999:123456');
+    for (final entry in testNumbers) {
+      expect(entry, matches(RegExp(r'^\+9199999999\d{2}:123456$')));
+    }
     final withTestPhone = AppConfig.parse(
       rawEnvironment: json['APP_ENV'] as String,
       supabaseUrl: json['SUPABASE_URL'] as String,

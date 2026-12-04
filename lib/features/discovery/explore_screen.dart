@@ -288,9 +288,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final filtered = query.isEmpty
         ? source
         : applyFilters(source, ListingFilters(query: query));
-    final scores = watchListingScores(ref, [for (final listing in filtered) listing.id]);
+    final scores = watchListingScores(ref, [
+      for (final listing in filtered) listing.id,
+    ]);
     final fits = <String, FitResult?>{
-      for (final listing in filtered) listing.id: watchListingFit(ref, listing.id),
+      for (final listing in filtered)
+        listing.id: watchListingFit(ref, listing.id),
     };
     final cityName = ref.watch(feedCityProvider).trim();
     final ordered = orderListingsByCity(
@@ -845,8 +848,7 @@ List<Widget> _feedChildren(
   var showedBest = false;
   var showedRest = false;
   for (final listing in listings) {
-    final great =
-        sort == ListingSort.bestMatch && (best[listing.id] ?? false);
+    final great = sort == ListingSort.bestMatch && (best[listing.id] ?? false);
     if (great && !showedBest) {
       children.add(
         const _FeedHeading(

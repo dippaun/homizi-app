@@ -1,4 +1,95 @@
+import 'dart:convert';
+
 import 'package:homizi/features/trust/user_badges.dart';
+
+/// Paying-guest terms the PG owner saved in the wizard (`wizard:pg`).
+class ListingPg {
+  const ListingPg({
+    this.single,
+    this.double,
+    this.triple,
+    this.meals,
+    this.gender = '',
+    this.curfew = '',
+    this.rules = '',
+  });
+
+  /// Monthly rent per bed. Null when that sharing is not offered.
+  final int? single;
+  final int? double;
+  final int? triple;
+
+  /// True when meals are included. Null when the owner did not say.
+  final bool? meals;
+
+  /// `girls`, `boys`, or `any`. Empty when not said.
+  final String gender;
+  final String curfew;
+  final String rules;
+
+  int? get lowest {
+    final prices = [single, double, triple].whereType<int>().toList()..sort();
+    return prices.isEmpty ? null : prices.first;
+  }
+
+  String get genderLabel => switch (gender) {
+    'girls' || 'female' => 'Girls only',
+    'boys' || 'male' => 'Boys only',
+    'any' || 'coed' || 'co_living' => 'Boys and girls',
+    _ => '',
+  };
+
+  String get mealsLabel => switch (meals) {
+    true => 'Meals included',
+    false => 'No meals',
+    null => '',
+  };
+
+  bool get isEmpty =>
+      lowest == null &&
+      meals == null &&
+      gender.isEmpty &&
+      curfew.isEmpty &&
+      rules.isEmpty;
+}
+
+/// Reads the `wizard:pg` JSON. Returns null for blank or broken JSON.
+ListingPg? parseListingPg(String? raw) {
+  final text = (raw ?? '').trim();
+  if (text.isEmpty) {
+    return null;
+  }
+  Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+  if (decoded is! Map) {
+    return null;
+  }
+  int? price(Object? value) {
+    final parsed = value is num
+        ? value.toInt()
+        : int.tryParse('${value ?? ''}'.replaceAll(RegExp('[^0-9]'), ''));
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
+  String text0(Object? value) => value is String ? value.trim() : '';
+  final meals = decoded['meals'];
+  final pg = ListingPg(
+    single: price(decoded['single']),
+    double: price(decoded['double']),
+    triple: price(decoded['triple']),
+    meals: meals is bool
+        ? meals
+        : (meals == 'yes' ? true : (meals == 'no' ? false : null)),
+    gender: text0(decoded['gender']),
+    curfew: text0(decoded['curfew']),
+    rules: text0(decoded['rules']),
+  );
+  return pg.isEmpty ? null : pg;
+}
 
 /// A nearby place the host saved on the listing.
 ///
@@ -90,6 +181,7 @@ class Listing {
     this.bathroom = '',
     this.leaseMonths,
     this.nearbyPlaces = const [],
+    this.pg,
   });
 
   final String id;
@@ -171,6 +263,9 @@ class Listing {
   /// Places the host saved. Empty when none were saved.
   final List<ListingNearby> nearbyPlaces;
 
+  /// PG sharing prices, meals, gender, curfew and rules. Null for other homes.
+  final ListingPg? pg;
+
   String get heroTag => 'listing-hero-$id';
 
   int get photoCount => photoCountOverride ?? photoAssets.length;
@@ -209,6 +304,9 @@ class Listing {
   }
 
   String get bhkLabel {
+    if (propertyType == 'pg' || pg != null) {
+      return 'PG';
+    }
     if (propertyType == 'studio' || bedrooms <= 0) {
       return 'Studio';
     }
@@ -285,6 +383,7 @@ class Listing {
       bathroom: bathroom,
       leaseMonths: leaseMonths,
       nearbyPlaces: nearbyPlaces,
+      pg: pg,
     );
   }
 
