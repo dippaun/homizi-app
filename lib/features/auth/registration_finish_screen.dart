@@ -112,9 +112,15 @@ class _RegistrationFinishScreenState
       return;
     }
     setState(() => _busy = false);
+    // "I run a PG" is stored as `host`, so read the picked goal too.
+    // Without it a PG owner was registered as a plain owner.
+    final runsPg = _roles.contains('pg');
+    if (runsPg) {
+      unawaited(ref.read(pgOwnerModeProvider.notifier).enable());
+    }
     final role = registrationRoleForGoals(
-      stored,
-      pg: ref.read(pgOwnerModeProvider).value == true,
+      {..._roles, ...stored},
+      pg: runsPg || ref.read(pgOwnerModeProvider).value == true,
     );
     await context.push('${RoutePaths.registerPlan}?role=$role');
   }
