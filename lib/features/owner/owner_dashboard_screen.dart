@@ -123,7 +123,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                       )
                     else
                       for (final listing in rows) ...[
-                        _OwnerListingCard(listing: listing),
+                        OwnerListingCard(listing: listing),
                         const SizedBox(height: 12),
                       ],
                     Row(
@@ -195,16 +195,18 @@ class _DashboardMessage extends StatelessWidget {
   }
 }
 
-class _OwnerListingCard extends ConsumerStatefulWidget {
-  const _OwnerListingCard({required this.listing});
+/// One listing with its Edit, Pause, Delete and lead actions. Reused by the
+/// partner workspace so brokers manage listings the same way.
+class OwnerListingCard extends ConsumerStatefulWidget {
+  const OwnerListingCard({required this.listing, super.key});
 
   final OwnerListing listing;
 
   @override
-  ConsumerState<_OwnerListingCard> createState() => _OwnerListingCardState();
+  ConsumerState<OwnerListingCard> createState() => OwnerListingCardState();
 }
 
-class _OwnerListingCardState extends ConsumerState<_OwnerListingCard> {
+class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
   var _busy = false;
 
   Future<void> _act(String action) async {

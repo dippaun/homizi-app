@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/owner/demo_listing_memory.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/partner_enquiries.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
-import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 class PartnerDashboardScreen extends ConsumerWidget {
   const PartnerDashboardScreen({super.key});
@@ -20,14 +21,12 @@ class PartnerDashboardScreen extends ConsumerWidget {
     final name = given.isEmpty ? '' : given.split(' ').first;
     final leads =
         ref.watch(partnerLeadProvider).value ?? const <PartnerEnquiry>[];
-    final listings = ref
-        .watch(demoListingMemoryProvider)
-        .homes
-        .values
-        .where(
-          (home) =>
-              home.status == 'published' && !home.id.startsWith('demo-own-'),
-        );
+    // Real listings from the account, not only ones kept on this device.
+    final listings = [
+      for (final row
+          in ref.watch(ownerListingsProvider).value ?? const <OwnerListing>[])
+        if (row.status == 'published') row,
+    ];
     return PostPropertyPage(
       pageKey: const Key('post-partner-dashboard'),
       showAccount: true,
@@ -68,8 +67,16 @@ class PartnerDashboardScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          HandoffSecondaryCta(
+            buttonKey: const Key('partner-open-listings'),
+            label: 'Manage my listings',
+            onPressed: () => context.push(RoutePaths.postPartnerListings),
+          ),
           const SizedBox(height: 16),
-          _Banner(onAdd: () => context.push(RoutePaths.postOwner)),
+          _Banner(
+            onAdd: () => context.push('${RoutePaths.postOwner}?broker=1'),
+          ),
           const SizedBox(height: 20),
           Text(
             homiziText(context, 'Recent Enquiries'),
@@ -93,10 +100,7 @@ class PartnerListingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final homes = [
-      for (final home in ref.watch(demoListingMemoryProvider).homes.values)
-        if (!home.id.startsWith('demo-own-')) home,
-    ];
+    final listings = ref.watch(ownerListingsProvider);
     return PostPropertyPage(
       pageKey: const Key('post-partner-listings'),
       showAccount: true,
@@ -113,44 +117,39 @@ class PartnerListingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (homes.isEmpty)
-            Text(
-              homiziText(
-                context,
-                'No listings yet. Add a property to start receiving enquiries.',
+          ...listings.when(
+            loading: () => const [Center(child: CircularProgressIndicator())],
+            error: (error, stack) => [
+              Text(
+                homiziText(
+                  context,
+                  'Listings did not load. Pull back and retry.',
+                ),
+                style: const TextStyle(color: HomiziColors.inkSoft),
               ),
-              style: const TextStyle(color: HomiziColors.inkSoft),
-            )
-          else
-            for (final home in homes) ...[
-              HomiziMatchCard(
-                title: home.draft.title.trim().isEmpty
-                    ? 'Untitled home'
-                    : home.draft.title,
-                price: home.draft.rentText.trim().isEmpty
-                    ? null
-                    : home.draft.rentText.trim(),
-                locality: [
-                  home.draft.locality,
-                  home.draft.city,
-                ].where((part) => part.trim().isNotEmpty).join(', '),
-                photos: [
-                  for (final slot in home.draft.photos)
-                    if (slot.sampleAsset != null) slot.sampleAsset!,
-                ],
-                photoSeed: home.id,
-                chips: [
-                  if (home.status.trim().isNotEmpty)
-                    HomiziCardChip(home.status),
-                ],
-              ),
-              const SizedBox(height: 12),
             ],
+            data: (rows) => rows.isEmpty
+                ? [
+                    Text(
+                      homiziText(
+                        context,
+                        'No listings yet. Add a property to start receiving enquiries.',
+                      ),
+                      style: const TextStyle(color: HomiziColors.inkSoft),
+                    ),
+                  ]
+                : [
+                    for (final row in rows) ...[
+                      OwnerListingCard(listing: row),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+          ),
           const SizedBox(height: 12),
           PostGradientButton(
             buttonKey: const Key('post-add-property'),
             label: 'Add Property',
-            onPressed: () => context.push(RoutePaths.postOwner),
+            onPressed: () => context.push('${RoutePaths.postOwner}?broker=1'),
           ),
         ],
       ),

@@ -42,7 +42,8 @@ class PartnerDashboardScreen extends ConsumerWidget {
                 icon: Icons.home_work_outlined,
                 title: 'My listings',
                 detail: 'Homes you already posted for owners.',
-                onTap: () => context.go(RoutePaths.listings),
+                // Real rows with Edit, Pause and Delete.
+                onTap: () => context.push(RoutePaths.postPartnerListings),
               ),
               const SizedBox(height: 12),
               _Card(
