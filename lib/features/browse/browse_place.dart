@@ -270,5 +270,7 @@ final locatedListingsProvider = Provider<List<Listing>>((ref) {
       : (!signedIn || offline || discovery.sample)
       ? DemoCatalog.listings
       : const <Listing>[];
-  return orderListingsByCity(source, ref.watch(feedCityProvider));
+  return discovery.visibleFeed(
+    orderListingsByCity(source, ref.watch(feedCityProvider)),
+  );
 });

@@ -53,29 +53,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Set My Priorities'), findsOneWidget);
+    expect(find.text('What matters most to you?'), findsWidgets);
     expect(find.text('Tenant / Flatmate'), findsOneWidget);
     expect(find.byKey(const Key('priority-drag-hint')), findsOneWidget);
-    for (final wire in [
-      'budget',
-      'location',
-      'occupancy',
-      'property_type',
-      'move_in',
-    ]) {
-      expect(find.byKey(Key('priority-row-$wire')), findsOneWidget);
-    }
-    expect(find.text('P1'), findsOneWidget);
-    expect(find.text('P5'), findsOneWidget);
-    expect(find.text('P6'), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
-
-    await tester.drag(
-      find.byKey(const Key('priority-handle-budget')),
-      const Offset(0, 280),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('P1'), findsOneWidget);
+    expect(find.byKey(const Key('priority-row-budget')), findsNothing);
+    expect(find.text('P1'), findsNothing);
+    expect(find.byKey(const Key('priority-add-more')), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('how-it-works')),
@@ -91,10 +75,8 @@ void main() {
     expect(find.text('Priorities saved'), findsOneWidget);
     expect(find.textContaining('saved on this device'), findsOneWidget);
     expect(SavedRanks.tenant, isNotNull);
-    expect(find.byKey(const Key('priority-readiness')), findsOneWidget);
-    expect(find.byKey(const Key('priority-summary-budget')), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Home hub'), findsOneWidget);
   });
@@ -117,15 +99,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Preferred tenant profile'), findsOneWidget);
-    expect(find.byKey(const Key('priority-host-property')), findsOneWidget);
+    expect(find.byKey(const Key('priority-host-property')), findsNothing);
+    expect(find.text('Sample home until you post one'), findsNothing);
     expect(find.byKey(const Key('priority-list-host')), findsOneWidget);
-    expect(find.byKey(const Key('priority-row-budget')), findsOneWidget);
+    expect(find.byKey(const Key('priority-row-budget')), findsNothing);
     expect(
       find.byKey(const Key('priority-row-working_professional')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.byKey(const Key('priority-row-location')), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.text('Tenant budget'), findsNothing);
+    expect(find.byKey(const Key('priority-add-more')), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
   });
 
   testWidgets('loading, empty, and error states', (tester) async {
@@ -153,13 +137,14 @@ void main() {
 
     await pump(PriorityPhase.loading);
     expect(find.byKey(const Key('loading-state')), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
 
     await pump(PriorityPhase.empty);
     expect(find.byKey(const Key('empty-state')), findsOneWidget);
     await tester.tap(find.text('Use the starting order'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('priority-row-budget')), findsOneWidget);
+    expect(find.byKey(const Key('priority-add-more')), findsOneWidget);
+    expect(find.byKey(const Key('priority-row-budget')), findsNothing);
 
     await pump(PriorityPhase.error);
     expect(find.byKey(const Key('priority-error')), findsOneWidget);

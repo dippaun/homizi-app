@@ -218,6 +218,16 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     );
   }
 
+  void _toastAndLeave(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    final text = homiziText(context, message);
+    final navigator = Navigator.maybeOf(context);
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop();
+    }
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _like(Listing listing) async {
     if (!contactActionsOpen(ref)) {
       await guardVerifiedAction(context, ref, action: () => _like(listing));
@@ -235,7 +245,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       );
       return;
     }
-    setState(() => _note = notice.message);
+    if (!notice.ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(homiziText(context, notice.message))),
+      );
+      return;
+    }
+    _toastAndLeave('Added to Liked');
   }
 
   Future<void> _skip(Listing listing) async {
@@ -243,9 +259,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(homiziText(context, notice.message))),
-    );
+    if (!notice.ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(homiziText(context, notice.message))),
+      );
+      return;
+    }
+    _toastAndLeave(notice.message);
   }
 
   void _share(Listing listing) {

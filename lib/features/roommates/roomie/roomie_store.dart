@@ -53,13 +53,12 @@ class SearchPrioritiesController extends Notifier<SearchPriorities> {
     if (_touched || state.saved) {
       return;
     }
-    final merged = prioritiesWithProfile(
-      saved ?? const SearchPriorities(),
-      answers,
-    );
-    if (saved == null && !answers.hasAny) {
+    if (saved == null) {
+      // Profile answers may fill values later, but the list stays empty
+      // until the person adds or saves a row.
       return;
     }
+    final merged = prioritiesWithProfile(saved, answers);
     state = merged.copyWith(saved: true);
   }
 

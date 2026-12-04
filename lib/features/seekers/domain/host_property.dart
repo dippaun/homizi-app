@@ -1,5 +1,6 @@
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/owner/owner_models.dart';
 
 /// One home the host can score seekers against.
 ///
@@ -179,4 +180,18 @@ bool sameSeekerCity(String left, String right) {
     return true;
   }
   return a.startsWith('delhi') && b.startsWith('delhi');
+}
+
+HostProperty hostPropertyFromOwnerListing(OwnerListing listing) {
+  final title = listing.title.trim();
+  return HostProperty(
+    id: listing.id,
+    label: title.isEmpty ? 'Untitled home' : title,
+    city: listing.city.trim(),
+    locality: listing.locality.trim(),
+    rentInr: listing.rentInr,
+    propertyType: 'apartment',
+    furnishing: '',
+    amenities: const [],
+  );
 }

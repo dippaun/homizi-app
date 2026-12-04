@@ -109,16 +109,36 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
 
     final saved = <String>{};
     final liked = <String>{};
+    final hidden = <String>{};
+    final likedUsers = <String>{};
+    final passedUsers = <String>{};
+    final savedUsers = <String>{};
     for (final raw in interestRows) {
       final row = _map(raw);
-      if (row['target_type'] != 'property' || row['target_id'] is! String) {
+      final type = row['target_type'];
+      if (row['target_id'] is! String) {
         continue;
       }
       final id = row['target_id'] as String;
-      if (row['action'] == 'save') {
-        saved.add(id);
-      } else if (row['action'] == 'like') {
-        liked.add(id);
+      final action = row['action'];
+      if (type == 'property') {
+        if (action == 'save') {
+          saved.add(id);
+        } else if (action == 'like') {
+          liked.add(id);
+          hidden.add(id);
+        } else {
+          // pass, or any other action on this listing
+          hidden.add(id);
+        }
+      } else if (type == 'user') {
+        if (action == 'like') {
+          likedUsers.add(id);
+        } else if (action == 'save') {
+          savedUsers.add(id);
+        } else {
+          passedUsers.add(id);
+        }
       }
     }
 
@@ -159,6 +179,10 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
       listings: listingsVisibleToTenant(listings, preferences: preferences),
       savedIds: saved,
       likedIds: liked,
+      hiddenIds: hidden,
+      likedUserIds: likedUsers,
+      passedUserIds: passedUsers,
+      savedUserIds: savedUsers,
       matches: matches,
     );
   }

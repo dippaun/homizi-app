@@ -51,6 +51,10 @@ class DiscoveryState {
     this.listings = const [],
     this.savedIds = const {},
     this.likedIds = const {},
+    this.hiddenIds = const {},
+    this.likedUserIds = const {},
+    this.passedUserIds = const {},
+    this.savedUserIds = const {},
     this.matches = const [],
     this.sample = false,
   });
@@ -61,11 +65,39 @@ class DiscoveryState {
   final List<Listing> listings;
   final Set<String> savedIds;
   final Set<String> likedIds;
+
+  /// Liked or skipped homes that should leave the feed, deck, and search.
+  final Set<String> hiddenIds;
+
+  /// User-target interests so roommate and seeker decks stay in sync after reload.
+  final Set<String> likedUserIds;
+  final Set<String> passedUserIds;
+  final Set<String> savedUserIds;
   final List<MatchSummary> matches;
 
   /// True when the feed is the bundled catalog because the live table or
   /// function is not on the project yet. Real rows leave this false.
   final bool sample;
+
+  bool hidesFromFeed(String id) =>
+      hiddenIds.contains(id) ||
+      likedIds.contains(id) ||
+      savedIds.contains(id);
+
+  bool hidesUser(String id) =>
+      likedUserIds.contains(id) ||
+      passedUserIds.contains(id) ||
+      savedUserIds.contains(id);
+
+  List<Listing> visibleFeed(List<Listing> source) {
+    if (hiddenIds.isEmpty && likedIds.isEmpty && savedIds.isEmpty) {
+      return source;
+    }
+    return [
+      for (final listing in source)
+        if (!hidesFromFeed(listing.id)) listing,
+    ];
+  }
 
   Listing? byId(String id) {
     for (final listing in listings) {
@@ -93,6 +125,10 @@ class DiscoveryState {
     List<Listing>? listings,
     Set<String>? savedIds,
     Set<String>? likedIds,
+    Set<String>? hiddenIds,
+    Set<String>? likedUserIds,
+    Set<String>? passedUserIds,
+    Set<String>? savedUserIds,
     List<MatchSummary>? matches,
     bool? sample,
   }) {
@@ -103,6 +139,10 @@ class DiscoveryState {
       listings: listings ?? this.listings,
       savedIds: savedIds ?? this.savedIds,
       likedIds: likedIds ?? this.likedIds,
+      hiddenIds: hiddenIds ?? this.hiddenIds,
+      likedUserIds: likedUserIds ?? this.likedUserIds,
+      passedUserIds: passedUserIds ?? this.passedUserIds,
+      savedUserIds: savedUserIds ?? this.savedUserIds,
       matches: matches ?? this.matches,
       sample: sample ?? this.sample,
     );

@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/host_flow/host_flow_chrome.dart';
+import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 
@@ -529,9 +533,14 @@ class ListingTransparencyPage extends StatelessWidget {
 }
 
 class ListingPhotoBoard extends StatelessWidget {
-  const ListingPhotoBoard({required this.draft, super.key});
+  const ListingPhotoBoard({
+    required this.draft,
+    this.onPick,
+    super.key,
+  });
 
   final ListingDraft draft;
+  final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -547,20 +556,21 @@ class ListingPhotoBoard extends StatelessWidget {
           _PhotoTile(
             index: index + 1,
             label: photoSequence[index],
-            photo: _match(draft, photoSequence[index]),
+            photo: _photoForSlot(draft, photoSequence[index]),
+            onPick: onPick,
           ),
       ],
     );
   }
+}
 
-  PhotoSlot? _match(ListingDraft draft, String label) {
-    for (final photo in draft.photos) {
-      if (photo.label == label) {
-        return photo;
-      }
+PhotoSlot? _photoForSlot(ListingDraft draft, String label) {
+  for (final photo in draft.photos) {
+    if (photo.label == label) {
+      return photo;
     }
-    return null;
   }
+  return null;
 }
 
 class _PhotoTile extends StatelessWidget {
@@ -568,46 +578,170 @@ class _PhotoTile extends StatelessWidget {
     required this.index,
     required this.label,
     required this.photo,
+    this.onPick,
   });
 
   final int index;
   final String label;
   final PhotoSlot? photo;
+  final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context) {
-    final slot = photo;
-    return ClipRRect(
+    final optional = label == 'Balcony';
+    final title = optional
+        ? '${photoSlotTitle(label)} (optional)'
+        : photoSlotTitle(label);
+    return Material(
+      color: HomiziColors.white,
       borderRadius: BorderRadius.circular(16),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (slot == null)
-            const ColoredBox(color: HomiziColors.white)
-          else
-            Image.asset(assetForPhoto(slot), fit: BoxFit.cover),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ColoredBox(
-              color: HomiziColors.night,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Text(
-                  homiziText(context, '$index. ${photoSlotTitle(label)}'),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: HomiziColors.nightInk,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('listing-photo-slot-$label'),
+        onTap: onPick == null ? null : () => onPick!(label),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (photo == null)
+              const ColoredBox(
+                color: HomiziColors.mist,
+                child: Icon(
+                  Icons.add_a_photo_outlined,
+                  color: HomiziColors.muted,
+                ),
+              )
+            else
+              ListingSlotImage(photo: photo!),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ColoredBox(
+                color: HomiziColors.night,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    homiziText(context, '$index. $title'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      color: HomiziColors.nightInk,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Renders the real chosen photo. Sample assets are only used when the slot
+/// actually has one; uploaded photos use bytes or a downloaded storage file.
+class ListingSlotImage extends ConsumerStatefulWidget {
+  const ListingSlotImage({required this.photo, super.key});
+
+  final PhotoSlot photo;
+
+  @override
+  ConsumerState<ListingSlotImage> createState() => _ListingSlotImageState();
+}
+
+class _ListingSlotImageState extends ConsumerState<ListingSlotImage> {
+  Uint8List? _downloaded;
+  var _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ListingSlotImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photo.bytes != widget.photo.bytes ||
+        oldWidget.photo.storagePath != widget.photo.storagePath ||
+        oldWidget.photo.sampleAsset != widget.photo.sampleAsset) {
+      _downloaded = null;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    if (widget.photo.bytes != null && widget.photo.bytes!.isNotEmpty) {
+      return;
+    }
+    final sample = widget.photo.sampleAsset ?? '';
+    if (sample.isNotEmpty) {
+      return;
+    }
+    final path = widget.photo.storagePath ?? '';
+    if (path.isEmpty) {
+      return;
+    }
+    setState(() => _loading = true);
+    final data = await ref
+        .read(inventoryGatewayProvider)
+        .downloadOwnedPhoto(path);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _downloaded = data;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = widget.photo.bytes ?? _downloaded;
+    if (bytes != null && bytes.isNotEmpty) {
+      return Image.memory(
+        bytes,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stack) => const _PhotoMissing(),
+      );
+    }
+    final sample = widget.photo.sampleAsset ?? '';
+    if (sample.isNotEmpty) {
+      return Image.asset(
+        sample,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) => const _PhotoMissing(),
+      );
+    }
+    if (_loading) {
+      return const ColoredBox(
+        color: HomiziColors.mist,
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    return const _PhotoMissing();
+  }
+}
+
+class _PhotoMissing extends StatelessWidget {
+  const _PhotoMissing();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: HomiziColors.mist,
+      child: Icon(Icons.broken_image_outlined, color: HomiziColors.muted),
     );
   }
 }

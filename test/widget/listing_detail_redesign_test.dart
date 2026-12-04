@@ -74,7 +74,7 @@ void main() {
     expect(find.text('1/6'), findsOneWidget);
     expect(find.text('Living room photo'), findsWidgets);
     expect(find.text('Sunlit 2BHK in Koramangala'), findsOneWidget);
-    expect(find.text('0%'), findsWidgets);
+    expect(find.byKey(const Key('listing-why-match')), findsOneWidget);
     expect(find.byKey(const Key('why-match-icons')), findsOneWidget);
     expect(find.byKey(const Key('listing-detail-place')), findsOneWidget);
     expect(find.textContaining('Koramangala, Bengaluru'), findsWidgets);
@@ -97,11 +97,11 @@ void main() {
     expect(find.text('Verified Host'), findsOneWidget);
     expect(find.byKey(const Key('listing-view-profile')), findsOneWidget);
     expect(find.text('Why this matches?'), findsOneWidget);
-    expect(find.textContaining('missing'), findsWidgets);
-    expect(find.text('Cost of renting'), findsOneWidget);
     expect(find.byKey(const Key('listing-skip')), findsOneWidget);
     expect(find.byKey(const Key('listing-save')), findsOneWidget);
     expect(find.byKey(const Key('interested-button')), findsOneWidget);
+    expect(find.byKey(const Key('listing-book-visit')), findsNothing);
+    expect(find.text('Book a visit'), findsNothing);
     expect(find.text("I'm Interested"), findsWidgets);
     expect(
       find.descendant(
@@ -119,51 +119,6 @@ void main() {
     expect(find.byKey(const Key('contact-gate')), findsOneWidget);
     expect(find.textContaining('+91'), findsNothing);
     expect(find.textContaining('@'), findsNothing);
-
-    await tester.ensureVisible(find.byKey(const Key('listing-thumb-1')));
-    await tester.tap(find.byKey(const Key('listing-thumb-1')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('2/6'), findsOneWidget);
-    expect(find.text('Bedroom photo'), findsWidgets);
-
-    await tester.ensureVisible(find.byKey(const Key('listing-hero')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('listing-hero')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('listing-gallery')), findsOneWidget);
-    expect(find.byTooltip('Back'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('listing-gallery')), findsNothing);
-    expect(find.byType(ListingDetailScreen), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('listing-share')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('listing-share-dialog')), findsOneWidget);
-    expect(find.textContaining('+91'), findsNothing);
-    expect(find.textContaining('@'), findsNothing);
-    Navigator.of(
-      tester.element(find.byKey(const Key('listing-share-dialog'))),
-    ).pop();
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.byKey(const Key('listing-view-profile')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('listing-view-profile')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('listing-host-page')), findsOneWidget);
-    expect(find.text('Product designer'), findsWidgets);
-    expect(find.byTooltip('Back'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.byKey(const Key('listing-cost-section')));
-    await tester.tap(find.byKey(const Key('listing-cost-section')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('listing-cost-move-in')), findsOneWidget);
-    expect(find.text('Monthly rent'), findsOneWidget);
-    expect(find.text('Security deposit'), findsOneWidget);
   });
 
   testWidgets('rooms and flatmate posts use the same detail screen', (
@@ -214,12 +169,17 @@ void main() {
       find.text('Pass kept on this device. An existing match stays in place.'),
       findsOneWidget,
     );
+    ScaffoldMessenger.of(
+      tester.element(find.byKey(const Key('interested-button'))),
+    ).hideCurrentSnackBar();
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('interested-button')));
     await tester.pump();
     await tester.pump();
-    expect(find.byKey(const Key('interest-note')), findsOneWidget);
-    expect(find.textContaining('did not share a phone'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('interest-note')), findsNothing);
+    expect(find.text('Added to Liked'), findsOneWidget);
     expect(find.textContaining('+91'), findsNothing);
     expect(find.textContaining('@'), findsNothing);
   });

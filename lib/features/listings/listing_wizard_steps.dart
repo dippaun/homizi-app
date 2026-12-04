@@ -10,6 +10,7 @@ import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
+import 'package:homizi/features/host_flow/listing_spec.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_field_anchor.dart';
@@ -1598,18 +1599,17 @@ class _LiveChargeSummaryState extends State<_LiveChargeSummary> {
 class PhotosStep extends StatelessWidget {
   const PhotosStep({
     required this.draft,
-    required this.onSamples,
-    required this.onManage,
+    required this.onPickSlot,
+    this.error,
     super.key,
   });
 
   final ListingDraft draft;
-  final VoidCallback onSamples;
-  final VoidCallback onManage;
+  final ValueChanged<String> onPickSlot;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
-    final labels = [for (final photo in draft.photos) photo.label];
     return wizardAnchor(
       context,
       'photos',
@@ -1623,96 +1623,15 @@ class PhotosStep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (var index = 0; index < photoSequence.length; index++) ...[
-            _PhotoLine(
-              index: index + 1,
-              label: photoSlotTitle(photoSequence[index]),
-              done: labels.contains(photoSequence[index]),
-              optional: photoSequence[index] == 'Balcony',
+          ListingPhotoBoard(draft: draft, onPick: onPickSlot),
+          if ((error ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              homiziText(context, error!),
+              style: const TextStyle(color: HomiziColors.error),
             ),
-            if (index < photoSequence.length - 1)
-              const Padding(
-                padding: EdgeInsets.only(left: 18),
-                child: Icon(
-                  Icons.arrow_downward,
-                  size: 16,
-                  color: HomiziColors.muted,
-                ),
-              ),
           ],
-          const SizedBox(height: 16),
-          Text(
-            homiziText(context, 'Photo tips'),
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          for (final tip in photoTips)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(homiziText(context, '• $tip')),
-            ),
-          for (final gap in photoQualityGaps(draft.photos))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                homiziText(context, gap),
-                key: const Key('listing-photo-quality'),
-                style: const TextStyle(color: HomiziColors.error),
-              ),
-            ),
-          const SizedBox(height: 8),
-          FilledButton(
-            key: const Key('listing-photo-samples'),
-            onPressed: onSamples,
-            child: Text(homiziText(context, 'Use sample photos')),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: onManage,
-            child: Text(homiziText(context, 'Manage photos')),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(
-              context,
-              draft.photos.isEmpty
-                  ? 'No photos yet.'
-                  : '${draft.photos.length} photos ready.',
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _PhotoLine extends StatelessWidget {
-  const _PhotoLine({
-    required this.index,
-    required this.label,
-    required this.done,
-    required this.optional,
-  });
-
-  final int index;
-  final String label;
-  final bool done;
-  final bool optional;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = optional ? '$label (optional)' : label;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: done ? HomiziColors.accent : HomiziColors.mist,
-        foregroundColor: done ? HomiziColors.ink : HomiziColors.muted,
-        child: Text('$index'),
-      ),
-      title: Text(homiziText(context, text)),
-      trailing: Icon(
-        done ? Icons.check_circle : Icons.radio_button_unchecked,
-        color: done ? HomiziColors.accent : HomiziColors.muted,
       ),
     );
   }

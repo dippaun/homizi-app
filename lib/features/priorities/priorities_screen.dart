@@ -450,9 +450,11 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
       }
       final current = ref.read(searchPrioritiesProvider);
       setState(() {
-        _draft = prioritiesWithProfile(
-          current.saved ? current : blankTenantPriorities(),
-          answers,
+        _draft = activateAnsweredPriorities(
+          prioritiesWithProfile(
+            current.saved ? current : blankTenantPriorities(),
+            answers,
+          ),
         );
       });
     });
@@ -460,9 +462,11 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
       if (profile.isLoading) {
         return const PrefsSkeleton();
       }
-      _draft = prioritiesWithProfile(
-        saved.saved ? saved : blankTenantPriorities(),
-        profile.asData?.value ?? const PriorityAnswers(),
+      _draft = activateAnsweredPriorities(
+        prioritiesWithProfile(
+          saved.saved ? saved : blankTenantPriorities(),
+          profile.asData?.value ?? const PriorityAnswers(),
+        ),
       );
     }
     final draft = _draft!;
@@ -549,6 +553,14 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
                     ],
                   ),
                   children: [
+                    if (ranked.isEmpty)
+                      const Padding(
+                        key: Key('priority-empty'),
+                        padding: EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'No preferences yet. Tap Add more preferences to start.',
+                        ),
+                      ),
                     for (var i = 0; i < ranked.length; i++)
                       PriorityRankRow(
                         key: ValueKey(ranked[i]),
@@ -1278,16 +1290,18 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
         property = item;
       }
     }
-    if (property == null && properties.isNotEmpty) {
-      // The user's own home first, then the one Interested Seekers opens.
-      final preferred = preferredPropertyId(properties);
-      property = properties.firstWhere(
-        (item) => !isSampleHostHome(item),
-        orElse: () => properties.firstWhere(
-          (item) => item.id == preferred,
-          orElse: () => properties.first,
-        ),
+    final own = [
+      for (final item in properties)
+        if (!isSampleHostHome(item)) item,
+    ];
+    if (property == null && own.isNotEmpty) {
+      final preferred = preferredPropertyId(own);
+      property = own.firstWhere(
+        (item) => item.id == preferred,
+        orElse: () => own.first,
       );
+    } else if (property != null && isSampleHostHome(property)) {
+      property = own.isEmpty ? null : own.first;
     }
     var draft = _draft ?? saved;
     if (property != null && draft.propertyId != property.id) {
@@ -1314,9 +1328,9 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
                   roleLine: 'Preferred tenant profile',
                 ),
                 if (saved.saved) const _SavedChangePrompt(),
-                if (property != null)
+                if (property != null && own.isNotEmpty)
                   _PropertyPicker(
-                    properties: properties,
+                    properties: own,
                     selected: property,
                     onPick: (next) => _update(_forProperty(draft, next)),
                   ),
@@ -1350,6 +1364,14 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
               ],
             ),
             children: [
+              if (ranked.isEmpty)
+                const Padding(
+                  key: Key('priority-empty'),
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'No preferences yet. Tap Add more preferences to start.',
+                  ),
+                ),
               for (var i = 0; i < ranked.length; i++)
                 PriorityRankRow(
                   key: ValueKey(ranked[i]),
@@ -1499,14 +1521,6 @@ class _PropertyPicker extends StatelessWidget {
             }
           },
         ),
-        if (isSampleHostHome(selected))
-          Text(
-            homiziText(
-              context,
-              'Sample home until you post one. Values use its rent.',
-            ),
-            style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
-          ),
       ],
     );
   }
@@ -1710,14 +1724,17 @@ class _HostEditSheetState extends State<_HostEditSheet> {
                         setState(() => _value = _value.copyWith(gender: value)),
                   ),
                   Text(
-                    '${homiziText(context, 'Age')}: ${_value.ageMin}–${_value.ageMax}',
+                    '${homiziText(context, 'Age')}: ${(_value.ageMin < 18 || _value.ageMax < _value.ageMin) ? 'Not set' : '${_value.ageMin}–${_value.ageMax}'}',
                     key: const Key('priority-age-label'),
                   ),
                   RangeSlider(
                     key: const Key('priority-age'),
                     values: RangeValues(
-                      _value.ageMin.toDouble(),
-                      _value.ageMax.toDouble(),
+                      (_value.ageMin < 18 ? 18 : _value.ageMin).toDouble(),
+                      (_value.ageMax < 18 || _value.ageMax < _value.ageMin
+                              ? 60
+                              : _value.ageMax)
+                          .toDouble(),
                     ),
                     min: 18,
                     max: 60,

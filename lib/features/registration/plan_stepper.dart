@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/city_locality_field.dart';
+import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -680,29 +682,90 @@ class _PlanStepperState extends State<PlanStepper> {
     );
   }
 
+  String _cityForAreas() {
+    const keys = ['search_city', 'city'];
+    for (final key in keys) {
+      final field = _plan?.fieldByKey(key);
+      if (field == null) {
+        continue;
+      }
+      final value = _shown(field)?.toString().trim() ?? '';
+      if (value.isNotEmpty) {
+        return value;
+      }
+    }
+    final plan = _plan;
+    if (plan != null) {
+      for (final step in plan.steps) {
+        for (final field in step.fields) {
+          if (field.input != 'city') {
+            continue;
+          }
+          final value = _shown(field)?.toString().trim() ?? '';
+          if (value.isNotEmpty) {
+            return value;
+          }
+        }
+      }
+    }
+    return '';
+  }
+
   Widget _places(RegistrationField field) {
     final shown = _shown(field);
     final selected = shown is List
         ? [for (final item in shown) item.toString()]
         : <String>[];
     final controller = _controller('${field.key}-query', '');
+    final areas = field.input == 'locality_multi';
+    final city = areas ? _cityForAreas() : '';
+    final atCap = selected.length >= 10;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (areas && city.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              homiziText(context, 'Choose a city first, then add areas.'),
+              style: const TextStyle(color: HomiziColors.inkSoft, fontSize: 12),
+            ),
+          ),
+        if (!atCap)
         PlaceAutocompleteField(
           fieldKey: Key('plan-places-${field.key}'),
           controller: controller,
           labelText: field.label,
-          hintText: field.input == 'city_multi' ? 'Add a city' : 'Add an area',
+          hintText: field.input == 'city_multi'
+              ? 'Add a city'
+              : (city.isEmpty ? 'Add an area' : 'Search inside $city'),
           stackedLabel: true,
           helperText: field.help,
+          pickOnly: areas,
+          commitLabel: false,
+          includedPrimaryTypes: areas
+              ? const ['sublocality', 'neighborhood']
+              : const <String>[],
+          nearbyLocalities: areas
+              ? catalogLocalitySuggestions(city)
+              : const [],
+          biasPoint: areas ? cityCentreFor(city) : null,
           onSelected: (place) {
-            final next = [...selected];
-            if (!next.contains(place.label)) {
-              next.add(place.label);
+            if (selected.length >= 10) {
+              controller.clear();
+              return;
+            }
+            final name = areas ? pickedLocalityName(place, city) : place.label;
+            if (name.isEmpty) {
+              controller.clear();
+              return;
+            }
+            if (selected.any((item) => samePlaceName(item, name))) {
+              controller.clear();
+              return;
             }
             controller.clear();
-            _edit(field, next);
+            _edit(field, [...selected, name]);
           },
         ),
         Wrap(
