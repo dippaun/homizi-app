@@ -194,7 +194,8 @@ void main() {
       ),
     );
     expect(find.text('Phone verified'), findsOneWidget);
-    expect(find.text('Email verified'), findsOneWidget);
+    // Email is no longer asked at sign-up, so its badge is hidden (trim 20261210).
+    expect(find.text('Email verified'), findsNothing);
     expect(find.text('Profile complete'), findsOneWidget);
     expect(find.text('Aadhaar verified'), findsOneWidget);
     expect(find.text('Face verified'), findsOneWidget);

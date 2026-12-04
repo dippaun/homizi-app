@@ -466,7 +466,8 @@ class ProfileDeepPage extends StatelessWidget {
     if (idVerified)
       const HandoffPill(label: 'ID verified', tone: HandoffTone.success),
     if (phoneOnFile) const HandoffPill(label: 'Phone'),
-    if (emailOnFile) const HandoffPill(label: 'Email'),
+    if (engineShowsDetail(EngineDetail.email) && emailOnFile)
+      const HandoffPill(label: 'Email'),
     if (numberPrivate)
       const HandoffPill(label: 'Number private', tone: HandoffTone.roommate),
   ];

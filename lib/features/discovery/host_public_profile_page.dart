@@ -1234,7 +1234,8 @@ class _Verification extends ConsumerWidget {
     final chips = <String>[
       if (verified) 'Verified host',
       if (trust.phoneVerified) 'Phone verified',
-      if (trust.emailVerified) 'Email verified',
+      if (engineShowsDetail(EngineDetail.email) && trust.emailVerified)
+        'Email verified',
       if (trust.profileComplete) 'Profile complete',
       if (trust.aadhaarVerified) 'Aadhaar verified',
       if (trust.faceVerified) 'Face verified',
