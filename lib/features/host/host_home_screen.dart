@@ -78,8 +78,13 @@ class HostHomeScreen extends ConsumerWidget {
                     subtitle: _listingLine(rows[i]),
                     divider: i != rows.length - 1,
                     trailing: HandoffPill(
-                      label: ownerStatusLabel(rows[i].status, chip: rows[i].chip),
-                      tone: rows[i].chip == 'live' || rows[i].status == 'published'
+                      label: ownerStatusLabel(
+                        rows[i].status,
+                        chip: rows[i].chip,
+                      ),
+                      tone:
+                          rows[i].chip == 'live' ||
+                              rows[i].status == 'published'
                           ? HandoffTone.success
                           : rows[i].chip == 'draft' || rows[i].status == 'draft'
                           ? HandoffTone.caution

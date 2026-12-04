@@ -649,7 +649,17 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
             onBell: () => context.push(RoutePaths.notifications),
             onRole: _chooseViewRole,
             onListHome: () => context.push(RoutePaths.postProperty),
-            onDashboard: () => context.push(RoutePaths.ownerDashboard),
+            onDashboard: () => context.push(
+              ref.read(currentRoleProvider) == HomiziRole.broker
+                  ? RoutePaths.partnerHome
+                  : RoutePaths.ownerDashboard,
+            ),
+            broker: ref.watch(currentRoleProvider) == HomiziRole.broker,
+            hostLabel: ref.watch(currentRoleProvider) == HomiziRole.broker
+                ? 'Broker'
+                : pgOwnerActive(ref.watch(pgOwnerModeProvider))
+                ? 'PG owner'
+                : 'Host',
             onMenu: (id) {
               final path = switch (id) {
                 'answers' => RoutePaths.priorities,
@@ -657,6 +667,10 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
                 'saved' => RoutePaths.savedSearches,
                 'tools' => RoutePaths.tools,
                 'privacy' => RoutePaths.settings,
+                'premium' => RoutePaths.premium,
+                'settings' => RoutePaths.settings,
+                'language' => RoutePaths.settings,
+                'partner' => RoutePaths.partnerHome,
                 'help' => RoutePaths.help,
                 _ => RoutePaths.profileMe,
               };

@@ -399,8 +399,7 @@ class ListingIdentityStep extends ConsumerWidget {
             decoration: profileFieldDecoration(
               context,
               label: 'Demo verification',
-              helper:
-                  'Demo verification. The code is 000000.',
+              helper: 'Demo verification. The code is 000000.',
             ),
           ),
           Align(
