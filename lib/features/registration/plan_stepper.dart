@@ -1,0 +1,850 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_codec.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
+import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/homizi_date_field.dart';
+import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/motion/motion.dart';
+
+/// One sign-up page per plan step. Questions come only from
+/// [get_registration_plan]. Phone, email, photo, KYC, consent, and place
+/// open the screens that already save them.
+class PlanStepper extends StatefulWidget {
+  const PlanStepper({
+    required this.load,
+    required this.save,
+    required this.submit,
+    this.onOpen,
+    this.onConfirmed,
+    super.key,
+  });
+
+  final Future<RegistrationPlan> Function() load;
+  final Future<RegistrationPlan> Function(
+    String fieldKey,
+    Object? value,
+    bool acceptedDefault,
+  )
+  save;
+  final Future<List<String>> Function() submit;
+  final Future<void> Function(RegistrationField field)? onOpen;
+  final VoidCallback? onConfirmed;
+
+  @override
+  State<PlanStepper> createState() => _PlanStepperState();
+}
+
+class _PlanStepperState extends State<PlanStepper> {
+  final _errors = <String, String>{};
+  final _edits = <String, Object?>{};
+  final _touched = <String>{};
+  final _texts = <String, TextEditingController>{};
+
+  RegistrationPlan? _plan;
+  var _index = 0;
+  var _loading = true;
+  var _saving = false;
+  String? _formError;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load(resume: true));
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _texts.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load({required bool resume}) async {
+    try {
+      final plan = await widget.load();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _plan = plan;
+        _loading = false;
+        _loadError = null;
+        if (resume) {
+          _index = plan.resumeIndex;
+        }
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _loadError = registrationErrorText(error);
+      });
+    }
+  }
+
+  Object? _shown(RegistrationField field) {
+    if (_edits.containsKey(field.key)) {
+      return _edits[field.key];
+    }
+    return field.shown;
+  }
+
+  void _edit(RegistrationField field, Object? value) {
+    setState(() {
+      _touched.add(field.key);
+      _edits[field.key] = value;
+      _errors.remove(field.key);
+      _formError = null;
+    });
+  }
+
+  TextEditingController _controller(String key, String text) {
+    final existing = _texts[key];
+    if (existing != null) {
+      return existing;
+    }
+    final created = TextEditingController(text: text);
+    _texts[key] = created;
+    return created;
+  }
+
+  Future<void> _continue() async {
+    final current = _plan;
+    if (current == null || _saving) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _formError = null;
+      _errors.clear();
+    });
+    if (current.steps.isEmpty) {
+      await _submit(current);
+      return;
+    }
+    final index = _index.clamp(0, current.steps.length - 1);
+    var plan = current;
+    final keys = [for (final field in current.steps[index].fields) field.key];
+    for (final key in keys) {
+      final field = plan.fieldByKey(key);
+      if (field == null || field.linkedScreen) {
+        continue;
+      }
+      final touched = _touched.contains(key);
+      if (field.state == 'answered' && !touched) {
+        continue;
+      }
+      final accepted = field.state == 'prefilled' && !touched;
+      final value = _payload(field);
+      try {
+        plan = await widget.save(key, value, accepted);
+      } on Object catch (error) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _plan = plan;
+          _saving = false;
+          _errors[key] = registrationErrorText(error);
+        });
+        return;
+      }
+      _edits.remove(key);
+      _touched.remove(key);
+    }
+    if (!mounted) {
+      return;
+    }
+    if (plan.nextKey == null) {
+      await _submit(plan);
+      return;
+    }
+    setState(() {
+      _plan = plan;
+      _saving = false;
+      _index = plan.resumeIndex;
+    });
+  }
+
+  Object? _payload(RegistrationField field) {
+    final shown = _shown(field);
+    switch (field.input) {
+      case 'number':
+      case 'money':
+      case 'rating':
+        if (shown is num) {
+          return shown;
+        }
+        return num.tryParse(shown?.toString() ?? '');
+      case 'toggle':
+        if (shown is bool) {
+          return shown;
+        }
+        return null;
+      case 'multi_select':
+      case 'locality_multi':
+      case 'city_multi':
+        if (shown is List) {
+          return [
+            for (final item in shown)
+              if (item.toString().trim().isNotEmpty) item.toString().trim(),
+          ];
+        }
+        return const <String>[];
+      case 'date':
+        final raw = shown?.toString() ?? '';
+        return homiziDayIso(raw) ?? (raw.isEmpty ? null : raw);
+      default:
+        if (shown == null) {
+          return null;
+        }
+        final text = shown.toString().trim();
+        return text.isEmpty ? null : text;
+    }
+  }
+
+  Future<void> _submit(RegistrationPlan plan) async {
+    try {
+      final missing = await widget.submit();
+      if (!mounted) {
+        return;
+      }
+      if (missing.isNotEmpty) {
+        final key = missing.first;
+        final step = plan.steps.indexWhere(
+          (item) => item.fields.any((field) => field.key == key),
+        );
+        final label = plan.fieldByKey(key)?.label ?? key;
+        setState(() {
+          _plan = plan;
+          _saving = false;
+          if (step >= 0) {
+            _index = step;
+          }
+          _errors[key] = '$label is still needed.';
+        });
+        return;
+      }
+      setState(() {
+        _plan = plan;
+        _saving = false;
+      });
+      widget.onConfirmed?.call();
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _saving = false;
+        _plan = plan;
+        _formError = registrationErrorText(error);
+      });
+    }
+  }
+
+  void _back() {
+    if (_index > 0) {
+      setState(() {
+        _index -= 1;
+        _formError = null;
+        _errors.clear();
+      });
+      return;
+    }
+    HomiziBackButton.leave(context);
+  }
+
+  Future<void> _open(RegistrationField field) async {
+    final open = widget.onOpen;
+    if (open == null) {
+      return;
+    }
+    await open(field);
+    if (!mounted) {
+      return;
+    }
+    await _load(resume: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = _plan;
+    if (_loading) {
+      return const Scaffold(
+        key: Key('plan-stepper-loading'),
+        backgroundColor: HomiziColors.soft,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (plan == null) {
+      return Scaffold(
+        key: const Key('plan-stepper-error'),
+        backgroundColor: HomiziColors.soft,
+        body: Center(
+          child: Text(_loadError ?? 'The questions could not be loaded.'),
+        ),
+      );
+    }
+    if (plan.steps.isEmpty) {
+      return _frame(
+        plan: plan,
+        title: 'Registration',
+        progress: 1,
+        body: const SizedBox.shrink(),
+      );
+    }
+    final index = _index.clamp(0, plan.steps.length - 1);
+    final step = plan.steps[index];
+    final progress = plan.total == 0 ? 0.0 : plan.answered / plan.total;
+    return _frame(
+      plan: plan,
+      title: step.title,
+      progress: progress,
+      body: FadeUp(
+        key: ValueKey('plan-step-${step.key}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconTile(
+                  icon: _stepIcon(step.key),
+                  meaning: _stepMeaning(step.key),
+                  label: step.title,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    homiziText(context, step.title),
+                    key: const Key('plan-step-title'),
+                    style: handoffHeadline,
+                  ),
+                ),
+              ],
+            ),
+            if (step.subtitle != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, step.subtitle!),
+                style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
+              ),
+            ],
+            const SizedBox(height: 16),
+            for (final field in step.fields) ...[
+              _field(field),
+              const SizedBox(height: 8),
+            ],
+            if (_formError != null)
+              Text(
+                _formError!,
+                key: const Key('plan-form-error'),
+                style: const TextStyle(color: HomiziColors.error),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _frame({
+    required RegistrationPlan plan,
+    required String title,
+    required double progress,
+    required Widget body,
+  }) {
+    final count = plan.steps.isEmpty ? 1 : plan.steps.length;
+    final index = plan.steps.isEmpty ? 0 : _index.clamp(0, count - 1);
+    final label = 'Step ${index + 1} of $count';
+    return HandoffScaffold(
+      scaffoldKey: const Key('plan-stepper'),
+      bar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          HandoffBar(
+            title: homiziText(context, title),
+            subtitle: label,
+            onBack: _saving ? null : _back,
+            backKey: const Key('plan-back'),
+          ),
+          HandoffStepFill(progress: progress.clamp(0, 1), label: label),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [
+          AnimatedSwitcher(
+            duration: Motion.base,
+            switchInCurve: Motion.enter,
+            switchOutCurve: Motion.enter,
+            child: body,
+          ),
+        ],
+      ),
+      bottom: HandoffBottomBar(
+        child: SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: FilledButton(
+            key: const Key('plan-continue'),
+            style: FilledButton.styleFrom(
+              backgroundColor: HomiziColors.accent,
+              foregroundColor: HomiziColors.ink,
+              disabledBackgroundColor: HomiziColors.accent.withValues(
+                alpha: 0.5,
+              ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+              ),
+            ),
+            onPressed: _saving ? null : () => unawaited(_continue()),
+            child: Text(
+              homiziText(
+                context,
+                _saving
+                    ? 'Saving'
+                    : (plan.nextKey == null && _index >= plan.steps.length - 1
+                          ? 'Finish'
+                          : 'Continue'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(RegistrationField field) {
+    return Column(
+      key: Key('plan-field-${field.key}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (field.linkedScreen)
+          _link(field)
+        else
+          switch (field.input) {
+            'select' => _select(field),
+            'multi_select' => _multi(field),
+            'money' => _number(field, money: true),
+            'number' => _number(field, money: false),
+            'rating' => _rating(field),
+            'toggle' => _toggle(field),
+            'date' => _date(field),
+            'city' => _city(field),
+            'city_multi' || 'locality_multi' => _places(field),
+            'textarea' => _text(field, lines: 4),
+            'time' => _time(field),
+            _ => _text(field, lines: 1),
+          },
+        if (field.state == 'prefilled' &&
+            !_touched.contains(field.key) &&
+            (field.defaultSource ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 8),
+            child: Text(
+              prefillCaption(field.defaultSource!),
+              key: Key('plan-prefill-${field.key}'),
+              style: const TextStyle(
+                color: HomiziColors.inkSoft,
+                fontSize: 12,
+                height: 1.3,
+              ),
+            ),
+          ),
+        if (_errors[field.key] != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              _errors[field.key]!,
+              key: Key('plan-error-${field.key}'),
+              style: const TextStyle(color: HomiziColors.error, fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _link(RegistrationField field) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
+        if ((field.help ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              homiziText(context, field.help!),
+              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+            ),
+          ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: Key('plan-open-${field.key}'),
+          onPressed: () => unawaited(_open(field)),
+          icon: Icon(_stepIcon(field.input)),
+          label: Text(homiziText(context, 'Open ${field.label}')),
+        ),
+      ],
+    );
+  }
+
+  Widget _select(RegistrationField field) {
+    final shown = _shown(field)?.toString();
+    final selected = field.options.any((option) => option.value == shown)
+        ? shown
+        : null;
+    return KitChoiceField<String>(
+      label: field.label,
+      selected: selected,
+      options: [
+        for (final option in field.options)
+          KitOption(
+            value: option.value,
+            label: option.label,
+            key: Key('plan-option-${field.key}-${option.value}'),
+          ),
+      ],
+      onChanged: (value) => _edit(field, value),
+    );
+  }
+
+  Widget _multi(RegistrationField field) {
+    final shown = _shown(field);
+    final selected = shown is List
+        ? {for (final item in shown) item.toString()}
+        : <String>{};
+    return KitMultiChoice(
+      label: field.label,
+      selected: selected,
+      options: [
+        for (final option in field.options)
+          KitOption(
+            value: option.value,
+            label: option.label,
+            key: Key('plan-option-${field.key}-${option.value}'),
+          ),
+      ],
+      onChanged: (next) => _edit(field, next.toList()),
+    );
+  }
+
+  Widget _number(RegistrationField field, {required bool money}) {
+    final shown = _shown(field);
+    final text = shown == null ? '' : shown.toString();
+    final controller = _controller(field.key, text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        KitTextField(
+          fieldKey: Key('plan-input-${field.key}'),
+          label: field.label,
+          controller: controller,
+          hint: money ? '15000' : null,
+          prefixText: money ? '₹ ' : null,
+          helper: field.help,
+          keyboardType: TextInputType.number,
+          onChanged: (value) {
+            final parsed = num.tryParse(value.replaceAll(',', '').trim());
+            _edit(field, parsed);
+          },
+        ),
+        if (!money)
+          Row(
+            children: [
+              IconButton(
+                key: Key('plan-step-down-${field.key}'),
+                onPressed: () => _stepNumber(field, -1),
+                icon: const Icon(Icons.remove),
+              ),
+              IconButton(
+                key: Key('plan-step-up-${field.key}'),
+                onPressed: () => _stepNumber(field, 1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  void _stepNumber(RegistrationField field, int delta) {
+    final current = _shown(field);
+    final number = current is num
+        ? current.toInt()
+        : int.tryParse('$current') ?? 0;
+    final min = _bound(field, 'min');
+    final max = _bound(field, 'max');
+    var next = number + delta;
+    if (min != null && next < min) {
+      next = min;
+    }
+    if (max != null && next > max) {
+      next = max;
+    }
+    _texts[field.key]?.text = '$next';
+    _edit(field, next);
+  }
+
+  int? _bound(RegistrationField field, String key) {
+    final raw = field.validation[key];
+    if (raw is num) {
+      return raw.toInt();
+    }
+    return int.tryParse(raw?.toString() ?? '');
+  }
+
+  Widget _rating(RegistrationField field) {
+    final shown = _shown(field);
+    final selected = shown is num ? shown.toInt() : int.tryParse('$shown');
+    final min = _bound(field, 'min') ?? 1;
+    final max = _bound(field, 'max') ?? 5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (var score = min; score <= max; score++)
+              ChoiceChip(
+                key: Key('plan-rating-${field.key}-$score'),
+                label: Text('$score'),
+                selected: selected == score,
+                onSelected: (_) => _edit(field, score),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _toggle(RegistrationField field) {
+    final shown = _shown(field);
+    return SwitchListTile(
+      key: Key('plan-toggle-${field.key}'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(homiziText(context, field.label)),
+      subtitle: shown == null
+          ? Text(
+              homiziText(context, 'Not answered yet'),
+              style: const TextStyle(color: HomiziColors.inkSoft, fontSize: 12),
+            )
+          : null,
+      value: shown == true,
+      onChanged: (value) => _edit(field, value),
+    );
+  }
+
+  Widget _date(RegistrationField field) {
+    final shown = _shown(field)?.toString() ?? '';
+    final parsed = parseHomiziDay(shown);
+    final text = parsed == null ? '' : formatHomiziDay(parsed);
+    final controller = _controller(field.key, text);
+    return HomiziDateField(
+      fieldKey: Key('plan-date-${field.key}'),
+      label: field.label,
+      controller: controller,
+      onChanged: (value) => _edit(field, value),
+    );
+  }
+
+  Widget _city(RegistrationField field) {
+    final shown = _shown(field)?.toString() ?? '';
+    final controller = _controller(field.key, shown);
+    return PlaceAutocompleteField(
+      fieldKey: Key('plan-city-${field.key}'),
+      controller: controller,
+      labelText: field.label,
+      hintText: 'City',
+      stackedLabel: true,
+      onChanged: (value) => _edit(field, value),
+      onSelected: (place) {
+        controller.text = place.label;
+        _edit(field, place.label);
+      },
+    );
+  }
+
+  Widget _places(RegistrationField field) {
+    final shown = _shown(field);
+    final selected = shown is List
+        ? [for (final item in shown) item.toString()]
+        : <String>[];
+    final controller = _controller('${field.key}-query', '');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PlaceAutocompleteField(
+          fieldKey: Key('plan-places-${field.key}'),
+          controller: controller,
+          labelText: field.label,
+          hintText: field.input == 'city_multi' ? 'Add a city' : 'Add an area',
+          stackedLabel: true,
+          helperText: field.help,
+          onSelected: (place) {
+            final next = [...selected];
+            if (!next.contains(place.label)) {
+              next.add(place.label);
+            }
+            controller.clear();
+            _edit(field, next);
+          },
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final place in selected)
+              InputChip(
+                key: Key('plan-chip-${field.key}-$place'),
+                label: Text(place),
+                onDeleted: () {
+                  _edit(field, [
+                    for (final item in selected)
+                      if (item != place) item,
+                  ]);
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _text(RegistrationField field, {required int lines}) {
+    final shown = _shown(field)?.toString() ?? '';
+    final controller = _controller(field.key, shown);
+    return KitTextField(
+      fieldKey: Key('plan-input-${field.key}'),
+      label: field.label,
+      controller: controller,
+      helper: field.help,
+      maxLines: lines,
+      onChanged: (value) => _edit(field, value),
+      keyboardType: lines > 1 ? TextInputType.multiline : TextInputType.text,
+      textCapitalization: TextCapitalization.sentences,
+    );
+  }
+
+  Widget _time(RegistrationField field) {
+    final shown = _shown(field)?.toString() ?? '';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(homiziText(context, field.label)),
+      subtitle: Text(shown.isEmpty ? 'Choose a time' : shown),
+      trailing: const Icon(Icons.schedule),
+      onTap: () => unawaited(_pickTime(field)),
+    );
+  }
+
+  Future<void> _pickTime(RegistrationField field) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 22, minute: 0),
+    );
+    if (picked == null) {
+      return;
+    }
+    final hour = picked.hour.toString().padLeft(2, '0');
+    final minute = picked.minute.toString().padLeft(2, '0');
+    _edit(field, '$hour:$minute:00');
+  }
+
+  IconData _stepIcon(String key) {
+    if (key.contains('budget') || key.contains('fee')) {
+      return Icons.payments_outlined;
+    }
+    if (key.contains('city') || key.contains('local') || key == 'place') {
+      return Icons.place_outlined;
+    }
+    if (key.contains('verify') || key == 'kyc' || key == 'photo') {
+      return Icons.verified_user_outlined;
+    }
+    return Icons.home_outlined;
+  }
+
+  IconTileMeaning _stepMeaning(String key) {
+    if (key.contains('budget') || key.contains('fee')) {
+      return IconTileMeaning.money;
+    }
+    if (key.contains('city') || key.contains('local')) {
+      return IconTileMeaning.location;
+    }
+    if (key.contains('life') ||
+        key.contains('flatmate') ||
+        key.contains('about')) {
+      return IconTileMeaning.people;
+    }
+    if (key.contains('verify')) {
+      return IconTileMeaning.safety;
+    }
+    return IconTileMeaning.home;
+  }
+}
+
+/// Loads the live plan for [role] and finishes on the existing confirmation.
+class RegistrationPlanScreen extends ConsumerWidget {
+  const RegistrationPlanScreen({required this.role, super.key});
+
+  final String role;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wire = RegistrationCodec.registrationRole(role) ?? role;
+    return PlanStepper(
+      load: () async {
+        final raw = await RegistrationRepository.plan(wire, refresh: true);
+        if (raw == null) {
+          throw const RegistrationSaveException(
+            'The questions could not be loaded.',
+          );
+        }
+        return registrationPlanFromJson(raw);
+      },
+      save: (key, value, accepted) async {
+        final raw = await RegistrationRepository.saveAnswer(
+          role: wire,
+          fieldKey: key,
+          value: value,
+          acceptedDefault: accepted,
+        );
+        return registrationPlanFromJson(raw);
+      },
+      submit: () => RegistrationRepository.submitRegistration(wire),
+      onOpen: (field) async {
+        final step = switch (field.input) {
+          'phone' || 'email' => profileStepContact,
+          'photo' =>
+            field.key == 'selfie' ? profileStepSelfie : profileStepPhoto,
+          'kyc' => profileStepAadhaar,
+          'consent' => profileStepTerms,
+          'place' => profileStepOffice,
+          _ => null,
+        };
+        if (step == null) {
+          return;
+        }
+        await context.push(
+          '${RoutePaths.profileCreate}?registration=1&focus=$step',
+        );
+      },
+      onConfirmed: () {
+        context.go('${RoutePaths.registerFinish}?ready=1');
+      },
+    );
+  }
+}

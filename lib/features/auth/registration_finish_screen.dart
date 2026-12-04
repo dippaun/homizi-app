@@ -7,10 +7,12 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_resume.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -110,7 +112,11 @@ class _RegistrationFinishScreenState
       return;
     }
     setState(() => _busy = false);
-    await context.push('${RoutePaths.profileCreate}?registration=1');
+    final role = registrationRoleForGoals(
+      stored,
+      pg: ref.read(pgOwnerModeProvider).value == true,
+    );
+    await context.push('${RoutePaths.registerPlan}?role=$role');
   }
 
   void _home() {

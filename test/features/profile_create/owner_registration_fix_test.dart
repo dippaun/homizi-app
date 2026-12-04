@@ -150,7 +150,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(store.draft.roles, ['host']);
-    expect(find.byKey(const Key('wizard-stub')), findsOneWidget);
+    expect(find.byKey(const Key('plan-stub')), findsOneWidget);
   });
 
   testWidgets('a saved role skips the role page and opens the next step', (
@@ -165,7 +165,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('What brings you here?'), findsNothing);
-    expect(find.byKey(const Key('wizard-stub')), findsOneWidget);
+    expect(find.byKey(const Key('plan-stub')), findsOneWidget);
     expect(store.draft.roles, ['tenant']);
   });
 
@@ -202,6 +202,11 @@ GoRouter _router(String initial) {
         builder: (context, state) => RegistrationFinishScreen(
           ready: state.uri.queryParameters['ready'] == '1',
         ),
+      ),
+      GoRoute(
+        path: RoutePaths.registerPlan,
+        builder: (context, state) =>
+            const Scaffold(key: Key('plan-stub'), body: Text('Plan')),
       ),
       GoRoute(
         path: RoutePaths.profileCreate,

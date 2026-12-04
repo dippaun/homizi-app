@@ -260,7 +260,7 @@ void main() {
     await tester.pump();
     await _continue(tester);
 
-    expect(find.text('House rules'), findsOneWidget);
+    expect(find.text('Terms & Completion'), findsOneWidget);
     expect(store.draft.moveInLabel, label);
   });
 }

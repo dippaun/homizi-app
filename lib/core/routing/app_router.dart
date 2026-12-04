@@ -80,6 +80,7 @@ import 'package:homizi/features/profile/profile_inquiries_screen.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/profile/tenant_profile_screen.dart';
 import 'package:homizi/features/profile_create/profile_create_screen.dart';
+import 'package:homizi/features/registration/plan_stepper.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
 import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_flow.dart';
@@ -356,6 +357,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           RegistrationFinishScreen(
             ready: state.uri.queryParameters['ready'] == '1',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.registerPlan,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          RegistrationPlanScreen(
+            role: state.uri.queryParameters['role'] ?? 'tenant',
           ),
         ),
       ),
@@ -700,6 +710,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ProfileCreateScreen(
             registrationFinish:
                 state.uri.queryParameters['registration'] == '1',
+            focusStep: int.tryParse(state.uri.queryParameters['focus'] ?? ''),
           ),
         ),
       ),

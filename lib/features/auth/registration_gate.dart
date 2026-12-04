@@ -119,6 +119,7 @@ String? forcedRegistrationPath({
     return null;
   }
   if (path == RoutePaths.registerFinish ||
+      path == RoutePaths.registerPlan ||
       path == RoutePaths.profileCreate ||
       path == RoutePaths.postRoom ||
       RoutePaths.publicLegal.contains(path)) {

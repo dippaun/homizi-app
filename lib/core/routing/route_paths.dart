@@ -9,6 +9,9 @@ abstract final class RoutePaths {
 
   /// Name, role, and city after OTP for an account that is not finished.
   static const registerFinish = '/register/finish';
+
+  /// Sign-up questions from `get_registration_plan`.
+  static const registerPlan = '/register/plan';
   static const verifyContact = '/account/verify';
   static const personalize = '/personalize';
 

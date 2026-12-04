@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/features/registration/plan_stepper.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
+
+RegistrationPlan _plan({
+  String? nextStep,
+  String? nextKey,
+  required List<RegistrationStep> steps,
+}) {
+  return RegistrationPlan(
+    role: 'tenant',
+    steps: steps,
+    answered: 1,
+    total: 3,
+    nextStep: nextStep,
+    nextKey: nextKey,
+  );
+}
+
+RegistrationField _gender({String state = 'prefilled'}) {
+  return RegistrationField(
+    key: 'mate_gender',
+    label: 'Flatmate gender',
+    input: 'select',
+    required: false,
+    state: state,
+    defaultValue: state == 'prefilled' ? 'women' : null,
+    defaultSource: state == 'prefilled' ? 'Your profile: Woman' : null,
+    value: state == 'answered' ? 'women' : null,
+    options: const [
+      RegistrationOption(value: 'women', label: 'Women only'),
+      RegistrationOption(value: 'men', label: 'Men only'),
+      RegistrationOption(value: 'any', label: 'Anyone'),
+    ],
+  );
+}
+
+Widget _app(PlanStepper stepper) {
+  return MaterialApp(theme: HomiziTheme.light(), home: stepper);
+}
+
+void main() {
+  testWidgets('a prefilled answer shows the profile caption', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    String? savedValue;
+    bool? accepted;
+    final plan = _plan(
+      nextStep: 'tenant_flatmate_wants',
+      nextKey: 'mate_gender',
+      steps: [
+        RegistrationStep(
+          key: 'tenant_flatmate_wants',
+          title: 'Your ideal flatmate',
+          fields: [_gender()],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        PlanStepper(
+          load: () async => plan,
+          save: (key, value, acceptedDefault) async {
+            savedValue = value?.toString();
+            accepted = acceptedDefault;
+            return _plan(
+              steps: [
+                RegistrationStep(
+                  key: 'tenant_flatmate_wants',
+                  title: 'Your ideal flatmate',
+                  complete: true,
+                  fields: [_gender(state: 'answered')],
+                ),
+              ],
+            );
+          },
+          submit: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Women only'), findsOneWidget);
+    expect(find.text('From your profile · Woman'), findsOneWidget);
+    expect(find.byKey(const Key('plan-prefill-mate_gender')), findsOneWidget);
+    expect(find.text('Anyone'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('plan-continue')));
+    await tester.pumpAndSettle();
+    expect(savedValue, 'women');
+    expect(accepted, isTrue);
+  });
+
+  testWidgets('resume opens the step named by the plan', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final plan = _plan(
+      nextStep: 'tenant_budget',
+      nextKey: 'budget_max',
+      steps: [
+        const RegistrationStep(
+          key: 'basic',
+          title: 'About you',
+          complete: true,
+          fields: [
+            RegistrationField(
+              key: 'first_name',
+              label: 'First name',
+              input: 'text',
+              required: true,
+              state: 'answered',
+              value: 'Ananya',
+              options: [],
+            ),
+          ],
+        ),
+        const RegistrationStep(
+          key: 'tenant_budget',
+          title: 'Budget and move-in',
+          fields: [
+            RegistrationField(
+              key: 'budget_max',
+              label: 'Maximum monthly rent (₹)',
+              input: 'money',
+              required: true,
+              state: 'empty',
+              options: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        PlanStepper(
+          load: () async => plan,
+          save: (key, value, acceptedDefault) async => plan,
+          submit: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budget and move-in'), findsWidgets);
+    expect(find.text('About you'), findsNothing);
+    expect(find.byKey(const Key('plan-field-budget_max')), findsOneWidget);
+    expect(find.byKey(const Key('plan-back')), findsOneWidget);
+  });
+
+  testWidgets('a server error is shown under the field', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final plan = _plan(
+      nextStep: 'tenant_flatmate_wants',
+      nextKey: 'mate_age_min',
+      steps: [
+        const RegistrationStep(
+          key: 'tenant_flatmate_wants',
+          title: 'Your ideal flatmate',
+          fields: [
+            RegistrationField(
+              key: 'mate_age_min',
+              label: 'Youngest age',
+              input: 'number',
+              required: true,
+              state: 'empty',
+              options: [],
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        PlanStepper(
+          load: () async => plan,
+          save: (key, value, acceptedDefault) async {
+            throw const RegistrationSaveException(
+              '"Youngest age" must be between 18 and 80',
+            );
+          },
+          submit: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plan-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('plan-error-mate_age_min')), findsOneWidget);
+    expect(
+      find.text('"Youngest age" must be between 18 and 80'),
+      findsOneWidget,
+    );
+  });
+}

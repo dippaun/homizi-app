@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
@@ -60,6 +61,7 @@ import 'package:homizi/features/profile_create/profile_create_widgets.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/publish/published_activity.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
@@ -255,6 +257,29 @@ class _ProfileMeScreenState extends ConsumerState<ProfileMeScreen> {
 
   Future<void> _commit(ProfileCreateDraft next) async {
     await _save(next);
+    if (!mounted) {
+      return;
+    }
+    try {
+      await RegistrationRepository.saveAskedAnswers(
+        role: registrationRoleForGoals(
+          next.roles,
+          pg: ref.read(pgOwnerModeProvider).value == true,
+        ),
+        fields: RegistrationRepository.profileRegistrationFields(next),
+      );
+    } on RegistrationSaveException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     if (!mounted) {
       return;
     }

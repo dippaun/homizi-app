@@ -17,6 +17,7 @@ import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_profile.dart';
 import 'package:homizi/features/priorities/priority_store.dart';
 import 'package:homizi/features/priorities/priority_widgets.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/roomie/priority_match.dart';
@@ -590,7 +591,18 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         .saveOrder(host: false, order: legacyTenantOrder(next));
     final syncs = ref.read(prioritySyncProvider.notifier)..set(null);
     syncs.set(await ref.read(priorityRepositoryProvider).saveTenant(next));
-    await savePriorityProfile(ref, next);
+    try {
+      await savePriorityProfile(ref, next);
+    } on RegistrationSaveException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
     _mirrorHabits(next);
     if (!mounted) {
       return;
@@ -805,7 +817,8 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
       final high = int.tryParse(_max.text.trim());
       if (low == null || high == null || low < 1000 || high < low) {
         setState(
-          () => _problem = 'Enter a monthly budget from ₹1,000, with the top at least the bottom.',
+          () => _problem =
+              'Enter a monthly budget from ₹1,000, with the top at least the bottom.',
         );
         return;
       }
@@ -860,9 +873,9 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
               if (widget.canRemove)
                 TextButton(
                   key: const Key('priority-remove'),
-                  onPressed: () =>
-                      Navigator.of(context)
-                          .pop(removeCriterion(widget.value, c)),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pop(removeCriterion(widget.value, c)),
                   child: Text(
                     homiziText(context, 'Remove from my priorities'),
                     style: const TextStyle(color: HomiziColors.inkSoft),
@@ -1153,12 +1166,18 @@ class _LifestyleFormState extends State<_LifestyleForm> {
             'required': 'I have pets',
             'undisclosed': 'Prefer not to say',
           }, (v) => value.copyWith(pets: v)),
-          pick('schedule', 'Sleep schedule', value.schedule, const {
-            'early': 'Early',
-            'flexible': 'Flexible',
-            'night': 'Night',
-            'undisclosed': 'Prefer not to say',
-          }, (v) => value.copyWith(schedule: v)),
+          pick(
+            'schedule',
+            'Sleep schedule',
+            value.schedule,
+            const {
+              'early': 'Early',
+              'flexible': 'Flexible',
+              'night': 'Night',
+              'undisclosed': 'Prefer not to say',
+            },
+            (v) => value.copyWith(schedule: v),
+          ),
           pick('work', 'Work style', value.workStyle, const {
             'office': 'Office',
             'hybrid': 'Hybrid',
@@ -1524,7 +1543,8 @@ class _HostEditSheetState extends State<_HostEditSheet> {
       final high = int.tryParse(_max.text.trim());
       if (low == null || high == null || low < 1000 || high < low) {
         setState(
-          () => _problem = 'Enter a monthly range from ₹1,000, with the top at least the bottom.',
+          () => _problem =
+              'Enter a monthly range from ₹1,000, with the top at least the bottom.',
         );
         return;
       }
