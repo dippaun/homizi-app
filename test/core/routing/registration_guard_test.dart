@@ -290,7 +290,7 @@ void main() {
 
     expect(find.text('Welcome to Homizi'), findsOneWidget);
     expect(find.text('What brings you here?'), findsOneWidget);
-    expect(find.text('2 of 7'), findsOneWidget);
+    expect(find.text('2 of 7'), findsNothing);
     expect(find.byKey(const Key('home-screen')), findsNothing);
   });
 }

@@ -676,10 +676,18 @@ class _PlanStepperState extends State<PlanStepper> {
     final parsed = parseHomiziDay(shown);
     final text = parsed == null ? '' : formatHomiziDay(parsed);
     final controller = _controller(field.key, text);
+    final key = field.key.toLowerCase();
+    final birth = key.contains('birth') || key.contains('dob');
+    // Move-in and availability dates start today, not at a birth year.
+    final today = DateTime.now();
+    final start = DateTime(today.year, today.month, today.day);
     return HomiziDateField(
       fieldKey: Key('plan-date-${field.key}'),
       label: field.label,
       controller: controller,
+      firstDate: birth ? null : start,
+      lastDate: birth ? null : DateTime(today.year + 2, 12, 31),
+      initialWhenEmpty: birth ? null : start,
       onChanged: (value) => _edit(field, value),
     );
   }
@@ -751,42 +759,44 @@ class _PlanStepperState extends State<PlanStepper> {
             ),
           ),
         if (!atCap)
-        PlaceAutocompleteField(
-          fieldKey: Key('plan-places-${field.key}'),
-          controller: controller,
-          labelText: field.label,
-          hintText: field.input == 'city_multi'
-              ? 'Add a city'
-              : (city.isEmpty ? 'Add an area' : 'Search inside $city'),
-          stackedLabel: true,
-          helperText: field.help,
-          pickOnly: areas,
-          commitLabel: false,
-          includedPrimaryTypes: areas
-              ? const ['sublocality', 'neighborhood']
-              : const <String>[],
-          nearbyLocalities: areas
-              ? catalogLocalitySuggestions(city)
-              : const [],
-          biasPoint: areas ? cityCentreFor(city) : null,
-          onSelected: (place) {
-            if (selected.length >= 10) {
+          PlaceAutocompleteField(
+            fieldKey: Key('plan-places-${field.key}'),
+            controller: controller,
+            labelText: field.label,
+            hintText: field.input == 'city_multi'
+                ? 'Add a city'
+                : (city.isEmpty ? 'Add an area' : 'Search inside $city'),
+            stackedLabel: true,
+            helperText: field.help,
+            pickOnly: areas,
+            commitLabel: false,
+            includedPrimaryTypes: areas
+                ? const ['sublocality', 'neighborhood']
+                : const <String>[],
+            nearbyLocalities: areas
+                ? catalogLocalitySuggestions(city)
+                : const [],
+            biasPoint: areas ? cityCentreFor(city) : null,
+            onSelected: (place) {
+              if (selected.length >= 10) {
+                controller.clear();
+                return;
+              }
+              final name = areas
+                  ? pickedLocalityName(place, city)
+                  : place.label;
+              if (name.isEmpty) {
+                controller.clear();
+                return;
+              }
+              if (selected.any((item) => samePlaceName(item, name))) {
+                controller.clear();
+                return;
+              }
               controller.clear();
-              return;
-            }
-            final name = areas ? pickedLocalityName(place, city) : place.label;
-            if (name.isEmpty) {
-              controller.clear();
-              return;
-            }
-            if (selected.any((item) => samePlaceName(item, name))) {
-              controller.clear();
-              return;
-            }
-            controller.clear();
-            _edit(field, [...selected, name]);
-          },
-        ),
+              _edit(field, [...selected, name]);
+            },
+          ),
         Wrap(
           spacing: 8,
           children: [

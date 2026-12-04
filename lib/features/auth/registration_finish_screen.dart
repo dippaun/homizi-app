@@ -118,10 +118,10 @@ class _RegistrationFinishScreenState
     if (runsPg) {
       unawaited(ref.read(pgOwnerModeProvider.notifier).enable());
     }
-    final role = registrationRoleForGoals(
-      {..._roles, ...stored},
-      pg: runsPg || ref.read(pgOwnerModeProvider).value == true,
-    );
+    final role = registrationRoleForGoals({
+      ..._roles,
+      ...stored,
+    }, pg: runsPg || ref.read(pgOwnerModeProvider).value == true);
     await context.push('${RoutePaths.registerPlan}?role=$role');
   }
 
@@ -266,14 +266,8 @@ class _RegistrationFinishScreenState
                   ),
                 ),
               ),
-              Text(
-                '2 of 7',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: HomiziColors.muted,
-                ),
-              ),
+              // No fixed "2 of 7": the plan that follows counts its own
+              // steps, and the two numbers disagreed.
               SizedBox(width: 16),
             ],
           ),
