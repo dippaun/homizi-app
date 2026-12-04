@@ -3,6 +3,7 @@ import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One face from `member_profile`, with a legacy `profiles` fallback.
@@ -232,6 +233,254 @@ abstract final class RegistrationRepository {
       return _plans[wire];
     }
     return _plans[wire];
+  }
+
+  /// The only write for a sign-up answer. Errors are raised for the field.
+  static Future<Map<String, dynamic>> saveAnswer({
+    required String role,
+    required String fieldKey,
+    required Object? value,
+    bool acceptedDefault = false,
+  }) async {
+    final client = _client;
+    final wire = RegistrationCodec.registrationRole(role);
+    if (client == null || userId == null || wire == null) {
+      throw const RegistrationSaveException('Not signed in');
+    }
+    try {
+      final raw = await client.rpc<dynamic>(
+        'save_registration_answer',
+        params: {
+          'p_role': wire,
+          'p_field': fieldKey,
+          'p_value': value,
+          'p_accepted_default': acceptedDefault,
+        },
+      );
+      if (raw is Map) {
+        final decoded = Map<String, dynamic>.from(raw);
+        _plans[wire] = decoded;
+        return decoded;
+      }
+    } on RegistrationSaveException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      final message = error.message.trim();
+      throw RegistrationSaveException(
+        message.isEmpty ? 'That answer could not be saved.' : message,
+      );
+    } on Object catch (error) {
+      throw RegistrationSaveException(registrationErrorText(error));
+    }
+    throw const RegistrationSaveException('That answer could not be saved.');
+  }
+
+  /// Saves registration fields from profile edit or priorities.
+  ///
+  /// A question the plan does not ask for this role is skipped. Any other
+  /// server error is raised so the screen can show it.
+  static Future<void> saveAskedAnswers({
+    required String role,
+    required Map<String, Object?> fields,
+  }) async {
+    if (userId == null || _client == null) {
+      return;
+    }
+    for (final entry in fields.entries) {
+      if (entry.key.isEmpty || entry.value == null) {
+        continue;
+      }
+      if (entry.value is String && (entry.value! as String).trim().isEmpty) {
+        continue;
+      }
+      if (entry.value is List && (entry.value! as List).isEmpty) {
+        continue;
+      }
+      try {
+        await saveAnswer(role: role, fieldKey: entry.key, value: entry.value);
+      } on RegistrationSaveException catch (error) {
+        if (registrationQuestionSkipped(error.message)) {
+          continue;
+        }
+        rethrow;
+      }
+    }
+  }
+
+  /// Profile edits of registration fields. Nothing is invented here.
+  static Map<String, Object?> profileRegistrationFields(
+    ProfileCreateDraft draft,
+  ) {
+    final fields = <String, Object?>{};
+    void put(String key, Object? value) {
+      if (value == null) {
+        return;
+      }
+      if (value is String && value.trim().isEmpty) {
+        return;
+      }
+      fields[key] = value;
+    }
+
+    put('first_name', draft.firstName.trim());
+    put(
+      'surname',
+      draft.surname.trim().isEmpty
+          ? draft.lastName.trim()
+          : draft.surname.trim(),
+    );
+    final publicName = profilePublicName(draft);
+    if (publicName.length >= 2 && publicName.length <= 40) {
+      put('public_name', publicName);
+    }
+    put('gender', RegistrationCodec.gender(draft.gender));
+    if (draft.birthYear != null &&
+        draft.birthMonth != null &&
+        draft.birthDay != null) {
+      final month = draft.birthMonth!.toString().padLeft(2, '0');
+      final day = draft.birthDay!.toString().padLeft(2, '0');
+      put('date_of_birth', '${draft.birthYear}-$month-$day');
+    }
+    if (draft.city.trim().length >= 2) {
+      put('current_city', draft.city.trim());
+    }
+    final languages = [
+      for (final name in draft.languages)
+        if (name.trim().isNotEmpty && name.toLowerCase() != 'other')
+          name.trim().toLowerCase(),
+    ];
+    if (languages.isNotEmpty) {
+      put('languages', languages);
+    }
+    put('smoking', RegistrationCodec.smoke(draft.smoking));
+    put('drinking', RegistrationCodec.smoke(draft.drinking));
+    put('food', RegistrationCodec.food(draft.food));
+    put('cooking', RegistrationCodec.cooking(draft.cooking));
+    put(
+      'sleep_schedule',
+      RegistrationCodec.sleep(profileTagged(draft.tags, 'sleep')),
+    );
+    put(
+      'guests',
+      RegistrationCodec.guests(profileTagged(draft.tags, 'guests')),
+    );
+    put(
+      'work_from_home',
+      RegistrationCodec.workFromHome(profileTagged(draft.tags, 'work')),
+    );
+    put('cleaning_style', _cleaningStyle(draft.cleaning));
+    put('occupation_type', RegistrationCodec.occupation(draft.occupation));
+    put('about_me', draft.about.trim());
+    put('organisation_name', draft.companyName.trim());
+    if (draft.budgetMin != null) {
+      put('budget_min', draft.budgetMin);
+    }
+    if (draft.budgetMax != null) {
+      put('budget_max', draft.budgetMax);
+    }
+    final looking = RegistrationCodec.lookingForAll(draft.lookingFor);
+    if (looking.isNotEmpty) {
+      put('looking_for', looking);
+    }
+    return fields;
+  }
+
+  static String? _cleaningStyle(String? raw) {
+    return switch (raw?.trim().toLowerCase()) {
+      'myself' || 'i clean my own space' => 'myself',
+      'shared' || 'shared cleaning' || 'we share the cleaning' => 'shared',
+      'house help' ||
+      'house_help' ||
+      'prefer to hire a house help' => 'house_help',
+      _ => null,
+    };
+  }
+
+  /// Priorities edits of the same tenant answers. Ranking stays on
+  /// match_preferences. Only values the person already set are written.
+  static Future<void> saveTenantPriorityAnswers({
+    String? city,
+    int? budgetMin,
+    int? budgetMax,
+    String? smoking,
+    String? drinking,
+    String? food,
+    String? sleep,
+    String? guests,
+    String? work,
+    int? cleanliness,
+  }) {
+    final fields = <String, Object?>{};
+    if ((city ?? '').trim().length >= 2) {
+      fields['search_city'] = city!.trim();
+    }
+    if (budgetMin != null && budgetMin > 0) {
+      fields['budget_min'] = budgetMin;
+    }
+    if (budgetMax != null && budgetMax > 0) {
+      fields['budget_max'] = budgetMax;
+    }
+    final smoke = RegistrationCodec.smoke(smoking);
+    final drink = RegistrationCodec.smoke(drinking);
+    final diet = RegistrationCodec.food(food);
+    final schedule = RegistrationCodec.sleep(sleep);
+    final guest = RegistrationCodec.guests(guests);
+    final home = RegistrationCodec.workFromHome(work);
+    if (smoke != null) {
+      fields['smoking'] = smoke;
+    }
+    if (drink != null) {
+      fields['drinking'] = drink;
+    }
+    if (diet != null) {
+      fields['food'] = diet;
+    }
+    if (schedule != null) {
+      fields['sleep_schedule'] = schedule;
+    }
+    if (guest != null) {
+      fields['guests'] = guest;
+    }
+    if (home != null) {
+      fields['work_from_home'] = home;
+    }
+    if (cleanliness != null && cleanliness >= 1 && cleanliness <= 5) {
+      fields['cleanliness'] = cleanliness;
+    }
+    return saveAskedAnswers(role: 'tenant', fields: fields);
+  }
+
+  static Future<List<String>> submitRegistration(String role) async {
+    final client = _client;
+    final wire = RegistrationCodec.registrationRole(role);
+    if (client == null || userId == null || wire == null) {
+      throw const RegistrationSaveException('Not signed in');
+    }
+    try {
+      final raw = await client.rpc<dynamic>(
+        'submit_role_registration',
+        params: {'p_role': wire},
+      );
+      if (raw is Map && raw['ok'] == false) {
+        final missing = raw['missing'];
+        lastMissing = missing is List
+            ? [for (final item in missing) item.toString()]
+            : const [];
+        return lastMissing;
+      }
+      lastMissing = const [];
+      _plans.remove(wire);
+      return const [];
+    } on RegistrationSaveException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      final message = error.message.trim();
+      throw RegistrationSaveException(
+        message.isEmpty ? 'Registration could not be submitted.' : message,
+      );
+    } on Object catch (error) {
+      throw RegistrationSaveException(registrationErrorText(error));
+    }
   }
 
   /// Keys the plan knows, and the ones still blank. Null when the plan could
@@ -712,13 +961,38 @@ abstract final class RegistrationRepository {
     if (row.length == 1) {
       return;
     }
-    try {
-      await startRole('tenant');
-      await client.from('role_tenant').upsert(row);
-    } on Object catch (error) {
-      debugPrint('role_tenant: $error');
-      return;
+    final fields = <String, Object?>{};
+    if (row['search_city'] != null) {
+      fields['search_city'] = row['search_city'];
     }
+    if (row['budget_min_inr'] != null) {
+      fields['budget_min'] = row['budget_min_inr'];
+    }
+    if (row['budget_max_inr'] != null) {
+      fields['budget_max'] = row['budget_max_inr'];
+    }
+    if (row['preferred_localities'] != null) {
+      fields['preferred_localities'] = row['preferred_localities'];
+    }
+    if (row['looking_for'] != null) {
+      fields['looking_for'] = row['looking_for'];
+    }
+    if (row['occupation_type'] != null) {
+      fields['occupation_type'] = row['occupation_type'];
+    }
+    if (row['about_me'] != null) {
+      fields['about_me'] = row['about_me'];
+    }
+    if (row['move_in_date'] != null) {
+      fields['move_in_date'] = row['move_in_date'];
+    }
+    if (row['furnishing_preference'] != null) {
+      fields['furnishing_preference'] = row['furnishing_preference'];
+    }
+    if (row['pets'] != null) {
+      fields['pets'] = row['pets'];
+    }
+    await saveAskedAnswers(role: 'tenant', fields: fields);
     await _saveOccupationLabel(client, id, occupation, job);
   }
 
@@ -795,25 +1069,35 @@ abstract final class RegistrationRepository {
     if (row.length == 1) {
       return;
     }
-    try {
-      await startRole('tenant');
-      await client.from('role_tenant_lifestyle').upsert(row);
-    } on Object catch (error) {
-      if (row['food'] == 'both' && '$error'.contains('rtl_food')) {
-        row.remove('food');
-        if (row.length > 1) {
-          try {
-            await client.from('role_tenant_lifestyle').upsert(row);
-            return;
-          } on Object catch (again) {
-            debugPrint('role_tenant_lifestyle: $again');
-            return;
-          }
-        }
+    final fields = <String, Object?>{};
+    void copy(String column, String fieldKey) {
+      if (row[column] != null) {
+        fields[fieldKey] = row[column];
       }
-      debugPrint('role_tenant_lifestyle: $error');
+    }
+
+    copy('smoking', 'smoking');
+    copy('drinking', 'drinking');
+    copy('food', 'food');
+    copy('cooking', 'cooking');
+    copy('sleep_schedule', 'sleep_schedule');
+    copy('guests', 'guests');
+    copy('work_from_home', 'work_from_home');
+    copy('cleanliness', 'cleanliness');
+    copy('flatmate_gender_pref', 'mate_gender');
+    await saveAskedAnswers(role: 'tenant', fields: fields);
+    final extra = <String, Object?>{'user_id': id};
+    if (row['pets_welcome'] != null) {
+      extra['pets_welcome'] = row['pets_welcome'];
+    }
+    if (row['flatmate_occupancy'] != null) {
+      extra['flatmate_occupancy'] = row['flatmate_occupancy'];
+    }
+    if (extra.length == 1) {
       return;
     }
+    await startRole('tenant');
+    await client.from('role_tenant_lifestyle').upsert(extra);
   }
 
   static Future<bool> mirrorOffices(List<Map<String, Object?>> offices) async {
@@ -951,18 +1235,13 @@ abstract final class RegistrationRepository {
     if (rankedKeys.isEmpty && must.isEmpty) {
       return;
     }
-    try {
-      await client.from('match_preferences').upsert({
-        'user_id': id,
-        'side': storedSide,
-        'ranked': rankedKeys,
-        'must_have': must,
-        'flexible': flex,
-      });
-    } on Object catch (error) {
-      debugPrint('match_preferences: $error');
-      return;
-    }
+    await client.from('match_preferences').upsert({
+      'user_id': id,
+      'side': storedSide,
+      'ranked': rankedKeys,
+      'must_have': must,
+      'flexible': flex,
+    });
   }
 
   static Future<Map<String, dynamic>?> loadMatch(String side) async {
@@ -971,21 +1250,16 @@ abstract final class RegistrationRepository {
     if (id == null || client == null) {
       return null;
     }
-    try {
-      final row = await client
-          .from('match_preferences')
-          .select('ranked, must_have, flexible')
-          .eq('user_id', id)
-          .eq('side', side == 'host' ? 'host' : 'tenant')
-          .maybeSingle();
-      if (row == null) {
-        return null;
-      }
-      return Map<String, dynamic>.from(row);
-    } on Object catch (error) {
-      debugPrint('match_preferences: $error');
+    final row = await client
+        .from('match_preferences')
+        .select('ranked, must_have, flexible')
+        .eq('user_id', id)
+        .eq('side', side == 'host' ? 'host' : 'tenant')
+        .maybeSingle();
+    if (row == null) {
       return null;
     }
+    return Map<String, dynamic>.from(row);
   }
 
   static Future<Map<String, dynamic>?> ownIdentity() async {
@@ -1809,8 +2083,9 @@ abstract final class RegistrationRepository {
     if (household == 'friends_group' && people != null) {
       extra['occupants_count'] = people;
     }
-    if (extra.length > 1) {
-      await client.from('role_tenant').upsert(extra);
+    extra.remove('user_id');
+    if (extra.isNotEmpty) {
+      await saveAskedAnswers(role: 'tenant', fields: extra);
     }
   }
 

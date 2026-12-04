@@ -115,10 +115,18 @@ class _RoleRedirectState extends State<_RoleRedirect> {
 }
 
 class ProfileCreateScreen extends ConsumerStatefulWidget {
-  const ProfileCreateScreen({this.registrationFinish = false, super.key});
+  const ProfileCreateScreen({
+    this.registrationFinish = false,
+    this.focusStep,
+    super.key,
+  });
 
   /// Post-login registration. Role was already chosen. Ends on "You're all set".
   final bool registrationFinish;
+
+  /// Open one existing screen (phone, email, photo, KYC, consent, place)
+  /// and return to the plan stepper when it is saved.
+  final int? focusStep;
 
   @override
   ConsumerState<ProfileCreateScreen> createState() =>
@@ -213,10 +221,19 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     _apply(ref.read(profileCreateStoreProvider).draft);
     RegistrationRepository.onMissing = _jumpToMissing;
     unawaited(_bootstrap());
-    if (widget.registrationFinish && _step < profileStepBasic) {
+    final focus = widget.focusStep;
+    if (focus != null) {
+      _step = focus.clamp(0, profileStepTerms);
+      if (_step == profileStepRules) {
+        _step = profileStepListing;
+      }
+    } else if (widget.registrationFinish && _step < profileStepBasic) {
       _step = profileStepBasic;
     }
-    if (widget.registrationFinish) {
+    if (_step == profileStepRules) {
+      _step = profileStepListing;
+    }
+    if (widget.focusStep == null && widget.registrationFinish) {
       _step = _advancePastFilled(_step);
     }
     if (widget.registrationFinish && _showDone) {
@@ -597,12 +614,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       _put('food', _choice(_food, profileFoodOptions, 'food preference'));
       _put('cooking', _choice(_cooking, profileCookingOptions, 'cooking'));
       _put('cleaning', _choice(_cleaning, profileCleaningOptions, 'cleaning'));
-    } else if (_step == profileStepListing) {
-      final draft = _draft();
-      if (!ownerRegistrationReady(draft, saved: _savedAnswers('owner')) ||
-          !brokerRegistrationReady(draft, saved: _savedAnswers('broker'))) {
-        _put('listing', 'Answer the questions on this page before continuing.');
-      }
     } else if (_step == profileStepBudget) {
       if (!registrationBudgetReady(_draft())) {
         _put(
@@ -628,6 +639,25 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
   Future<void> _continue() async {
     if (_showDone) {
       await _explore();
+      return;
+    }
+    if (widget.focusStep != null) {
+      final ok = _validate();
+      setState(() {});
+      if (!ok || _saving) {
+        return;
+      }
+      setState(() => _saving = true);
+      await _persist();
+      if (!mounted) {
+        return;
+      }
+      final router = GoRouter.maybeOf(context);
+      if (router != null && router.canPop()) {
+        router.pop();
+        return;
+      }
+      await Navigator.of(context).maybePop();
       return;
     }
     if (ref.read(demoLoginActiveProvider)) {
@@ -1662,7 +1692,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       profileStepPhoto => _photoStep(media),
       profileStepLifestyle => _lifestyleStep(),
       profileStepBudget => _budgetStep(),
-      profileStepRules => _rulesStep(),
+      profileStepRules => _listingStep(),
       profileStepListing => _listingStep(),
       _ => _termsStep(),
     };
@@ -2147,41 +2177,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     setState(() => _tags = profileWithTag(_tags, 'occupants', '$people'));
   }
 
-  Widget _rulesStep() {
-    final selected = profileAllowRules(_tags).toSet();
-    return Column(
-      key: const Key('profile-rules-step'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final rule in profileHouseRules)
-          CheckboxListTile(
-            key: Key('profile-rule-$rule'),
-            value: selected.contains(rule),
-            contentPadding: EdgeInsets.zero,
-            title: Text(homiziText(context, rule)),
-            onChanged: (value) {
-              setState(() {
-                final rules = profileAllowRules(_tags).toSet();
-                if (value ?? false) {
-                  rules.add(rule);
-                } else {
-                  rules.remove(rule);
-                }
-                final kept = [
-                  for (final tag in _tags)
-                    if (!tag.startsWith('allow:')) tag,
-                ];
-                _tags = [...kept, for (final item in rules) 'allow:$item'];
-              });
-            },
-          ),
-      ],
-    );
-  }
-
   Widget _listingStep() {
-    final host = _roles.contains('host');
-    final broker = _roles.contains('partner');
     return Column(
       key: const Key('profile-listing-step'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2193,13 +2189,6 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           ),
           style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
         ),
-        if (host || broker)
-          RoleRegistrationQuestions(
-            tags: _tags,
-            host: host,
-            broker: broker,
-            onTags: (next) => setState(() => _tags = next),
-          ),
         if (_errors['listing'] != null) _error(_errors['listing']!),
       ],
     );
@@ -3022,7 +3011,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       case profileStepBudget:
         return registrationBudgetReady(draft);
       case profileStepRules:
-        return draft.tags.contains('asked:rules');
+        return true;
       case profileStepListing:
         final host = draft.roles.contains('host');
         final partner = draft.roles.contains('partner');

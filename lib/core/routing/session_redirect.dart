@@ -41,6 +41,7 @@ String? sessionRedirect({
   // and must not bounce to sign-in. Profile details and inquiries stay
   // behind the gate.
   if (path == RoutePaths.profileCreate ||
+      path == RoutePaths.registerPlan ||
       path == RoutePaths.profileRole ||
       path == RoutePaths.personalize ||
       isRoleOnboardingPath(path) ||

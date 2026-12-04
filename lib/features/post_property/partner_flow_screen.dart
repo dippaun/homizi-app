@@ -18,8 +18,8 @@ import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
-import 'package:homizi/features/profile_create/role_questions.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
+import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 const partnerSteps = ['Basic Info', 'Business Details', 'Verification'];
@@ -677,11 +677,15 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           ).copyWith(counterText: ''),
         ),
         if (type == 'pg')
-          PgRegistrationQuestions(
-            answers: ref.watch(partnerApplicationProvider).answers,
-            onAnswer: (key, value) => ref
-                .read(partnerApplicationProvider.notifier)
-                .setAnswer(key, value),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('pg-plan-questions'),
+              onPressed: () => context.push(
+                '${RoutePaths.registerPlan}?role=${registrationRoleForGoals(const ['pg'], pg: true)}',
+              ),
+              child: Text(homiziText(context, 'PG questions')),
+            ),
           ),
         Align(
           alignment: Alignment.centerRight,

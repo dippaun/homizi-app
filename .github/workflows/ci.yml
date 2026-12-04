@@ -41,3 +41,20 @@ jobs:
 
       - name: Run row-level security tests
         run: supabase test db
+
+  rules-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Question rules
+        working-directory: supabase/tests/rules-engine/test-rules
+        run: npm install && npm test
+
+      - name: Matching
+        working-directory: supabase/tests/rules-engine/test-matching
+        run: npm install && npm test

@@ -244,8 +244,6 @@ void main() {
 
     expect(find.text('Budget and move-in'), findsOneWidget);
     await _continue(tester);
-    expect(find.text('House rules'), findsOneWidget);
-    await _continue(tester);
     expect(find.text('Your home'), findsOneWidget);
     await _continue(tester);
 

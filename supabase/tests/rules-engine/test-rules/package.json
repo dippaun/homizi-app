@@ -1,0 +1,3 @@
+{ "name": "homizi-rules-test", "private": true, "type": "module",
+  "scripts": { "test": "node rules.test.mjs" },
+  "dependencies": { "@electric-sql/pglite": "^0.2.0" } }
