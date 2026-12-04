@@ -10,6 +10,9 @@ import 'package:homizi/features/discovery/domain/listing_sort.dart';
 import 'package:homizi/features/discovery/listing_card.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
+import 'package:homizi/features/matching/match_ai_facts.dart';
+import 'package:homizi/features/matching/match_ai_store.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 
 /// Match-sorted homes on the hub. Recent searches and recent areas stay off
 /// this page; they are not built here.
@@ -24,12 +27,14 @@ class HomeMatches extends ConsumerWidget {
     if (!loading && (listings.isEmpty || matches.isEmpty)) {
       return const SizedBox.shrink();
     }
+    final profile = ref.watch(matchAiProfileProvider);
     final ordered = sortListings(
       listings,
       ListingSort.bestMatch,
       matchScores: {
         for (final entry in matches.entries) entry.key: entry.value.score,
       },
+      tieBreaks: listingTieMap(profile, listings),
     );
     final best = [
       for (final listing in ordered)
@@ -48,6 +53,7 @@ class HomeMatches extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const MatchAiPromptStrip(),
           if (best.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(

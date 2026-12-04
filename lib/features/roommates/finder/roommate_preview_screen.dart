@@ -14,6 +14,9 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/matching/match_ai.dart';
+import 'package:homizi/features/matching/match_ai_facts.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
@@ -22,6 +25,7 @@ import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
 import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
+import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -216,6 +220,14 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
                                     ),
                                   ),
                                 ),
+                              ),
+                            ),
+                            const MatchAiPromptStrip(),
+                            MatchAiExplanationSlot(
+                              request: _roommateAiRequest(
+                                ref,
+                                person,
+                                snapshot,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -707,4 +719,35 @@ IconData _habitIcon(String label) {
     return Icons.laptop_mac;
   }
   return Icons.auto_awesome;
+}
+
+MatchAiRequest _roommateAiRequest(
+  WidgetRef ref,
+  FinderPerson person,
+  FinderSnapshot snapshot,
+) {
+  final priorities = ref.watch(searchPrioritiesProvider);
+  final scored = scoreFinderPerson(
+    snapshot.requirements,
+    person,
+    ask: snapshot.ask,
+    saved: snapshot.requirementsSaved,
+  );
+  final facts = personCandidateFacts(
+    city: person.traits.city,
+    traits: person.traits,
+  );
+  if (person.about.trim().isNotEmpty) {
+    facts['about'] = person.about.trim();
+  }
+  return MatchAiRequest(
+    targetKind: 'roommate',
+    targetId: person.id,
+    viewer: matchAiAnswered(priorities: priorities),
+    viewerBio: matchAiBio('', priorities.lifestyleNote),
+    other: facts,
+    otherText: person.about,
+    factors: factorsFromReport(scored.report),
+    shownPercent: person.seeker.score,
+  );
 }

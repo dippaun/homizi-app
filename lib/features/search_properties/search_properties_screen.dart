@@ -19,6 +19,8 @@ import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
+import 'package:homizi/features/matching/match_ai_facts.dart';
+import 'package:homizi/features/matching/match_ai_store.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/office/remember_office.dart';
 import 'package:homizi/features/personalize/personalization.dart';
@@ -136,7 +138,14 @@ class _SearchPropertiesScreenState
           .replace(
             listings.isEmpty
                 ? const <RankedHome>[]
-                : rankHomes(listings: listings, search: saved),
+                : rankHomes(
+                    listings: listings,
+                    search: saved,
+                    tieBreaks: listingTieMap(
+                      ref.read(matchAiProfileProvider),
+                      listings,
+                    ),
+                  ),
           );
       if (!mounted) {
         return;
@@ -395,7 +404,14 @@ class _SearchPropertiesScreenState
         .replace(
           listings.isEmpty
               ? const <RankedHome>[]
-              : rankHomes(listings: listings, search: draft),
+              : rankHomes(
+                  listings: listings,
+                  search: draft,
+                  tieBreaks: listingTieMap(
+                    ref.read(matchAiProfileProvider),
+                    listings,
+                  ),
+                ),
         );
     setState(() {
       _draft = draft;
@@ -1118,9 +1134,15 @@ final searchDeckHomesProvider = Provider<List<RankedHome>>((ref) {
     return const [];
   }
   final score = ref.watch(listingScorerProvider);
-  return rankedByMatch(kept, {
+  final profile = ref.watch(matchAiProfileProvider);
+  final scored = {
     for (final home in kept) home.listing.id: score(home.listing),
-  });
+  };
+  return rankedByMatch(
+    kept,
+    scored,
+    tieBreaks: listingTieMap(profile, [for (final home in kept) home.listing]),
+  );
 });
 
 class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
@@ -1172,7 +1194,16 @@ class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
       }
       ref
           .read(rankedHomesProvider.notifier)
-          .replace(rankHomes(listings: listings, search: search));
+          .replace(
+            rankHomes(
+              listings: listings,
+              search: search,
+              tieBreaks: listingTieMap(
+                ref.read(matchAiProfileProvider),
+                listings,
+              ),
+            ),
+          );
     } finally {
       if (mounted) {
         setState(() => _preparing = false);

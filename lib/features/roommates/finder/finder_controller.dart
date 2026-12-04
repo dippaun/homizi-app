@@ -9,6 +9,9 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/matching/match_ai.dart';
+import 'package:homizi/features/matching/match_ai_facts.dart';
+import 'package:homizi/features/matching/match_ai_store.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
@@ -43,6 +46,7 @@ class FinderSnapshot {
     this.requirementsSaved = false,
     this.viewerReady = false,
     this.viewerUserId = '',
+    this.aiProfile,
   });
 
   final bool loading;
@@ -76,6 +80,9 @@ class FinderSnapshot {
   /// Auth user the [city] was read for.
   final String viewerUserId;
 
+  /// Cached AI profile. Used only to break equal percents.
+  final MatchAiProfile? aiProfile;
+
   factory FinderSnapshot.loading() {
     return FinderSnapshot(
       loading: true,
@@ -104,6 +111,10 @@ class FinderSnapshot {
       final byScore = b.seeker.score.compareTo(a.seeker.score);
       if (byScore != 0) {
         return byScore;
+      }
+      final byTie = personTie(aiProfile, b).compareTo(personTie(aiProfile, a));
+      if (byTie != 0) {
+        return byTie;
       }
       return a.name.compareTo(b.name);
     });
@@ -202,6 +213,8 @@ class FinderSnapshot {
     bool? requirementsSaved,
     bool? viewerReady,
     String? viewerUserId,
+    MatchAiProfile? aiProfile,
+    bool clearAi = false,
   }) {
     return FinderSnapshot(
       loading: loading ?? this.loading,
@@ -223,6 +236,7 @@ class FinderSnapshot {
       requirementsSaved: requirementsSaved ?? this.requirementsSaved,
       viewerReady: viewerReady ?? this.viewerReady,
       viewerUserId: viewerUserId ?? this.viewerUserId,
+      aiProfile: clearAi ? null : (aiProfile ?? this.aiProfile),
     );
   }
 }
@@ -274,6 +288,12 @@ class FinderController extends Notifier<FinderSnapshot> {
 
   @override
   FinderSnapshot build() {
+    ref.listen(matchAiProfileProvider, (previous, next) {
+      if (!ref.mounted || state.aiProfile == next) {
+        return;
+      }
+      state = state.copyWith(aiProfile: next, clearAi: next == null);
+    });
     final resume = ResumeRefresh(() {
       if (ref.mounted) {
         unawaited(load(silent: true));
@@ -299,6 +319,7 @@ class FinderController extends Notifier<FinderSnapshot> {
         city: '',
         people: const [],
         viewerReady: false,
+        aiProfile: ref.read(matchAiProfileProvider),
       );
       if (next != null && next.isNotEmpty) {
         unawaited(load());
@@ -319,6 +340,7 @@ class FinderController extends Notifier<FinderSnapshot> {
     return FinderSnapshot.loading().copyWith(
       localities: place.localities,
       radiusKm: place.radiusKm,
+      aiProfile: ref.read(matchAiProfileProvider),
     );
   }
 

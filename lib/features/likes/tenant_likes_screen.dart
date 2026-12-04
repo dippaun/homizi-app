@@ -25,6 +25,10 @@ import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
+import 'package:homizi/features/matching/match_ai.dart';
+import 'package:homizi/features/matching/match_ai_facts.dart';
+import 'package:homizi/features/matching/match_ai_store.dart';
+import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
@@ -188,7 +192,18 @@ List<Listing> _likedHomes(WidgetRef ref) {
     for (final id in discovery.likedIds)
       if (isUuid(id)) ?discovery.byId(id),
   ];
-  return orderListingsByCity(homes, ref.watch(feedCityProvider));
+  final scoreOf = ref.watch(signedInProvider)
+      ? ref.watch(listingScorerProvider)
+      : null;
+  return orderListingsByCity(
+    homes,
+    ref.watch(feedCityProvider),
+    matchScores: {
+      if (scoreOf != null)
+        for (final home in homes) home.id: scoreOf(home).score,
+    },
+    tieBreaks: listingTieMap(ref.watch(matchAiProfileProvider), homes),
+  );
 }
 
 List<FinderPerson> _likedPeople(WidgetRef ref) {
@@ -197,13 +212,24 @@ List<FinderPerson> _likedPeople(WidgetRef ref) {
     return const [];
   }
   final city = ref.watch(feedCityProvider);
-  return [
+  final people = [
     for (final person in finder.people)
       if (isUuid(person.id) &&
           finder.interested.contains(person.id) &&
           _sameCity(person.traits.city, city))
         person,
   ];
+  final profile = ref.watch(matchAiProfileProvider);
+  people.sort((a, b) {
+    return compareScoreThenAi(
+      scoreA: a.seeker.score,
+      scoreB: b.seeker.score,
+      tieA: personTie(profile, a),
+      tieB: personTie(profile, b),
+      fallback: () => a.name.compareTo(b.name),
+    );
+  });
+  return people;
 }
 
 List<FinderPerson> _matchedPeople(WidgetRef ref) {
@@ -289,6 +315,7 @@ class _LikedPane extends ConsumerWidget {
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const MatchAiPromptStrip(),
         if (matched > 0) ...[
           GestureDetector(
             onTap: onOpenMatches,
@@ -499,6 +526,7 @@ class _LiveLikedPane extends StatelessWidget {
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const MatchAiPromptStrip(),
         if (matched > 0) ...[
           GestureDetector(
             onTap: onOpenMatches,
