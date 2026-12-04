@@ -5,6 +5,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
 
@@ -41,10 +42,19 @@ class RoommateCard extends ConsumerWidget {
         badgeKey: Key('compatibility-chip-${seeker.id}'),
       ),
       chips: [
-        if (ageProfessionLine(age: seeker.age, profession: seeker.profession)
-            .isNotEmpty)
+        if (ageProfessionLine(
+          age: seeker.age,
+          profession: engineShowsDetail(EngineDetail.occupation)
+              ? seeker.profession
+              : '',
+        ).isNotEmpty)
           HomiziPhotoChip(
-            ageProfessionLine(age: seeker.age, profession: seeker.profession),
+            ageProfessionLine(
+              age: seeker.age,
+              profession: engineShowsDetail(EngineDetail.occupation)
+                  ? seeker.profession
+                  : '',
+            ),
           ),
         HomiziPhotoChip(seeker.moveInLabel),
         if (trust.aadhaarVerified) const HomiziPhotoChip('Aadhaar verified'),

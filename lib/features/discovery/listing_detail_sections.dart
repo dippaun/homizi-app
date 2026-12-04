@@ -34,6 +34,7 @@ import 'package:homizi/features/nearby/nearby_places_page.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 
 /// Company and office place on one line. A company that repeats the place
 /// is not printed twice.
@@ -1202,14 +1203,16 @@ class ListingHostRow extends ConsumerWidget {
             ),
           ),
         ),
-        if (listing.hostOccupation.isNotEmpty) ...[
+        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+            listing.hostOccupation.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
             homiziText(context, listing.hostOccupation),
             style: const TextStyle(color: HomiziColors.inkSoft),
           ),
         ],
-        if (replyLabel != null) ...[
+        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+            replyLabel != null) ...[
           const SizedBox(height: 8),
           Text(
             homiziText(context, replyLabel!),
@@ -1383,7 +1386,6 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
     );
   }
 }
-
 
 class ListingActionBar extends StatelessWidget {
   const ListingActionBar({

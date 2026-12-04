@@ -10,6 +10,7 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -145,21 +146,23 @@ class _RoommateProfilePaneState extends ConsumerState<RoommateProfilePane> {
                 label: 'Gender',
                 value: _genderLabel(ask.ownGender),
               ),
-              _Inherited(
-                icon: Icons.work_outline,
-                label: 'Occupation',
-                value: _profile.occupation,
-              ),
+              if (engineShowsDetail(EngineDetail.occupation))
+                _Inherited(
+                  icon: Icons.work_outline,
+                  label: 'Occupation',
+                  value: _profile.occupation,
+                ),
               _Inherited(
                 icon: Icons.apartment,
                 label: 'Office',
                 value: _office,
               ),
-              _Inherited(
-                icon: Icons.notes_outlined,
-                label: 'Bio',
-                value: _profile.bio,
-              ),
+              if (engineShowsDetail(EngineDetail.bio))
+                _Inherited(
+                  icon: Icons.notes_outlined,
+                  label: 'Bio',
+                  value: _profile.bio,
+                ),
               _Inherited(
                 icon: Icons.location_city_outlined,
                 label: 'City',
@@ -170,11 +173,12 @@ class _RoommateProfilePaneState extends ConsumerState<RoommateProfilePane> {
                 label: 'Phone',
                 value: session.phoneVerified ? 'Verified' : '',
               ),
-              _Inherited(
-                icon: Icons.mail_outline,
-                label: 'Email',
-                value: session.emailVerified ? 'Verified' : '',
-              ),
+              if (engineShowsDetail(EngineDetail.email))
+                _Inherited(
+                  icon: Icons.mail_outline,
+                  label: 'Email',
+                  value: session.emailVerified ? 'Verified' : '',
+                ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(

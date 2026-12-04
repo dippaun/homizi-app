@@ -30,17 +30,19 @@ void main() {
       containsAll([
         'photo',
         'name',
-        'bio',
         'phone',
-        'email',
         'gender',
         'birth',
         'city',
-        'occupation',
         'office',
         'priorities',
         'roommate',
       ]),
+    );
+    // Trim 20261210: bio, email and occupation are no longer asked.
+    expect(
+      empty.gaps.map((gap) => gap.field),
+      isNot(containsAll(['bio', 'email', 'occupation'])),
     );
     expect(empty.line, isNot('Profile complete ✓'));
 

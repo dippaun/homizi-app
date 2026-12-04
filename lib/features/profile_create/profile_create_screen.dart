@@ -43,6 +43,7 @@ import 'package:homizi/features/profile_create/profile_email_otp.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/profile_create/public_profile.dart';
 import 'package:homizi/features/profile_create/role_questions.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -70,14 +71,14 @@ const _stepTitles = <String>[
 
 const _stepDetails = <String>[
   'Choose one or more roles (Tenant, Owner/Host, Property Partner, Home-Sharer).',
-  'Name, date of birth, occupation, and the city you live in.',
+  'Name, date of birth, and the city you live in.',
   'Save the workplace commute uses. You can change it later from Profile.',
   'Select your preferred languages (e.g., Hindi, English, Marathi, Gujarati).',
-  'Verify your mobile number and email with OTP.',
+  'Verify your mobile number with OTP.',
   'Verify your identity using Aadhaar with OTP.',
   'Capture a live selfie for identity verification (used only for verification and kept private).',
   'Choose a profile photo to appear on your public profile or use your verified selfie (optional).',
-  'Smoking, drinking, food, cooking, cleaning, pets, sleep, guests, and work style.',
+  'Smoking, drinking, food, cooking, pets, sleep, guests, and work style.',
   'Monthly budget and when you want to move.',
   'What the home should allow. Skip any rule you do not mind.',
   'Listing a home comes after this. The same profile is used on the listing.',
@@ -556,7 +557,9 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         'nickname',
         validatePersonName(_nickname.text, 'Enter a nick name.'),
       );
-      _put('surname', validatePersonName(_surname.text, 'Enter a surname.'));
+      if (engineShowsDetail(EngineDetail.surname)) {
+        _put('surname', validatePersonName(_surname.text, 'Enter a surname.'));
+      }
       _put(
         'dob',
         validateDateOfBirth(
@@ -566,7 +569,9 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         ),
       );
       _put('gender', _gender == null ? 'Choose a gender.' : null);
-      _put('occupation', validateOccupation(_occupation));
+      if (engineShowsDetail(EngineDetail.occupation)) {
+        _put('occupation', validateOccupation(_occupation));
+      }
       _put(
         'city',
         _cityField.text.trim().length < 2 ? 'Enter your city.' : null,
@@ -586,12 +591,19 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         _put('emailOtp', null);
       } else {
         _put('mobile', validateIndianMobile(_mobile.text));
-        _put('email', validateEmailAddress(_email.text));
+        if (engineShowsDetail(EngineDetail.email)) {
+          _put('email', validateEmailAddress(_email.text));
+        }
         _put(
           'mobileOtp',
           _mobileVerified ? null : 'Verify your mobile number.',
         );
-        _put('emailOtp', _emailVerified ? null : 'Verify your email address.');
+        if (engineShowsDetail(EngineDetail.email)) {
+          _put(
+            'emailOtp',
+            _emailVerified ? null : 'Verify your email address.',
+          );
+        }
       }
     } else if (_step == profileStepSelfie) {
       if (ref.read(demoLoginActiveProvider)) {
@@ -618,7 +630,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       if (!registrationBudgetReady(_draft())) {
         _put(
           'budget',
-          'Choose a home size, stay, move-in flexibility, and who is moving in.',
+          'Choose a home size, move-in flexibility, and who is moving in.',
         );
       }
     } else if (_step == profileStepTerms && !_showDone) {
@@ -1722,16 +1734,17 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           icon: RealLifeIcons.badge,
           textCapitalization: TextCapitalization.words,
         ),
-        KitTextField(
-          fieldKey: const Key('profile-create-surname'),
-          label: 'Surname',
-          controller: _surname,
-          hint: 'Shah',
-          helper: 'Shown with your nick name on your public profile.',
-          error: _errors['surname'],
-          icon: RealLifeIcons.person,
-          textCapitalization: TextCapitalization.words,
-        ),
+        if (engineShowsDetail(EngineDetail.surname))
+          KitTextField(
+            fieldKey: const Key('profile-create-surname'),
+            label: 'Surname',
+            controller: _surname,
+            hint: 'Shah',
+            helper: 'Shown with your nick name on your public profile.',
+            error: _errors['surname'],
+            icon: RealLifeIcons.person,
+            textCapitalization: TextCapitalization.words,
+          ),
         const SizedBox(height: 12),
         Text(
           homiziText(context, 'Date of Birth'),
@@ -1815,12 +1828,13 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           ),
         if (_errors['gender'] != null) _error(_errors['gender']!),
         const SizedBox(height: 12),
-        OccupationPicker(
-          key: const Key('profile-create-occupation'),
-          selected: _occupation,
-          error: _errors['occupation'],
-          onSelected: (value) => setState(() => _occupation = value),
-        ),
+        if (engineShowsDetail(EngineDetail.occupation))
+          OccupationPicker(
+            key: const Key('profile-create-occupation'),
+            selected: _occupation,
+            error: _errors['occupation'],
+            onSelected: (value) => setState(() => _occupation = value),
+          ),
         PlaceAutocompleteField(
           controller: _cityField,
           fieldKey: const Key('profile-create-city'),
@@ -2020,36 +2034,37 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           ],
           onChanged: _setBhk,
         ),
-        KitChoiceField<String>(
-          label: 'How long will you stay?',
-          icon: Icons.calendar_month_outlined,
-          selected: answeredStay(_tags),
-          options: const [
-            KitOption(
-              value: 'under_6_months',
-              label: 'Under 6 months',
-              key: Key('profile-stay-under-6'),
-            ),
-            KitOption(
-              value: '6_to_11_months',
-              label: '6–11 months',
-              key: Key('profile-stay-6-11'),
-            ),
-            KitOption(
-              value: '1_to_2_years',
-              label: '1–2 years',
-              key: Key('profile-stay-1-2'),
-            ),
-            KitOption(
-              value: 'over_2_years',
-              label: 'Over 2 years',
-              key: Key('profile-stay-over-2'),
-            ),
-          ],
-          onChanged: (value) => setState(() {
-            _tags = profileWithTag(_tags, 'stay', value);
-          }),
-        ),
+        if (engineShowsDetail(EngineDetail.stayDuration))
+          KitChoiceField<String>(
+            label: 'How long will you stay?',
+            icon: Icons.calendar_month_outlined,
+            selected: answeredStay(_tags),
+            options: const [
+              KitOption(
+                value: 'under_6_months',
+                label: 'Under 6 months',
+                key: Key('profile-stay-under-6'),
+              ),
+              KitOption(
+                value: '6_to_11_months',
+                label: '6–11 months',
+                key: Key('profile-stay-6-11'),
+              ),
+              KitOption(
+                value: '1_to_2_years',
+                label: '1–2 years',
+                key: Key('profile-stay-1-2'),
+              ),
+              KitOption(
+                value: 'over_2_years',
+                label: 'Over 2 years',
+                key: Key('profile-stay-over-2'),
+              ),
+            ],
+            onChanged: (value) => setState(() {
+              _tags = profileWithTag(_tags, 'stay', value);
+            }),
+          ),
         if (moveInFlexibility(_moveField.text) == null)
           KitChoiceField<String>(
             label: 'How flexible is that date?',
@@ -2094,7 +2109,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
             }
           }),
         ),
-        if (answeredHousehold(_tags) == 'friends_group')
+        if (engineShowsDetail(EngineDetail.occupantsCount) &&
+            answeredHousehold(_tags) == 'friends_group')
           Row(
             children: [
               Expanded(
@@ -2273,30 +2289,32 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           phoneSendLabel: phoneLabel,
           onSendSms: () => unawaited(_sendMobile(PhoneOtpChannel.sms)),
         ),
-        const SizedBox(height: 16),
-        _otpBlock(
-          label: 'Email Address',
-          fieldKey: 'profile-create-email',
-          sendKey: 'profile-create-email-send',
-          otpKey: 'profile-create-email-otp',
-          verifyKey: 'profile-create-email-verify',
-          checkKey: 'profile-create-email-check',
-          controller: _email,
-          otpController: _emailOtp,
-          sent: _emailOtpSent,
-          verified: _emailVerified,
-          error: _errors['email'],
-          otpError: _errors['emailOtp'],
-          onSend: _sendEmail,
-          onVerify: () => unawaited(_verifyEmail()),
-          solidActions: true,
-          resendWait: _emailResendSeconds,
-          busy: _emailBusy,
-          notice: _emailNotice,
-          note: emailHosted && _emailOtpSent ? otpExpiryHint : null,
-          verifyLocked: _emailAttempts.blocked,
-          digitsOnly: true,
-        ),
+        if (engineShowsDetail(EngineDetail.email)) ...[
+          const SizedBox(height: 16),
+          _otpBlock(
+            label: 'Email Address',
+            fieldKey: 'profile-create-email',
+            sendKey: 'profile-create-email-send',
+            otpKey: 'profile-create-email-otp',
+            verifyKey: 'profile-create-email-verify',
+            checkKey: 'profile-create-email-check',
+            controller: _email,
+            otpController: _emailOtp,
+            sent: _emailOtpSent,
+            verified: _emailVerified,
+            error: _errors['email'],
+            otpError: _errors['emailOtp'],
+            onSend: _sendEmail,
+            onVerify: () => unawaited(_verifyEmail()),
+            solidActions: true,
+            resendWait: _emailResendSeconds,
+            busy: _emailBusy,
+            notice: _emailNotice,
+            note: emailHosted && _emailOtpSent ? otpExpiryHint : null,
+            verifyLocked: _emailAttempts.blocked,
+            digitsOnly: true,
+          ),
+        ],
       ],
     );
   }
@@ -2770,9 +2788,10 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         _choiceRow('Cooking', profileCookingOptions, _cooking, (value) {
           setState(() => _cooking = value);
         }, 'cooking'),
-        _choiceRow('Cleaning', profileCleaningOptions, _cleaning, (value) {
-          setState(() => _cleaning = value);
-        }, 'cleaning'),
+        if (engineShowsDetail(EngineDetail.cleaningStyle))
+          _choiceRow('Cleaning', profileCleaningOptions, _cleaning, (value) {
+            setState(() => _cleaning = value);
+          }, 'cleaning'),
         _choiceRow('Pets', profilePetOptions, _pets, (value) {
           setState(() => _pets = value);
         }, 'pets'),
@@ -2784,14 +2803,15 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         ]),
         _tagChoice('Work style', 'work', const ['office', 'hybrid', 'home']),
         const SizedBox(height: 8),
-        const _InfoCard(
+        _InfoCard(
           title: 'Lifestyle & Preferences',
           lines: [
             'Smoking — Yes / No / Occasional / Prefer not to say',
             'Drinking — Yes / No / Occasional / Prefer not to say',
             'Food Preference — Veg / Non-Veg / Both / Prefer not to say',
             'Cooking — Cook myself / Shared cooking / Prefer to hire a cook',
-            'Cleaning — Myself / Shared cleaning / Prefer to hire a house help',
+            if (engineShowsDetail(EngineDetail.cleaningStyle))
+              'Cleaning — Myself / Shared cleaning / Prefer to hire a house help',
           ],
         ),
       ],
@@ -2996,7 +3016,8 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       case profileStepBasic:
         return profilePublicName(draft).length >= 2 &&
             draft.city.trim().isNotEmpty &&
-            validateOccupation(draft.occupation) == null;
+            (!engineShowsDetail(EngineDetail.occupation) ||
+                validateOccupation(draft.occupation) == null);
       case profileStepOffice:
         final office = ref.read(officeRepositoryProvider).primary;
         return office != null && office.hasCoordinates;
@@ -3096,7 +3117,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
             label: 'Mobile Verified',
             color: profileVerifiedGreen,
           ),
-        if (draft.emailVerified)
+        if (engineShowsDetail(EngineDetail.email) && draft.emailVerified)
           const ProfileCheckLine(
             label: 'Email Verified',
             color: profileVerifiedGreen,

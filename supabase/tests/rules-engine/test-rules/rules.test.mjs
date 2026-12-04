@@ -11,7 +11,8 @@ const db = new PGlite();
 for (const f of ['./prelude.sql', './central_part1.sql', './central_seed.sql', './prelude2.sql',
                  '../../../migrations/20261208100000_matching_single_source.sql',
                  '../../../migrations/20261209100000_question_rules_and_learning.sql',
-                 '../../../migrations/20261209100000_question_rules_and_learning.sql']) await db.exec(here(f));
+                 '../../../migrations/20261209100000_question_rules_and_learning.sql',
+                 '../../../migrations/20261210100000_trim_unused_signup_questions.sql']) await db.exec(here(f));
 
 const q = async (sql, p = []) => (await db.query(sql, p)).rows;
 const as = (uid) => db.exec(`set test.uid = '${uid ?? ''}'`);
@@ -57,13 +58,13 @@ await as(VIKRAM);
 const b = await plan('broker');
 for (const k of ['food', 'smoking', 'budget_max', 'move_in_date', 'mate_gender', 'looking_for'])
   assert.ok(!keys(b).includes(k), `broker must not see ${k}`);
-assert.ok(keys(b).includes('commission_model') && keys(b).includes('broker_cities'));
-assert.equal(field(b, 'gender').required, false);
-ok('broker: no tenant questions; brokerage, coverage and fee questions instead');
+assert.ok(!keys(b).includes('commission_model') && !keys(b).includes('broker_cities'));
+assert.ok(!keys(b).includes('gender'), 'host roles are not asked gender (not scored for them)');
+ok('broker: no tenant questions and no unused brokerage questions (trim 20261210)');
 await as(MEERA);
 const o = await plan('owner');
-assert.ok(!keys(o).includes('food') && !keys(o).includes('budget_max') && keys(o).includes('preferred_tenant_types'));
-ok('owner: no tenant questions; gender optional');
+assert.ok(!keys(o).includes('food') && !keys(o).includes('budget_max') && !keys(o).includes('preferred_tenant_types'));
+ok('owner: no tenant questions; owner business questions trimmed (trim 20261210)');
 
 // ── Defaults from the profile ──────────────────────────────────────────
 await as(ANANYA);
@@ -81,9 +82,6 @@ assert.equal(f.state, 'empty'); assert.equal(f.default, null);
 ok('non-binary: no guess, nothing pre-selected');
 assert.equal(field(await plan('tenant'), 'search_city').default, 'Bengaluru');
 ok('"City you want to live in" starts on the city they live in');
-await as(VIKRAM);
-assert.deepEqual(field(b, 'broker_cities').default, ['Pune']);
-ok('broker "Cities you cover" starts on their city');
 
 await as(ANANYA);
 p = await save('tenant', 'mate_gender', 'women', true);

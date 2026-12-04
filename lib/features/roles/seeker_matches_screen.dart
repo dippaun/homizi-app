@@ -18,6 +18,7 @@ import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
@@ -687,8 +688,9 @@ class _SeekerCard extends StatelessWidget {
           HomiziCardChip(
             [
               if (profile.age != null) '${profile.age}',
-              profile.occupationLabel,
-            ].join(' · '),
+              if (engineShowsDetail(EngineDetail.occupation))
+                profile.occupationLabel,
+            ].where((part) => part.trim().isNotEmpty).join(' · '),
           ),
         ],
         actions: [
@@ -952,9 +954,10 @@ class _TopSeekerCard extends StatelessWidget {
         chips: [
           HomiziCardChip(
             [
-              profile.occupationLabel,
+              if (engineShowsDetail(EngineDetail.occupation))
+                profile.occupationLabel,
               if (profile.age != null) '${profile.age} yrs',
-            ].join(' · '),
+            ].where((part) => part.trim().isNotEmpty).join(' · '),
           ),
         ],
         actions: [

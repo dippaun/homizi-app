@@ -20,6 +20,7 @@ import 'package:homizi/features/profile/profile_dashboard_model.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
 import 'package:homizi/features/profile/profile_section_page.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -455,65 +456,75 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
             ),
           ),
-          _row(
-            label: 'Surname',
-            value: _surname,
-            empty: 'Add your surname',
-            rowKey: const Key('profile-edit-surname'),
-            onTap: () => unawaited(
-              _editText(
-                title: 'Surname',
-                initial: _surname,
-                capitalization: TextCapitalization.words,
-                apply: (value) => _surname = value,
+          if (engineShowsDetail(EngineDetail.surname)) ...[
+            _row(
+              label: 'Surname',
+              value: _surname,
+              empty: 'Add your surname',
+              rowKey: const Key('profile-edit-surname'),
+              onTap: () => unawaited(
+                _editText(
+                  title: 'Surname',
+                  initial: _surname,
+                  capitalization: TextCapitalization.words,
+                  apply: (value) => _surname = value,
+                ),
               ),
             ),
-          ),
-          _row(
-            label: 'Full name',
-            value: fullName,
-            empty: 'Full name stays private',
-            caption: 'Stays private',
-            rowKey: const Key('profile-edit-full-name'),
-            onTap: () => unawaited(_editFullName()),
-          ),
-          _row(
-            label: 'Bio',
-            value: _about,
-            empty: 'Add a bio',
-            rowKey: const Key('profile-edit-about'),
-            onTap: () => unawaited(
-              _editText(
-                title: 'Bio',
-                initial: _about,
-                maxLines: 5,
-                fieldKey: const Key('profile-edit-about-field'),
-                capitalization: TextCapitalization.sentences,
-                apply: (value) => _about = value,
+          ],
+          if (engineShowsDetail(EngineDetail.surname)) ...[
+            _row(
+              label: 'Full name',
+              value: fullName,
+              empty: 'Full name stays private',
+              caption: 'Stays private',
+              rowKey: const Key('profile-edit-full-name'),
+              onTap: () => unawaited(_editFullName()),
+            ),
+          ],
+          if (engineShowsDetail(EngineDetail.bio)) ...[
+            _row(
+              label: 'Bio',
+              value: _about,
+              empty: 'Add a bio',
+              rowKey: const Key('profile-edit-about'),
+              onTap: () => unawaited(
+                _editText(
+                  title: 'Bio',
+                  initial: _about,
+                  maxLines: 5,
+                  fieldKey: const Key('profile-edit-about-field'),
+                  capitalization: TextCapitalization.sentences,
+                  apply: (value) => _about = value,
+                ),
               ),
             ),
-          ),
-          _row(
-            label: 'Occupation',
-            value: _occupation ?? '',
-            empty: 'Add your occupation',
-            rowKey: const Key('profile-edit-occupation'),
-            onTap: () => unawaited(_editOccupation()),
-          ),
-          _row(
-            label: 'Company',
-            value: _company,
-            empty: 'Add your company',
-            rowKey: const Key('profile-edit-company'),
-            onTap: () => unawaited(
-              _editText(
-                title: 'Company',
-                initial: _company,
-                capitalization: TextCapitalization.words,
-                apply: (value) => _company = value,
+          ],
+          if (engineShowsDetail(EngineDetail.occupation)) ...[
+            _row(
+              label: 'Occupation',
+              value: _occupation ?? '',
+              empty: 'Add your occupation',
+              rowKey: const Key('profile-edit-occupation'),
+              onTap: () => unawaited(_editOccupation()),
+            ),
+          ],
+          if (engineShowsDetail(EngineDetail.company)) ...[
+            _row(
+              label: 'Company',
+              value: _company,
+              empty: 'Add your company',
+              rowKey: const Key('profile-edit-company'),
+              onTap: () => unawaited(
+                _editText(
+                  title: 'Company',
+                  initial: _company,
+                  capitalization: TextCapitalization.words,
+                  apply: (value) => _company = value,
+                ),
               ),
             ),
-          ),
+          ],
           _row(
             label: 'Date of birth',
             value: birth,
@@ -561,9 +572,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           _choiceRow('Cooking', _cooking, profileCookingOptions, (value) {
             _cooking = value;
           }),
-          _choiceRow('Cleaning', _cleaning, profileCleaningOptions, (value) {
-            _cleaning = value;
-          }),
+          if (engineShowsDetail(EngineDetail.cleaningStyle))
+            _choiceRow('Cleaning', _cleaning, profileCleaningOptions, (value) {
+              _cleaning = value;
+            }),
           _choiceRow('Pets', _pets, profilePetOptions, (value) {
             _pets = value;
           }),
