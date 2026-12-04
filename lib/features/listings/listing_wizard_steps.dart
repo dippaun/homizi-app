@@ -465,19 +465,22 @@ class LocationStep extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        wizardAnchor(
-          context,
-          'configuration',
-          _ListingMenu(
-            fieldKey: const Key('listing-configuration'),
-            label: 'Property configuration',
-            icon: Icons.meeting_room_outlined,
-            value: draft.configuration,
-            options: configurationOptions,
-            onChanged: onConfiguration,
+        // A PG is priced per bed, so BHK is not asked.
+        if (!isPgDraft(draft)) ...[
+          const SizedBox(height: 12),
+          wizardAnchor(
+            context,
+            'configuration',
+            _ListingMenu(
+              fieldKey: const Key('listing-configuration'),
+              label: 'Property configuration',
+              icon: Icons.meeting_room_outlined,
+              value: draft.configuration,
+              options: configurationOptions,
+              onChanged: onConfiguration,
+            ),
           ),
-        ),
+        ],
         if (draft.listingIntent == 'shared_space') ...[
           const SizedBox(height: 16),
           RoomShareOffer(
@@ -1012,6 +1015,7 @@ class RulesStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pg = isPgDraft(draft);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1120,68 +1124,75 @@ class RulesStep extends StatelessWidget {
             onChanged: onPartying,
           ),
         ),
-        const SizedBox(height: 8),
-        wizardAnchor(
-          context,
-          'suitable',
-          Text(homiziText(context, 'Suitable for')),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in const [
-              ('bachelors', 'Bachelors'),
-              ('couple', 'Couple'),
-              ('married', 'Married'),
-            ])
-              FilterChip(
-                key: Key('listing-suitable-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
-                selected: draft.suitableFor.contains(item.$1),
-                onSelected: (_) => onSuitable(item.$1),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Friendly tags')),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in const [
-              ('couple_friendly', 'Couple friendly'),
-              ('lgbtq_friendly', 'LGBTQ+ friendly'),
-            ])
-              FilterChip(
-                key: Key('listing-tag-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
-                selected: draft.friendlyTags.contains(item.$1),
-                onSelected: (_) => onFriendlyTag(item.$1),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        wizardAnchor(context, 'gender', Text(homiziText(context, 'Open for'))),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final item in const [
-              ('male', 'Male'),
-              ('female', 'Female'),
-              ('any', 'Any'),
-            ])
-              FilterChip(
-                key: Key('listing-gender-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
-                selected: draft.genderPreference == item.$1,
-                onSelected: (_) => onGender(item.$1),
-              ),
-          ],
-        ),
+        // PG gender and who it suits are set in the PG details instead.
+        if (!pg) ...[
+          const SizedBox(height: 8),
+          wizardAnchor(
+            context,
+            'suitable',
+            Text(homiziText(context, 'Suitable for')),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in const [
+                ('bachelors', 'Bachelors'),
+                ('couple', 'Couple'),
+                ('married', 'Married'),
+              ])
+                FilterChip(
+                  key: Key('listing-suitable-${item.$1}'),
+                  label: Text(homiziText(context, item.$2)),
+                  selected: draft.suitableFor.contains(item.$1),
+                  onSelected: (_) => onSuitable(item.$1),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(homiziText(context, 'Friendly tags')),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in const [
+                ('couple_friendly', 'Couple friendly'),
+                ('lgbtq_friendly', 'LGBTQ+ friendly'),
+              ])
+                FilterChip(
+                  key: Key('listing-tag-${item.$1}'),
+                  label: Text(homiziText(context, item.$2)),
+                  selected: draft.friendlyTags.contains(item.$1),
+                  onSelected: (_) => onFriendlyTag(item.$1),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          wizardAnchor(
+            context,
+            'gender',
+            Text(homiziText(context, 'Open for')),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final item in const [
+                ('male', 'Male'),
+                ('female', 'Female'),
+                ('any', 'Any'),
+              ])
+                FilterChip(
+                  key: Key('listing-gender-${item.$1}'),
+                  label: Text(homiziText(context, item.$2)),
+                  selected: draft.genderPreference == item.$1,
+                  onSelected: (_) => onGender(item.$1),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         wizardAnchor(
           context,
@@ -1196,7 +1207,6 @@ class RulesStep extends StatelessWidget {
             for (final item in const [
               ('working_professional', 'Working professional'),
               ('student', 'Student'),
-              ('actor', 'Actor / actress'),
               ('any', 'Any'),
             ])
               FilterChip(

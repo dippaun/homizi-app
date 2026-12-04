@@ -177,11 +177,11 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
             homiziText(
               context,
               connected
-                  ? 'Files go into the private listing-photos bucket, under your '
-                        'account only. Review stays pending. A listing card still '
-                        'shows locality, not a street address or a phone number.'
-                  : 'Demo mode keeps photo files on this device. Nothing is '
-                        'uploaded until a project URL and public key are set.',
+                  ? 'Photos stay private to your account until review. A '
+                        'listing card shows the locality, never your street '
+                        'address or phone number.'
+                  : 'Photos stay on this phone in the demo. Nothing is '
+                        'uploaded.',
             ),
           ),
           if (_note != null) ...[
