@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/roommate_deck_card.dart';
@@ -12,7 +14,7 @@ import 'package:homizi/features/roommates/finder/roommate_deck_card.dart';
 /// Full-screen roommate deck. Same card and gestures as the property
 /// best-matches deck: right is interested, left is skip, up on the photo
 /// is later.
-class RoommateSwipeDeck extends StatefulWidget {
+class RoommateSwipeDeck extends ConsumerStatefulWidget {
   const RoommateSwipeDeck({
     required this.people,
     required this.requirements,
@@ -43,12 +45,12 @@ class RoommateSwipeDeck extends StatefulWidget {
   final String viewerCity;
 
   @override
-  State<RoommateSwipeDeck> createState() => _RoommateSwipeDeckState();
+  ConsumerState<RoommateSwipeDeck> createState() => _RoommateSwipeDeckState();
 }
 
 enum _Move { skip, later, interested }
 
-class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
+class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
     with SingleTickerProviderStateMixin {
   final _focus = FocusNode();
   final _scroll = ScrollController();
@@ -262,11 +264,11 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
   }
 
   Widget _card(BuildContext context, FinderPerson person) {
-    final score = FinderScore(
-      percent: person.seeker.score.clamp(0, 100),
-      topReasons: const [],
-      missing: const [],
-      parts: const [],
+    const score = FinderScore(
+      percent: null,
+      topReasons: [],
+      missing: [],
+      parts: [],
     );
     final stamp = _stamp(context);
     final reasons = <String>[
@@ -286,7 +288,11 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
               child: IgnorePointer(
                 child: RoommateDeckCard(
                   person: widget.people[1],
-                  percent: widget.people[1].seeker.score.clamp(0, 100),
+                  percent: null,
+                  matchBadge: FlatmateFitBadge(
+                    userId: widget.people[1].id,
+                    badgeKey: Key('roommate-percent-${widget.people[1].id}'),
+                  ),
                   reasons: const [],
                   quiet: true,
                   viewerCity: widget.viewerCity,
@@ -311,7 +317,11 @@ class _RoommateSwipeDeckState extends State<RoommateSwipeDeck>
                 children: [
                   RoommateDeckCard(
                     person: person,
-                    percent: score.percent,
+                    percent: null,
+                    matchBadge: FlatmateFitBadge(
+                      userId: person.id,
+                      badgeKey: Key('roommate-percent-${person.id}'),
+                    ),
                     reasons: reasons,
                     viewerCity: widget.viewerCity,
                     onOpen: () => widget.onOpen(person),

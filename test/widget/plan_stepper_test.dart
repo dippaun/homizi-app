@@ -204,4 +204,105 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a new role key loads that role\'s plan, not the previous one', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final tenant = _plan(
+      nextStep: 'about',
+      nextKey: 'first_name',
+      steps: const [
+        RegistrationStep(key: 'mobile', title: 'Your mobile', fields: []),
+        RegistrationStep(key: 'terms', title: 'Terms and privacy', fields: []),
+        RegistrationStep(
+          key: 'about',
+          title: 'About you',
+          fields: [
+            RegistrationField(
+              key: 'first_name',
+              label: 'First name',
+              input: 'text',
+              required: true,
+              options: [],
+              state: 'empty',
+            ),
+          ],
+        ),
+      ],
+    );
+    const owner = RegistrationPlan(
+      role: 'owner',
+      steps: [
+        RegistrationStep(
+          key: 'mobile',
+          title: 'Your mobile',
+          fields: [
+            RegistrationField(
+              key: 'mobile',
+              label: 'Mobile number',
+              input: 'phone',
+              required: true,
+              options: [],
+              state: 'empty',
+            ),
+          ],
+        ),
+        RegistrationStep(key: 'terms', title: 'Terms and privacy', fields: []),
+        RegistrationStep(key: 'about', title: 'About you', fields: []),
+        RegistrationStep(
+          key: 'property',
+          title: 'You and your property',
+          fields: [],
+        ),
+        RegistrationStep(
+          key: 'tenants',
+          title: 'Who you want to rent to',
+          fields: [],
+        ),
+        RegistrationStep(
+          key: 'verify',
+          title: 'Verify your identity',
+          fields: [],
+        ),
+      ],
+      answered: 0,
+      total: 6,
+      nextStep: 'mobile',
+      nextKey: 'mobile',
+    );
+
+    await tester.pumpWidget(
+      _app(
+        PlanStepper(
+          key: const ValueKey('registration-plan-tenant'),
+          load: () async => tenant,
+          save: (key, value, acceptedDefault) async => tenant,
+          submit: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('About you'), findsWidgets);
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _app(
+        PlanStepper(
+          key: const ValueKey('registration-plan-owner'),
+          load: () async => owner,
+          save: (key, value, acceptedDefault) async => owner,
+          submit: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Your mobile'), findsWidgets);
+    expect(find.text('Step 1 of 6'), findsOneWidget);
+    expect(find.text('Step 3 of 3'), findsNothing);
+  });
 }

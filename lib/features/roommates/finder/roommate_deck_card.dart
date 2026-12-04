@@ -119,17 +119,21 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
             Positioned(
               top: 16,
               right: 16,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: HomiziColors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: widget.matchBadge ??
-                      CompatibilityRing(percent: widget.percent, size: 58),
-                ),
-              ),
+              child:
+                  widget.matchBadge ??
+                  DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: HomiziColors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: CompatibilityRing(
+                        percent: widget.percent,
+                        size: 58,
+                      ),
+                    ),
+                  ),
             ),
             Positioned(
               left: 16,

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/homizi_page.dart';
@@ -362,12 +363,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.registerPlan,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          RegistrationPlanScreen(
-            role: state.uri.queryParameters['role'] ?? 'tenant',
-          ),
-        ),
+        pageBuilder: (context, state) {
+          final role = state.uri.queryParameters['role'] ?? 'tenant';
+          final wire = RegistrationCodec.registrationRole(role) ?? role;
+          return homiziTransitionPage(
+            state,
+            RegistrationPlanScreen(role: role),
+            key: ValueKey('register-plan-$wire'),
+          );
+        },
       ),
       GoRoute(
         path: RoutePaths.loginPhone,

@@ -5,10 +5,11 @@ import 'package:homizi/core/theme/homizi_theme.dart';
 /// Pushed page that keeps the screen underneath visible for 320ms.
 CustomTransitionPage<void> homiziTransitionPage(
   GoRouterState state,
-  Widget child,
-) {
+  Widget child, {
+  LocalKey? key,
+}) {
   return CustomTransitionPage<void>(
-    key: state.pageKey,
+    key: key ?? state.pageKey,
     opaque: false,
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 320),
