@@ -20,15 +20,13 @@ import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
-import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
@@ -273,9 +271,6 @@ class _LikedPane extends ConsumerWidget {
     final homes = _likedHomes(ref);
     final people = _likedPeople(ref);
     final matched = _matchCount(ref);
-    final signedIn = ref.watch(signedInProvider);
-    final scoreOf = signedIn ? ref.watch(listingScorerProvider) : null;
-    final finder = ref.watch(finderProvider);
     var popped = false;
     Widget card(Widget child) {
       if (popped) {
@@ -323,7 +318,7 @@ class _LikedPane extends ConsumerWidget {
                         subtitle:
                             '${person.field} · ${person.seeker.localityLabel}',
                         image: _fillPhoto(person.seeker.photoRef),
-                        badge: _fitPill(_personMatchLabel(person, finder)),
+                        badge: FlatmateFitBadge(userId: person.id),
                         onTap: () =>
                             context.push(RoutePaths.roommatePerson(person.id)),
                       ),
@@ -355,7 +350,7 @@ class _LikedPane extends ConsumerWidget {
                               ? home.hostAvatarUrl
                               : home.photoAssets.first,
                         ),
-                        badge: _fitPill(_homeFit(home, scoreOf)),
+                        badge: ListingFitBadge(listingId: home.id),
                         onTap: () => context.push('/listing/${home.id}'),
                       ),
                     ),
@@ -377,12 +372,8 @@ class _MatchesPane extends ConsumerWidget {
     if (graph != null) {
       return _LiveMatchesPane(graph: graph, city: ref.watch(feedCityProvider));
     }
-    final discovery = ref.watch(discoveryProvider);
-    final finder = ref.watch(finderProvider);
     final homes = _realMatches(ref);
     final people = _matchedPeople(ref);
-    final signedIn = ref.watch(signedInProvider);
-    final scoreOf = signedIn ? ref.watch(listingScorerProvider) : null;
     var popped = false;
     Widget card(Widget child) {
       if (popped) {
@@ -416,7 +407,7 @@ class _MatchesPane extends ConsumerWidget {
                         subtitle:
                             '${person.field} · ${person.seeker.localityLabel}',
                         image: _fillPhoto(person.seeker.photoRef),
-                        badge: _fitPill(_personMatchLabel(person, finder)),
+                        badge: FlatmateFitBadge(userId: person.id),
                         onTap: () => unawaited(
                           openProfileChat(
                             context,
@@ -453,9 +444,9 @@ class _MatchesPane extends ConsumerWidget {
                         title: match.otherDisplayName,
                         subtitle: match.listingTitle ?? 'Mutual match',
                         image: _fillPhoto(match.avatarUrl),
-                        badge: _fitPill(
-                          _homeMatchLabel(match, discovery, scoreOf),
-                        ),
+                        badge: match.listingId == null
+                            ? FlatmateFitBadge(userId: match.otherUserId)
+                            : ListingFitBadge(listingId: match.listingId!),
                         onTap: () => unawaited(
                           openProfileChat(
                             context,
@@ -720,26 +711,6 @@ class _PhotoGrid extends StatelessWidget {
   }
 }
 
-Widget? _fitPill(String? label) {
-  final text = label?.trim() ?? '';
-  if (text.isEmpty) {
-    return null;
-  }
-  final shown = text.contains('Fit') ? text : '$text Fit';
-  return HandoffPill(label: shown, tone: HandoffTone.caution);
-}
-
-String? _homeFit(Listing home, ListingMatch Function(Listing)? scoreOf) {
-  if (scoreOf == null) {
-    return null;
-  }
-  final scored = scoreOf(home);
-  if (!scored.showBadge || scored.score <= 0) {
-    return null;
-  }
-  return '${scored.score}%';
-}
-
 Widget? _fillPhoto(String? ref) {
   final value = ref?.trim() ?? '';
   if (value.isEmpty) {
@@ -762,40 +733,4 @@ Widget? _fillPhoto(String? ref) {
     return null;
   }
   return SizedBox.expand(child: image);
-}
-
-String? _homeMatchLabel(
-  MatchSummary match,
-  DiscoveryState discovery,
-  ListingMatch Function(Listing)? scoreOf,
-) {
-  if (scoreOf == null) {
-    return null;
-  }
-  final id = match.listingId;
-  if (id == null) {
-    return null;
-  }
-  final listing = discovery.byId(id);
-  if (listing == null) {
-    return null;
-  }
-  final scored = scoreOf(listing);
-  if (!scored.showBadge || scored.score <= 0) {
-    return null;
-  }
-  return '${scored.score}%';
-}
-
-String? _personMatchLabel(FinderPerson person, FinderSnapshot finder) {
-  final percent = scoreFinderPerson(
-    finder.requirements,
-    person,
-    ask: finder.ask,
-    saved: finder.requirementsSaved,
-  ).percent;
-  if (percent == null) {
-    return null;
-  }
-  return '$percent%';
 }

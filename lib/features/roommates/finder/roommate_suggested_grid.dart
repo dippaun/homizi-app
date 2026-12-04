@@ -3,6 +3,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/roommate_qualities.dart';
@@ -11,7 +12,6 @@ import 'package:homizi/features/roommates/finder/roommate_qualities.dart';
 class RoommateMatchRow extends StatelessWidget {
   const RoommateMatchRow({
     required this.person,
-    required this.percent,
     required this.onOpen,
     required this.onInterested,
     required this.onDismiss,
@@ -20,7 +20,6 @@ class RoommateMatchRow extends StatelessWidget {
   });
 
   final FinderPerson person;
-  final int? percent;
   final VoidCallback onOpen;
   final VoidCallback onInterested;
   final VoidCallback onDismiss;
@@ -126,28 +125,10 @@ class RoommateMatchRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (percent != null)
-                        Container(
-                          key: Key('roommate-suggestion-score-${person.id}'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: HomiziColors.successWash,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '$percent%',
-                            style: const TextStyle(
-                              color: HomiziColors.success,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 18),
+                      FlatmateFitBadge(
+                        userId: person.id,
+                        badgeKey: Key('roommate-suggestion-score-${person.id}'),
+                      ),
                       const SizedBox(height: 6),
                       SizedBox(
                         height: 18,
@@ -269,15 +250,8 @@ class RoommateSuggestedGrid extends StatelessWidget {
   }
 
   Widget _row(FinderPerson person) {
-    final percent = scoreFinderPerson(
-      requirements,
-      person,
-      ask: ask,
-      saved: saved,
-    ).percent;
     return RoommateMatchRow(
       person: person,
-      percent: percent,
       onOpen: () => onOpen(person),
       onInterested: () => onInterested(person),
       onDismiss: () => onDismiss(person),
@@ -341,17 +315,10 @@ class _RoommateMatchesPageState extends State<RoommateMatchesPage> {
             const Divider(height: 1, color: HomiziColors.line),
         itemBuilder: (context, index) {
           final person = _people[index];
-          final percent = scoreFinderPerson(
-            widget.requirements,
-            person,
-            ask: widget.ask,
-            saved: widget.saved,
-          ).percent;
           return _animated(
             index,
             RoommateMatchRow(
               person: person,
-              percent: percent,
               onOpen: () => widget.onOpen(person),
               onInterested: () => widget.onInterested(person),
               onDismiss: () => _dismiss(person),

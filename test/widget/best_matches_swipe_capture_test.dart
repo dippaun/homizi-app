@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/matching/match_catalog.dart';
 import 'package:homizi/features/search_properties/search_properties_screen.dart';
 import 'package:homizi/features/search_properties/search_rank.dart';
@@ -93,20 +92,7 @@ void main() {
       tester.element(find.byType(SearchMatchesScreen)),
     );
     RankedHome rank(Listing listing) {
-      return RankedHome(
-        listing: listing,
-        match: scoreListingMatch(
-          requirement: const DetailedRequirement(
-            city: 'Mumbai',
-            localities: ['Bandra West'],
-            propertyTypes: ['private_room'],
-            budgetMinInr: 18000,
-            budgetMaxInr: 28000,
-            furnishing: 'furnished',
-          ),
-          listing: listing,
-        ),
-      );
+      return RankedHome(listing: listing);
     }
 
     container.read(rankedHomesProvider.notifier).replace([

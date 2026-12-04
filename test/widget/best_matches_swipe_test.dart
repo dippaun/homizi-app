@@ -8,7 +8,6 @@ import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/matching/match_catalog.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby_places_page.dart';
@@ -31,13 +30,7 @@ class _SignedInTenant extends SessionController {
 }
 
 RankedHome _ranked(Listing listing) {
-  return RankedHome(
-    listing: listing,
-    match: scoreListingMatch(
-      requirement: demoTenantRequirement,
-      listing: listing,
-    ),
-  );
+  return RankedHome(listing: listing);
 }
 
 Listing _home(String id) {
@@ -269,19 +262,7 @@ void main() {
     final bandra = demoHomeById('lst_match_bandra');
     expect(bandra, isNotNull);
     await pump(tester, [
-      RankedHome(
-        listing: bandra!,
-        match: scoreListingMatch(
-          requirement: const DetailedRequirement(
-            city: 'Mumbai',
-            localities: ['Bandra West'],
-            propertyTypes: ['private_room'],
-            budgetMinInr: 18000,
-            budgetMaxInr: 28000,
-            furnishing: 'furnished',
-          ),
-          listing: bandra,
-        ),
+      RankedHome(listing: bandra!,
       ),
     ]);
 

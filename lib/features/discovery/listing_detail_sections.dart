@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/format/place_label.dart';
@@ -12,15 +13,18 @@ import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/features/discovery/commute_route_map.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/host_public_profile.dart';
 import 'package:homizi/features/discovery/host_public_profile_page.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
+import 'package:homizi/features/fit/factor_row.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
@@ -28,7 +32,6 @@ import 'package:homizi/features/maps/listing_area_map.dart';
 import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/nearby/nearby_places_page.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
-import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
 
@@ -179,18 +182,13 @@ String listingBathsValue(Listing listing) {
   return '—';
 }
 
-class ListingTitleBlock extends StatelessWidget {
-  const ListingTitleBlock({
-    required this.listing,
-    required this.match,
-    super.key,
-  });
+class ListingTitleBlock extends ConsumerWidget {
+  const ListingTitleBlock({required this.listing, super.key});
 
   final Listing listing;
-  final ListingMatch match;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -203,43 +201,12 @@ class ListingTitleBlock extends StatelessWidget {
             ),
           ),
         ),
-        if (match.showBadge) ...[
-          const SizedBox(width: 12),
-          _MatchPill(
-            key: Key('match-badge-${listing.id}'),
-            match: match,
-            onTap: () => showMatchBreakdown(context, match: match),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _MatchPill extends MatchBadge {
-  const _MatchPill({required super.match, required super.onTap, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = matchTone(match.score);
-    return Material(
-      color: tone.background,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Text(
-            homiziText(context, match.label),
-            style: TextStyle(
-              color: tone.foreground,
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
-            ),
-          ),
+        const SizedBox(width: 12),
+        ListingFitBadge(
+          listingId: listing.id,
+          badgeKey: Key('match-badge-${listing.id}'),
         ),
-      ),
+      ],
     );
   }
 }
@@ -1314,21 +1281,16 @@ class _VerifiedHostBadge extends StatelessWidget {
   }
 }
 
-class ListingWhyMatch extends StatefulWidget {
-  const ListingWhyMatch({
-    required this.listing,
-    required this.match,
-    super.key,
-  });
+class ListingWhyMatch extends ConsumerStatefulWidget {
+  const ListingWhyMatch({required this.listing, super.key});
 
   final Listing listing;
-  final ListingMatch match;
 
   @override
-  State<ListingWhyMatch> createState() => _ListingWhyMatchState();
+  ConsumerState<ListingWhyMatch> createState() => _ListingWhyMatchState();
 }
 
-class _ListingWhyMatchState extends State<ListingWhyMatch>
+class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
@@ -1343,17 +1305,17 @@ class _ListingWhyMatchState extends State<ListingWhyMatch>
 
   @override
   Widget build(BuildContext context) {
-    final chips = _whyChips(widget.match);
-    final matched = chips.where((chip) => chip.fit == _WhyFit.matched).length;
-    final missed = chips.where((chip) => chip.fit == _WhyFit.missed).length;
-    final missing = chips.where((chip) => chip.fit == _WhyFit.missing).length;
+    final fit = watchListingFit(ref, widget.listing.id);
+    final factors = fit?.factors ?? const <FitFactor>[];
     return Material(
       color: HomiziColors.white,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         key: const Key('listing-why-match'),
         borderRadius: BorderRadius.circular(24),
-        onTap: () => showMatchBreakdown(context, match: widget.match),
+        onTap: fit == null || !fit.hasScore
+            ? null
+            : () => showWhyThisMatch(context, fit),
         child: Semantics(
           label: widget.listing.title,
           child: Ink(
@@ -1369,181 +1331,50 @@ class _ListingWhyMatchState extends State<ListingWhyMatch>
                 ),
               ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    AnimatedMatchRing(percent: widget.match.score),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, 'Why this matches?'),
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          color: HomiziColors.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                          height: 1.15,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  key: const Key('why-match-icons'),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+            child: FadeTransition(
+              opacity: CurvedAnimation(parent: _motion, curve: Curves.easeOut),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      for (var index = 0; index < chips.length; index++)
-                        _WhyIcon(
-                          chip: chips[index],
-                          animation: CurvedAnimation(
-                            parent: _motion,
-                            curve: Interval(
-                              index / chips.length,
-                              ((index + 1) / chips.length).clamp(0.0, 1.0),
-                              curve: Curves.easeOut,
-                            ),
+                      ListingFitBadge(
+                        listingId: widget.listing.id,
+                        compact: false,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          homiziText(context, 'Why this matches?'),
+                          style: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            color: HomiziColors.ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 20,
+                            height: 1.15,
                           ),
                         ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  homiziText(
-                    context,
-                    '$matched match · $missed don\'t · $missing missing',
+                  const SizedBox(height: 12),
+                  Column(
+                    key: const Key('why-match-icons'),
+                    children: [
+                      for (final factor in factors) FactorRow(factor: factor),
+                    ],
                   ),
-                  key: const Key('why-match-summary'),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: HomiziColors.inkSoft,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-enum _WhyFit { matched, missed, missing }
-
-class _WhyChip {
-  const _WhyChip({required this.label, required this.icon, required this.fit});
-
-  final String label;
-  final IconData icon;
-  final _WhyFit fit;
-}
-
-const _whySpecs = <(String, IconData)>[
-  ('Budget', Icons.currency_rupee),
-  ('Commute', Icons.place_outlined),
-  ('Occupancy', Icons.door_front_door_outlined),
-  ('Property type', Icons.apartment_outlined),
-  ('Move-in', Icons.calendar_month_outlined),
-  ('Smoking', Icons.smoke_free),
-  ('Food', Icons.restaurant_outlined),
-  ('Pets', Icons.pets_outlined),
-  ('Schedule', Icons.schedule_outlined),
-];
-
-List<_WhyChip> _whyChips(ListingMatch match) {
-  final byLabel = <String, MatchFactor>{
-    for (final factor in match.factors) factor.label: factor,
-  };
-  final chips = <_WhyChip>[
-    for (final spec in _whySpecs)
-      _WhyChip(label: spec.$1, icon: spec.$2, fit: _fitFor(byLabel[spec.$1])),
-  ];
-  chips.sort((a, b) => a.fit.index.compareTo(b.fit.index));
-  return chips;
-}
-
-_WhyFit _fitFor(MatchFactor? factor) {
-  if (factor == null || factor.gap) {
-    return _WhyFit.missing;
-  }
-  if (factor.mark == MatchMark.full) {
-    return _WhyFit.matched;
-  }
-  return _WhyFit.missed;
-}
-
-class _WhyIcon extends StatelessWidget {
-  const _WhyIcon({required this.chip, required this.animation});
-
-  final _WhyChip chip;
-  final Animation<double> animation;
-
-  @override
-  Widget build(BuildContext context) {
-    final (mark, color, wash) = switch (chip.fit) {
-      _WhyFit.matched => (
-        Icons.check_circle,
-        HomiziColors.success,
-        HomiziColors.successWash,
-      ),
-      _WhyFit.missed => (
-        Icons.cancel,
-        HomiziColors.logoOrange,
-        const Color(0xFFFFF1E8),
-      ),
-      _WhyFit.missing => (
-        Icons.add_circle,
-        HomiziColors.brandGolden,
-        HomiziColors.warningWash,
-      ),
-    };
-    return FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0.2, 0),
-          end: Offset.zero,
-        ).animate(animation),
-        child: Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Tooltip(
-            message: chip.label,
-            child: InkWell(
-              key: Key('why-criterion-${chip.label}'),
-              onTap: chip.fit == _WhyFit.missing
-                  ? () {
-                      final focus = _whyFocus(chip.label);
-                      if (focus.isEmpty) {
-                        return;
-                      }
-                      context.push('${RoutePaths.priorities}?focus=$focus');
-                    }
-                  : null,
-              child: SizedBox(
-                width: 52,
-                child: Column(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: wash,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: color),
-                      ),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(chip.icon, color: color),
-                      ),
+                  const SizedBox(height: 10),
+                  Text(
+                    homiziText(context, fit?.bandLabel ?? ''),
+                    key: const Key('why-match-summary'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      color: HomiziColors.inkSoft,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 4),
-                    Icon(mark, color: color, size: 16),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1553,18 +1384,6 @@ class _WhyIcon extends StatelessWidget {
   }
 }
 
-String _whyFocus(String label) => switch (label) {
-  'Budget' => 'budget',
-  'Commute' => 'location',
-  'Occupancy' => 'occupancy',
-  'Property type' => 'property_type',
-  'Move-in' => 'move_in',
-  'Smoking' => 'smoking',
-  'Food' => 'food',
-  'Pets' => 'pets',
-  'Schedule' => 'schedule',
-  _ => '',
-};
 
 class ListingActionBar extends StatelessWidget {
   const ListingActionBar({

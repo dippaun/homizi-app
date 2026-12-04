@@ -25,16 +25,15 @@ import 'package:homizi/features/discovery/discovery_providers.dart';
 import 'package:homizi/features/discovery/domain/contact_gate.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/listing_badges.dart';
 import 'package:homizi/features/discovery/listing_detail_gallery.dart';
 import 'package:homizi/features/discovery/listing_detail_lower.dart';
 import 'package:homizi/features/discovery/listing_detail_sections.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/listing_share_sheet.dart';
 import 'package:homizi/features/discovery/own_contact_share.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
@@ -315,7 +314,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
     final match = discovery.matchForHost(listing.hostUserId);
     final gate = match?.contact ?? const ContactGate.hidden('no_match');
-    final matchScore = ref.watch(listingScorerProvider)(listing);
     final areaPoint = publicPin(
       storedLatitude: listing.approxLatitude,
       storedLongitude: listing.approxLongitude,
@@ -329,7 +327,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final labels =
         _galleryLabels ?? galleryLabelsForAssets(listing.photoAssets);
     final cost = publishedHome?.cost ?? rentingCostForListing(listing);
-    final showFit = matchScore.showBadge && matchScore.score > 0;
     return HandoffScaffold(
       bottom: ListingActionBar(
         saved: saved,
@@ -406,7 +403,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ListingTitleBlock(listing: listing, match: matchScore),
+                    ListingTitleBlock(listing: listing),
                     const SizedBox(height: 8),
                     ListingPlaceRow(listing: listing),
                     const SizedBox(height: 8),
@@ -434,10 +431,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (showFit) ...[
-                    _FitCard(match: matchScore),
-                    const SizedBox(height: 14),
-                  ],
+                  _FitCard(listing: listing),
+                  const SizedBox(height: 14),
                   HandoffSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -603,8 +598,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     ),
                   ],
                   const SizedBox(height: 14),
-                  if (showFit)
-                    ListingWhyMatch(listing: listing, match: matchScore),
+                  ListingWhyMatch(listing: listing),
                   const SizedBox(height: 8),
                   if (!_summaryIsBoilerplate(listing.summary)) ...[
                     Text(
@@ -680,9 +674,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 }
 
 class _FitCard extends StatelessWidget {
-  const _FitCard({required this.match});
+  const _FitCard({required this.listing});
 
-  final ListingMatch match;
+  final Listing listing;
 
   @override
   Widget build(BuildContext context) {
@@ -692,20 +686,7 @@ class _FitCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SizedBox(
-                width: 72,
-                height: 72,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    HandoffRing(progress: match.score / 100, size: 72),
-                    Text(
-                      '${match.score}%',
-                      style: handoffTitle.copyWith(fontSize: 19),
-                    ),
-                  ],
-                ),
-              ),
+              ListingFitBadge(listingId: listing.id, compact: false),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -716,7 +697,10 @@ class _FitCard extends StatelessWidget {
                       style: handoffSectionTitle,
                     ),
                     Text(
-                      homiziText(context, match.summaryLine),
+                      homiziText(
+                        context,
+                        'The same number as the card that opened this home.',
+                      ),
                       style: handoffLabel,
                     ),
                   ],
@@ -724,42 +708,6 @@ class _FitCard extends StatelessWidget {
               ),
             ],
           ),
-          if (match.factors.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            for (final factor in match.factors)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        homiziText(
-                          context,
-                          factor.detail.trim().isEmpty
-                              ? factor.label
-                              : factor.detail,
-                        ),
-                        style: handoffBody.copyWith(fontSize: 14.5),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    HandoffPill(
-                      label: homiziText(
-                        context,
-                        factor.mark == MatchMark.full
-                            ? 'Yes'
-                            : factor.mark == MatchMark.partial
-                            ? 'Close'
-                            : 'No',
-                      ),
-                      tone: factor.mark == MatchMark.full
-                          ? HandoffTone.success
-                          : HandoffTone.caution,
-                    ),
-                  ],
-                ),
-              ),
-          ],
         ],
       ),
     );

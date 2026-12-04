@@ -14,6 +14,8 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -36,7 +38,7 @@ class HostMatchDeck extends ConsumerStatefulWidget {
 class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
   var _loading = true;
   String? _error;
-  List<HostSeekerFit> _fits = const [];
+  List<_HostRow> _fits = const [];
   final _gone = <String>{};
 
   @override
@@ -53,18 +55,44 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
     try {
       final listings = await _listings();
       final seekers = await _seekers();
-      final fits = <HostSeekerFit>[];
+      final scored = await ref.read(fitClientProvider).flatmateFit([
+        for (final seeker in seekers)
+          if (isUuid(seeker.userId)) seeker.userId,
+      ]);
+      final local = <_HostRow>[];
       for (final seeker in seekers) {
-        final fit = bestHostFit(seeker: seeker, listings: listings);
-        if (fit != null) {
-          fits.add(fit);
+        Listing? home;
+        for (final listing in listings) {
+          if (samePlaceCity(seeker.city, listing.city)) {
+            home = listing;
+            break;
+          }
         }
+        if (home == null) {
+          continue;
+        }
+        local.add(
+          _HostRow(
+            seeker: seeker,
+            listing: home,
+            score: scored[seeker.userId]?.score,
+          ),
+        );
       }
-      final local = [
-        for (final fit in fits)
-          if (samePlaceCity(fit.seeker.city, fit.listing.city)) fit,
-      ];
-      local.sort((a, b) => b.percent.compareTo(a.percent));
+      local.sort((a, b) {
+        final left = a.score;
+        final right = b.score;
+        if (left == null && right == null) {
+          return 0;
+        }
+        if (left == null) {
+          return 1;
+        }
+        if (right == null) {
+          return -1;
+        }
+        return right.compareTo(left);
+      });
       if (!mounted) {
         return;
       }
@@ -177,7 +205,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
     ];
   }
 
-  HostSeekerFit? get _current {
+  _HostRow? get _current {
     for (final fit in _fits) {
       if (!_gone.contains(fit.seeker.userId)) {
         return fit;
@@ -186,7 +214,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
     return null;
   }
 
-  Future<void> _like(HostSeekerFit fit) async {
+  Future<void> _like(_HostRow fit) async {
     final id = fit.seeker.userId;
     if (isUuid(id)) {
       try {
@@ -198,6 +226,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
             targetType: 'user',
           ),
         );
+        refreshFits(ref.read(fitEpochProvider.notifier));
       } on Object {
         // The card still moves on. Interest can be sent again from the profile.
       }
@@ -231,13 +260,10 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               child: RoommateDeckCard(
                 person: _person(current),
-                percent: current.percent,
+                percent: current.score,
+                matchBadge: FlatmateFitBadge(userId: current.seeker.userId),
                 viewerCity: current.listing.city,
-                reasons: [
-                  for (final factor in current.forward.factors)
-                    if (factor.matched && factor.detail.trim().isNotEmpty)
-                      factor.detail.trim(),
-                ],
+                reasons: const [],
                 onOpen: () => unawaited(
                   openProfileChat(
                     context,
@@ -259,7 +285,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
   }
 }
 
-FinderPerson _person(HostSeekerFit fit) {
+FinderPerson _person(_HostRow fit) {
   final seeker = fit.seeker;
   final photo = (seeker.photoRef ?? '').trim();
   return FinderPerson(
@@ -367,6 +393,18 @@ List<String> _texts(Object? value) {
     return const [];
   }
   return [text];
+}
+
+class _HostRow {
+  const _HostRow({
+    required this.seeker,
+    required this.listing,
+    required this.score,
+  });
+
+  final HostLiveSeeker seeker;
+  final Listing listing;
+  final int? score;
 }
 
 int? _money(Object? value) {

@@ -15,9 +15,9 @@ import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/discovery_providers.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/office/remember_office.dart';
@@ -1117,10 +1117,10 @@ final searchDeckHomesProvider = Provider<List<RankedHome>>((ref) {
   if (kept.isEmpty) {
     return const [];
   }
-  final score = ref.watch(listingScorerProvider);
-  return rankedByMatch(kept, {
-    for (final home in kept) home.listing.id: score(home.listing),
-  });
+  final scores = listingScores(ref, [
+    for (final home in kept) home.listing.id,
+  ]);
+  return rankedByMatch(kept, scores);
 });
 
 class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {

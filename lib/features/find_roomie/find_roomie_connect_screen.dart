@@ -11,9 +11,9 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/find_roomie/find_roomie_widgets.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
-import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_qualities.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
@@ -159,13 +159,6 @@ class _PersonCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final row = finderPersonFromSeeker(person);
-    final scored = scoreFinderPerson(
-      finder.requirements,
-      row,
-      ask: finder.ask,
-      saved: finder.requirementsSaved,
-    );
-    final percent = scored.percent;
     final linked = state.linkFor(person.id) != null;
     return HomiziMatchCard(
       cardKey: Key('find-roomie-card-${person.id}'),
@@ -176,8 +169,10 @@ class _PersonCard extends ConsumerWidget {
       photos: [if (person.photoRef != null) person.photoRef!],
       photoSeed: person.id,
       verified: person.trust.anyIdentity,
-      matchPercent: percent,
-      matchKey: Key('find-roomie-percent-${person.id}'),
+      matchBadge: FlatmateFitBadge(
+        userId: person.id,
+        badgeKey: Key('find-roomie-percent-${person.id}'),
+      ),
       onTap: () => context.push(FindRoomiePaths.match(person.id)),
       chips: [
         HomiziCardChip('${person.age} · ${person.profession}'),

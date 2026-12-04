@@ -12,10 +12,9 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/listing_badges.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/discovery/verification_chip.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
@@ -35,8 +34,6 @@ class ListingCard extends ConsumerWidget {
       }
     }
     final busy = ref.watch(discoveryProvider).busy;
-    // Same scorer the listing screen reads, so the card and the detail agree.
-    final match = ref.watch(listingScorerProvider)(listing);
     final viewerCity = ref.watch(browsePlaceProvider).city;
     final otherCity = differentCityNote(listing.city, viewerCity);
     final place = listingPlaceLine(listing.locality, listing.city);
@@ -55,11 +52,10 @@ class ListingCard extends ConsumerWidget {
       photoSeed: listing.id,
       verified: verified || badges.verifiedListing,
       onTap: () => context.push(RoutePaths.listing(listing.id)),
-      matchPercent: match.showBadge ? match.score : null,
-      matchKey: Key('match-badge-${listing.id}'),
-      onMatchTap: match.showBadge
-          ? () => showMatchBreakdown(context, match: match)
-          : null,
+      matchBadge: ListingFitBadge(
+        listingId: listing.id,
+        badgeKey: Key('match-badge-${listing.id}'),
+      ),
       chips: [
         if (otherCity != null)
           HomiziCardChip(
