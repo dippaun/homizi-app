@@ -653,7 +653,18 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     await _autosave();
   }
 
-  Future<bool> _autosave() async {
+  /// Saves run one after another. Two photo picks in a row used to start two
+  /// saves before either had stored the new listing id, and each save made
+  /// its own draft row on the server.
+  Future<void> _saveQueue = Future<void>.value();
+
+  Future<bool> _autosave() {
+    final run = _saveQueue.then((_) => _autosaveNow());
+    _saveQueue = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<bool> _autosaveNow() async {
     _persist();
     final draft = ref.read(listingDraftProvider);
     if (draft.persistBlockers().isNotEmpty) {
@@ -994,9 +1005,14 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     }
     setState(() => _busy = true);
     try {
-      final result = await ref
-          .read(inventoryGatewayProvider)
-          .publishListing(draft);
+      final gateway = ref.read(inventoryGatewayProvider);
+      late final ListingWriteResult result;
+      final publish = _saveQueue.then((_) async {
+        // Read again after queued saves so the stored listing id is reused.
+        result = await gateway.publishListing(ref.read(listingDraftProvider));
+      });
+      _saveQueue = publish.then((_) {}, onError: (Object _) {});
+      await publish;
       if (!mounted) {
         return;
       }
