@@ -204,6 +204,18 @@ class SupabaseAccountGateway implements AccountGateway {
   /// update leaves the local verified flag in place. A number already stored
   /// for someone else is refused.
   Future<void> _rememberTestPhone(String userId, String phoneE164) async {
+    // Staging marks its reserved test numbers verified on the server, so
+    // role registration accepts them. Older databases lack the function and
+    // fall back to saving the number only.
+    try {
+      await _client.rpc<dynamic>(
+        'confirm_staging_test_mobile',
+        params: {'p_mobile': phoneE164},
+      );
+      return;
+    } on Object {
+      // Not deployed yet, or not a reserved number. Save it as before.
+    }
     try {
       await _client.from('account_contacts').upsert({
         'user_id': userId,
