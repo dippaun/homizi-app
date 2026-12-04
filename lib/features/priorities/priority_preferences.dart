@@ -68,14 +68,20 @@ String criterionTitle(PriorityCriterion criterion) => switch (criterion) {
   PriorityCriterion.furnishing => 'Furnishing',
 };
 
+/// Shown when a priority row has no saved answer.
+const priorityUnsetLabel = 'Not set — tap to answer';
+
 /// The value line under a row title.
 String criterionValue(SearchPriorities p, PriorityCriterion criterion) {
+  if (!priorityCriterionAnswered(p, criterion)) {
+    return priorityUnsetLabel;
+  }
   return switch (criterion) {
     PriorityCriterion.budget =>
       '${formatInr(p.budgetMinInr)} – ${formatInr(p.budgetMaxInr)}',
     PriorityCriterion.location =>
       p.locations.isEmpty
-          ? (p.city.trim().isEmpty ? 'Not set' : 'Anywhere in ${p.city}')
+          ? 'Anywhere in ${p.city}'
           : [
               p.locations.join(', '),
               if (p.city.trim().isNotEmpty) p.city.trim(),
@@ -86,9 +92,7 @@ String criterionValue(SearchPriorities p, PriorityCriterion criterion) {
       _ => 'Single occupancy',
     },
     PriorityCriterion.propertyType =>
-      p.propertyTypes.isEmpty
-          ? 'Any type'
-          : p.propertyTypes.map(propertyTypeLabel).join(' / '),
+      p.propertyTypes.map(propertyTypeLabel).join(' / '),
     PriorityCriterion.moveIn => 'From ${dayLabel(p.moveIn)}',
     PriorityCriterion.gender => switch (p.gender) {
       'women' => 'Women',
@@ -109,10 +113,13 @@ String lifestyleLine(SearchPriorities p) {
   final parts = <String>[
     if (p.smoking == 'no') 'Non-smoker',
     if (p.smoking == 'yes') 'Smoker',
+    if (p.smoking == 'occasional') 'Occasional smoker',
     if (p.drinking == 'no') 'Non-drinker',
     if (p.drinking == 'yes') 'Drinks',
+    if (p.drinking == 'occasional') 'Occasional drinker',
     if (p.food == 'vegetarian') 'Vegetarian',
     if (p.food == 'non_vegetarian') 'Non-veg',
+    if (p.food == 'both') 'Both',
     if (p.pets == 'avoid') 'No pets',
     if (p.pets == 'ok') 'Pets ok',
     if (p.pets == 'required') 'Has pets',
@@ -152,23 +159,8 @@ String dayLabel(DateTime day) =>
     '${day.day} ${_monthNames[day.month - 1]} ${day.year}';
 
 /// A row counts as ready when it has a value that can be scored.
-bool criterionReady(SearchPriorities p, PriorityCriterion criterion) {
-  return switch (criterion) {
-    PriorityCriterion.budget =>
-      p.budgetMinInr > 0 && p.budgetMaxInr >= p.budgetMinInr,
-    PriorityCriterion.location =>
-      p.locations.isNotEmpty || p.city.trim().isNotEmpty,
-    PriorityCriterion.propertyType => p.propertyTypes.isNotEmpty,
-    PriorityCriterion.lifestyle =>
-      p.smoking != 'undisclosed' ||
-          p.drinking != 'undisclosed' ||
-          p.food != 'undisclosed' ||
-          p.pets != 'undisclosed' ||
-          p.schedule != 'undisclosed' ||
-          p.workStyle != 'undisclosed',
-    _ => true,
-  };
-}
+bool criterionReady(SearchPriorities p, PriorityCriterion criterion) =>
+    priorityCriterionAnswered(p, criterion);
 
 /// Share of ranked rows that are ready, 0–100.
 int matchReadiness(SearchPriorities p) {
@@ -275,37 +267,9 @@ List<PriorityKey> legacyTenantOrder(SearchPriorities p) {
 /// A first list built from what the person already asked for: the last
 /// search (#80/#82) and the saved requirement. Nothing is made up; a value
 /// the person never gave keeps the neutral starting value.
-SearchPriorities seedTenantPriorities({
-  required DetailedRequirement requirement,
-  PropertySearch? search,
-  DateTime? today,
-}) {
-  final now = today ?? DateTime.now();
-  final moveIn = requirement.moveInDate ?? now.add(const Duration(days: 14));
-  var p = SearchPriorities(
-    budgetMinInr: requirement.budgetMinInr ?? 10000,
-    budgetMaxInr: requirement.budgetMaxInr ?? 20000,
-    locations: [
-      for (final place in requirement.localities)
-        if (place.trim().isNotEmpty) place.trim(),
-    ],
-    city: requirement.city,
-    moveInYear: moveIn.year,
-    moveInMonth: moveIn.month,
-    moveInDay: moveIn.day,
-    furnishing: switch (requirement.furnishing) {
-      'semi_furnished' => 'semi_furnished',
-      'unfurnished' => 'unfurnished',
-      _ => 'furnished',
-    },
-    smoking: 'undisclosed',
-    drinking: 'undisclosed',
-    food: 'undisclosed',
-  );
-  if (search != null) {
-    p = applySearch(p, search);
-  }
-  return withActiveOrder(p, const [
+/// Five ranked rows, with no sample budget, city, or habit filled in.
+SearchPriorities blankTenantPriorities() {
+  return withActiveOrder(const SearchPriorities(), const [
     PriorityCriterion.budget,
     PriorityCriterion.location,
     PriorityCriterion.occupancy,
@@ -314,6 +278,46 @@ SearchPriorities seedTenantPriorities({
   ]).copyWith(
     mustHave: const {PriorityCriterion.budget, PriorityCriterion.location},
   );
+}
+
+SearchPriorities seedTenantPriorities({
+  required DetailedRequirement requirement,
+  PropertySearch? search,
+}) {
+  var p = blankTenantPriorities();
+  final min = requirement.budgetMinInr;
+  final max = requirement.budgetMaxInr;
+  if (min != null && max != null && min > 0 && max >= min) {
+    p = p.copyWith(budgetMinInr: min, budgetMaxInr: max);
+  }
+  final places = [
+    for (final place in requirement.localities)
+      if (place.trim().isNotEmpty) place.trim(),
+  ];
+  if (places.isNotEmpty) {
+    p = p.copyWith(locations: places);
+  }
+  if (requirement.city.trim().length >= 2) {
+    p = p.copyWith(city: requirement.city.trim());
+  }
+  final moveIn = requirement.moveInDate;
+  if (moveIn != null) {
+    p = p.copyWith(
+      moveInYear: moveIn.year,
+      moveInMonth: moveIn.month,
+      moveInDay: moveIn.day,
+    );
+  }
+  final furnishing = requirement.furnishing;
+  if (furnishing == 'furnished' ||
+      furnishing == 'semi_furnished' ||
+      furnishing == 'unfurnished') {
+    p = p.copyWith(furnishing: furnishing);
+  }
+  if (search != null) {
+    p = applySearch(p, search);
+  }
+  return p;
 }
 
 /// The values from a saved search, keeping ranks and must-haves.
@@ -339,23 +343,25 @@ SearchPriorities applySearch(SearchPriorities p, PropertySearch search) {
     gender: switch (search.gender) {
       FlatmateGender.male => 'men',
       FlatmateGender.female => 'women',
-      _ => 'any',
+      _ => null,
     },
     smoking: switch (search.smoking) {
-      LifestyleChoice.yes || LifestyleChoice.occasional => 'yes',
+      LifestyleChoice.yes => 'yes',
+      LifestyleChoice.occasional => 'occasional',
       LifestyleChoice.no => 'no',
-      LifestyleChoice.noPreference => 'undisclosed',
+      LifestyleChoice.noPreference => null,
     },
     drinking: switch (search.drinking) {
-      LifestyleChoice.yes || LifestyleChoice.occasional => 'yes',
+      LifestyleChoice.yes => 'yes',
+      LifestyleChoice.occasional => 'occasional',
       LifestyleChoice.no => 'no',
-      LifestyleChoice.noPreference => 'undisclosed',
+      LifestyleChoice.noPreference => null,
     },
     food: switch (search.food) {
       FoodChoice.veg => 'vegetarian',
       FoodChoice.nonVeg => 'non_vegetarian',
       FoodChoice.both => 'both',
-      FoodChoice.noPreference => 'undisclosed',
+      FoodChoice.noPreference => null,
     },
     furnishing: switch (search.furnishing) {
       FurnishingChoice.semi => 'semi_furnished',
@@ -386,7 +392,7 @@ Map<String, Object?> tenantPrioritiesToJson(SearchPriorities p) => {
   'occupancy': p.occupancy,
   'locations': p.locations,
   'city': p.city,
-  'move_in': _date(p.moveIn),
+  if (p.hasMoveIn) 'move_in': _date(p.moveIn),
   'gender': p.gender,
   'property_types': p.propertyTypes,
   'furnishing': p.furnishing,

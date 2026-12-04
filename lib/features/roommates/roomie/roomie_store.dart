@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
+import 'package:homizi/features/priorities/priority_profile.dart';
 import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/features/roommates/roomie/roomie_catalog.dart';
 import 'package:homizi/features/roommates/roomie/roomie_logic.dart';
@@ -48,9 +49,18 @@ class SearchPrioritiesController extends Notifier<SearchPriorities> {
 
   Future<void> _restore() async {
     final saved = await ref.read(priorityRepositoryProvider).readTenant();
-    if (saved != null && !_touched && !state.saved) {
-      state = saved;
+    final answers = await ref.read(priorityProfileProvider.future);
+    if (_touched || state.saved) {
+      return;
     }
+    final merged = prioritiesWithProfile(
+      saved ?? const SearchPriorities(),
+      answers,
+    );
+    if (saved == null && !answers.hasAny) {
+      return;
+    }
+    state = merged.copyWith(saved: true);
   }
 
   @override

@@ -127,7 +127,8 @@ abstract final class RegistrationCodec {
       'eggetarian' => 'eggetarian',
       'non_veg' || 'nonveg' || 'non_vegetarian' => 'non_veg',
       'vegan' => 'vegan',
-      'undisclosed' || 'prefer_not_to_say' || 'both' || 'any' => 'undisclosed',
+      'both' => 'both',
+      'undisclosed' || 'prefer_not_to_say' || 'any' => 'undisclosed',
       _ => null,
     };
   }
@@ -139,6 +140,7 @@ abstract final class RegistrationCodec {
       'vegan' => 'Veg',
       'eggetarian' => 'Eggetarian',
       'non_veg' => 'Non-Veg',
+      'both' => 'Both',
       _ => '',
     };
   }
@@ -147,6 +149,7 @@ abstract final class RegistrationCodec {
     return switch (food(stored)) {
       'veg' || 'eggetarian' || 'vegan' => 'Veg',
       'non_veg' => 'Non-Veg',
+      'both' => 'Both',
       'undisclosed' => 'Prefer not to say',
       _ => null,
     };

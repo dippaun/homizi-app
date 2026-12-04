@@ -1270,7 +1270,7 @@ MatchFactorScore _miss(
 }
 
 (int, int)? _bounds(int? min, int? max) {
-  if (min == null && max == null) {
+  if ((min == null || min <= 0) && (max == null || max <= 0)) {
     return null;
   }
   var low = min ?? 0;

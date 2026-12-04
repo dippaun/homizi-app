@@ -28,8 +28,20 @@ import 'package:homizi/features/maps/listing_area_map.dart';
 import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/nearby/nearby_places_page.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
+
+/// Company and office place on one line. A company that repeats the place
+/// is not printed twice.
+String workplaceLine({required String officeLabel, String company = ''}) {
+  final place = officeLabel.trim();
+  final name = company.trim();
+  if (name.length >= 2 && name.toLowerCase() != place.toLowerCase()) {
+    return '$name · $place';
+  }
+  return place;
+}
 
 /// "18 min (5.8 km)" when a provider measured the drive. Otherwise the
 /// shared unavailable label. Nothing here is guessed.
@@ -659,6 +671,7 @@ class ListingOfficeCommute extends ConsumerStatefulWidget {
 
 class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
   OfficeLocation? _office;
+  String _company = '';
   String? _line;
   int? _carMinutes;
   var _waiting = false;
@@ -688,10 +701,13 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
       return;
     }
     final office = ref.read(officeRepositoryProvider).primary;
+    final tenant = await RegistrationRepository.ownTenant();
+    final company = tenant?['organisation_name']?.toString().trim() ?? '';
     final point = widget.point;
     if (office == null || !office.hasCoordinates || point == null) {
       setState(() {
         _office = office;
+        _company = company;
         _line = null;
         _carMinutes = null;
         _waiting = false;
@@ -701,6 +717,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
     }
     setState(() {
       _office = office;
+      _company = company;
       _waiting = true;
     });
     // Web: LocationService.commute calls Maps JavaScript DistanceMatrixService.
@@ -769,7 +786,16 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
             ),
           ),
           const SizedBox(height: 8),
-          if (canMeasure && widget.point != null)
+          if (canMeasure && widget.point != null) ...[
+            Text(
+              workplaceLine(officeLabel: office.label, company: _company),
+              key: const Key('listing-saved-office'),
+              style: const TextStyle(
+                color: HomiziColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
             CommuteRouteMap(
               mapsApiKey: ref.watch(appConfigProvider).mapsApiKey,
               home: GeoFix(
@@ -781,8 +807,8 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
                 longitude: office.longitude!,
               ),
               carMinutes: _carMinutes,
-            )
-          else
+            ),
+          ] else
             Row(
               children: [
                 const Icon(

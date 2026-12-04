@@ -124,7 +124,9 @@ SeekerMatchInput _seeker(Ref ref) {
   final priorities = ref.watch(searchPrioritiesProvider);
   final savedRequirement = ref.watch(savedRequirementProvider).asData?.value;
   ref.watch(officeRevisionProvider);
-  final office = ref.watch(officeRepositoryProvider).primary;
+  final office =
+      ref.watch(savedOfficeProvider).asData?.value ??
+      ref.watch(officeRepositoryProvider).primary;
   final brief = ref.watch(roomieProvider).brief;
   final SeekerMatchInput base;
   if (search != null && search.toRequirement().isSpecified) {
@@ -142,9 +144,17 @@ SeekerMatchInput _seeker(Ref ref) {
     // seeker stays hidden so a demo brief cannot invent one percent.
     final saved = ref.watch(savedMatchAnswersProvider).asData?.value;
     if (saved == null) {
-      return const SeekerMatchInput();
+      return seekerWithSavedOffice(
+        const SeekerMatchInput(),
+        office,
+        brief: brief,
+      );
     }
-    return applySavedAnswers(const SeekerMatchInput(), saved);
+    return seekerWithSavedOffice(
+      applySavedAnswers(const SeekerMatchInput(), saved),
+      office,
+      brief: brief,
+    );
   }
   final framed = frameSeeker(base, priorities);
   final saved = ref.watch(savedMatchAnswersProvider).asData?.value;

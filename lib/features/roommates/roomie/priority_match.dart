@@ -48,26 +48,26 @@ class SearchPriorities {
   const SearchPriorities({
     this.saved = false,
     this.ranks = defaultPriorityRanks,
-    this.budgetMinInr = 8000,
-    this.budgetMaxInr = 15000,
-    this.occupancy = 'single',
-    this.locations = const ['Bandra', 'Khar', 'Santacruz'],
-    this.city = 'Mumbai',
-    this.moveInYear = 2026,
-    this.moveInMonth = 5,
+    this.budgetMinInr = 0,
+    this.budgetMaxInr = 0,
+    this.occupancy = '',
+    this.locations = const [],
+    this.city = '',
+    this.moveInYear = 0,
+    this.moveInMonth = 1,
     this.moveInDay = 1,
-    this.gender = 'any',
-    this.propertyTypes = const ['flat', 'pg', 'shared_room'],
-    this.furnishing = 'furnished',
-    this.smoking = 'no',
-    this.drinking = 'no',
-    this.food = 'vegetarian',
-    this.pets = 'undisclosed',
-    this.schedule = 'undisclosed',
-    this.workStyle = 'undisclosed',
-    this.tidy = 'undisclosed',
-    this.guests = 'rarely',
-    this.cooking = 'cook_myself',
+    this.gender = '',
+    this.propertyTypes = const [],
+    this.furnishing = '',
+    this.smoking = '',
+    this.drinking = '',
+    this.food = '',
+    this.pets = '',
+    this.schedule = '',
+    this.workStyle = '',
+    this.tidy = '',
+    this.guests = '',
+    this.cooking = '',
     this.lifestyleNote = '',
     this.mustHave = const <PriorityCriterion>{},
     this.active,
@@ -130,7 +130,14 @@ class SearchPriorities {
 
   final String lifestyleNote;
 
-  DateTime get moveIn => DateTime.utc(moveInYear, moveInMonth, moveInDay);
+  /// Year 0 means the person has not chosen a move-in day.
+  bool get hasMoveIn => moveInYear >= 1970;
+
+  DateTime get moveIn => DateTime.utc(
+    hasMoveIn ? moveInYear : 1970,
+    moveInMonth < 1 ? 1 : moveInMonth,
+    moveInDay < 1 ? 1 : moveInDay,
+  );
 
   int rankOf(PriorityCriterion criterion) => ranks[criterion] ?? 8;
 
@@ -284,7 +291,8 @@ String prioritySubtitle(
     PriorityCriterion.occupancy => switch (priorities.occupancy) {
       'shared' => 'Shared',
       'any' => 'Any',
-      _ => 'Single',
+      'single' => 'Single',
+      _ => '',
     },
     PriorityCriterion.location => priorities.locations.join(', '),
     PriorityCriterion.moveIn => _dayLabel(priorities.moveIn),
@@ -292,7 +300,8 @@ String prioritySubtitle(
       'women' => 'Women',
       'men' => 'Men',
       'same' => 'Same as me',
-      _ => 'Any',
+      'any' => 'Any',
+      _ => '',
     },
     PriorityCriterion.propertyType =>
       priorities.propertyTypes.map(_propertyLabel).join(' / '),
@@ -305,7 +314,8 @@ String prioritySubtitle(
     PriorityCriterion.furnishing => switch (priorities.furnishing) {
       'semi_furnished' => 'Semi-furnished',
       'unfurnished' => 'Unfurnished',
-      _ => 'Furnished',
+      'furnished' => 'Furnished',
+      _ => '',
     },
   };
 }
@@ -321,7 +331,7 @@ String lifestylePriorityLabel({
     if (drinking == 'yes') 'Drinker',
   ];
   if (parts.isEmpty) {
-    return 'Prefer not to say';
+    return '';
   }
   return parts.join(', ');
 }
@@ -407,7 +417,56 @@ String matchLineForScore(int score) {
   return 'Major preferences not matched';
 }
 
+/// True when [priorities] holds a real answer for [criterion].
+///
+/// Empty, and "prefer not to say", are not answers. A chosen Any is.
+bool priorityCriterionAnswered(
+  SearchPriorities priorities,
+  PriorityCriterion criterion,
+) {
+  bool habit(String value) {
+    final key = value.trim().toLowerCase();
+    return key.isNotEmpty && key != 'undisclosed' && key != 'no_preference';
+  }
+
+  return switch (criterion) {
+    PriorityCriterion.budget =>
+      priorities.budgetMinInr > 0 &&
+          priorities.budgetMaxInr >= priorities.budgetMinInr,
+    PriorityCriterion.location =>
+      priorities.locations.any((place) => place.trim().isNotEmpty) ||
+          priorities.city.trim().length >= 2,
+    PriorityCriterion.occupancy =>
+      priorities.occupancy == 'single' ||
+          priorities.occupancy == 'shared' ||
+          priorities.occupancy == 'any',
+    PriorityCriterion.propertyType => priorities.propertyTypes.any(
+      (type) => type.trim().isNotEmpty,
+    ),
+    PriorityCriterion.moveIn => priorities.hasMoveIn,
+    PriorityCriterion.gender =>
+      priorities.gender == 'any' ||
+          priorities.gender == 'women' ||
+          priorities.gender == 'men' ||
+          priorities.gender == 'same',
+    PriorityCriterion.furnishing =>
+      priorities.furnishing == 'furnished' ||
+          priorities.furnishing == 'semi_furnished' ||
+          priorities.furnishing == 'unfurnished',
+    PriorityCriterion.lifestyle =>
+      habit(priorities.smoking) ||
+          habit(priorities.drinking) ||
+          habit(priorities.food) ||
+          habit(priorities.pets) ||
+          habit(priorities.schedule) ||
+          habit(priorities.workStyle) ||
+          habit(priorities.tidy),
+  };
+}
+
 /// Property fit using the saved priority ranks and values.
+///
+/// A criterion with no saved answer is left out of the percent.
 ListingMatch scoreListingWithPriorities(
   SearchPriorities priorities,
   Listing listing, {
@@ -417,6 +476,23 @@ ListingMatch scoreListingWithPriorities(
   final smoke = smoking ?? priorities.smoking;
   final drink = drinking ?? priorities.drinking;
   final habits = lifestylePriorityLabel(smoking: smoke, drinking: drink);
+  bool counts(PriorityCriterion criterion) {
+    if (!priorityCriterionAnswered(priorities, criterion)) {
+      return false;
+    }
+    return switch (criterion) {
+      PriorityCriterion.moveIn => listing.availableOn != null,
+      PriorityCriterion.lifestyle => listing.restrictions.any(
+        (rule) => rule.trim().isNotEmpty,
+      ),
+      PriorityCriterion.gender =>
+        priorities.gender == 'any' ||
+            priorities.gender == 'same' ||
+            listing.preferredTenants.any((item) => item.trim().isNotEmpty),
+      _ => true,
+    };
+  }
+
   final fraction = <PriorityCriterion, double>{
     PriorityCriterion.budget: _budgetFraction(priorities, listing.rentInr),
     PriorityCriterion.occupancy: _occupancyFraction(
@@ -424,7 +500,9 @@ ListingMatch scoreListingWithPriorities(
       listing.occupancyMax,
     ),
     PriorityCriterion.location: _locationFraction(priorities, listing),
-    PriorityCriterion.moveIn: _moveInFraction(priorities.moveIn, listing),
+    PriorityCriterion.moveIn: priorities.hasMoveIn
+        ? _moveInFraction(priorities.moveIn, listing)
+        : 0,
     PriorityCriterion.gender: _genderFraction(
       priorities.gender,
       listing.preferredTenants,
@@ -443,8 +521,14 @@ ListingMatch scoreListingWithPriorities(
       listing.furnishing,
     ),
   };
-  final weights = priorityWeights(priorities.ranks, active: priorities.active);
-  final ordered = priorities.activeOrdered;
+  final ordered = [
+    for (final criterion in priorities.activeOrdered)
+      if (counts(criterion)) criterion,
+  ];
+  if (ordered.isEmpty) {
+    return const ListingMatch.hidden();
+  }
+  final weights = priorityWeights(priorities.ranks, active: ordered.toSet());
   final missedMust = [
     for (final criterion in ordered)
       if (priorities.isMustHave(criterion) && (fraction[criterion] ?? 0) < 0.5)
@@ -454,7 +538,7 @@ ListingMatch scoreListingWithPriorities(
     priorityWeightedPercent(
       fraction,
       priorities.ranks,
-      active: priorities.active,
+      active: ordered.toSet(),
     ),
     missedMust.length,
   );
@@ -478,7 +562,12 @@ ListingMatch scoreListingWithPriorities(
     score: score,
     factors: factors,
     summary: missedMust.isEmpty
-        ? priorityMatchLine(fraction, priorities.ranks)
+        ? priorityMatchLine(
+            {for (final criterion in ordered) criterion: fraction[criterion] ?? 0},
+            {
+              for (var i = 0; i < ordered.length; i++) ordered[i]: i + 1,
+            },
+          )
         : 'Misses a must-have: ${missedMust.map(priorityTitle).join(', ')}',
   );
 }
@@ -507,7 +596,10 @@ double _occupancyFraction(String occupancy, int maxPeople) {
   if (occupancy == 'single') {
     return maxPeople <= 1 ? 1 : 0;
   }
-  return maxPeople >= 2 ? 1 : 0;
+  if (occupancy == 'shared') {
+    return maxPeople >= 2 ? 1 : 0;
+  }
+  return 0;
 }
 
 double _locationFraction(SearchPriorities priorities, Listing listing) {
@@ -530,7 +622,10 @@ double _locationFraction(SearchPriorities priorities, Listing listing) {
 
 double _moveInFraction(DateTime wanted, Listing listing) {
   final available = listing.availableOn;
-  if (available == null || !available.isAfter(wanted)) {
+  if (available == null) {
+    return 0;
+  }
+  if (!available.isAfter(wanted)) {
     return 1;
   }
   final days = available.difference(wanted).inDays;
@@ -544,7 +639,13 @@ double _genderFraction(String gender, List<String> accepted) {
   if (gender == 'any' || gender == 'same') {
     return 1;
   }
-  if (accepted.isEmpty || accepted.contains('any')) {
+  if (gender.trim().isEmpty) {
+    return 0;
+  }
+  if (accepted.isEmpty) {
+    return 0;
+  }
+  if (accepted.contains('any')) {
     return 1;
   }
   final wanted = gender == 'women' ? 'female' : 'bachelors';
@@ -556,7 +657,7 @@ double _genderFraction(String gender, List<String> accepted) {
 
 double _propertyFraction(List<String> wanted, String propertyType) {
   if (wanted.isEmpty) {
-    return 1;
+    return 0;
   }
   final type = propertyType.trim().toLowerCase();
   for (final item in wanted) {
@@ -588,8 +689,17 @@ double _lifestyleFraction({
   required List<String> restrictions,
 }) {
   final text = restrictions.join(' ').toLowerCase();
-  if (text.isEmpty) {
-    return 1;
+  final smoke = smoking.trim().toLowerCase();
+  final drink = drinking.trim().toLowerCase();
+  final answered =
+      smoke == 'yes' ||
+      smoke == 'no' ||
+      smoke == 'occasional' ||
+      drink == 'yes' ||
+      drink == 'no' ||
+      drink == 'occasional';
+  if (!answered || text.isEmpty) {
+    return 0;
   }
   if (smoking == 'no' && text.contains('smoking allowed')) {
     return 0;
