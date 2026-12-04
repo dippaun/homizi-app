@@ -8,6 +8,9 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/chat/chat_screen.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
+import 'package:homizi/features/fit/fit_client.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
@@ -122,6 +125,7 @@ void main() {
           finderSourceProvider.overrideWithValue(CatalogFinderSource()),
           ownVerificationProvider.overrideWith(VerifiedSession.new),
           roommateGatewayProvider.overrideWithValue(DemoRoommateGateway()),
+          fitClientProvider.overrideWithValue(const _EngineFits(100)),
         ],
         child: MaterialApp.router(
           theme: HomiziTheme.light(),
@@ -137,13 +141,12 @@ void main() {
     expect(find.text('Aarav Modi'), findsWidgets);
     expect(find.byKey(const Key('roommate-tab-find')), findsNothing);
 
-    final shown = tester.widget<Text>(
-      find.byKey(const Key('roommate-percent')).first,
-    );
     final aditi = finderPeople.firstWhere(
       (person) => person.name == 'Aditi Mehta',
     );
-    expect(shown.data, '${aditi.seeker.score.clamp(0, 100)}%');
+    expect(find.byKey(const Key('roommate-percent')), findsNothing);
+    expect(find.byKey(Key('roommate-percent-${aditi.id}')), findsWidgets);
+    expect(find.text('100%'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('roommate-preferences')));
     await _show(tester);
@@ -256,7 +259,7 @@ void main() {
     expect(names, contains('Pooja Desai'));
     expect(names, isNot(contains('Mira Shah')));
     expect(find.text('No roommate posts in your city yet'), findsNothing);
-    expect(find.text('0%'), findsWidgets);
+    expect(find.text('0%'), findsNothing);
   });
 
   testWidgets('another city with nobody on the deck is empty', (tester) async {
@@ -353,4 +356,37 @@ class _BrokenSource implements FinderSource {
   Future<List<FinderPerson>> load() async {
     throw StateError('offline');
   }
+}
+
+class _EngineFits implements FitClient {
+  const _EngineFits(this.score);
+
+  final int score;
+
+  @override
+  Future<Map<String, FitResult>> flatFit(List<String> listingIds) async {
+    return const {};
+  }
+
+  @override
+  Future<Map<String, FitResult>> flatmateFit(List<String> userIds) async {
+    return {
+      for (final id in userIds)
+        id: FitResult(
+          id: id,
+          kind: 'flatmate',
+          score: score,
+          band: 'great',
+          estimated: false,
+          missesMust: false,
+          factors: const [],
+        ),
+    };
+  }
+
+  @override
+  Future<List<LearnedWeight>> learnedWeights() async => const [];
+
+  @override
+  Future<void> resetLearnedWeights() async {}
 }

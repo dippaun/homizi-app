@@ -13,9 +13,8 @@ import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/matching/match_engine.dart';
-import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -184,38 +183,9 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
                             const SizedBox(height: 10),
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: GestureDetector(
-                                key: const Key('roommate-preview-why'),
-                                onTap: score.report == null
-                                    ? null
-                                    : () => showMatchBreakdown(
-                                        context,
-                                        match: listingMatchFromReport(
-                                          score.report!,
-                                        ),
-                                      ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: HomiziColors.successWash,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    score.percent == null
-                                        ? homiziText(
-                                            context,
-                                            'Score unavailable',
-                                          )
-                                        : '${score.percent}% Match',
-                                    style: const TextStyle(
-                                      color: HomiziColors.success,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
+                              child: FlatmateFitBadge(
+                                userId: person.id,
+                                badgeKey: const Key('roommate-preview-why'),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -429,18 +399,10 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
       children: [
         Row(
           children: [
-            CompatibilityRing(percent: score.percent),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                homiziText(context, finderHeadline(score.percent)),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
-              ),
+            FlatmateFitBadge(
+              userId: widget.personId,
+              compact: false,
+              badgeKey: const Key('roommate-preview-fit'),
             ),
           ],
         ),

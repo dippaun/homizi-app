@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
 
-class RoommateCard extends StatelessWidget {
+class RoommateCard extends ConsumerWidget {
   const RoommateCard({
     required this.seeker,
     required this.onScore,
@@ -20,7 +22,7 @@ class RoommateCard extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final trust = seeker.trust;
     return HomiziFullPhotoCard(
       cardKey: Key('roommate-card-${seeker.id}'),
@@ -33,9 +35,9 @@ class RoommateCard extends StatelessWidget {
       size: compact ? HomiziFullPhotoSize.compact : HomiziFullPhotoSize.deck,
       verified: trust.anyIdentity || trust.profileComplete,
       onTap: onOpen,
-      match: HomiziPhotoMatch(
-        percent: seeker.score,
-        matchKey: Key('compatibility-chip-${seeker.id}'),
+      matchBadge: FlatmateFitBadge(
+        userId: seeker.id,
+        badgeKey: Key('compatibility-chip-${seeker.id}'),
       ),
       chips: [
         HomiziPhotoChip('${seeker.age} · ${seeker.profession}'),

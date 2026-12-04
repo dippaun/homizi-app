@@ -13,6 +13,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
@@ -119,7 +120,6 @@ class _MutualBody extends ConsumerWidget {
             saved: snapshot.requirementsSaved,
           );
     final reasons = score?.topReasons ?? const <String>[];
-    final percent = score?.percent;
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
@@ -154,10 +154,16 @@ class _MutualBody extends ConsumerWidget {
                           child: _Portrait(name: name, photo: photo),
                         ),
                       ),
-                      if (percent != null)
+                      if (person != null)
                         Positioned(
                           bottom: 0,
-                          child: HandoffPop(child: _FitBadge(percent: percent)),
+                          child: HandoffPop(
+                            child: FlatmateFitBadge(
+                              userId: person!.id,
+                              compact: false,
+                              badgeKey: const Key('roommate-match-percent'),
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -288,33 +294,6 @@ class _Portrait extends StatelessWidget {
           height: 150,
           child: PersonPhoto(name: name, photoRef: photo, bytes: bytes),
         ),
-      ),
-    );
-  }
-}
-
-class _FitBadge extends StatelessWidget {
-  const _FitBadge({required this.percent});
-
-  final int percent;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 76,
-      height: 76,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          HandoffRing(progress: percent / 100, size: 76),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('$percent%', style: handoffTitle.copyWith(fontSize: 18)),
-              Text('FIT', style: handoffLabel.copyWith(fontSize: 9.5)),
-            ],
-          ),
-        ],
       ),
     );
   }

@@ -806,6 +806,7 @@ class RegistrationPlanScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wire = RegistrationCodec.registrationRole(role) ?? role;
     return PlanStepper(
+      key: ValueKey('registration-plan-$wire'),
       load: () async {
         final raw = await RegistrationRepository.plan(wire, refresh: true);
         if (raw == null) {
