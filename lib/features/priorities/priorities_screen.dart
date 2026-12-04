@@ -12,8 +12,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
-import 'package:homizi/features/matching/match_ai_store.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/priorities/host_priority_providers.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_profile.dart';
@@ -486,35 +484,6 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
             child: Text(homiziText(context, 'Change my answers')),
           ),
         ),
-        MatchAiPriorityHints(
-          draft: draft,
-          onApply: _update,
-          onAsk: (focus) {
-            const habits = {
-              'smoking',
-              'food',
-              'pets',
-              'schedule',
-              'work',
-              'tidy',
-              'drinking',
-              'lifestyle',
-              'guests',
-              'cooking',
-            };
-            if (habits.contains(focus)) {
-              setState(() {
-                _tab = 1;
-                _lifeFocus = focus == 'lifestyle' ? 'smoking' : focus;
-              });
-              return;
-            }
-            final criterion = criterionForFocus(focus);
-            if (criterion != null) {
-              unawaited(_edit(draft, criterion));
-            }
-          },
-        ),
         if (saved.saved) const _SavedChangePrompt(),
         PriorityTabs(
           index: _tab,
@@ -623,7 +592,6 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     syncs.set(await ref.read(priorityRepositoryProvider).saveTenant(next));
     await savePriorityProfile(ref, next);
     _mirrorHabits(next);
-    MatchAiSignals.instance.ping();
     if (!mounted) {
       return;
     }
@@ -1319,7 +1287,6 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
                   roleLine: 'Preferred tenant profile',
                 ),
                 if (saved.saved) const _SavedChangePrompt(),
-                const MatchAiPromptStrip(),
                 if (property != null)
                   _PropertyPicker(
                     properties: properties,

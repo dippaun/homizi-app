@@ -15,10 +15,6 @@ import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/find_roomie/find_roomie_widgets.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
-import 'package:homizi/features/matching/match_ai.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_store.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/post_analyzer/property_card_data.dart';
 import 'package:homizi/features/post_analyzer/property_match_adapter.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
@@ -91,20 +87,6 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final profile = ref.watch(matchAiProfileProvider);
-    final ordered = [...homes];
-    final indexOf = {for (var i = 0; i < homes.length; i++) homes[i].id: i};
-    ordered.sort((a, b) {
-      final left = score(a);
-      final right = score(b);
-      return compareScoreThenAi(
-        scoreA: left.showBadge ? left.score : 0,
-        scoreB: right.showBadge ? right.score : 0,
-        tieA: listingTie(profile, a),
-        tieB: listingTie(profile, b),
-        fallback: () => (indexOf[a.id] ?? 0).compareTo(indexOf[b.id] ?? 0),
-      );
-    });
     return ListView(
       key: const Key('find-roomie-explore-list'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -114,10 +96,9 @@ class _Body extends ConsumerWidget {
           style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
         ),
         const SizedBox(height: 8),
-        const MatchAiPromptStrip(),
         if (sample) const FindRoomieSampleChip(),
         const SizedBox(height: 16),
-        for (final home in ordered) ...[
+        for (final home in homes) ...[
           _HomeCard(
             personId: personId,
             listing: home,

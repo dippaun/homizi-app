@@ -25,7 +25,6 @@ import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/maps/listing_area_map.dart';
-import 'package:homizi/features/matching/match_ai.dart';
 import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/nearby/nearby_places_page.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
@@ -623,16 +622,12 @@ class ListingPlaceCards extends StatelessWidget {
     required this.listing,
     required this.point,
     required this.onCommute,
-    this.onPlace,
-    this.onNearby,
     super.key,
   });
 
   final Listing listing;
   final GeoPoint? point;
   final CommuteMeasured onCommute;
-  final ValueChanged<MatchAiPlace>? onPlace;
-  final ValueChanged<List<NearbyCommuteRow>>? onNearby;
 
   @override
   Widget build(BuildContext context) {
@@ -645,16 +640,11 @@ class ListingPlaceCards extends StatelessWidget {
               point: point,
               place: listingPlaceLine(listing.locality, listing.city),
               onMeasured: onCommute,
-              onPlace: onPlace,
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: ListingNearbyMini(
-              listing: listing,
-              point: point,
-              onNearby: onNearby,
-            ),
+            child: ListingNearbyMini(listing: listing, point: point),
           ),
         ],
       ),
@@ -667,14 +657,12 @@ class ListingOfficeCommute extends ConsumerStatefulWidget {
     required this.point,
     required this.place,
     required this.onMeasured,
-    this.onPlace,
     super.key,
   });
 
   final GeoPoint? point;
   final String place;
   final CommuteMeasured onMeasured;
-  final ValueChanged<MatchAiPlace>? onPlace;
 
   @override
   ConsumerState<ListingOfficeCommute> createState() =>
@@ -725,7 +713,6 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
         _waiting = false;
       });
       widget.onMeasured(null, office?.maxCommuteMinutes);
-      _report(office, null, null);
       return;
     }
     setState(() {
@@ -761,27 +748,6 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
     widget.onMeasured(
       minutes != null && minutes > 0 ? minutes : null,
       office.maxCommuteMinutes,
-    );
-    final label = formatOfficeCommute(estimate);
-    _report(
-      office,
-      label == distanceUnavailableLabel ? null : label,
-      minutes != null && minutes > 0 ? minutes : null,
-    );
-  }
-
-  void _report(OfficeLocation? office, String? label, int? minutes) {
-    final saved = office;
-    widget.onPlace?.call(
-      MatchAiPlace(
-        officeLabel: saved == null || saved.label.trim().length < 2
-            ? null
-            : saved.label.trim(),
-        maxCommuteMinutes: saved?.maxCommuteMinutes,
-        transport: saved?.transport.wire,
-        commuteLabel: label,
-        commuteMinutes: minutes,
-      ),
     );
   }
 
@@ -912,13 +878,11 @@ class ListingNearbyMini extends ConsumerStatefulWidget {
   const ListingNearbyMini({
     required this.listing,
     required this.point,
-    this.onNearby,
     super.key,
   });
 
   final Listing listing;
   final GeoPoint? point;
-  final ValueChanged<List<NearbyCommuteRow>>? onNearby;
 
   @override
   ConsumerState<ListingNearbyMini> createState() => _ListingNearbyMiniState();
@@ -938,34 +902,25 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
           longitude: widget.point?.longitude,
         );
     _rows = cached ?? const [];
-    if (cached != null) {
-      widget.onNearby?.call(cached);
-    }
     if (cached == null) {
       unawaited(_load());
     }
   }
 
   Future<void> _load() async {
-    List<NearbyCommuteRow> rows = const [];
-    try {
-      rows = await ref
-          .read(nearbyPlacesServiceProvider)
-          .load(
-            cacheKey: widget.listing.id,
-            city: widget.listing.city,
-            locality: widget.listing.locality,
-            latitude: widget.point?.latitude,
-            longitude: widget.point?.longitude,
-          );
-    } on Object {
-      rows = const [];
-    }
+    final rows = await ref
+        .read(nearbyPlacesServiceProvider)
+        .load(
+          cacheKey: widget.listing.id,
+          city: widget.listing.city,
+          locality: widget.listing.locality,
+          latitude: widget.point?.latitude,
+          longitude: widget.point?.longitude,
+        );
     if (!mounted) {
       return;
     }
     setState(() => _rows = rows);
-    widget.onNearby?.call(rows);
   }
 
   void _open() {

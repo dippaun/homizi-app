@@ -13,8 +13,6 @@ import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_store.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
@@ -72,14 +70,7 @@ class _SearchEntryState extends ConsumerState<SearchEntry> {
           .replace(
             listings.isEmpty
                 ? const <RankedHome>[]
-                : rankHomes(
-                    listings: listings,
-                    search: saved,
-                    tieBreaks: listingTieMap(
-                      ref.read(matchAiProfileProvider),
-                      listings,
-                    ),
-                  ),
+                : rankHomes(listings: listings, search: saved),
           );
       if (!mounted) {
         return;

@@ -30,10 +30,6 @@ import 'package:homizi/features/discovery/own_contact_share.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
-import 'package:homizi/features/matching/match_ai.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_store.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -97,12 +93,6 @@ class MatchesScreen extends ConsumerWidget {
         ? ViewStatus.empty
         : ViewStatus.ready;
 
-    final ranked = _rankMatches(
-      matches,
-      discovery.listings,
-      scoreListing,
-      ref.watch(matchAiProfileProvider),
-    );
     final fresh = [
       for (final match in matches)
         if (match.matchedAt != null &&
@@ -218,7 +208,6 @@ class MatchesScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 8),
                               ],
-                              const MatchAiPromptStrip(),
                               Text(
                                 homiziText(context, 'All matches'),
                                 style: handoffLabel.copyWith(
@@ -226,12 +215,12 @@ class MatchesScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              for (var i = 0; i < ranked.length; i++) ...[
+                              for (var i = 0; i < matches.length; i++) ...[
                                 _MatchCard(
-                                  match: ranked[i],
+                                  match: matches[i],
                                   pop: i == 0,
                                   listing: _listingFor(
-                                    ranked[i],
+                                    matches[i],
                                     discovery.listings,
                                   ),
                                   scoreListing: scoreListing,
@@ -437,45 +426,6 @@ class _MatchScoreButton extends StatelessWidget {
       ),
     );
   }
-}
-
-List<MatchSummary> _rankMatches(
-  List<MatchSummary> matches,
-  List<Listing> listings,
-  ListingMatch Function(Listing)? scoreListing,
-  MatchAiProfile? profile,
-) {
-  final indexOf = <MatchSummary, int>{
-    for (var i = 0; i < matches.length; i++) matches[i]: i,
-  };
-  final copy = [...matches];
-  copy.sort((a, b) {
-    int scoreOf(MatchSummary match) {
-      final listing = _listingFor(match, listings);
-      if (listing == null || scoreListing == null) {
-        return 0;
-      }
-      final scored = scoreListing(listing);
-      return scored.showBadge ? scored.score : 0;
-    }
-
-    int tieOf(MatchSummary match) {
-      final listing = _listingFor(match, listings);
-      if (listing == null) {
-        return 0;
-      }
-      return listingTie(profile, listing);
-    }
-
-    return compareScoreThenAi(
-      scoreA: scoreOf(a),
-      scoreB: scoreOf(b),
-      tieA: tieOf(a),
-      tieB: tieOf(b),
-      fallback: () => (indexOf[a] ?? 0).compareTo(indexOf[b] ?? 0),
-    );
-  });
-  return copy;
 }
 
 List<MatchSummary> _sameCityMatches(

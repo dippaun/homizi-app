@@ -12,11 +12,6 @@ import 'package:homizi/features/find_roomie/find_roomie_models.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/find_roomie/find_roomie_widgets.dart';
-import 'package:homizi/features/matching/match_ai.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
-import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
-import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 
 class FindRoomieMatchScreen extends ConsumerWidget {
   const FindRoomieMatchScreen({required this.personId, super.key});
@@ -94,9 +89,6 @@ class _Body extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 14),
-        MatchAiExplanationSlot(
-          request: _roomieAi(ref, person, result.percent, result.topReasons),
-        ),
         Row(
           children: [
             Expanded(
@@ -188,41 +180,4 @@ class _Body extends ConsumerWidget {
       ],
     );
   }
-}
-
-MatchAiRequest _roomieAi(
-  WidgetRef ref,
-  RoommateSeeker person,
-  int percent,
-  List<String> reasons,
-) {
-  final priorities = ref.watch(searchPrioritiesProvider);
-  final facts = personCandidateFacts(
-    city: person.traits.city,
-    traits: person.traits,
-  );
-  final about = person.bio.trim();
-  if (about.isNotEmpty) {
-    facts['about'] = about;
-  }
-  return MatchAiRequest(
-    targetKind: 'roommate',
-    targetId: person.id,
-    viewer: matchAiAnswered(priorities: priorities),
-    viewerBio: matchAiBio('', priorities.lifestyleNote),
-    other: facts,
-    otherText: about.isNotEmpty ? about : person.traits.thoughts,
-    factors: [
-      for (final line in reasons)
-        MatchAiFactor(
-          id: 'reason',
-          label: 'Match',
-          points: percent,
-          maxPoints: 100,
-          matched: true,
-          detail: line,
-        ),
-    ],
-    shownPercent: percent,
-  );
 }

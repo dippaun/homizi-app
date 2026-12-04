@@ -14,9 +14,6 @@ import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/listings/published_search.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_store.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
@@ -143,10 +140,6 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
             priorities: savedHostPriorities(session.host),
             signals: session.signals,
             hostPriorities: hostPriorities,
-            tieBreaks: {
-              for (final seeker in _seekers)
-                seeker.id: seekerTie(ref.watch(matchAiProfileProvider), seeker),
-            },
           );
     // Interested Seekers leaves out anyone who misses a must-have, as
     // before. Top match profiles shows them under Other profiles.
@@ -273,8 +266,6 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                           ),
                           style: const TextStyle(color: HomiziColors.muted),
                         ),
-                        const SizedBox(height: 8),
-                        const MatchAiPromptStrip(),
                         const SizedBox(height: 4),
                         Text(
                           homiziText(

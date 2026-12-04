@@ -463,9 +463,6 @@ verify_jwt = false
 
 [functions.notify-service-lead]
 verify_jwt = false
-
-[functions.match-ai]
-verify_jwt = true
 # Directory under `supabase/` where declarative files are written.
 # declarative_schema_path = "./schemas"
 # JSON string passed through to pg-delta SQL formatting. When omitted, SQL is

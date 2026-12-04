@@ -8,14 +8,10 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/matching/domain/intelligent_match.dart';
-import 'package:homizi/features/matching/match_ai.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/matching/match_catalog.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_flow.dart';
 import 'package:homizi/features/matching/match_widgets.dart';
-import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 
 class MatchExplainedScreen extends ConsumerWidget {
   const MatchExplainedScreen({required this.id, super.key});
@@ -49,7 +45,6 @@ class MatchExplainedScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           MatchPill(breakdown: breakdown),
-          MatchAiExplanationSlot(request: _cardAiRequest(ref, card)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -225,7 +220,6 @@ class MatchCardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           MatchPill(breakdown: card.breakdown),
-          MatchAiExplanationSlot(request: _cardAiRequest(ref, card)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -855,18 +849,4 @@ class _ResetSignalsScreenState extends ConsumerState<ResetSignalsScreen> {
       nextPath: RoutePaths.priorities,
     );
   }
-}
-
-MatchAiRequest _cardAiRequest(WidgetRef ref, MatchCardModel card) {
-  final priorities = ref.watch(searchPrioritiesProvider);
-  return MatchAiRequest(
-    targetKind: 'listing',
-    targetId: card.id,
-    viewer: matchAiAnswered(priorities: priorities),
-    viewerBio: matchAiBio('', priorities.lifestyleNote),
-    other: {'title': card.title, 'place': card.place, 'price': card.priceLabel},
-    otherText: card.about,
-    factors: factorsFromBreakdown(card.breakdown),
-    shownPercent: card.breakdown.score,
-  );
 }

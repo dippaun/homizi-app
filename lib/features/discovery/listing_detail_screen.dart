@@ -39,14 +39,9 @@ import 'package:homizi/features/listings/domain/photo_caption.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
-import 'package:homizi/features/matching/match_ai.dart';
-import 'package:homizi/features/matching/match_ai_facts.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
-import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
-import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -68,8 +63,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   List<String>? _galleryLabels;
   int? _commuteMinutes;
   int? _maxCommute;
-  MatchAiPlace? _aiPlace;
-  List<MatchAiNearby>? _aiNearby;
   Listing? _fetched;
   var _lookupDone = false;
 
@@ -276,63 +269,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       _commuteMinutes = minutes;
       _maxCommute = maxMinutes;
     });
-  }
-
-  void _onAiPlace(MatchAiPlace place) {
-    if (!mounted) {
-      return;
-    }
-    setState(() => _aiPlace = place);
-  }
-
-  void _onAiNearby(List<NearbyCommuteRow> rows) {
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _aiNearby = [
-        for (final row in rows)
-          if (row.name.trim().isNotEmpty)
-            MatchAiNearby(
-              kind: row.kind,
-              name: row.name,
-              km: row.km,
-              minutes: row.minutes,
-            ),
-      ];
-    });
-  }
-
-  MatchAiRequest? _listingAiRequest(Listing listing, ListingMatch match) {
-    final place = _aiPlace;
-    final nearby = _aiNearby;
-    if (place == null || nearby == null) {
-      return null;
-    }
-    final priorities = ref.watch(searchPrioritiesProvider);
-    final saved = [
-      for (final row in listing.nearbyPlaces)
-        MatchAiNearby(
-          kind: row.kind,
-          name: row.name,
-          km: row.km,
-          minutes: row.minutes,
-        ),
-    ];
-    return listingExplainRequest(
-      listing: listing,
-      match: match,
-      viewer: matchAiAnswered(priorities: priorities),
-      bio: matchAiBio('', priorities.lifestyleNote),
-      place: MatchAiPlace(
-        officeLabel: place.officeLabel,
-        maxCommuteMinutes: place.maxCommuteMinutes,
-        transport: place.transport,
-        commuteLabel: place.commuteLabel,
-        commuteMinutes: place.commuteMinutes,
-        nearby: [...nearby, ...saved],
-      ),
-    );
   }
 
   @override
@@ -581,11 +517,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     listing: listing,
                     point: areaPoint,
                     onCommute: _onCommute,
-                    onPlace: _onAiPlace,
-                    onNearby: _onAiNearby,
-                  ),
-                  MatchAiPlaceLineSlot(
-                    request: _listingAiRequest(listing, matchScore),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -674,9 +605,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   const SizedBox(height: 14),
                   if (showFit)
                     ListingWhyMatch(listing: listing, match: matchScore),
-                  MatchAiExplanationSlot(
-                    request: _listingAiRequest(listing, matchScore),
-                  ),
                   const SizedBox(height: 8),
                   if (!_summaryIsBoilerplate(listing.summary)) ...[
                     Text(

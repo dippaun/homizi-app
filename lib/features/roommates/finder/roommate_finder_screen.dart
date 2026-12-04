@@ -14,7 +14,6 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
-import 'package:homizi/features/matching/match_ai_widgets.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -356,10 +355,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               ),
             ],
           ),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: MatchAiPromptStrip(),
         ),
         if (optedOut) _OptInCard(onAllow: () => unawaited(_choosePost(true))),
         Expanded(

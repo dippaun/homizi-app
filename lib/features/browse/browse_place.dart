@@ -229,7 +229,6 @@ List<Listing> orderListingsByCity(
   List<Listing> listings,
   String viewerCity, {
   Map<String, int> matchScores = const {},
-  Map<String, int> tieBreaks = const {},
 }) {
   final city = viewerCity.trim();
   final local = [
@@ -238,17 +237,7 @@ List<Listing> orderListingsByCity(
   ];
   if (matchScores.isNotEmpty) {
     local.sort((a, b) {
-      final byScore = (matchScores[b.id] ?? 0).compareTo(
-        matchScores[a.id] ?? 0,
-      );
-      if (byScore != 0) {
-        return byScore;
-      }
-      final byTie = (tieBreaks[b.id] ?? 0).compareTo(tieBreaks[a.id] ?? 0);
-      if (byTie != 0) {
-        return byTie;
-      }
-      return 0;
+      return (matchScores[b.id] ?? 0).compareTo(matchScores[a.id] ?? 0);
     });
   }
   return local;

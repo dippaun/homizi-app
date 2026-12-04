@@ -8,7 +8,6 @@ import 'package:homizi/core/verification/identity_verification_gateway.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/profile_records.dart';
-import 'package:homizi/features/matching/match_ai_store.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -247,7 +246,6 @@ class ProfileCreateStore {
     final aboutDraft = next.about.trim();
     if (columns.displayName.trim().length < 2 && aboutDraft.isEmpty) {
       await RegistrationRepository.persistDraft(next);
-      MatchAiSignals.instance.ping();
       return;
     }
     final finished = next.checksComplete;
@@ -300,7 +298,6 @@ class ProfileCreateStore {
     }
     wroteProfile = remote;
     await RegistrationRepository.persistDraft(next);
-    MatchAiSignals.instance.ping();
   }
 
   /// Central tables are written by RegistrationRepository.persistDraft.

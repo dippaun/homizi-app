@@ -137,7 +137,6 @@ List<ScoredSeeker> scoreSeekers({
   HostPriorities? priorities,
   LearnedSignals signals = LearnedSignals.empty,
   HostTenantPriorities? hostPriorities,
-  Map<String, int> tieBreaks = const {},
 }) {
   final ranked = hostPriorities != null && hostPriorities.saved
       ? hostPriorities
@@ -202,12 +201,6 @@ List<ScoredSeeker> scoreSeekers({
     final byScore = b.fit.percent.compareTo(a.fit.percent);
     if (byScore != 0) {
       return byScore;
-    }
-    final byTie = (tieBreaks[b.profile.id] ?? 0).compareTo(
-      tieBreaks[a.profile.id] ?? 0,
-    );
-    if (byTie != 0) {
-      return byTie;
     }
     return a.profile.name.compareTo(b.profile.name);
   });
