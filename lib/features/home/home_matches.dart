@@ -20,7 +20,9 @@ class HomeMatches extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(locatedListingsProvider);
-    final scores = watchListingScores(ref, [for (final row in listings) row.id]);
+    final scores = watchListingScores(ref, [
+      for (final row in listings) row.id,
+    ]);
     final fits = <String, FitResult?>{
       for (final row in listings) row.id: watchListingFit(ref, row.id),
     };
