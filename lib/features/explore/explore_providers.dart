@@ -183,5 +183,7 @@ final remoteSearchProvider = FutureProvider<List<Listing>>((ref) async {
   final extra = [
     for (final home in ref.watch(publishedSearchProvider)) home.listing,
   ];
-  return mergePublishedListings(extra, rows);
+  return ref
+      .watch(discoveryProvider)
+      .visibleFeed(mergePublishedListings(extra, rows));
 });

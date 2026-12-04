@@ -130,7 +130,7 @@ class _SearchPropertiesScreenState
     if (saved != null && !widget.editing) {
       ref.read(shownPropertySearchProvider.notifier).replace(saved);
       ref.invalidate(savedPropertySearchProvider);
-      final listings = ref.read(discoveryProvider).listings;
+      final listings = ref.read(discoveryProvider).visibleFeed(ref.read(discoveryProvider).listings);
       ref
           .read(rankedHomesProvider.notifier)
           .replace(
@@ -389,7 +389,7 @@ class _SearchPropertiesScreenState
     ref.read(shownPropertySearchProvider.notifier).replace(draft);
     ref.invalidate(savedPropertySearchProvider);
     ref.read(listingFilterProvider.notifier).replace(draft.toListingFilters());
-    final listings = ref.read(discoveryProvider).listings;
+    final listings = ref.read(discoveryProvider).visibleFeed(ref.read(discoveryProvider).listings);
     ref
         .read(rankedHomesProvider.notifier)
         .replace(
@@ -1156,7 +1156,7 @@ class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
       ref
           .read(listingFilterProvider.notifier)
           .replace(search.toListingFilters());
-      var listings = ref.read(discoveryProvider).listings;
+      var listings = ref.read(discoveryProvider).visibleFeed(ref.read(discoveryProvider).listings);
       if (listings.isEmpty) {
         try {
           listings = await ref
@@ -1164,7 +1164,7 @@ class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
               .searchListings(search.toListingFilters());
         } on Object {
           await ref.read(discoveryProvider.notifier).refresh();
-          listings = ref.read(discoveryProvider).listings;
+          listings = ref.read(discoveryProvider).visibleFeed(ref.read(discoveryProvider).listings);
         }
       }
       if (!mounted) {

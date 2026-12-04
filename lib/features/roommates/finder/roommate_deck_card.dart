@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:homizi/core/format/occupation_label.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -78,9 +79,12 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
       gallery: person.gallery,
     );
     final otherCity = differentCityNote(person.traits.city, widget.viewerCity);
-    final age = person.seeker.age;
-    final job = person.field.trim();
-    final who = job.isEmpty ? '$age' : '$age · $job';
+    final who = ageProfessionLine(
+      age: person.seeker.age,
+      profession: person.field.trim().isEmpty
+          ? person.seeker.profession
+          : person.field,
+    );
     final facts = [
       (Icons.place_outlined, person.seeker.localityLabel),
       (Icons.payments_outlined, person.seeker.budgetLabel),

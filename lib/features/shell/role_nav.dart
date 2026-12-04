@@ -61,6 +61,10 @@ class ShellDestination {
         path == RoutePaths.priorities ||
             path == RoutePaths.prioritiesSaved ||
             path.startsWith('${RoutePaths.priorities}/'),
+      'Seekers' =>
+        path == RoutePaths.seekers ||
+            path == RoutePaths.matches ||
+            path.startsWith('${RoutePaths.seekers}/'),
       'Matches' =>
         path == RoutePaths.matches ||
             path == RoutePaths.seekers ||
@@ -233,7 +237,7 @@ const pgOwnerDestinations = <ShellDestination>[
   ),
 ];
 
-/// Host, owner, and property partner. Matches opens interested seekers.
+/// Host, owner, and property partner. Seekers and Liked only — no tenant tabs.
 const listerDestinations = <ShellDestination>[
   ShellDestination(
     label: 'Home',
@@ -242,16 +246,16 @@ const listerDestinations = <ShellDestination>[
     path: RoutePaths.home,
   ),
   ShellDestination(
-    label: 'Matches',
-    icon: Icons.favorite_border,
-    selectedIcon: Icons.favorite,
+    label: 'Seekers',
+    icon: Icons.groups_outlined,
+    selectedIcon: Icons.groups,
     path: RoutePaths.seekers,
   ),
   ShellDestination(
-    label: 'Chat',
-    icon: Icons.chat_bubble_outline,
-    selectedIcon: Icons.chat_bubble,
-    path: RoutePaths.chats,
+    label: 'Liked',
+    icon: Icons.favorite_border,
+    selectedIcon: Icons.favorite,
+    path: RoutePaths.likes,
   ),
   ShellDestination(
     label: 'Profile',

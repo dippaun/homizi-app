@@ -1,3 +1,4 @@
+import 'package:homizi/core/format/occupation_label.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 
@@ -72,10 +73,8 @@ class SeekerPublicProfile {
   final String userId;
 
   String get occupationLabel {
-    if (occupation.trim().isNotEmpty) {
-      return occupation.trim();
-    }
-    return requirementProfessionLabel(profession);
+    final raw = occupation.trim().isNotEmpty ? occupation.trim() : profession;
+    return humanOccupationLabel(raw);
   }
 
   String get kindLabel =>

@@ -81,7 +81,7 @@ List<HostProperty> collectHostProperties({
     );
   }
   if (byId.isEmpty) {
-    return sampleHostProperties;
+    return const [];
   }
   final rows = byId.values.toList()
     ..sort((a, b) {
@@ -103,16 +103,16 @@ String preferredPropertyId(List<HostProperty> all, {String? queryId}) {
       return item.id;
     }
   }
-  if (all.any((item) => item.id == 'demo-own-koramangala')) {
-    return 'demo-own-koramangala';
-  }
-  if (all.any((item) => item.id == 'sample-bengaluru-2bhk')) {
-    return 'sample-bengaluru-2bhk';
+  if (all.isEmpty) {
+    return '';
   }
   return all.first.id;
 }
 
-HostProperty propertyInCity(List<HostProperty> all, String city) {
+HostProperty? propertyInCity(List<HostProperty> all, String city) {
+  if (all.isEmpty) {
+    return null;
+  }
   final rows = [
     for (final item in all)
       if (sameSeekerCity(item.city, city)) item,

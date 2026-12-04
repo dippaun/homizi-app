@@ -181,7 +181,7 @@ SearchPriorities addCriterion(SearchPriorities p, PriorityCriterion criterion) {
   return withActiveOrder(p, active);
 }
 
-/// Takes [criterion] out of the ranked list. At least three rows stay.
+/// Takes [criterion] out of the ranked list.
 SearchPriorities removeCriterion(
   SearchPriorities p,
   PriorityCriterion criterion,
@@ -190,9 +190,6 @@ SearchPriorities removeCriterion(
     for (final item in p.activeOrdered)
       if (item != criterion) item,
   ];
-  if (active.length < 3) {
-    return p;
-  }
   return withActiveOrder(
     p,
     active,
@@ -269,15 +266,36 @@ List<PriorityKey> legacyTenantOrder(SearchPriorities p) {
 /// the person never gave keeps the neutral starting value.
 /// Five ranked rows, with no sample budget, city, or habit filled in.
 SearchPriorities blankTenantPriorities() {
-  return withActiveOrder(const SearchPriorities(), const [
+  return const SearchPriorities(active: <PriorityCriterion>{});
+}
+
+/// Ranks only criteria the person already answered. Invented sample
+/// values stay off the list until they add a row.
+SearchPriorities activateAnsweredPriorities(SearchPriorities p) {
+  if (p.saved && p.active != null && p.active!.isNotEmpty) {
+    return p;
+  }
+  if (p.active != null && p.active!.isNotEmpty) {
+    return p;
+  }
+  const prefer = [
     PriorityCriterion.budget,
     PriorityCriterion.location,
     PriorityCriterion.occupancy,
     PriorityCriterion.propertyType,
     PriorityCriterion.moveIn,
-  ]).copyWith(
-    mustHave: const {PriorityCriterion.budget, PriorityCriterion.location},
-  );
+    PriorityCriterion.gender,
+    PriorityCriterion.lifestyle,
+    PriorityCriterion.furnishing,
+  ];
+  final ranked = [
+    for (final c in prefer)
+      if (priorityCriterionAnswered(p, c)) c,
+  ];
+  if (ranked.isEmpty) {
+    return p.copyWith(active: const <PriorityCriterion>{});
+  }
+  return withActiveOrder(p, ranked);
 }
 
 SearchPriorities seedTenantPriorities({
@@ -316,6 +334,23 @@ SearchPriorities seedTenantPriorities({
   }
   if (search != null) {
     p = applySearch(p, search);
+  }
+  const prefer = [
+    PriorityCriterion.budget,
+    PriorityCriterion.location,
+    PriorityCriterion.occupancy,
+    PriorityCriterion.propertyType,
+    PriorityCriterion.moveIn,
+    PriorityCriterion.gender,
+    PriorityCriterion.lifestyle,
+    PriorityCriterion.furnishing,
+  ];
+  final ranked = [
+    for (final c in prefer)
+      if (priorityCriterionAnswered(p, c)) c,
+  ];
+  if (ranked.isNotEmpty) {
+    p = withActiveOrder(p, ranked);
   }
   return p;
 }
@@ -443,7 +478,7 @@ SearchPriorities? tenantPrioritiesFromJson(Object? raw) {
   return SearchPriorities(
     saved: true,
     ranks: {for (var i = 0; i < order.length; i++) order[i]: i + 1},
-    active: active.length < 3 ? null : active,
+    active: map.containsKey('active') ? active : null,
     mustHave: must,
     budgetMinInr: number('budget_min_inr') ?? base.budgetMinInr,
     budgetMaxInr: number('budget_max_inr') ?? base.budgetMaxInr,
@@ -535,21 +570,15 @@ String hostCriterionHint(HostCriterion c) => switch (c) {
 class HostTenantPriorities {
   const HostTenantPriorities({
     this.order = hostCriterionStartingOrder,
-    this.active = const {
-      HostCriterion.budget,
-      HostCriterion.moveIn,
-      HostCriterion.workingProfessional,
-      HostCriterion.vegetarian,
-      HostCriterion.genderAge,
-    },
-    this.mustHave = const {HostCriterion.budget},
+    this.active = const <HostCriterion>{},
+    this.mustHave = const <HostCriterion>{},
     this.budgetMinInr = 0,
     this.budgetMaxInr = 0,
     this.moveInFrom,
     this.moveInTo,
     this.gender = 'any',
-    this.ageMin = 21,
-    this.ageMax = 35,
+    this.ageMin = 0,
+    this.ageMax = 0,
     this.propertyId,
     this.propertyLabel = '',
     this.saved = false,
@@ -643,9 +672,6 @@ class HostTenantPriorities {
       for (final item in activeOrdered)
         if (item != c) item,
     ];
-    if (ranked.length < 3) {
-      return this;
-    }
     return withActiveOrder(ranked).copyWith(mustHave: {...mustHave}..remove(c));
   }
 
@@ -657,7 +683,7 @@ class HostTenantPriorities {
     return copyWith(mustHave: next);
   }
 
-  /// Fills the rent range and dates from the host's home when unset.
+  /// Ties the list to one of the host's own homes. Never invents answers.
   HostTenantPriorities forProperty({
     required String id,
     required String label,
@@ -665,22 +691,9 @@ class HostTenantPriorities {
     DateTime? availableFrom,
     DateTime? today,
   }) {
-    final now = today ?? DateTime.now();
-    final from = availableFrom ?? DateTime(now.year, now.month, now.day);
-    final sameHome = propertyId == id;
     return copyWith(
       propertyId: id,
       propertyLabel: label,
-      budgetMinInr: sameHome && budgetMinInr > 0
-          ? budgetMinInr
-          : _roundTo500(rentInr * 0.9),
-      budgetMaxInr: sameHome && budgetMaxInr > 0
-          ? budgetMaxInr
-          : _roundTo500(rentInr * 1.2),
-      moveInFrom: sameHome && moveInFrom != null ? moveInFrom : from,
-      moveInTo: sameHome && moveInTo != null
-          ? moveInTo
-          : from.add(const Duration(days: 30)),
     );
   }
 
@@ -722,11 +735,13 @@ class HostTenantPriorities {
       HostCriterion.workingProfessional => 'Employed or full-time',
       HostCriterion.vegetarian => 'Vegetarian tenants',
       HostCriterion.genderAge =>
-        '${switch (gender) {
-          'male' => 'Male',
-          'female' => 'Female',
-          _ => 'Any gender',
-        }}, $ageMin–$ageMax years',
+        (ageMin <= 0 || ageMax <= 0)
+            ? 'Not set'
+            : '${switch (gender) {
+                'male' => 'Male',
+                'female' => 'Female',
+                _ => 'Any gender',
+              }}, $ageMin–$ageMax years',
       HostCriterion.nonSmoker => 'Does not smoke',
       HostCriterion.nonDrinker => 'Does not drink',
       HostCriterion.longStay => '11 months or more',
@@ -772,15 +787,15 @@ class HostTenantPriorities {
         (map[key] as num?)?.toInt() ?? fallback;
     return HostTenantPriorities(
       order: order,
-      active: active.length < 3 ? const HostTenantPriorities().active : active,
+      active: active,
       mustHave: list('must_have').toSet(),
       budgetMinInr: number('budget_min_inr', 0),
       budgetMaxInr: number('budget_max_inr', 0),
       moveInFrom: DateTime.tryParse('${map['move_in_from'] ?? ''}'),
       moveInTo: DateTime.tryParse('${map['move_in_to'] ?? ''}'),
       gender: '${map['gender'] ?? 'any'}',
-      ageMin: number('age_min', 21),
-      ageMax: number('age_max', 35),
+      ageMin: number('age_min', 0),
+      ageMax: number('age_max', 0),
       propertyId: map['property_id'] as String?,
       propertyLabel: '${map['property_label'] ?? ''}',
       saved: true,
@@ -788,7 +803,6 @@ class HostTenantPriorities {
   }
 }
 
-int _roundTo500(double value) => ((value / 500).round() * 500).toInt();
 
 // ---------------------------------------------------------------------------
 // Storage: the device first, then `priority_preferences` when that table is

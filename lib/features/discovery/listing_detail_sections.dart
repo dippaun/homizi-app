@@ -1440,13 +1440,6 @@ class ListingActionBar extends StatelessWidget {
               Row(
                 children: [
                   _BarButton(
-                    key: const Key('listing-book-visit'),
-                    icon: Icons.event_available_outlined,
-                    label: 'Book a visit',
-                    onPressed: busy ? null : onInterested,
-                  ),
-                  const SizedBox(width: 8),
-                  _BarButton(
                     key: const Key('listing-skip'),
                     icon: Icons.close,
                     label: 'Skip',

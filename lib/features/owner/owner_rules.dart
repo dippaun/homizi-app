@@ -2,15 +2,29 @@ import 'package:homizi/features/owner/owner_models.dart';
 
 /// Labels for the owner dashboard chips.
 String ownerChipLabel(String chip) {
-  return switch (chip) {
+  return switch (chip.trim()) {
     'draft' => 'Draft',
     'in_review' => 'In review',
-    'live' => 'Live',
+    'live' || 'published' => 'Live',
     'paused' => 'Paused',
     'rented' => 'Rented',
     'expired' => 'Expired',
-    _ => 'Draft',
+    'removed' => 'Removed',
+    '' => 'Draft',
+    final raw => raw.contains('_')
+        ? raw
+              .split('_')
+              .where((part) => part.isNotEmpty)
+              .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+              .join(' ')
+        : '${raw[0].toUpperCase()}${raw.substring(1)}',
   };
+}
+
+/// Prefer the dashboard chip, but label a raw database status the same way.
+String ownerStatusLabel(String status, {String? chip}) {
+  final raw = (chip != null && chip.trim().isNotEmpty) ? chip : status;
+  return ownerChipLabel(raw);
 }
 
 bool canPauseListing(String status) => status == 'published';

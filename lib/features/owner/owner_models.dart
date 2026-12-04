@@ -128,7 +128,10 @@ OwnerListing ownerListingFromJson(Map<String, dynamic> json) {
     city: json['city']?.toString() ?? '',
     rentInr: _asInt(json['rent_inr']),
     status: json['status']?.toString() ?? 'draft',
-    chip: json['chip']?.toString() ?? 'draft',
+    chip: _ownerChip(
+      json['chip']?.toString(),
+      json['status']?.toString(),
+    ),
     views: _asInt(json['views']),
     saves: _asInt(json['saves']),
     interests: _asInt(json['interests']),
@@ -378,4 +381,15 @@ List<OwnerListing> ownerListingsFromPayload(Object? raw) {
     for (final item in rows)
       if (_map(item)['id'] != null) ownerListingFromJson(_map(item)),
   ];
+}
+
+String _ownerChip(String? chip, String? status) {
+  final raw = (chip != null && chip.trim().isNotEmpty)
+      ? chip.trim()
+      : (status ?? 'draft').trim();
+  return switch (raw) {
+    'published' => 'live',
+    '' => 'draft',
+    _ => raw,
+  };
 }

@@ -241,7 +241,7 @@ void main() {
     expect(find.text('₹12,000 – ₹16,000'), findsOneWidget);
     expect(find.text('Navrangpura, Ahmedabad'), findsOneWidget);
     expect(find.text('From 1 Aug 2026'), findsOneWidget);
-    expect(find.text(priorityUnsetLabel), findsWidgets);
+    expect(find.text(priorityUnsetLabel), findsNothing);
     expect(find.textContaining('Koramangala'), findsNothing);
     expect(find.textContaining('Whitefield'), findsNothing);
     expect(find.textContaining('HSR Layout'), findsNothing);

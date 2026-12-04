@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/format/occupation_label.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -40,7 +41,11 @@ class RoommateCard extends ConsumerWidget {
         badgeKey: Key('compatibility-chip-${seeker.id}'),
       ),
       chips: [
-        HomiziPhotoChip('${seeker.age} · ${seeker.profession}'),
+        if (ageProfessionLine(age: seeker.age, profession: seeker.profession)
+            .isNotEmpty)
+          HomiziPhotoChip(
+            ageProfessionLine(age: seeker.age, profession: seeker.profession),
+          ),
         HomiziPhotoChip(seeker.moveInLabel),
         if (trust.aadhaarVerified) const HomiziPhotoChip('Aadhaar verified'),
         if (trust.faceVerified) const HomiziPhotoChip('Face verified'),

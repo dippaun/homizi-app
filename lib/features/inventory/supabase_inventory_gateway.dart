@@ -363,7 +363,9 @@ class SupabaseInventoryGateway implements InventoryGateway {
     } on InventoryFailure {
       rethrow;
     } on PostgrestException catch (error) {
-      throw InventoryFailure(_safe(error.message));
+      throw InventoryFailure(
+        postgrestCause(message: error.message, code: error.code),
+      );
     } on AuthException catch (error) {
       throw InventoryFailure(_safe(error.message));
     } on StorageException catch (error) {
@@ -380,21 +382,27 @@ class SupabaseInventoryGateway implements InventoryGateway {
     String id,
     List<Map<String, dynamic>> rows,
   ) async {
-    for (final prefix in ['amenity:', 'restriction:', 'suitability:']) {
-      await _client
-          .from('property_features')
-          .delete()
-          .eq('property_id', id)
-          .like('feature_key', '$prefix%');
+    // Drop every feature for this property, then write the current set.
+    // A partial delete left keys such as wizard:* and tag:* in place, and a
+    // later insert hit property_features_pkey.
+    await _client.from('property_features').delete().eq('property_id', id);
+    if (rows.isEmpty) {
+      return;
+    }
+    final unique = <String, Map<String, dynamic>>{};
+    for (final row in rows) {
+      final key = row['feature_key']?.toString() ?? '';
+      if (key.isEmpty) {
+        continue;
+      }
+      unique[key] = row;
+    }
+    if (unique.isEmpty) {
+      return;
     }
     await _client
         .from('property_features')
-        .delete()
-        .eq('property_id', id)
-        .eq('feature_key', 'wizard:flat');
-    if (rows.isNotEmpty) {
-      await _client.from('property_features').insert(rows);
-    }
+        .upsert(unique.values.toList(), onConflict: 'property_id,feature_key');
   }
 
   Future<void> _replacePrivateAddress(
@@ -558,11 +566,11 @@ String _photoError(Object error) {
 }
 
 String _safe(String message) {
-  final trimmed = message.trim();
-  if (trimmed.isEmpty || trimmed.length > 180) {
-    return 'The listing request failed. Contact details stay on the server.';
+  final text = userFacingError(message);
+  if (text.trim().isEmpty) {
+    return 'The listing could not be saved. Please try again.';
   }
-  return trimmed;
+  return text;
 }
 
 Map<String, dynamic> _map(Object? value) {

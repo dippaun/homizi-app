@@ -22,11 +22,13 @@ import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
+import 'package:homizi/features/listings/domain/photo_upload.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/listings/domain/room_share_plan.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
+import 'package:homizi/features/listings/photo_file_picker.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/post_property/owner_extras.dart';
@@ -129,6 +131,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   var _intro = false;
   var _review = false;
   String? _note;
+  String? _photoError;
   var _titleTouched = false;
   final _targets = WizardTargets();
   final _formScroll = ScrollController();
@@ -440,7 +443,9 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         .update(
           current.copyWith(
             title: _title.text,
-            locality: _locality.text,
+            locality: _locality.text.trim().isNotEmpty
+                ? _locality.text
+                : current.locality,
             buildingName: shortBuildingName(_building.text),
             rentText: sharing == null ? _rent.text : '$sharing',
             depositText: _deposit.text,
@@ -592,6 +597,60 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       ],
       _ => const <String>[],
     };
+  }
+
+
+  Future<void> _pickSlotPhoto(String label) async {
+    final PickedListingPhoto? picked;
+    try {
+      picked = await ref.read(photoFilePickerProvider).pick();
+    } on PhotoPickUnavailable {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _photoError = PhotoPickUnavailable.message);
+      return;
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _photoError = PhotoPickUnavailable.message);
+      return;
+    }
+    if (!mounted || picked == null) {
+      return;
+    }
+    final type = picked.contentType;
+    if (type == null) {
+      setState(() => _photoError = 'Use a JPEG, PNG, or WebP photo.');
+      return;
+    }
+    final rejection = listingPhotoRejection(picked.bytes, type);
+    if (rejection != null) {
+      setState(() => _photoError = rejection);
+      return;
+    }
+    final current = [
+      for (final photo in ref.read(listingDraftProvider).photos)
+        if (photo.label != label) photo,
+    ];
+    final slot = PhotoSlot(
+      label: label,
+      isPrimary: label == 'Room' || current.every((photo) => !photo.isPrimary),
+      bytes: picked.bytes,
+      contentType: type,
+    );
+    final ordered = <PhotoSlot>[
+      for (final name in photoSequence)
+        if (name == label)
+          slot
+        else
+          for (final photo in current)
+            if (photo.label == name) photo,
+    ];
+    setState(() => _photoError = null);
+    _set((draft) => draft.copyWith(photos: ordered));
+    await _autosave();
   }
 
   Future<bool> _autosave() async {
@@ -1545,28 +1604,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     const BrokerOwnerAuthorisation(),
                                   ],
                                 ],
-                                if ((widget.spec && _step == 7) ||
-                                    (widget.postFlow && _visibleStep(7))) ...[
-                                  ListingPhotoBoard(draft: draft),
-                                  const SizedBox(height: 12),
-                                ],
                                 if (_visibleStep(7))
                                   PhotosStep(
                                     draft: draft,
-                                    onSamples: () => _set(
-                                      (current) => current.copyWith(
-                                        photos: demoSampleListingPhotos,
-                                      ),
-                                    ),
-                                    onManage: () async {
-                                      _persist();
-                                      await context.push(
-                                        RoutePaths.photoManager,
-                                      );
-                                      if (mounted) {
-                                        await _autosave();
-                                      }
-                                    },
+                                    error: _photoError,
+                                    onPickSlot: (label) =>
+                                        unawaited(_pickSlotPhoto(label)),
                                   ),
                                 if (last && broker) ...[
                                   const SizedBox(height: 12),

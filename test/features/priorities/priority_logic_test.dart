@@ -68,12 +68,24 @@ SeekerPublicProfile _seeker({
   wantsNonVeg: nonVeg,
 );
 
-HostTenantPriorities _host() => const HostTenantPriorities().forProperty(
-  id: 'prop-1',
-  label: '2 BHK',
-  rentInr: 20000,
-  availableFrom: DateTime(2026, 12),
-  today: DateTime(2026, 11, 14),
+HostTenantPriorities _host() => HostTenantPriorities(
+  active: const {
+    HostCriterion.budget,
+    HostCriterion.moveIn,
+    HostCriterion.workingProfessional,
+    HostCriterion.vegetarian,
+    HostCriterion.genderAge,
+  },
+  mustHave: const {HostCriterion.budget},
+  budgetMinInr: 18000,
+  budgetMaxInr: 24000,
+  moveInFrom: DateTime(2026, 12),
+  moveInTo: DateTime(2027, 1),
+  ageMin: 21,
+  ageMax: 35,
+  propertyId: 'prop-1',
+  propertyLabel: '2 BHK',
+  saved: true,
 );
 
 void main() {
@@ -92,12 +104,14 @@ void main() {
     expect(weights.values.toList()..sort(), [1, 2, 3, 4, 5]);
   });
 
-  test('tenant seeding starts with five ranked rows and two must-haves', () {
+  test('tenant seeding only ranks answered requirement rows', () {
     final p = seedTenantPriorities(requirement: _req);
-    expect(p.activeOrdered, hasLength(startingPriorityCount));
-    expect(p.isMustHave(PriorityCriterion.budget), isTrue);
-    expect(p.isMustHave(PriorityCriterion.location), isTrue);
-    expect(p.isMustHave(PriorityCriterion.moveIn), isFalse);
+    expect(p.activeOrdered, [
+      PriorityCriterion.budget,
+      PriorityCriterion.location,
+    ]);
+    expect(p.isMustHave(PriorityCriterion.budget), isFalse);
+    expect(p.budgetMinInr, 10000);
   });
 
   test('tenant priorities survive a JSON round trip', () {
@@ -106,7 +120,7 @@ void main() {
         seedTenantPriorities(requirement: _req),
         PriorityCriterion.furnishing,
       ),
-      PriorityCriterion.occupancy,
+      PriorityCriterion.budget,
     ).copyWith(saved: true);
     final back = tenantPrioritiesFromJson(tenantPrioritiesToJson(p))!;
     expect(back.activeOrdered, p.activeOrdered);
@@ -114,18 +128,23 @@ void main() {
     expect(back.budgetMaxInr, p.budgetMaxInr);
   });
 
-  test('at least three priorities stay ranked', () {
+  test('every ranked row can be removed', () {
     var p = seedTenantPriorities(requirement: _req);
     for (final c in [...p.activeOrdered]) {
       p = removeCriterion(p, c);
     }
-    expect(p.activeOrdered, hasLength(3));
+    expect(p.activeOrdered, isEmpty);
   });
 
   test('a must-have budget miss drops the listing below 40%', () {
     final p = seedTenantPriorities(
       requirement: _req,
-    ).copyWith(saved: true, budgetMinInr: 10000, budgetMaxInr: 15000);
+    ).copyWith(
+      saved: true,
+      budgetMinInr: 10000,
+      budgetMaxInr: 15000,
+      mustHave: {PriorityCriterion.budget},
+    );
     final fits = scoreListingWithPriorities(p, _home(14000));
     final over = scoreListingWithPriorities(p, _home(40000));
     expect(over.score, lessThan(40));
@@ -138,14 +157,24 @@ void main() {
     );
   });
 
-  test('host priorities default the budget and move-in from the home', () {
-    final p = _host();
-    expect(p.budgetMinInr, 18000);
-    expect(p.budgetMaxInr, 24000);
-    expect(p.moveInFrom, DateTime(2026, 12));
+  test('host priorities do not invent a budget or move-in from the home', () {
+    final p = const HostTenantPriorities().forProperty(
+      id: 'prop-1',
+      label: '2 BHK',
+      rentInr: 20000,
+      availableFrom: DateTime(2026, 12),
+      today: DateTime(2026, 11, 14),
+    );
+    expect(p.active, isEmpty);
+    expect(p.budgetMinInr, 0);
+    expect(p.budgetMaxInr, 0);
+    expect(p.moveInFrom, isNull);
+    expect(p.moveInTo, isNull);
+    expect(p.propertyId, 'prop-1');
+    expect(p.propertyLabel, '2 BHK');
     final back = HostTenantPriorities.fromJson(p.toJson())!;
-    expect(back.activeOrdered, p.activeOrdered);
-    expect(back.budgetMaxInr, p.budgetMaxInr);
+    expect(back.activeOrdered, isEmpty);
+    expect(back.budgetMaxInr, 0);
   });
 
   test('host score: a fitting seeker ranks high, a budget miss is capped', () {

@@ -8,6 +8,7 @@ import 'package:homizi/core/supabase/missing_relation.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
+import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
@@ -314,6 +315,7 @@ class FinderController extends Notifier<FinderSnapshot> {
     });
     ref.listen(discoveryProvider, (previous, next) {
       _mergeSharers(next.listings);
+      _applyActedUsers(next);
     });
     _bindLive();
     return FinderSnapshot.loading().copyWith(
@@ -383,10 +385,19 @@ class FinderController extends Notifier<FinderSnapshot> {
         return;
       }
       final sample = source is LiveFinderSource && source.usedSample;
+      final discovery = ref.read(discoveryProvider);
       state = state.copyWith(
         loading: false,
         people: people,
-        interested: state.interested,
+        interested: {...state.interested, ...discovery.likedUserIds},
+        passed: {...state.passed, ...discovery.passedUserIds},
+        maybe: {...state.maybe, ...discovery.savedUserIds},
+        hidden: {
+          ...state.hidden,
+          for (final id in discovery.likedUserIds) id,
+          for (final id in discovery.passedUserIds) id,
+          for (final id in discovery.savedUserIds) id,
+        },
         index: silent ? state.index : 0,
         sample: sample || source is CatalogFinderSource,
         city: mine ? answers.city : '',
@@ -493,6 +504,30 @@ class FinderController extends Notifier<FinderSnapshot> {
       interested: {...state.interested, id},
       maybe: state.maybe.difference({id}),
       index: 0,
+    );
+  }
+
+  void _applyActedUsers(DiscoveryState discovery) {
+    final interested = {...state.interested, ...discovery.likedUserIds};
+    final passed = {...state.passed, ...discovery.passedUserIds};
+    final maybe = {...state.maybe, ...discovery.savedUserIds};
+    final hidden = {
+      ...state.hidden,
+      ...discovery.likedUserIds,
+      ...discovery.passedUserIds,
+      ...discovery.savedUserIds,
+    };
+    if (interested.length == state.interested.length &&
+        passed.length == state.passed.length &&
+        maybe.length == state.maybe.length &&
+        hidden.length == state.hidden.length) {
+      return;
+    }
+    state = state.copyWith(
+      interested: interested,
+      passed: passed,
+      maybe: maybe,
+      hidden: hidden,
     );
   }
 

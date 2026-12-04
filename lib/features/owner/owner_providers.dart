@@ -28,16 +28,38 @@ class _OwnerFallback implements OwnerGateway {
   final OwnerGateway _local;
   final DemoListingMemory _memory;
 
+  bool _seedListing(String id) =>
+      id.startsWith('demo-own-') || id.startsWith('sample-');
+
+  List<OwnerListing> _withoutSeed(List<OwnerListing> rows) {
+    return [for (final row in rows) if (!_seedListing(row.id)) row];
+  }
+
   @override
   Future<List<OwnerListing>> myListings() async {
     List<OwnerListing> remoteRows;
     try {
       remoteRows = await _remote.myListings();
     } catch (_) {
-      return _local.myListings();
+      // Live accounts must never see catalog/demo homes as their listings.
+      final localRows = await _local.myListings();
+      return [
+        for (final row in localRows)
+          if (_memory.publishedInDemo.contains(row.id) && !_seedListing(row.id))
+            row,
+      ];
+    }
+    remoteRows = _withoutSeed(remoteRows);
+    if (remoteRows.isEmpty && _memory.publishedInDemo.isEmpty) {
+      return const [];
     }
     if (remoteRows.isEmpty) {
-      return _local.myListings();
+      final localRows = await _local.myListings();
+      return [
+        for (final row in localRows)
+          if (_memory.publishedInDemo.contains(row.id) && !_seedListing(row.id))
+            row,
+      ];
     }
     if (_memory.publishedInDemo.isEmpty) {
       return remoteRows;
@@ -61,11 +83,11 @@ class _OwnerFallback implements OwnerGateway {
         continue;
       }
       final local = localById[id];
-      if (local != null) {
+      if (local != null && !_seedListing(id)) {
         promoted.add(local);
       }
     }
-    return [...promoted, ...rest];
+    return _withoutSeed([...promoted, ...rest]);
   }
 
   @override

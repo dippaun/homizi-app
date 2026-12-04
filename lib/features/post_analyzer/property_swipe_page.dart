@@ -106,7 +106,7 @@ class _PropertySwipePageState extends ConsumerState<PropertySwipePage>
     final scored = [
       for (final listing in ranked)
         if (!_gone.contains(listing.id) &&
-            !discovery.likedIds.contains(listing.id))
+            !discovery.hidesFromFeed(listing.id))
           ScoredProperty(listing: listing, score: blank),
     ];
     final deck = filterScoredProperties(

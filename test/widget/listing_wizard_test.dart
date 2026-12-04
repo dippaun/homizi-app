@@ -113,11 +113,11 @@ void main() {
       expect(find.text('1/8'), findsOneWidget);
       expect(find.text('List your property'), findsOneWidget);
       expect(find.text('What to list'), findsOneWidget);
-      expect(find.byType(HomiziBackButton), findsOneWidget);
-      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byKey(const Key('listing-flow-back')), findsOneWidget);
+      expect(find.byTooltip('Back'), findsOneWidget);
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-        HomiziColors.white,
+        HomiziColors.soft,
       );
       final progress = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
@@ -171,23 +171,25 @@ void main() {
 
     expect(find.text('Location'), findsOneWidget);
     expect(find.byKey(const Key('listing-floor')), findsNothing);
-    await tester.tap(find.byKey(const Key('listing-property-type')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Apartment').last);
+    final element = tester.element(find.text('Location'));
+    final container = ProviderScope.containerOf(element);
+    final drafts = container.read(listingDraftProvider.notifier);
+    drafts.update(
+      container.read(listingDraftProvider).copyWith(buildingKind: 'apartment'),
+    );
     await tester.pump();
     expect(find.byKey(const Key('listing-floor')), findsOneWidget);
     expect(find.byKey(const Key('listing-total-floors')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('listing-property-type')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('House').last);
+    drafts.update(
+      container.read(listingDraftProvider).copyWith(
+        buildingKind: 'house',
+        city: 'Mumbai',
+        locality: 'Bandra West',
+      ),
+    );
     await tester.pump();
     expect(find.byKey(const Key('listing-floor')), findsNothing);
 
-    await tester.enterText(
-      find.byKey(const Key('listing-locality')),
-      'Bandra West',
-    );
-    await tester.pump();
     await tester.tap(find.byKey(const Key('listing-continue')));
     await tester.pumpAndSettle();
 
@@ -274,11 +276,18 @@ void main() {
             .onPressed,
         isNull,
       );
+      expect(find.byKey(const Key('listing-photo-samples')), findsNothing);
+      expect(find.text('Use sample photos'), findsNothing);
+      expect(find.text('Manage photos'), findsNothing);
+      expect(find.text('Photo tips'), findsNothing);
+      expect(find.textContaining('photos ready'), findsNothing);
+      expect(find.byKey(const Key('listing-photo-slot-Room')), findsOneWidget);
 
-      await tester.ensureVisible(
-        find.byKey(const Key('listing-photo-samples')),
+      container.read(listingDraftProvider.notifier).update(
+        container.read(listingDraftProvider).copyWith(
+          photos: wizardSamplePhotos.take(3).toList(),
+        ),
       );
-      await tester.tap(find.byKey(const Key('listing-photo-samples')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('listing-missing')), findsNothing);
       expect(

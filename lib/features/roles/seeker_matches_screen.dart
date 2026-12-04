@@ -277,19 +277,6 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                             fontSize: 12,
                           ),
                         ),
-                        if (property != null && property.sample) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            homiziText(
-                              context,
-                              'Sample home until you publish a listing. Match scores use that sample.',
-                            ),
-                            style: const TextStyle(
-                              color: HomiziColors.inkSoft,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 12),
                         if (property != null)
                           _Selectors(
@@ -298,7 +285,9 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                             filterOn: !_filter.isDefault,
                             onCity: (city) {
                               final next = propertyInCity(_properties, city);
-                              setState(() => _propertyId = next.id);
+                              if (next != null) {
+                                setState(() => _propertyId = next.id);
+                              }
                             },
                             onProperty: (id) =>
                                 setState(() => _propertyId = id),

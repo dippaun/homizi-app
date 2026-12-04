@@ -95,6 +95,25 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     );
   }
 
+  void _hideFromFeed(String listingId, {bool liked = false}) {
+    if (!ref.mounted || listingId.isEmpty) {
+      return;
+    }
+    state = state.copyWith(
+      likedIds: liked ? {...state.likedIds, listingId} : state.likedIds,
+      hiddenIds: {...state.hiddenIds, listingId},
+    );
+  }
+
+  DiscoveryState _mergeHidden(DiscoveryState next) {
+    return next.copyWith(
+      hiddenIds: {...state.hiddenIds, ...next.hiddenIds},
+      likedUserIds: {...state.likedUserIds, ...next.likedUserIds},
+      passedUserIds: {...state.passedUserIds, ...next.passedUserIds},
+      savedUserIds: {...state.savedUserIds, ...next.savedUserIds},
+    );
+  }
+
   Future<void> _refresh({bool silent = false}) async {
     final gateway = ref.read(discoveryGatewayProvider);
     if (!silent) {
@@ -105,7 +124,9 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       if (!ref.mounted) {
         return;
       }
-      state = withPublishedHomes(next, ref.read(publishedSearchProvider));
+      state = _mergeHidden(
+        withPublishedHomes(next, ref.read(publishedSearchProvider)),
+      );
     } on DiscoveryFailure catch (error) {
       if (!ref.mounted || silent) {
         return;
@@ -128,6 +149,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       (gateway, listing) => gateway.likeListing(listing),
     );
     if (notice.ok) {
+      _hideFromFeed(listingId, liked: true);
       refreshFits(ref.read(fitEpochProvider.notifier));
       unawaited(
         ref
@@ -144,6 +166,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       (gateway, listing) => gateway.passListing(listing),
     );
     if (notice.ok) {
+      _hideFromFeed(listingId);
       refreshFits(ref.read(fitEpochProvider.notifier));
     }
     return notice;
@@ -258,7 +281,9 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     if (!ref.mounted) {
       return;
     }
-    state = withPublishedHomes(next, ref.read(publishedSearchProvider));
+    state = _mergeHidden(
+      withPublishedHomes(next, ref.read(publishedSearchProvider)),
+    );
   }
 
   /// Like without reloading the feed. The heart of the swipe deck updates
@@ -267,9 +292,14 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     final id = listing.id;
     return _fast(
       listing: listing,
-      apply: (current) => current.copyWith(likedIds: {...current.likedIds, id}),
-      undo: (current) =>
-          current.copyWith(likedIds: {...current.likedIds}..remove(id)),
+      apply: (current) => current.copyWith(
+        likedIds: {...current.likedIds, id},
+        hiddenIds: {...current.hiddenIds, id},
+      ),
+      undo: (current) => current.copyWith(
+        likedIds: {...current.likedIds}..remove(id),
+        hiddenIds: {...current.hiddenIds}..remove(id),
+      ),
       action: (gateway, item) => gateway.likeListing(item),
       event: 'interest_sent',
     );
@@ -280,11 +310,14 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     final wasLiked = state.likedIds.contains(id);
     return _fast(
       listing: listing,
-      apply: (current) =>
-          current.copyWith(likedIds: {...current.likedIds}..remove(id)),
+      apply: (current) => current.copyWith(
+        likedIds: {...current.likedIds}..remove(id),
+        hiddenIds: {...current.hiddenIds, id},
+      ),
       undo: (current) => current.copyWith(
         likedIds: wasLiked ? {...current.likedIds, id} : {...current.likedIds}
           ..remove(id),
+        hiddenIds: {...current.hiddenIds}..remove(id),
       ),
       action: (gateway, item) => gateway.passListing(item),
     );
@@ -357,6 +390,13 @@ class DiscoveryController extends Notifier<DiscoveryState> {
               .copyWith(
                 likedIds: {...cached.likedIds, ...current.likedIds},
                 savedIds: {...cached.savedIds, ...current.savedIds},
+                hiddenIds: {...cached.hiddenIds, ...current.hiddenIds},
+                likedUserIds: {...cached.likedUserIds, ...current.likedUserIds},
+                passedUserIds: {
+                  ...cached.passedUserIds,
+                  ...current.passedUserIds,
+                },
+                savedUserIds: {...cached.savedUserIds, ...current.savedUserIds},
               );
         }
         if (event != null) {
