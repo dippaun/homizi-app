@@ -637,18 +637,37 @@ class _PlanStepperState extends State<PlanStepper> {
 
   Widget _toggle(RegistrationField field) {
     final shown = _shown(field);
-    return SwitchListTile(
+    // Yes / No chips instead of a switch. An off switch on this page was
+    // barely visible, and a switch cannot show "not answered yet" apart
+    // from "No", so required toggle questions looked unanswerable.
+    final answered = shown is bool;
+    return Column(
       key: Key('plan-toggle-${field.key}'),
-      contentPadding: EdgeInsets.zero,
-      title: Text(homiziText(context, field.label)),
-      subtitle: shown == null
-          ? Text(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
+        if (!answered)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
               homiziText(context, 'Not answered yet'),
               style: const TextStyle(color: HomiziColors.inkSoft, fontSize: 12),
-            )
-          : null,
-      value: shown == true,
-      onChanged: (value) => _edit(field, value),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final option in const [true, false])
+              ChoiceChip(
+                key: Key('plan-toggle-${field.key}-${option ? 'yes' : 'no'}'),
+                label: Text(homiziText(context, option ? 'Yes' : 'No')),
+                selected: answered && shown == option,
+                onSelected: (_) => _edit(field, option),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
