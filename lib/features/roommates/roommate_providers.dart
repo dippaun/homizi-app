@@ -69,27 +69,19 @@ class _RoommateFallback implements RoommateGateway {
   }
 
   @override
-  Future<String> like(RoommateSeeker seeker) async {
+  Future<String> like(RoommateSeeker seeker) {
     if (!isUuid(seeker.id)) {
       return _local.like(seeker);
     }
-    try {
-      return await _remote.like(seeker);
-    } catch (_) {
-      return _local.like(seeker);
-    }
+    return _remote.like(seeker);
   }
 
   @override
-  Future<String> pass(RoommateSeeker seeker) async {
+  Future<String> pass(RoommateSeeker seeker) {
     if (!isUuid(seeker.id)) {
       return _local.pass(seeker);
     }
-    try {
-      return await _remote.pass(seeker);
-    } catch (_) {
-      return _local.pass(seeker);
-    }
+    return _remote.pass(seeker);
   }
 
   @override
@@ -145,15 +137,8 @@ class _MissingTableRoommates implements RoommateGateway {
   }
 
   @override
-  Future<List<RoommateSeeker>> load(RoommateQuery query) async {
-    final rows = await _orLocal(
-      () => _remote.load(query),
-      () => _local.load(query),
-    );
-    if (rows.isEmpty) {
-      return _local.load(query);
-    }
-    return rows;
+  Future<List<RoommateSeeker>> load(RoommateQuery query) {
+    return _orLocal(() => _remote.load(query), () async => const []);
   }
 
   @override
@@ -161,28 +146,14 @@ class _MissingTableRoommates implements RoommateGateway {
       _orLocal(() => _remote.breakdown(seeker), () => _local.breakdown(seeker));
 
   @override
-  Future<String> like(RoommateSeeker seeker) {
-    if (!isUuid(seeker.id)) {
-      return _local.like(seeker);
-    }
-    return _orLocal(() => _remote.like(seeker), () => _local.like(seeker));
-  }
+  Future<String> like(RoommateSeeker seeker) => _remote.like(seeker);
 
   @override
-  Future<String> pass(RoommateSeeker seeker) {
-    if (!isUuid(seeker.id)) {
-      return _local.pass(seeker);
-    }
-    return _orLocal(() => _remote.pass(seeker), () => _local.pass(seeker));
-  }
+  Future<String> pass(RoommateSeeker seeker) => _remote.pass(seeker);
 
   @override
-  Future<List<RoommateSeeker>> mutual() async {
-    final rows = await _orLocal(_remote.mutual, _local.mutual);
-    if (rows.isEmpty) {
-      return _local.mutual();
-    }
-    return rows;
+  Future<List<RoommateSeeker>> mutual() {
+    return _orLocal(_remote.mutual, () async => const []);
   }
 
   @override

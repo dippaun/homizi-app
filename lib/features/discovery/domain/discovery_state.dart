@@ -120,6 +120,8 @@ abstract final class DiscoveryCopy {
   static const demoUnsave = 'Removed on this device.';
   static const serverLike =
       'Like saved. A match appears when they like you back.';
+  static const likeRetry =
+      'Could not save that like. Check your connection and try again.';
   static const serverMatched =
       'You matched. Contact stays hidden until they share theirs.';
   static const serverPass = 'Pass saved. An existing match stays in place.';
