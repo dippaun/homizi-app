@@ -80,9 +80,7 @@ class DiscoveryState {
   final bool sample;
 
   bool hidesFromFeed(String id) =>
-      hiddenIds.contains(id) ||
-      likedIds.contains(id) ||
-      savedIds.contains(id);
+      hiddenIds.contains(id) || likedIds.contains(id) || savedIds.contains(id);
 
   bool hidesUser(String id) =>
       likedUserIds.contains(id) ||

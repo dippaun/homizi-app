@@ -466,6 +466,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       ],
                     ),
                   ),
+                  if (listing.pg != null) ...[
+                    const SizedBox(height: 14),
+                    ListingPgDetails(pg: listing.pg!),
+                  ],
                   if (listing.photoAssets.length > 1) ...[
                     const SizedBox(height: 14),
                     Text(

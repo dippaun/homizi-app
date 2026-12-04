@@ -35,6 +35,7 @@ import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
+import 'package:homizi/ui/kit/kit.dart';
 
 /// Company and office place on one line. A company that repeats the place
 /// is not printed twice.
@@ -255,8 +256,18 @@ class ListingPriceBlock extends StatelessWidget {
         Text.rich(
           TextSpan(
             children: [
+              if (listing.pg?.lowest != null)
+                const TextSpan(
+                  text: 'From ',
+                  style: TextStyle(
+                    color: HomiziColors.muted,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               TextSpan(
-                text: '₹ ${formatIndianDigits(listing.rentInr)}',
+                text:
+                    '₹ ${formatIndianDigits(listing.pg?.lowest ?? listing.rentInr)}',
                 style: const TextStyle(
                   color: HomiziColors.logoOrange,
                   fontSize: 32,
@@ -264,9 +275,11 @@ class ListingPriceBlock extends StatelessWidget {
                   height: 1.1,
                 ),
               ),
-              const TextSpan(
-                text: ' / month',
-                style: TextStyle(
+              TextSpan(
+                text: listing.pg?.lowest != null
+                    ? ' / bed / month'
+                    : ' / month',
+                style: const TextStyle(
                   color: HomiziColors.muted,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -293,6 +306,72 @@ class ListingPriceBlock extends StatelessWidget {
   }
 }
 
+/// PG terms: price per sharing, meals, who it is for, curfew and rules.
+class ListingPgDetails extends StatelessWidget {
+  const ListingPgDetails({required this.pg, super.key});
+
+  final ListingPg pg;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <(String, String)>[
+      if (pg.single != null) ('Single sharing', '${formatInr(pg.single!)}/mo'),
+      if (pg.double != null) ('Double sharing', '${formatInr(pg.double!)}/mo'),
+      if (pg.triple != null) ('Triple sharing', '${formatInr(pg.triple!)}/mo'),
+      if (pg.mealsLabel.isNotEmpty) ('Meals', pg.mealsLabel),
+      if (pg.genderLabel.isNotEmpty) ('For', pg.genderLabel),
+      if (pg.curfew.isNotEmpty) ('Gate closes', pg.curfew),
+    ];
+    return HandoffSection(
+      sectionKey: const Key('listing-pg-details'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(homiziText(context, 'PG details'), style: handoffSectionTitle),
+          const SizedBox(height: 10),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      homiziText(context, row.$1),
+                      style: const TextStyle(color: HomiziColors.muted),
+                    ),
+                  ),
+                  Text(
+                    homiziText(context, row.$2),
+                    style: const TextStyle(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (pg.rules.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              homiziText(context, 'House rules'),
+              style: const TextStyle(
+                color: HomiziColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              pg.rules,
+              key: const Key('listing-pg-rules'),
+              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class ListingSpecRow extends StatelessWidget {
   const ListingSpecRow({required this.listing, super.key});
 
@@ -305,7 +384,7 @@ class ListingSpecRow extends StatelessWidget {
       (
         Icons.bed_outlined,
         listing.bhkLabel,
-        'BHK',
+        listing.pg != null || listing.propertyType == 'pg' ? 'Type' : 'BHK',
         const Key('listing-spec-bhk'),
       ),
       (

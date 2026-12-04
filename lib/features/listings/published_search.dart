@@ -127,6 +127,7 @@ PublishedHome? publishedHomeFromDraft(
       approxLatitude: point?.$1,
       approxLongitude: point?.$2,
       listingVerified: photosVerified,
+      pg: parseListingPg(draft.pgJson),
       nearbyPlaces: [
         for (final place in draft.nearby)
           if (place.name.trim().isNotEmpty && place.km != null && place.km! > 0)
