@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,6 +82,31 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
   ConsumerState<FlatsSwipeDeck> createState() => _FlatsSwipeDeckState();
 }
 
+enum _DeckMotion { rest, drag, settle, hint, dismiss }
+
+/// One transform for the top card. Rest is centered, upright, and full size.
+class _CardPose {
+  const _CardPose({this.dx = 0, this.dy = 0, this.angle = 0, this.scale = 1});
+
+  final double dx;
+  final double dy;
+  final double angle;
+  final double scale;
+
+  static const rest = _CardPose();
+
+  bool get isRest => dx == 0 && dy == 0 && angle == 0 && scale == 1;
+
+  _CardPose lerp(_CardPose to, double t) {
+    return _CardPose(
+      dx: dx + (to.dx - dx) * t,
+      dy: dy + (to.dy - dy) * t,
+      angle: angle + (to.angle - angle) * t,
+      scale: scale + (to.scale - scale) * t,
+    );
+  }
+}
+
 class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     with SingleTickerProviderStateMixin {
   final _focus = FocusNode();
@@ -90,22 +114,31 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   final _sent = <String>{};
   late final AnimationController _motion;
   var _index = 0;
-  var _dx = 0.0;
-  var _dy = 0.0;
-  var _angle = 0.0;
-  var _busy = false;
+  var _pose = _CardPose.rest;
+  var _motionKind = _DeckMotion.rest;
+  var _dismissing = false;
   var _tracking = false;
   var _fromPhoto = false;
   var _origin = Offset.zero;
   var _vx = 0.0;
   var _liked = false;
-  var _animToken = 0;
+  var _token = 0;
+  var _visible = true;
+  var _sawRoute = false;
+  var _departed = false;
+  var _hintArmed = false;
   int? _pointer;
   String? _shownId;
-  String? _promotedId;
   String? _trackedId;
   String? _note;
   List<NearbyCommuteRow>? _nearbyRows;
+  Timer? _idle;
+
+  double get _dx => _pose.dx;
+
+  double get _dy => _pose.dy;
+
+  bool get _busy => _dismissing;
 
   @override
   void initState() {
@@ -127,42 +160,121 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible =
+        (ModalRoute.of(context)?.isCurrent ?? true) &&
+        TickerMode.valuesOf(context).enabled;
+    if (!_sawRoute) {
+      _sawRoute = true;
+      _visible = visible;
+      return;
+    }
+    if (visible == _visible) {
+      return;
+    }
+    _visible = visible;
+    _idle?.cancel();
+    _idle = null;
+    if (!visible) {
+      _departed = true;
+      _haltToRest();
+      return;
+    }
+    if (_departed) {
+      _departed = false;
+      if (_hintArmed) {
+        _armIdle();
+      }
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant FlatsSwipeDeck oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_index > widget.listings.length) {
       _index = widget.listings.length;
     }
     final id = _current?.id;
-    if (!_busy && !_tracking && id != _shownId) {
+    if (!_dismissing && !_tracking && id != _shownId) {
       _shownId = id;
-      _clearMotion();
+      _idle?.cancel();
+      _haltToRest();
     }
     _syncNearby();
   }
 
   @override
   void dispose() {
+    _idle?.cancel();
+    _token++;
     _releasePointer();
-    _animToken++;
     _motion.dispose();
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  void _clearMotion() {
-    _dx = 0;
-    _dy = 0;
-    _angle = 0;
-    _vx = 0;
+  /// Drops whatever flight is running and parks the card at rest.
+  /// Safe during build and deactivate: it does not call setState.
+  void _haltToRest() {
+    _token++;
+    if (_motion.isAnimating) {
+      _motion.stop();
+    }
+    _tracking = false;
+    _releasePointer();
+    _pose = _CardPose.rest;
     _fromPhoto = false;
     _liked = false;
+    _vx = 0;
+    _motionKind = _DeckMotion.rest;
+    _dismissing = false;
   }
 
-  void _applyDrag(double dx, double dy) {
-    _dx = dx;
-    _dy = dy;
-    _angle = (_dx / 20 * 0.0174533).clamp(-0.25, 0.25);
+  int _beginFlight(_DeckMotion kind) {
+    final token = ++_token;
+    if (_motion.isAnimating) {
+      _motion.stop();
+    }
+    _motionKind = kind;
+    return token;
+  }
+
+  double _dragAngle(double dx) => (dx / 20 * 0.0174533).clamp(-0.25, 0.25);
+
+  void _poseDrag(double dx, double dy) {
+    _pose = _CardPose(dx: dx, dy: dy, angle: dx == 0 ? 0 : _dragAngle(dx));
+  }
+
+  void _armIdle() {
+    _hintArmed = true;
+    _idle?.cancel();
+    if (!mounted || !_visible || _current == null || _dismissing) {
+      _idle = null;
+      return;
+    }
+    _idle = Timer(const Duration(seconds: 5), () {
+      if (!mounted || !_visible || _tracking || _dismissing) {
+        return;
+      }
+      unawaited(_playHint());
+    });
+  }
+
+  /// A tap, drag, or button press. Cancels a hint and restarts the 5s wait.
+  void _noteInteraction() {
+    _hintArmed = true;
+    _idle?.cancel();
+    _idle = null;
+    if (_dismissing || _tracking) {
+      return;
+    }
+    if (_motionKind == _DeckMotion.hint || _motionKind == _DeckMotion.settle) {
+      unawaited(_settleToRest());
+      return;
+    }
+    _armIdle();
   }
 
   bool get _signedIn => ref.read(signedInProvider);
@@ -251,12 +363,13 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   }
 
   void _pointerDown(PointerDownEvent event) {
-    if (_busy || _pointer != null) {
+    if (_dismissing || _pointer != null) {
       return;
     }
-    // Drop a spring that is still running so it cannot stop the next flight.
-    _animToken++;
-    _motion.stop();
+    _idle?.cancel();
+    _idle = null;
+    // Take over from a hint or a spring so the pose cannot stay half-applied.
+    _beginFlight(_DeckMotion.drag);
     _pointer = event.pointer;
     _tracking = true;
     _origin = event.position;
@@ -271,13 +384,32 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       return;
     }
     if (event is PointerUpEvent || event is PointerCancelEvent) {
-      _releasePointer();
-      _finishDrag();
+      _endPointer(event, canceled: event is PointerCancelEvent);
       return;
     }
     if (event is PointerMoveEvent) {
       _onMove(event);
     }
+  }
+
+  /// Pointer up or cancel, including a release outside the card.
+  void _pointerUp(PointerUpEvent event) {
+    _endPointer(event, canceled: false);
+  }
+
+  void _pointerCancel(PointerCancelEvent event) {
+    _endPointer(event, canceled: true);
+  }
+
+  void _endPointer(PointerEvent event, {required bool canceled}) {
+    if (!_tracking && _pointer == null) {
+      return;
+    }
+    if (_pointer != null && event.pointer != _pointer) {
+      return;
+    }
+    _releasePointer();
+    _finishDrag(canceled: canceled);
   }
 
   void _releasePointer() {
@@ -290,7 +422,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   }
 
   void _onMove(PointerMoveEvent event) {
-    if (_busy || !_tracking) {
+    if (_dismissing || !_tracking) {
       return;
     }
     _vx = event.delta.dx;
@@ -300,71 +432,98 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     }
     setState(() {
       if (_fromPhoto) {
-        _applyDrag(0, delta.dy);
+        _poseDrag(0, delta.dy);
       } else {
-        _applyDrag(delta.dx, 0);
+        _poseDrag(delta.dx, 0);
       }
     });
   }
 
-  void _finishDrag() {
+  void _finishDrag({required bool canceled}) {
     if (!_tracking) {
       return;
     }
     _tracking = false;
-    if (_busy) {
+    if (_dismissing) {
       return;
     }
+    final flung = !canceled && !_fromPhoto && _vx.abs() > 14;
     if (_fromPhoto && _dy < -110) {
       unawaited(_commit(BestMatchSwipe.later));
       return;
     }
-    if (!_fromPhoto && (_dx > 110 || _vx > 14)) {
+    if (!_fromPhoto && (_dx > 110 || (flung && _vx > 0))) {
       unawaited(_commit(BestMatchSwipe.interested));
       return;
     }
-    if (!_fromPhoto && (_dx < -110 || _vx < -14)) {
+    if (!_fromPhoto && (_dx < -110 || (flung && _vx < 0))) {
       unawaited(_commit(BestMatchSwipe.skip));
       return;
     }
-    unawaited(_springBack());
+    // A cancel, an outside release, or a short drag has not committed.
+    unawaited(_settleToRest());
   }
 
-  Future<void> _springBack() async {
-    final startX = _dx;
-    final startY = _dy;
-    final startAngle = _angle;
-    if (!mounted ||
-        MediaQuery.disableAnimationsOf(context) ||
-        (startX == 0 && startY == 0 && startAngle == 0)) {
-      if (mounted) {
-        setState(_clearMotion);
-      }
+  Future<void> _settleToRest() async {
+    if (!mounted || _dismissing) {
       return;
     }
-    const spring = SpringDescription(mass: 1, stiffness: 300, damping: 18);
-    final simX = SpringSimulation(spring, startX, 0, 0);
-    final simY = SpringSimulation(spring, startY, 0, 0);
-    await _drive(const Duration(milliseconds: 700), (t) {
-      if (t >= 1) {
-        _clearMotion();
-        return;
-      }
-      final seconds = t * 0.7;
-      _dx = simX.x(seconds);
-      _dy = simY.x(seconds);
-      if (simX.isDone(seconds) && simY.isDone(seconds)) {
-        _clearMotion();
-        return;
-      }
-      _angle = startAngle * (1 - t);
+    final start = _pose;
+    if (start.isRest) {
+      _motionKind = _DeckMotion.rest;
+      _armIdle();
+      return;
+    }
+    final token = _beginFlight(_DeckMotion.settle);
+    await _drive(token, const Duration(milliseconds: 280), (t) {
+      final eased = Curves.easeOutCubic.transform(t.clamp(0, 1));
+      _pose = start.lerp(_CardPose.rest, eased);
       _vx = 0;
+    });
+    if (!mounted || token != _token) {
+      return;
+    }
+    setState(() {
+      _pose = _CardPose.rest;
+      _fromPhoto = false;
+      _liked = false;
+      _motionKind = _DeckMotion.rest;
+    });
+    _armIdle();
+  }
+
+  Future<void> _playHint() async {
+    if (!mounted ||
+        !_visible ||
+        _tracking ||
+        _dismissing ||
+        _motionKind == _DeckMotion.drag ||
+        _motionKind == _DeckMotion.settle ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    final token = _beginFlight(_DeckMotion.hint);
+    for (var pass = 0; pass < 2; pass++) {
+      if (!mounted || token != _token) {
+        return;
+      }
+      await _drive(token, const Duration(milliseconds: 3000), (t) {
+        final moved = _hintNudge(t);
+        _pose = _CardPose(dx: moved.$1, angle: moved.$2 * 3.1415926535 / 180);
+      });
+    }
+    if (!mounted || token != _token) {
+      return;
+    }
+    setState(() {
+      _pose = _CardPose.rest;
+      _motionKind = _DeckMotion.rest;
     });
   }
 
   Future<void> _commit(BestMatchSwipe decision) async {
     final listing = _current;
-    if (_busy || listing == null) {
+    if (_dismissing || listing == null) {
       return;
     }
     final needsAccount =
@@ -372,24 +531,27 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
         (decision == BestMatchSwipe.interested ||
             decision == BestMatchSwipe.later);
     if (needsAccount) {
-      _releasePointer();
-      _tracking = false;
-      _animToken++;
-      _motion.stop();
-      setState(_clearMotion);
+      _idle?.cancel();
+      _haltToRest();
+      if (mounted) {
+        setState(() {});
+      }
       await _askToSignIn();
       return;
     }
-    _busy = true;
-    _releasePointer();
+    _dismissing = true;
+    _idle?.cancel();
+    _idle = null;
     _tracking = false;
+    _releasePointer();
+    final token = _beginFlight(_DeckMotion.dismiss);
     setState(() {
       _note = null;
       _liked = decision == BestMatchSwipe.interested;
     });
     try {
-      await _glide(decision);
-      if (!mounted) {
+      await _glide(token, decision);
+      if (!mounted || token != _token) {
         return;
       }
       final nextIndex = _index + 1;
@@ -398,9 +560,12 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
           : null;
       setState(() {
         _index = nextIndex;
-        _clearMotion();
+        _pose = _CardPose.rest;
+        _fromPhoto = false;
+        _liked = false;
+        _vx = 0;
+        _motionKind = _DeckMotion.rest;
         _shownId = nextId;
-        _promotedId = nextId;
         _trackedId = null;
         _nearbyRows = null;
       });
@@ -417,15 +582,18 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       if (_signedIn) {
         await _persist(listing, decision);
       }
+      if (mounted && token == _token) {
+        _armIdle();
+      }
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() => _dismissing = false);
       }
     }
   }
 
-  Future<void> _glide(BestMatchSwipe decision) async {
-    if (!mounted) {
+  Future<void> _glide(int token, BestMatchSwipe decision) async {
+    if (!mounted || token != _token) {
       return;
     }
     final size = MediaQuery.sizeOf(context);
@@ -438,20 +606,24 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       BestMatchSwipe.later => Offset(0, -travelY),
     };
     final start = Offset(_dx, _dy);
-    await _drive(const Duration(milliseconds: 280), (t) {
+    await _drive(token, const Duration(milliseconds: 280), (t) {
       final eased = Curves.easeIn.transform(t.clamp(0, 1));
-      _dx = start.dx + (target.dx - start.dx) * eased;
-      _dy = start.dy + (target.dy - start.dy) * eased;
-      _angle = (_dx / 20 * 0.0174533).clamp(-0.25, 0.25);
+      final dx = start.dx + (target.dx - start.dx) * eased;
+      final dy = start.dy + (target.dy - start.dy) * eased;
+      _pose = _CardPose(dx: dx, dy: dy, angle: _dragAngle(dx));
       _vx = 0;
     });
   }
 
-  /// Runs [apply] from 0 to 1. A canceled ticker still finishes when this
-  /// flight is the current one, so a card cannot stop halfway off screen.
-  Future<void> _drive(Duration duration, void Function(double t) apply) async {
-    final token = ++_animToken;
-    if (!mounted) {
+  /// Runs [apply] from 0 to 1 for [token]. A newer flight or a dispose
+  /// leaves the pose to that owner, and this one snaps to its end only
+  /// when it is still current.
+  Future<void> _drive(
+    int token,
+    Duration duration,
+    void Function(double t) apply,
+  ) async {
+    if (!mounted || token != _token) {
       return;
     }
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -459,29 +631,26 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       return;
     }
     void tick() {
-      if (!mounted || token != _animToken) {
+      if (!mounted || token != _token) {
         return;
       }
       setState(() => apply(_motion.value.clamp(0.0, 1.0)));
     }
 
-    _motion.stop();
+    _motion
+      ..duration = duration
+      ..stop();
     _motion.addListener(tick);
     try {
-      _motion.duration = duration;
-      await _motion
-          .forward(from: 0)
-          .timeout(duration + const Duration(milliseconds: 80));
+      await _motion.forward(from: 0);
     } on TickerCanceled {
-      // A newer drag replaced this flight, or the deck was disposed.
-    } on TimeoutException {
-      // The ticker never completed. Snap to the end below.
+      // A newer drag, button, or route change replaced this flight.
     } finally {
       if (mounted) {
         _motion.removeListener(tick);
       }
     }
-    if (!mounted || token != _animToken) {
+    if (!mounted || token != _token) {
       return;
     }
     setState(() => apply(1));
@@ -660,61 +829,98 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
           Listener(
             key: widget.surfaceKey,
             onPointerDown: _pointerDown,
-            child: HandoffNudge(
-              child: KeyedSubtree(
-                key: ValueKey<String>(listing.id),
-                child: _IncomingScale(
-                  promote: listing.id == _promotedId,
-                  child: Transform.translate(
-                    key: ValueKey<String>('flats-swipe-offset-${listing.id}'),
-                    offset: Offset(_dx, _dy),
-                    child: Transform.rotate(
-                      key: ValueKey<String>('flats-swipe-angle-${listing.id}'),
-                      angle: _angle,
-                      child: Stack(
-                        key: widget.cardKey,
-                        fit: StackFit.expand,
-                        children: [
-                          HomiziPropertyCard(
-                            data: data,
-                            busy: _busy,
-                            scrollController: _scroll,
-                            onTap: () =>
-                                context.push(RoutePaths.listing(listing.id)),
-                            onSave: () => unawaited(_heart(listing)),
-                            onWhy: () {
-                              if (!match.showBadge) {
-                                context.push(RoutePaths.priorities);
-                                return;
-                              }
-                              showMatchBreakdown(context, match: match);
-                            },
-                            onContact: () => unawaited(_contact(listing)),
-                            onNearby: () => _openNearby(listing),
+            onPointerUp: _pointerUp,
+            onPointerCancel: _pointerCancel,
+            child: KeyedSubtree(
+              key: ValueKey<String>(listing.id),
+              child: Transform.scale(
+                key: ValueKey<String>('flats-swipe-scale-${listing.id}'),
+                scale: _pose.scale,
+                child: Transform.translate(
+                  key: ValueKey<String>('flats-swipe-offset-${listing.id}'),
+                  offset: Offset(_pose.dx, _pose.dy),
+                  child: Transform.rotate(
+                    key: ValueKey<String>('flats-swipe-angle-${listing.id}'),
+                    angle: _pose.angle,
+                    child: Stack(
+                      key: widget.cardKey,
+                      fit: StackFit.expand,
+                      children: [
+                        HomiziPropertyCard(
+                          data: data,
+                          busy: _busy,
+                          scrollController: _scroll,
+                          onTap: () {
+                            _noteInteraction();
+                            context.push(RoutePaths.listing(listing.id));
+                          },
+                          onSave: () {
+                            _noteInteraction();
+                            unawaited(_heart(listing));
+                          },
+                          onWhy: () {
+                            _noteInteraction();
+                            if (!match.showBadge) {
+                              context.push(RoutePaths.priorities);
+                              return;
+                            }
+                            showMatchBreakdown(context, match: match);
+                          },
+                          onContact: () {
+                            _noteInteraction();
+                            unawaited(_contact(listing));
+                          },
+                          onNearby: () {
+                            _noteInteraction();
+                            _openNearby(listing);
+                          },
+                        ),
+                        if (stamp != null)
+                          Positioned.fill(child: IgnorePointer(child: stamp)),
+                        if (match.showBadge && match.score > 0)
+                          Positioned(
+                            top: 16,
+                            right: 16,
+                            child: IgnorePointer(
+                              child: _FitRing(score: match.score),
+                            ),
                           ),
-                          if (stamp != null)
-                            Positioned.fill(child: IgnorePointer(child: stamp)),
-                          if (match.showBadge && match.score > 0)
-                            Positioned(
-                              top: 16,
-                              right: 16,
-                              child: IgnorePointer(
-                                child: _FitRing(score: match.score),
-                              ),
-                            ),
-                          if (_liked)
-                            const Positioned(
-                              top: 28,
-                              left: 0,
-                              right: 0,
-                              child: _LikedBanner(),
-                            ),
-                        ],
-                      ),
+                        if (_liked)
+                          const Positioned(
+                            top: 28,
+                            left: 0,
+                            right: 0,
+                            child: _LikedBanner(),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
+            ),
+          ),
+          Positioned(
+            top: 112,
+            right: 8,
+            child: _RoundAction(
+              buttonKey: const Key('search-deck-skip'),
+              tooltip: 'Skip',
+              icon: Icons.close,
+              onPressed: _dismissing
+                  ? null
+                  : () => unawaited(_commit(BestMatchSwipe.skip)),
+            ),
+          ),
+          Positioned(
+            top: 168,
+            right: 8,
+            child: _RoundAction(
+              buttonKey: const Key('search-deck-like'),
+              tooltip: 'Like',
+              icon: Icons.favorite_border,
+              onPressed: _dismissing
+                  ? null
+                  : () => unawaited(_commit(BestMatchSwipe.interested)),
             ),
           ),
         ],
@@ -757,26 +963,51 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   }
 }
 
-class _IncomingScale extends StatelessWidget {
-  const _IncomingScale({required this.promote, required this.child});
+/// Same two-beat hint as the home deck: right, left, then upright.
+(double, double) _hintNudge(double t) {
+  double mix(double a, double b, double u) {
+    return a + (b - a) * Curves.easeInOut.transform(u.clamp(0, 1));
+  }
 
-  final bool promote;
-  final Widget child;
+  if (t < 0.2) {
+    final u = t / 0.2;
+    return (mix(0, 18, u), mix(0, 2, u));
+  }
+  if (t < 0.4) {
+    final u = (t - 0.2) / 0.2;
+    return (mix(18, -18, u), mix(2, -2, u));
+  }
+  if (t < 0.6) {
+    final u = (t - 0.4) / 0.2;
+    return (mix(-18, 0, u), mix(-2, 0, u));
+  }
+  return (0, 0);
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.buttonKey,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    if (!promote) {
-      return child;
-    }
-    final still = MediaQuery.disableAnimationsOf(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0.95, end: 1.0),
-      duration: still ? Duration.zero : const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      child: child,
-      builder: (context, scale, child) {
-        return Transform.scale(scale: scale, child: child);
-      },
+    return Material(
+      color: HomiziColors.white,
+      shape: const CircleBorder(),
+      child: IconButton(
+        key: buttonKey,
+        tooltip: homiziText(context, tooltip),
+        onPressed: onPressed,
+        icon: Icon(icon, color: HomiziColors.ink),
+      ),
     );
   }
 }
