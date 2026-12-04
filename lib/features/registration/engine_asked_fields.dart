@@ -70,7 +70,8 @@ List<String> engineVisibleHostDetailLines(List<String> lines) {
   return [
     for (final line in lines)
       if (!_hostBusinessPrefixes.any(
-        (prefix) => line.trim() == prefix || line.trim().startsWith('$prefix ·'),
+        (prefix) =>
+            line.trim() == prefix || line.trim().startsWith('$prefix ·'),
       ))
         line,
   ];

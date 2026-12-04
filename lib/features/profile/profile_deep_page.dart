@@ -240,7 +240,8 @@ class ProfileDeepPage extends StatelessWidget {
                     ],
                   ),
                 ],
-                if (engineShowsDetail(EngineDetail.bio) && quote.trim().isNotEmpty) ...[
+                if (engineShowsDetail(EngineDetail.bio) &&
+                    quote.trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
                     '“${quote.trim()}”',

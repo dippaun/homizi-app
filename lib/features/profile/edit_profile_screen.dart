@@ -579,13 +579,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           _choiceRow('Pets', _pets, profilePetOptions, (value) {
             _pets = value;
           }),
-            _row(
-              label: 'Tags',
-              value: _tags.join(', '),
-              empty: 'Add tags',
-              rowKey: const Key('profile-edit-tags'),
-              onTap: () => unawaited(_editTags()),
-            ),
+          _row(
+            label: 'Tags',
+            value: _tags.join(', '),
+            empty: 'Add tags',
+            rowKey: const Key('profile-edit-tags'),
+            onTap: () => unawaited(_editTags()),
+          ),
           _row(
             label: 'Documents',
             value: _documents.join(', '),

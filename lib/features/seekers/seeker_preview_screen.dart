@@ -632,7 +632,7 @@ class _RequirementBody extends StatelessWidget {
         if (engineShowsDetail(EngineDetail.bio)) ...[
           const SizedBox(height: 12),
           _AboutCard(profile: profile),
-        ]
+        ],
       ],
     );
   }
@@ -651,7 +651,7 @@ class _AboutBody extends StatelessWidget {
         if (engineShowsDetail(EngineDetail.bio)) ...[
           const SizedBox(height: 12),
           _AboutCard(profile: profile),
-        ]
+        ],
       ],
     );
   }
