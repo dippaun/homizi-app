@@ -95,6 +95,9 @@ String profileGapTitle(ProfileGap gap) {
     'office' => 'Office',
     'priorities' => 'Priorities',
     'roommate' => 'Roommate requirements',
+    'listings' => 'My listings',
+    'preferred' => 'Preferred tenant',
+    'property' => 'Property details',
     _ => 'Profile detail',
   };
 }
@@ -114,6 +117,9 @@ String profileGapDetail(ProfileGap gap) {
     'office' => 'Add your office or workplace.',
     'priorities' => 'Save what matters most in a home.',
     'roommate' => 'Save who you want to live with.',
+    'listings' => 'List a home you have available.',
+    'preferred' => 'Save the tenant you want.',
+    'property' => 'Add the property details you have.',
     _ => 'Add this detail.',
   };
 }
