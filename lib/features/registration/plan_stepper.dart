@@ -193,10 +193,7 @@ class _PlanStepperState extends State<PlanStepper> {
         }
         return num.tryParse(shown?.toString() ?? '');
       case 'toggle':
-        if (shown is bool) {
-          return shown;
-        }
-        return null;
+        return _toggleBool(shown);
       case 'multi_select':
       case 'locality_multi':
       case 'city_multi':
@@ -636,7 +633,7 @@ class _PlanStepperState extends State<PlanStepper> {
   }
 
   Widget _toggle(RegistrationField field) {
-    final shown = _shown(field);
+    final shown = _toggleBool(_shown(field));
     // Yes / No chips instead of a switch. An off switch on this page was
     // barely visible, and a switch cannot show "not answered yet" apart
     // from "No", so required toggle questions looked unanswerable.
@@ -941,4 +938,25 @@ class RegistrationPlanScreen extends ConsumerWidget {
       },
     );
   }
+}
+
+/// A Yes / No answer as a bool.
+///
+/// The plan sends a JSON bool. A value that arrives as text ("true", "yes")
+/// still shows the saved choice instead of falling back to "not answered".
+bool? _toggleBool(Object? value) {
+  if (value is bool) {
+    return value;
+  }
+  if (value is num) {
+    return value != 0;
+  }
+  final text = value?.toString().trim().toLowerCase() ?? '';
+  if (const {'true', 't', 'yes', 'y', '1'}.contains(text)) {
+    return true;
+  }
+  if (const {'false', 'f', 'no', 'n', '0'}.contains(text)) {
+    return false;
+  }
+  return null;
 }

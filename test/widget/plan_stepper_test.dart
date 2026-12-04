@@ -305,4 +305,67 @@ void main() {
     expect(find.text('Step 1 of 6'), findsOneWidget);
     expect(find.text('Step 3 of 3'), findsNothing);
   });
+  for (final value in <Object?>[true, 'true']) {
+    testWidgets('flatmate toggle shows Yes for saved $value', (tester) async {
+      final plan = _flatmatePlan(value: value);
+      await tester.pumpWidget(
+        _app(
+          PlanStepper(
+            load: () async => plan,
+            save: (key, value, acceptedDefault) async => plan,
+            submit: () async => const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_chipSelected(tester, 'yes'), isTrue);
+      expect(_chipSelected(tester, 'no'), isFalse);
+    });
+  }
+
+  testWidgets('flatmate toggle shows No for saved false', (tester) async {
+    final plan = _flatmatePlan(value: false);
+    await tester.pumpWidget(
+      _app(
+        PlanStepper(
+          load: () async => plan,
+          save: (key, value, acceptedDefault) async => plan,
+          submit: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_chipSelected(tester, 'yes'), isFalse);
+    expect(_chipSelected(tester, 'no'), isTrue);
+  });
+}
+
+RegistrationPlan _flatmatePlan({Object? value, String state = 'answered'}) {
+  return _plan(
+    steps: [
+      RegistrationStep(
+        key: 'tenant_flatmate',
+        title: 'Flatmate profile',
+        complete: true,
+        fields: [
+          RegistrationField(
+            key: 'discoverable_as_flatmate',
+            label: 'Let other seekers find me as a flatmate',
+            input: 'toggle',
+            options: const [],
+            required: false,
+            state: state,
+            value: value,
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+bool? _chipSelected(WidgetTester tester, String option) {
+  final chip = tester.widget<ChoiceChip>(
+    find.byKey(Key('plan-toggle-discoverable_as_flatmate-$option')),
+  );
+  return chip.selected;
 }
