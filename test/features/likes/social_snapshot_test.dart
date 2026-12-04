@@ -119,4 +119,62 @@ void main() {
     expect(row.home?.id, 'home-1');
     expect(row.home?.title, '1BHK Baner');
   });
+
+  test('mutual profile likes file a match under Roommates despite a room like', () {
+    const host = '55555555-5555-5555-5555-555555555555';
+    final t = DateTime.utc(2026, 12, 4);
+    SocialLike like(String id, String actor, String type, String target) =>
+        SocialLike(
+          id: id,
+          actorId: actor,
+          targetType: type,
+          targetId: target,
+          createdAt: t,
+        );
+    final graph = SocialSnapshot(
+      selfId: me,
+      live: true,
+      likes: [
+        like('room', me, 'property', 'room-1'),
+        like('mine', me, 'user', host),
+        like('theirs', host, 'user', me),
+        like('room-only', me, 'property', 'room-2'),
+      ],
+      people: {
+        host: const SocialPerson(id: host, name: 'Host', city: 'Pune'),
+        '66666666-6666-6666-6666-666666666666': const SocialPerson(
+          id: '66666666-6666-6666-6666-666666666666',
+          name: 'Other host',
+          city: 'Pune',
+        ),
+      },
+      homes: {
+        'room-1': const SocialHome(
+          id: 'room-1',
+          title: 'Room in Gurukul',
+          city: 'Pune',
+          hostUserId: host,
+        ),
+        'room-2': const SocialHome(
+          id: 'room-2',
+          title: 'Room two',
+          city: 'Pune',
+          hostUserId: '66666666-6666-6666-6666-666666666666',
+        ),
+      },
+      activeMatchIds: {
+        host: 'match-1',
+        '66666666-6666-6666-6666-666666666666': 'match-2',
+      },
+    );
+    final pairs = {
+      for (final pair in graph.activeMatches('')) pair.otherUserId: pair,
+    };
+    expect(pairs[host]!.home, isNotNull);
+    expect(pairs[host]!.roommateMatch, isTrue);
+    expect(
+      pairs['66666666-6666-6666-6666-666666666666']!.roommateMatch,
+      isFalse,
+    );
+  });
 }

@@ -66,6 +66,7 @@ class SocialPair {
     this.photoRef,
     this.home,
     this.matchedAt,
+    this.mutualProfileLikes = false,
   });
 
   final String id;
@@ -75,6 +76,16 @@ class SocialPair {
   final String? photoRef;
   final SocialHome? home;
   final DateTime? matchedAt;
+
+  /// Both people liked each other's profile (user-to-user likes).
+  final bool mutualProfileLikes;
+
+  /// The Matches tab files this pair under Roommates.
+  ///
+  /// A roommate match needs both sides' profile likes. A like on a room does
+  /// not make a roommate match, so a pair with mutual profile likes stays
+  /// under Roommates even when one of them also liked the other's room.
+  bool get roommateMatch => mutualProfileLikes || home == null;
 }
 
 class IncomingInterest {
@@ -215,6 +226,7 @@ class SocialSnapshot {
           photoRef: person.photoRef,
           home: homeBetween(person.id),
           matchedAt: matchedAt[person.id],
+          mutualProfileLikes: mutualProfileLikes(person.id),
         ),
       );
     }
@@ -259,6 +271,23 @@ class SocialSnapshot {
       }
     }
     return newest;
+  }
+
+  /// True when I liked [otherUserId]'s profile and they liked mine.
+  bool mutualProfileLikes(String otherUserId) {
+    var mine = false;
+    var theirs = false;
+    for (final like in likes) {
+      if (like.targetType != 'user') {
+        continue;
+      }
+      if (like.actorId == selfId && like.targetId == otherUserId) {
+        mine = true;
+      } else if (like.actorId == otherUserId && like.targetId == selfId) {
+        theirs = true;
+      }
+    }
+    return mine && theirs;
   }
 
   List<SocialLike> _mine({required String targetType}) {
