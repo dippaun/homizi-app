@@ -212,7 +212,9 @@ class _PostChannelOtpState extends ConsumerState<PostChannelOtp> {
             label: Text(
               homiziText(
                 context,
-                contact.mobileVerified ? 'Mobile verified' : 'Send OTP',
+                contact.mobileVerified
+                    ? 'Mobile verified'
+                    : 'Send code to mobile',
               ),
               style: TextStyle(
                 color: contact.mobileVerified
@@ -237,7 +239,9 @@ class _PostChannelOtpState extends ConsumerState<PostChannelOtp> {
             label: Text(
               homiziText(
                 context,
-                contact.emailVerified ? 'Email verified' : 'Send OTP',
+                contact.emailVerified
+                    ? 'Email verified'
+                    : 'Send code to email',
               ),
               style: TextStyle(
                 color: contact.emailVerified
