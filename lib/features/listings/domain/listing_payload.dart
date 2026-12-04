@@ -116,7 +116,28 @@ String photoTypeForLabel(String label) {
   }
 }
 
-String labelForPhotoType(String photoType) => roomLabelForPhotoType(photoType);
+/// Sequence label for a stored photo type. The save side writes
+/// Room -> bedroom, WC -> bathroom, Hall -> living, Balcony -> other,
+/// Building exterior -> exterior, so a reopened draft must map back to the
+/// same sequence labels or the publish check says the photos are missing.
+String labelForPhotoType(String photoType) {
+  switch (photoType.trim().toLowerCase()) {
+    case 'bedroom':
+      return 'Room';
+    case 'kitchen':
+      return 'Kitchen';
+    case 'bathroom':
+      return 'WC';
+    case 'living':
+      return 'Hall';
+    case 'other':
+      return 'Balcony';
+    case 'exterior':
+      return 'Building exterior';
+    default:
+      return roomLabelForPhotoType(photoType);
+  }
+}
 
 /// Rooms first, with the primary room at sort_order 0.
 /// Exterior and other shots follow. There is no is_primary column.
