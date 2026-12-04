@@ -94,6 +94,13 @@ class _HomeHeading extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(feedCityProvider).trim();
+    final host = _hostHome(
+      ref.watch(currentRoleProvider),
+      pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
+    );
+    final heading = host
+        ? (city.isEmpty ? 'Your listings' : 'Your listings in')
+        : (city.isEmpty ? 'Homes for you' : 'Homes for you in');
     return Padding(
       padding: const EdgeInsets.fromLTRB(_page, 4, 8, 8),
       child: Row(
@@ -103,10 +110,7 @@ class _HomeHeading extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  homiziText(
-                    context,
-                    city.isEmpty ? 'Homes for you' : 'Homes for you in',
-                  ),
+                  homiziText(context, heading),
                   style: handoffLabel.copyWith(fontSize: 12),
                 ),
                 if (city.isNotEmpty)
@@ -142,11 +146,15 @@ class _HomeHeading extends ConsumerWidget {
   }
 }
 
-class _Hero extends StatelessWidget {
+class _Hero extends ConsumerWidget {
   const _Hero();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final host = _hostHome(
+      ref.watch(currentRoleProvider),
+      pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -187,7 +195,7 @@ class _Hero extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, width * 0.28, 8),
-                child: _HeroCopy(headingSize: heading),
+                child: _HeroCopy(headingSize: heading, host: host),
               ),
             ],
           ),
@@ -215,9 +223,10 @@ class _HeroPhoto extends StatelessWidget {
 }
 
 class _HeroCopy extends StatelessWidget {
-  const _HeroCopy({required this.headingSize});
+  const _HeroCopy({required this.headingSize, required this.host});
 
   final double headingSize;
+  final bool host;
 
   @override
   Widget build(BuildContext context) {
@@ -233,19 +242,28 @@ class _HeroCopy extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          homiziText(context, 'Search'),
+          homiziText(context, host ? 'Host' : 'Search'),
           style: heading.copyWith(color: HomiziColors.accent, fontSize: 14),
         ),
         const SizedBox(height: 4),
-        Text(homiziText(context, 'Find a place.'), style: heading),
+        Text(
+          homiziText(context, host ? 'Post your listing.' : 'Find a place.'),
+          style: heading,
+        ),
         const SizedBox(height: 2),
         Text(
-          homiziText(context, 'Find your people.'),
+          homiziText(
+            context,
+            host ? 'Reach verified tenants.' : 'Find your people.',
+          ),
           style: heading.copyWith(color: HomiziColors.accent),
         ),
         const SizedBox(height: 8),
         Text(
-          homiziText(context, 'Rent smarter, live better.'),
+          homiziText(
+            context,
+            host ? 'List a room or a home you rent out.' : 'Rent smarter, live better.',
+          ),
           style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
