@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/location_models.dart' as geo;
@@ -993,6 +994,42 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   }
 
   /// Sharing a room is a roommate-finder post. No second prompt.
+  Future<void> _verifyLaterPressed() async {
+    final state = await RegistrationRepository.listingVerificationState();
+    if (state['trial'] == true) {
+      await _publish();
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    await _save();
+    if (!mounted) {
+      return;
+    }
+    setState(
+      () => _note = 'Saved as a draft. Upload both documents to go live.',
+    );
+  }
+
+  Future<void> _publishIfAllowed() async {
+    final docs = ref.read(ownerDocsProvider);
+    final state = await RegistrationRepository.listingVerificationState();
+    final trial = state['trial'] == true;
+    final ready = trial || docs.ready || state['ready'] == true;
+    setState(() => _verifyLater = !ready);
+    if (!ready) {
+      if (mounted) {
+        setState(() {
+          _note =
+              'Upload an ID document and proof of ownership before this listing can go live.';
+        });
+      }
+      return;
+    }
+    await _publish();
+  }
+
   Future<void> _publishSharedRoom() async {
     final ask = ref
         .read(finderProvider)
@@ -1339,7 +1376,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                   OwnerVerifyPanel(
                                     onVerifyLater: () {
                                       setState(() => _verifyLater = true);
-                                      unawaited(_publish());
+                                      unawaited(_verifyLaterPressed());
                                     },
                                   ),
                                 if (_visibleStep(0) &&
@@ -1761,9 +1798,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     _postAdvance();
                                     return;
                                   }
-                                  final docs = ref.read(ownerDocsProvider);
-                                  setState(() => _verifyLater = !docs.any);
-                                  unawaited(_publish());
+                                  unawaited(_publishIfAllowed());
                                 },
                         )
                       else if (widget.spec)

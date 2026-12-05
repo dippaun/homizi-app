@@ -132,6 +132,10 @@ select throws_ok(
   'the owner cannot approve their own photo'
 );
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select is(
   (
     public.publish_listing('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1') ->> 'ok'

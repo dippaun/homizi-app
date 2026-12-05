@@ -92,6 +92,10 @@ values
   ('15151515-1515-4151-8151-151515151501', 'live/2.jpg', 1, 'bedroom'),
   ('15151515-1515-4151-8151-151515151501', 'live/3.jpg', 2, 'kitchen');
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select ok(
   (public.publish_listing('15151515-1515-4151-8151-151515151501'::uuid) ->> 'ok')::boolean,
   'an unverified host can publish a PG'

@@ -113,6 +113,10 @@ values
   ('66666666-6666-4666-8666-666666666601', 'journey/2.jpg', 1, 'bedroom'),
   ('66666666-6666-4666-8666-666666666601', 'journey/3.jpg', 2, 'kitchen');
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select ok(
   (public.publish_listing('66666666-6666-4666-8666-666666666601'::uuid) ->> 'ok')::boolean,
   'the host can publish a complete listing'
@@ -123,6 +127,10 @@ select tests.clear_authentication();
 select tests.authenticate_as('journey_stranger');
 set local role authenticated;
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select is(
   (public.publish_listing('66666666-6666-4666-8666-666666666601'::uuid) ->> 'error'),
   'not_owner',

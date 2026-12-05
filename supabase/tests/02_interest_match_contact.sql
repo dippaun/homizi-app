@@ -53,6 +53,10 @@ values
   ('55555555-5555-4555-8555-555555555502', 'gate/2.jpg', 1, 'bedroom'),
   ('55555555-5555-4555-8555-555555555502', 'gate/3.jpg', 2, 'kitchen');
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select ok(
   (public.publish_listing('55555555-5555-4555-8555-555555555502'::uuid) ->> 'ok')::boolean,
   'host publishes the gate listing'

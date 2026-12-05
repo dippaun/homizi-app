@@ -42,6 +42,10 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01', 'd/1.slot', 1, 'bedroom'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01', 'd/2.slot', 2, 'kitchen');
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select is(
   (public.publish_listing('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01') ->> 'ok'),
   'true',

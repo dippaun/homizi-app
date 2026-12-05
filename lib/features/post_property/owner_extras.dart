@@ -22,6 +22,10 @@ class OwnerDocs {
 
   bool get any => pan.isNotEmpty || aadhaar.isNotEmpty || ownership.isNotEmpty;
 
+  bool get hasId => aadhaar.isNotEmpty || pan.isNotEmpty;
+
+  bool get ready => hasId && ownership.isNotEmpty;
+
   OwnerDocs copyWith({String? pan, String? aadhaar, String? ownership}) {
     return OwnerDocs(
       pan: pan ?? this.pan,
@@ -41,6 +45,10 @@ class OwnerDocsController extends Notifier<OwnerDocs> {
 final ownerDocsProvider = NotifierProvider<OwnerDocsController, OwnerDocs>(
   OwnerDocsController.new,
 );
+
+final listingVerificationProvider = FutureProvider<Map<String, dynamic>>((ref) {
+  return RegistrationRepository.listingVerificationState();
+});
 
 /// Name, mobile, and email on the owner Basic Info stage. OTP reuses the
 /// partner verification screen and the existing demo code.
@@ -317,6 +325,8 @@ class OwnerVerifyPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final docs = ref.watch(ownerDocsProvider);
+    final trial =
+        ref.watch(listingVerificationProvider).value?['trial'] == true;
     return Column(
       key: const Key('post-owner-verify'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,7 +344,9 @@ class OwnerVerifyPanel extends ConsumerWidget {
         Text(
           homiziText(
             context,
-            'Documents are optional. You can publish and verify later.',
+            trial
+                ? 'Trial account: you can publish without these documents.'
+                : 'Upload an ID document and proof of ownership. The listing goes live only after both are uploaded.',
           ),
           style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
         ),
@@ -343,21 +355,21 @@ class OwnerVerifyPanel extends ConsumerWidget {
         const SizedBox(height: 12),
         _Doc(
           rowKey: const Key('post-owner-pan'),
-          title: 'PAN',
+          title: 'ID document (PAN)',
           done: docs.pan.isNotEmpty,
           onTap: () => unawaited(_pick(ref, 'pan')),
         ),
         const SizedBox(height: 8),
         _Doc(
           rowKey: const Key('post-owner-aadhaar'),
-          title: 'Aadhaar',
+          title: 'ID document (Aadhaar)',
           done: docs.aadhaar.isNotEmpty,
           onTap: () => unawaited(_pick(ref, 'aadhaar')),
         ),
         const SizedBox(height: 8),
         _Doc(
           rowKey: const Key('post-owner-ownership'),
-          title: 'Property ownership (optional)',
+          title: 'Proof of ownership',
           done: docs.ownership.isNotEmpty,
           onTap: () => unawaited(_pick(ref, 'ownership')),
         ),
@@ -365,7 +377,12 @@ class OwnerVerifyPanel extends ConsumerWidget {
         OutlinedButton(
           key: const Key('post-verify-later'),
           onPressed: onVerifyLater,
-          child: Text(homiziText(context, 'Verify later')),
+          child: Text(
+            homiziText(
+              context,
+              trial ? 'Publish without documents' : 'Save as draft',
+            ),
+          ),
         ),
       ],
     );
@@ -395,6 +412,13 @@ class OwnerVerifyPanel extends ConsumerWidget {
         'aadhaar' => current.copyWith(aadhaar: label),
         _ => current.copyWith(ownership: label),
       });
+      if (path != null) {
+        await RegistrationRepository.saveListingVerificationDocs(
+          idPath: kind == 'ownership' ? null : path,
+          ownershipPath: kind == 'ownership' ? path : null,
+        );
+        ref.invalidate(listingVerificationProvider);
+      }
     } on PhotoPickUnavailable {
       return;
     }

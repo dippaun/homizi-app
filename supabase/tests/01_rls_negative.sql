@@ -44,11 +44,19 @@ values
   ('44444444-4444-4444-8444-444444444401', 'test/2.jpg', 1, 'bedroom'),
   ('44444444-4444-4444-8444-444444444401', 'test/3.jpg', 2, 'kitchen');
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select ok(
   (public.publish_listing('44444444-4444-4444-8444-444444444401'::uuid) ->> 'ok')::boolean,
   'host can publish a complete listing'
 );
 
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select is(
   (public.publish_listing('44444444-4444-4444-8444-444444444402'::uuid) ->> 'error'),
   'photos',

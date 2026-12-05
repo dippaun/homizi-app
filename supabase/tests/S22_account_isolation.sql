@@ -51,6 +51,10 @@ values
   ('a22a22a2-a22a-422a-822a-a22a22a22a01', 'iso/1.jpg', 0, 'living'),
   ('a22a22a2-a22a-422a-822a-a22a22a22a01', 'iso/2.jpg', 1, 'bedroom'),
   ('a22a22a2-a22a-422a-822a-a22a22a22a01', 'iso/3.jpg', 2, 'kitchen');
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
 select ok(
   (public.publish_listing('a22a22a2-a22a-422a-822a-a22a22a22a01'::uuid) ->> 'ok')::boolean,
   'the owner publishes their own listing'
