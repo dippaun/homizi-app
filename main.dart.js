@@ -208852,7 +208852,9 @@ if(B.d.ai(p,"Choose a city")||B.d.ai(p,"Add at least one locality"))s.push(p)}br
 for(r=o.length,q=0;q<o.length;o.length===r||(0,A.t)(o),++q){p=o[q]
 if(A.en(p,"budget",0))s.push(p)}break A}if("timing"===n){s=A.a([],t.s)
 for(r=o.length,q=0;q<o.length;o.length===r||(0,A.t)(o),++q){p=o[q]
-if(B.d.ai(p,"Move-in")||B.d.ai(p,"Choose a lease"))s.push(p)}break A}s=B.r
+if(B.d.ai(p,"Move-in")||B.d.ai(p,"Choose a lease"))s.push(p)}break A}if("people"===n){s=A.a([],t.s)
+for(r=o.length,q=0;q<o.length;o.length===r||(0,A.t)(o),++q){p=o[q]
+if(B.d.ai(p,"Occupancy must"))s.push(p)}break A}s=B.r
 break A}return s},
 vh(a){return this.bwY(a)},
 bwY(a){var s=0,r=A.n(t.H),q,p=2,o=[],n=this,m,l,k,j,i,h,g,f,e,d,c,b
