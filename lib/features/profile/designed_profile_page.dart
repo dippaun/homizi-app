@@ -1,0 +1,1183 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/profile/profile_extras.dart';
+import 'package:homizi/features/session/log_out.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// One profile page for every role.
+///
+/// Own page has Edit and View. A visitor sees View, without edit or account,
+/// plus the rules-engine fit and Message / Like.
+class DesignedProfilePage extends ConsumerStatefulWidget {
+  const DesignedProfilePage({this.userId, super.key});
+
+  /// Null is the signed-in person.
+  final String? userId;
+
+  bool get visitor => userId != null && userId!.isNotEmpty;
+
+  @override
+  ConsumerState<DesignedProfilePage> createState() =>
+      _DesignedProfilePageState();
+}
+
+class _ProfileRole {
+  const _ProfileRole(this.wire, this.label);
+
+  final String wire;
+  final String label;
+}
+
+class _ListingCard {
+  const _ListingCard({
+    required this.title,
+    required this.detail,
+    required this.status,
+    this.meta = '',
+  });
+
+  final String title;
+  final String detail;
+  final String status;
+  final String meta;
+}
+
+class _ProfileFacts {
+  const _ProfileFacts({
+    required this.role,
+    required this.name,
+    required this.subtitle,
+    this.email = '',
+    this.phone = '',
+    this.gender = '',
+    this.office = '',
+    this.moveIn = '',
+    this.budget = '',
+    this.aboutRows = const [],
+    this.habitRows = const [],
+    this.wantRows = const [],
+    this.ownerPrefRows = const [],
+    this.listings = const [],
+    this.pgRows = const [],
+    this.sharingRows = const [],
+    this.media = const ProfileMedia(),
+  });
+
+  final _ProfileRole role;
+  final String name;
+  final String subtitle;
+  final String email;
+  final String phone;
+  final String gender;
+  final String office;
+  final String moveIn;
+  final String budget;
+  final List<(String, String)> aboutRows;
+  final List<(String, String)> habitRows;
+  final List<(String, String)> wantRows;
+  final List<(String, String)> ownerPrefRows;
+  final List<_ListingCard> listings;
+  final List<(String, String)> pgRows;
+  final List<(String, String, String)> sharingRows;
+  final ProfileMedia media;
+}
+
+class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
+  var _edit = true;
+  var _loading = true;
+  _ProfileFacts? _facts;
+
+  @override
+  void initState() {
+    super.initState();
+    _edit = !widget.visitor;
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final wire = ref.read(sessionProvider).homiziWire;
+    final pg = ref.read(pgOwnerModeProvider).value == true;
+    final facts = await _readFacts(widget.userId, wire: wire, pg: pg);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _facts = facts;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final facts = _facts;
+    return Scaffold(
+      key: Key(widget.visitor ? 'profile-visitor' : 'profile-me'),
+      backgroundColor: HomiziColors.soft,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 390),
+            child: _loading || facts == null
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
+                    children: [
+                      _bar(facts),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                          children: [
+                            _head(facts),
+                            if (!widget.visitor) _tabs(),
+                            if (!widget.visitor && _edit)
+                              ..._editBody(facts)
+                            else
+                              ..._viewBody(facts),
+                          ],
+                        ),
+                      ),
+                      if (widget.visitor) _visitorBar(facts),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(_ProfileFacts facts) {
+    return SizedBox(
+      height: 52,
+      child: Row(
+        children: [
+          IconButton(
+            key: const Key('profile-back'),
+            tooltip: 'Back',
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RoutePaths.home);
+              }
+            },
+            icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
+          ),
+          Expanded(
+            child: Text(
+              widget.visitor ? facts.name : 'Profile',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w700,
+                fontSize: 17,
+                color: HomiziColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      ),
+    );
+  }
+
+  Widget _head(_ProfileFacts facts) {
+    final photo = facts.media.photos.isEmpty
+        ? null
+        : ProfileMediaStore.tryLive()?.urlFor(facts.media.photos.first.path);
+    final letter = facts.name.trim().isEmpty
+        ? '?'
+        : facts.name.trim().substring(0, 1).toUpperCase();
+    return Column(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: HomiziColors.logoOrange, width: 3),
+              ),
+              child: ClipOval(
+                child: photo == null
+                    ? ColoredBox(
+                        color: HomiziColors.accentWash,
+                        child: Center(
+                          child: Text(
+                            letter,
+                            style: const TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                              color: HomiziColors.logoOrange,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Image.network(photo, fit: BoxFit.cover),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          facts.name.isEmpty ? 'Add your name' : facts.name,
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: HomiziColors.ink,
+          ),
+        ),
+        if (facts.subtitle.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              facts.subtitle,
+              style: const TextStyle(color: HomiziColors.muted, fontSize: 13),
+            ),
+          ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _tabs() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: HomiziColors.line),
+        ),
+        child: Row(
+          children: [
+            _tab('Edit', _edit, const Key('profile-tab-edit'), () {
+              setState(() => _edit = true);
+            }),
+            _tab('View', !_edit, const Key('profile-tab-view'), () {
+              setState(() => _edit = false);
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tab(String label, bool on, Key key, VoidCallback tap) {
+    return Expanded(
+      child: GestureDetector(
+        key: key,
+        onTap: tap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          margin: const EdgeInsets.all(4),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: on ? HomiziColors.logoOrange : HomiziColors.white,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontWeight: FontWeight.w700,
+              color: on ? HomiziColors.white : HomiziColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _editBody(_ProfileFacts facts) {
+    final reply = repliesInAboutMinutes(facts.media.replyMinutes);
+    return [
+      if (reply != null) _reply(reply),
+      _section('My photos'),
+      _photoGrid(facts, editing: true),
+      if (facts.role.wire == 'tenant') ...[
+        _section('My answers'),
+        _prompts(facts, editing: true),
+        _section('About me'),
+        _card(facts.aboutRows),
+        if (facts.habitRows.isNotEmpty) ...[
+          _section('My habits'),
+          _card(facts.habitRows),
+        ],
+        if (facts.wantRows.isNotEmpty) ...[
+          _section('Roommate I want'),
+          _card(facts.wantRows),
+        ],
+      ],
+      if (facts.role.wire == 'owner' || facts.role.wire == 'broker') ...[
+        _section('About me'),
+        _card(facts.aboutRows),
+        _section('My listings'),
+        for (final home in facts.listings) _home(home),
+        _addListing(facts.role.wire),
+        if (facts.role.wire == 'owner' && facts.ownerPrefRows.isNotEmpty) ...[
+          _section('Preference of owner'),
+          _card(facts.ownerPrefRows),
+        ],
+      ],
+      if (facts.role.wire == 'pg') ...[
+        _section('My PG'),
+        _card(facts.pgRows),
+        if (facts.sharingRows.isNotEmpty) ...[
+          _section('Sharings and prices'),
+          _sharings(facts.sharingRows),
+        ],
+      ],
+      _section('Account · only you see this'),
+      _card([
+        if (facts.email.isNotEmpty) ('Email', _maskEmail(facts.email)),
+        if (facts.phone.isNotEmpty) ('Phone', _maskPhone(facts.phone)),
+        ('Switch role', 'Tenant, owner, broker, PG'),
+        ('Privacy', 'Who sees my profile'),
+        ('Log out', ''),
+      ]),
+      const SizedBox(height: 8),
+    ];
+  }
+
+  List<Widget> _viewBody(_ProfileFacts facts) {
+    final reply = repliesInAboutMinutes(facts.media.replyMinutes);
+    final chips = [
+      if (facts.gender.isNotEmpty) facts.gender,
+      if (facts.office.isNotEmpty) facts.office,
+      if (facts.moveIn.isNotEmpty) facts.moveIn,
+      if (facts.role.wire != 'tenant') facts.role.label,
+      if (facts.listings.isNotEmpty)
+        '${facts.listings.length} listing${facts.listings.length == 1 ? '' : 's'}',
+    ];
+    return [
+      if (!widget.visitor)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Exactly what visitors see: no edit options, no account settings',
+            style: TextStyle(color: HomiziColors.muted, fontSize: 12),
+          ),
+        ),
+      if (facts.media.photos.isNotEmpty) _hero(facts),
+      if (chips.isNotEmpty) _chips(chips),
+      if (reply != null) _reply(reply),
+      for (final row in facts.habitRows) _iconRow(row.$1, row.$2),
+      if (widget.visitor) _fits(facts),
+      for (final prompt in facts.media.prompts) ...[
+        if (prompt.answer.trim().isNotEmpty) _promptCard(prompt),
+      ],
+      if (facts.listings.isNotEmpty) ...[
+        _section('Listings'),
+        for (final home in facts.listings) _home(home),
+      ],
+      if (facts.sharingRows.isNotEmpty) ...[
+        _section('Sharings and prices'),
+        _sharings(facts.sharingRows),
+      ],
+    ];
+  }
+
+  Widget _fits(_ProfileFacts facts) {
+    final id = widget.userId ?? '';
+    final fit = facts.role.wire == 'tenant' ? watchFlatmateFit(ref, id) : null;
+    final factors = fit?.factors ?? const <FitFactor>[];
+    final shown =
+        [
+          for (final factor in factors)
+            if (factor.state == 'full' ||
+                factor.state == 'partial' ||
+                factor.state == 'miss')
+              factor,
+        ]..sort((a, b) {
+          final aHit = a.state == 'miss' ? 1 : 0;
+          final bHit = b.state == 'miss' ? 1 : 0;
+          return aHit.compareTo(bHit);
+        });
+    if (shown.isEmpty || fit == null || !fit.hasScore) {
+      final empty =
+          fit ??
+          const FitResult(
+            id: '',
+            kind: 'flatmate',
+            score: 0,
+            band: '',
+            estimated: false,
+            missesMust: false,
+            factors: [],
+          );
+      if (shown.isEmpty && (fit == null || !fit.hasScore)) {
+        return _fitShell(empty.score ?? 0, const []);
+      }
+    }
+    final score = fit?.score ?? 0;
+    return _fitShell(score, shown);
+  }
+
+  Widget _fitShell(int score, List<FitFactor> rows) {
+    if (rows.isEmpty && score == 0) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HomiziColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$score%  HOMIZI fits',
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontWeight: FontWeight.w800,
+              color: HomiziColors.ink,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final factor in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    factor.state == 'miss' ? Icons.close : Icons.check,
+                    size: 18,
+                    color: factor.state == 'miss'
+                        ? HomiziColors.error
+                        : HomiziColors.success,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      factor.label,
+                      style: const TextStyle(color: HomiziColors.ink),
+                    ),
+                  ),
+                  Text(
+                    '${factor.weight.round()}',
+                    style: const TextStyle(
+                      color: HomiziColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _visitorBar(_ProfileFacts facts) {
+    final id = widget.userId ?? '';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      color: HomiziColors.white,
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('profile-message'),
+              onPressed: () => openProfileChat(
+                context,
+                ref,
+                otherUserId: id,
+                name: facts.name,
+              ),
+              icon: const Icon(Icons.mail_outline, color: HomiziColors.ink),
+              label: const Text('Message'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              key: const Key('profile-like'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HomiziColors.logoOrange,
+                foregroundColor: HomiziColors.white,
+              ),
+              onPressed: () =>
+                  ref.read(socialGraphProvider.notifier).likePerson(id),
+              icon: const Icon(Icons.favorite_border),
+              label: const Text('Like'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w800,
+          color: HomiziColors.ink,
+        ),
+      ),
+    );
+  }
+
+  Widget _reply(String line) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        line,
+        key: const Key('profile-reply-minutes'),
+        style: const TextStyle(color: HomiziColors.success),
+      ),
+    );
+  }
+
+  Widget _card(List<(String, String)> rows) {
+    final visible = [
+      for (final row in rows)
+        if (row.$1 == 'Log out' || row.$2.trim().isNotEmpty) row,
+    ];
+    if (visible.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HomiziColors.line),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < visible.length; i++)
+            InkWell(
+              onTap: () => _openRow(visible[i].$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  border: i == visible.length - 1
+                      ? null
+                      : const Border(
+                          bottom: BorderSide(color: HomiziColors.line),
+                        ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        visible[i].$1,
+                        style: const TextStyle(color: HomiziColors.muted),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        visible[i].$2,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          color: HomiziColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: HomiziColors.muted),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openRow(String label) {
+    switch (label) {
+      case 'Log out':
+        unawaited(confirmLogOut(context, ref));
+      case 'Switch role':
+        context.go(RoutePaths.registerFinish);
+      case 'Privacy':
+        context.push(RoutePaths.settings);
+      default:
+        final role = _facts?.role.wire ?? 'tenant';
+        final wire = role == 'owner'
+            ? 'owner'
+            : role == 'broker'
+            ? 'broker'
+            : role == 'pg'
+            ? 'pg_owner'
+            : 'tenant';
+        context.push('${RoutePaths.registerPlan}?role=$wire');
+    }
+  }
+
+  Widget _photoGrid(_ProfileFacts facts, {required bool editing}) {
+    final store = ProfileMediaStore.tryLive();
+    final tiles = facts.media.photos;
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      children: [
+        for (final tile in tiles)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              store?.urlFor(tile.path) ?? '',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) =>
+                  const ColoredBox(color: HomiziColors.line),
+            ),
+          ),
+        if (editing && tiles.length < 6)
+          OutlinedButton(
+            key: const Key('profile-add-photo'),
+            onPressed: () async {
+              final error = await store?.upload(position: tiles.length);
+              if (!mounted) {
+                return;
+              }
+              if (error != null) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(error)));
+              }
+              await _load();
+            },
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: HomiziColors.logoOrange),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Icon(Icons.add, color: HomiziColors.logoOrange),
+          ),
+      ],
+    );
+  }
+
+  Widget _prompts(_ProfileFacts facts, {required bool editing}) {
+    if (!editing && facts.media.prompts.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      children: [
+        for (final entry in profilePromptQuestions.entries)
+          _promptEditor(facts, entry.key, entry.value),
+      ],
+    );
+  }
+
+  Widget _promptEditor(_ProfileFacts facts, String key, String question) {
+    final current = facts.media.prompts
+        .where((item) => item.key == key)
+        .map((item) => item.answer)
+        .firstOrNull;
+    if (!widget.visitor && current == null && !_edit) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: HomiziColors.line),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                question,
+                style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                (current ?? '').isEmpty ? 'Add an answer' : current!,
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontWeight: FontWeight.w700,
+                  color: HomiziColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _promptCard(ProfilePromptAnswer prompt) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: HomiziColors.line),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                prompt.question,
+                style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                prompt.answer,
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  color: HomiziColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _hero(_ProfileFacts facts) {
+    final path = facts.media.photos.first.path;
+    final url = ProfileMediaStore.tryLive()?.urlFor(path);
+    if (url == null) {
+      return const SizedBox.shrink();
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Image.network(url, fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  Widget _chips(List<String> labels) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final label in labels)
+            if (label.trim().isNotEmpty)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: HomiziColors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: HomiziColors.line),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconRow(String label, String value) {
+    if (value.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle_outline,
+            color: HomiziColors.success,
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$label · $value',
+              style: const TextStyle(color: HomiziColors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _home(_ListingCard home) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HomiziColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            home.title,
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontWeight: FontWeight.w800,
+              color: HomiziColors.ink,
+            ),
+          ),
+          if (home.detail.isNotEmpty)
+            Text(
+              home.detail,
+              style: const TextStyle(color: HomiziColors.muted),
+            ),
+          if (home.meta.isNotEmpty)
+            Text(
+              home.meta,
+              style: const TextStyle(color: HomiziColors.inkSoft),
+            ),
+          if (home.status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                home.status,
+                style: const TextStyle(
+                  color: HomiziColors.success,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _addListing(String role) {
+    return OutlinedButton.icon(
+      key: const Key('profile-add-listing'),
+      onPressed: () => context.push(
+        role == 'broker' ? RoutePaths.postPartner : RoutePaths.postOwner,
+      ),
+      icon: const Icon(Icons.add, color: HomiziColors.logoOrange),
+      label: Text(homiziText(context, 'What do you want to list?')),
+    );
+  }
+
+  Widget _sharings(List<(String, String, String)> rows) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HomiziColors.line),
+      ),
+      child: Column(
+        children: [
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      row.$1,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(row.$2, style: const TextStyle(color: HomiziColors.ink)),
+                  const SizedBox(width: 8),
+                  Text(
+                    row.$3,
+                    style: const TextStyle(color: HomiziColors.muted),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<_ProfileFacts> _readFacts(
+  String? userId, {
+  String? wire,
+  bool pg = false,
+}) async {
+  final store = ProfileMediaStore.tryLive();
+  final media = await store?.load(userId: userId) ?? const ProfileMedia();
+  if (!Supabase.instance.isInitialized) {
+    return _ProfileFacts(
+      role: const _ProfileRole('tenant', 'Looking for a flatmate'),
+      name: '',
+      subtitle: '',
+      media: media,
+    );
+  }
+  final client = Supabase.instance.client;
+  final self = client.auth.currentUser?.id;
+  final id = (userId == null || userId.isEmpty) ? self : userId;
+  if (id == null) {
+    return _ProfileFacts(
+      role: const _ProfileRole('tenant', ''),
+      name: '',
+      subtitle: '',
+      media: media,
+    );
+  }
+  final own = id == self;
+  Map<String, dynamic> identity = const {};
+  Map<String, dynamic> contacts = const {};
+  Map<String, dynamic> tenant = const {};
+  Map<String, dynamic> lifestyle = const {};
+  Map<String, dynamic> owner = const {};
+  if (own) {
+    identity = await RegistrationRepository.ownIdentity() ?? const {};
+    contacts = await RegistrationRepository.ownContacts() ?? const {};
+    tenant = await RegistrationRepository.ownTenant() ?? const {};
+    lifestyle = await _one(client, 'role_tenant_lifestyle', id);
+    owner = await _one(client, 'role_owner', id);
+  } else {
+    identity = await _one(client, 'member_profile', id);
+  }
+  final homes = await _homes(client, id, own: own);
+  final name =
+      _text(identity['public_name']) ??
+      _text(identity['display_name']) ??
+      [
+        _text(identity['first_name']),
+        _text(identity['surname']),
+      ].whereType<String>().join(' ').trim();
+  final role = _roleFor(
+    wire: own ? wire : null,
+    pg: own && pg,
+    identity: identity,
+    homes: homes,
+    owner: owner,
+  );
+  final budget = tenant['budget_max_inr'];
+  final move = _text(tenant['move_in_date']);
+  return _ProfileFacts(
+    role: role,
+    name: name,
+    subtitle: role.label,
+    email: _text(contacts['email']) ?? '',
+    phone: _text(contacts['mobile']) ?? '',
+    gender: _label(_text(identity['gender']) ?? _text(tenant['gender'])),
+    office:
+        _text(tenant['organisation_name']) ??
+        _text(tenant['office_area']) ??
+        '',
+    moveIn: move == null ? '' : 'Move-in $move',
+    budget: budget is num ? 'Up to ${formatInr(budget.round())}' : '',
+    aboutRows: [
+      ('Full name', name),
+      ('Gender', _label(_text(identity['gender']))),
+      ('Office or college', _text(tenant['organisation_name']) ?? ''),
+      ('Move-in month', move ?? ''),
+      ('Max budget', budget is num ? formatInr(budget.round()) : ''),
+      ('Role', role.label),
+    ],
+    habitRows: [
+      ('Food', _label(_text(lifestyle['food']))),
+      ('Smoking', _label(_text(lifestyle['smoking']))),
+      ('Drinking', _label(_text(lifestyle['drinking']))),
+      ('Cleanliness', _label(_text(lifestyle['cleanliness']))),
+      ('Cooking', _label(_text(lifestyle['cooking']))),
+      ('Pets', _label(_text(lifestyle['pets']))),
+    ],
+    wantRows: [],
+    ownerPrefRows: [
+      (
+        'Accurate matching',
+        owner['accurate_matching'] == true
+            ? 'Yes'
+            : owner['accurate_matching'] == false
+            ? 'No'
+            : '',
+      ),
+      ('Looking for', _label(_text(owner['looking_for']))),
+      ('Smoker allowed', _yesNo(owner['smoker_allowed'])),
+      ('Drinker allowed', _yesNo(owner['drinker_allowed'])),
+      ('Late coming allowed', _yesNo(owner['late_coming_allowed'])),
+    ],
+    listings: homes,
+    pgRows: [for (final home in homes) ('PG name', home.title)],
+    sharingRows: [],
+    media: media,
+  );
+}
+
+_ProfileRole _roleFor({
+  required String? wire,
+  required bool pg,
+  required Map<String, dynamic> identity,
+  required List<_ListingCard> homes,
+  required Map<String, dynamic> owner,
+}) {
+  if (pg || wire == 'pg_owner') {
+    return const _ProfileRole('pg', 'PG owner');
+  }
+  if (wire == 'broker' || wire == 'partner') {
+    return _ProfileRole(
+      'broker',
+      'Broker · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
+    );
+  }
+  if (wire == 'host' || wire == 'owner') {
+    return _ProfileRole(
+      'owner',
+      'Owner · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
+    );
+  }
+  final kind = (_text(identity['occupation_type']) ?? '').toLowerCase();
+  if (kind.contains('pg')) {
+    return const _ProfileRole('pg', 'PG owner');
+  }
+  if (kind.contains('broker')) {
+    return const _ProfileRole('broker', 'Broker');
+  }
+  if (owner.isNotEmpty || homes.isNotEmpty) {
+    return _ProfileRole(
+      'owner',
+      'Owner · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
+    );
+  }
+  return const _ProfileRole('tenant', 'Looking for a flatmate');
+}
+
+Future<Map<String, dynamic>> _one(
+  SupabaseClient client,
+  String table,
+  String id,
+) async {
+  try {
+    final row = await client
+        .from(table)
+        .select()
+        .eq('user_id', id)
+        .maybeSingle();
+    if (row == null) {
+      return const {};
+    }
+    return Map<String, dynamic>.from(row);
+  } catch (_) {
+    return const {};
+  }
+}
+
+Future<List<_ListingCard>> _homes(
+  SupabaseClient client,
+  String id, {
+  required bool own,
+}) async {
+  try {
+    final rows = own
+        ? await client
+              .from('properties')
+              .select('title, locality, city, rent_inr, status, property_type')
+              .eq('host_user_id', id)
+        : await client
+              .from('properties')
+              .select('title, locality, city, rent_inr, status, property_type')
+              .eq('host_user_id', id)
+              .eq('status', 'published');
+    return [
+      for (final raw in rows)
+        _ListingCard(
+          title: _text(raw['title']) ?? 'Listing',
+          detail: [
+            _text(raw['locality']),
+            if (raw['rent_inr'] is num)
+              formatInr((raw['rent_inr'] as num).round()),
+          ].whereType<String>().join(' · '),
+          status: _text(raw['status']) ?? '',
+          meta: _text(raw['property_type']) ?? '',
+        ),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
+String? _text(Object? value) {
+  if (value is! String) {
+    return null;
+  }
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+String _label(String? value) {
+  if (value == null || value.isEmpty) {
+    return '';
+  }
+  return value
+      .split('_')
+      .where((part) => part.isNotEmpty)
+      .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+      .join(' ');
+}
+
+String _yesNo(Object? value) {
+  if (value == true) {
+    return 'Yes';
+  }
+  if (value == false) {
+    return 'No';
+  }
+  return '';
+}
+
+String _maskEmail(String email) {
+  final at = email.indexOf('@');
+  if (at <= 1) {
+    return email;
+  }
+  return '${email[0]}***${email.substring(at)}';
+}
+
+String _maskPhone(String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 6) {
+    return phone;
+  }
+  return '+${digits.substring(0, 2)} ${digits.substring(2, 4)}•••• ${digits.substring(digits.length - 4)}';
+}

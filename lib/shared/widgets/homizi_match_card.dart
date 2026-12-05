@@ -56,7 +56,7 @@ List<String> homiziCardPhotos(
     }
     frames.add(value);
   }
-  if (frames.isEmpty) {
+  if (frames.isEmpty && !person) {
     final fallback = homiziFallbackPhoto(seed, person: person);
     if (fallback.isNotEmpty) {
       frames.add(fallback);
@@ -194,7 +194,9 @@ class HomiziMatchCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final fill =
-            constraints.maxHeight.isFinite && constraints.maxHeight > 240;
+            constraints.hasBoundedHeight &&
+            constraints.minHeight > 240 &&
+            constraints.maxHeight - constraints.minHeight < 1;
         final face = _face(context, fill: fill);
         final tappable = onTap == null
             ? face
@@ -266,6 +268,23 @@ class HomiziMatchCard extends StatelessWidget {
   Widget _photo(BuildContext context) {
     final seed = photoSeed ?? title;
     final frames = homiziCardPhotos(photos, seed: seed, person: person);
+    if (person && frames.isEmpty) {
+      final letter = title.trim().isEmpty
+          ? '?'
+          : title.trim().substring(0, 1).toUpperCase();
+      return ColoredBox(
+        color: HomiziColors.accentWash,
+        child: Center(
+          child: Text(
+            letter,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              color: HomiziColors.accent,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    }
     final label = semanticLabel ?? title;
     final fallback = homiziFallbackPhoto('$seed-stand-in', person: person);
     Widget frameAt(int index) {

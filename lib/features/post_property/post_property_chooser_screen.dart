@@ -102,6 +102,18 @@ class _PostPropertyChooserScreenState
             homiziText(context, 'What do you want to list?'),
             style: handoffHeadline.copyWith(fontSize: 23),
           ),
+          if (tenant)
+            _ChoiceCard(
+              cardKey: const Key('post-choice-requirement'),
+              icon: Icons.search,
+              meaning: IconTileMeaning.home,
+              title: 'Looking for a place',
+              description:
+                  'Tell owners the city, budget, and move-in you already chose.',
+              selected: false,
+              onTap: () =>
+                  context.push('${RoutePaths.requirement}?kind=tenant'),
+            ),
           if (!tenant)
             _ChoiceCard(
               cardKey: const Key('post-choice-owner'),

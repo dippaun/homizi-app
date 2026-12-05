@@ -168,7 +168,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       ask = await _withMainProfile(ask);
     }
     await _persist(ask);
-    await LiveAccountSync.roommateBrief(ask.toJson());
+    await LiveAccountSync.roommateBrief({
+      ...ask.toJson(),
+      'answersChosen': true,
+    });
     if (!mounted) {
       return;
     }
@@ -500,6 +503,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
 
   Future<void> _persist(RoommateAsk ask, {bool celebrate = false}) async {
     ref.read(finderProvider.notifier).saveAsk(ask);
+    await LiveAccountSync.roommateBrief({
+      ...ask.toJson(),
+      'answersChosen': true,
+    });
     final places = ask.localityList;
     final wants = ask.want ?? ask;
     try {

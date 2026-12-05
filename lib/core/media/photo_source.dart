@@ -135,6 +135,25 @@ String placeholderAvatarFor(String personId) {
   return bundledAvatar(hash);
 }
 
+/// A photo this person saved. Empty when they have not added one.
+String? savedPersonPhoto({String? photoRef, List<String> gallery = const []}) {
+  final stored = photoRefForDisplay(photoRef);
+  if (stored != null &&
+      stored.isNotEmpty &&
+      !stored.startsWith('assets/avatars/')) {
+    return stored;
+  }
+  for (final ref in gallery) {
+    final shown = photoRefForDisplay(ref);
+    if (shown != null &&
+        shown.isNotEmpty &&
+        !shown.startsWith('assets/avatars/')) {
+      return shown;
+    }
+  }
+  return null;
+}
+
 /// Saved photo when there is one, otherwise [placeholderAvatarFor].
 String personPortrait({
   required String personId,

@@ -765,17 +765,25 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
           urls.add(url);
         }
       }
-      resolved[entry.key] = displayPhotoList(urls, seed: entry.key.hashCode);
+      resolved[entry.key] = urls;
     }
     return resolved;
   }
 
   /// One storage call for every private photo. https frames skip signing.
+  static final Set<String> _missingPhotos = {};
+
   Future<Map<String, String>> _signStoragePhotos(List<String> paths) async {
     if (paths.isEmpty) {
       return const {};
     }
-    final unique = paths.toSet().toList();
+    final unique = [
+      for (final path in paths.toSet())
+        if (!_missingPhotos.contains(path)) path,
+    ];
+    if (unique.isEmpty) {
+      return const {};
+    }
     try {
       final results = await _client.storage
           .from('listing-photos')
@@ -831,6 +839,7 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
             .createSignedUrl(path, 60 * 60);
         return (path, url);
       } catch (_) {
+        _missingPhotos.add(path);
         return null;
       }
     }

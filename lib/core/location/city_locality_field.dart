@@ -321,7 +321,7 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
             includedPrimaryTypes: const ['(cities)'],
             nearbyLocalities: catalogCitySuggestions(),
             biasPoint: cityCentreFor(widget.city),
-            biasRadiusMeters: 2000000,
+            biasRadiusMeters: 50000,
             prefixIcon: const Icon(
               Icons.location_city_outlined,
               color: HomiziColors.logoOrange,

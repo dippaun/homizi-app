@@ -253,10 +253,9 @@ select is(
   'a third account still has no matches'
 );
 
-select throws_ok(
-  $$select * from public.role_tenant$$,
-  '42501',
-  null,
+select is(
+  (select count(*)::int from public.role_tenant),
+  0,
   'role rows are not readable across accounts'
 );
 

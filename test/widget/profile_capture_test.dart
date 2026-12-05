@@ -15,7 +15,6 @@ import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
-import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -83,7 +82,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: HomiziTheme.light(),
-          home: const ProfileCreateScreen(),
+          home: const ProfileMeScreen(),
         ),
       ),
     );

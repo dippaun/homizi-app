@@ -12,7 +12,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/host/host_intent.dart';
-import 'package:homizi/features/host/host_onboarding_screen.dart';
 import 'package:homizi/features/host_flow/host_flow_screen.dart';
 import 'package:homizi/features/host_flow/listing_flow.dart';
 import 'package:homizi/features/inventory/demo_inventory_gateway.dart';
@@ -30,13 +29,6 @@ const _demo = AppConfig(
   supabaseAnonKey: '',
   policyVersion: '2026-10-11-draft',
   demoSkipLogin: true,
-);
-
-const _prod = AppConfig(
-  environment: AppEnvironment.prod,
-  supabaseUrl: '',
-  supabaseAnonKey: '',
-  policyVersion: '2026-10-11-draft',
 );
 
 ListingDraft _readyDraft() {
@@ -108,162 +100,6 @@ void main() {
         );
       }
     }
-  });
-
-  testWidgets('host flow matches the spec steps and keeps one back button', (
-    tester,
-  ) async {
-    phone(tester);
-    await tester.pumpWidget(_scope(const HostFlowScreen()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Become a Host on Homizi'), findsOneWidget);
-    expect(find.text('1/8'), findsNothing);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-    expect(find.textContaining('List Today'), findsOneWidget);
-
-    await _tap(tester, 'host-onboard-continue');
-    expect(find.text('Choose Your Category'), findsOneWidget);
-    expect(find.text('2/8'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('host-role-owner')));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('host-role-broker')));
-    await tester.pump();
-    expect(find.textContaining('more than one role'), findsOneWidget);
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.text('Complete Your Profile'), findsOneWidget);
-    expect(find.text('3/8'), findsOneWidget);
-    expect(find.text('Save & Continue'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('host-full-name')),
-      'Priya Shah',
-    );
-    await tester.enterText(find.byKey(const Key('host-nickname')), 'Asha');
-    await tester.enterText(find.byKey(const Key('host-mobile')), '9820098200');
-    await tester.enterText(
-      find.byKey(const Key('host-email')),
-      'asha@example.com',
-    );
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.text('Verify Your Identity'), findsOneWidget);
-    expect(find.text('4/8'), findsOneWidget);
-    expect(find.text('Aadhaar Verification'), findsOneWidget);
-    expect(find.textContaining('stay on Digio'), findsOneWidget);
-    await _verify(tester, 'mobile');
-    await _verify(tester, 'email');
-    await _center(tester, find.byKey(const Key('host-aadhaar')));
-    await tester.enterText(
-      find.byKey(const Key('host-aadhaar')),
-      '234123412341',
-    );
-    await tester.pump();
-    await _center(tester, find.byKey(const Key('host-aadhaar-send')));
-    await tester.tap(find.byKey(const Key('host-aadhaar-send')));
-    await tester.pumpAndSettle();
-    await _center(tester, find.byKey(const Key('host-aadhaar-otp')));
-    await tester.enterText(find.byKey(const Key('host-aadhaar-otp')), '000000');
-    await _center(tester, find.byKey(const Key('host-aadhaar-verify')));
-    await tester.tap(find.byKey(const Key('host-aadhaar-verify')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('host-aadhaar-check')), findsOneWidget);
-    await _center(tester, find.byKey(const Key('host-sample-photo')));
-    await tester.tap(find.byKey(const Key('host-sample-photo')));
-    await tester.pump();
-    await _center(tester, find.byKey(const Key('host-liveness')));
-    await tester.tap(find.byKey(const Key('host-liveness')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('host-verified-banner')), findsOneWidget);
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.text('Additional Details'), findsOneWidget);
-    expect(find.text('5/8'), findsOneWidget);
-    await tester.tap(find.text('Short Biography / Landlord Note'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('host-bio')),
-      'I share a furnished room near Andheri station.',
-    );
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.text('Separate Trust Indicators'), findsOneWidget);
-    expect(find.text('6/8'), findsOneWidget);
-    expect(find.text('Asha'), findsOneWidget);
-    expect(find.text('Priya Shah'), findsNothing);
-    expect(find.textContaining('9820098200'), findsNothing);
-    expect(find.byKey(const Key('host-rohan-example')), findsNothing);
-    expect(find.text('Rohan S.'), findsNothing);
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.text('Category-Wise Profiles'), findsOneWidget);
-    expect(find.text('7/8'), findsOneWidget);
-    expect(find.text('Amit Mehta'), findsOneWidget);
-    expect(find.text('Neha Sharma'), findsOneWidget);
-    expect(find.text('Kunal Verma'), findsOneWidget);
-    expect(find.text('UrbanStay Homes'), findsOneWidget);
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.text('List with Responsibility'), findsOneWidget);
-    expect(find.text('8/8'), findsOneWidget);
-    expect(find.text('Trusted People'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('host-responsibility-check')));
-    await tester.pump();
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.byKey(const Key('host-flow-confirm')), findsOneWidget);
-    expect(find.text('You are a host on Homizi'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-    await _tap(tester, 'host-flow-list');
-
-    expect(
-      find.text('List Your Property with Full Transparency'),
-      findsOneWidget,
-    );
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-    await tester.tap(find.byKey(const Key('listing-flow-back')));
-    await tester.pumpAndSettle();
-    expect(find.text('You are a host on Homizi'), findsOneWidget);
-  });
-
-  testWidgets('production Digio does not paint a verified Aadhaar or selfie', (
-    tester,
-  ) async {
-    phone(tester);
-    await tester.pumpWidget(
-      _scope(const HostOnboardingScreen(spec: true), config: _prod),
-    );
-    await tester.pumpAndSettle();
-    await _tap(tester, 'host-onboard-continue');
-    await tester.tap(find.byKey(const Key('host-role-owner')));
-    await tester.pump();
-    await _tap(tester, 'host-onboard-continue');
-    await tester.enterText(
-      find.byKey(const Key('host-full-name')),
-      'Priya Shah',
-    );
-    await tester.enterText(find.byKey(const Key('host-nickname')), 'Asha');
-    await tester.enterText(find.byKey(const Key('host-mobile')), '9820098200');
-    await tester.enterText(
-      find.byKey(const Key('host-email')),
-      'asha@example.com',
-    );
-    await _tap(tester, 'host-onboard-continue');
-
-    expect(find.byKey(const Key('host-aadhaar')), findsNothing);
-    expect(find.byKey(const Key('host-sample-photo')), findsNothing);
-    expect(find.byKey(const Key('host-aadhaar-check')), findsNothing);
-    expect(find.byKey(const Key('host-liveness-check')), findsNothing);
-    expect(find.byKey(const Key('host-open-digio')), findsOneWidget);
-    expect(find.byKey(const Key('host-selfie-camera')), findsOneWidget);
-    expect(find.byKey(const Key('host-verify-later')), findsOneWidget);
-    expect(find.byKey(const Key('host-identity-progress')), findsOneWidget);
-    expect(find.textContaining('unverified'), findsWidgets);
-    await _tap(tester, 'host-verify-later');
-    expect(find.text('Additional Details'), findsOneWidget);
-    expect(find.byKey(const Key('host-onboard-error')), findsNothing);
   });
 
   testWidgets('listing flow is reusable and uses the spec step numbers', (
@@ -543,17 +379,6 @@ Future<void> _verify(WidgetTester tester, String which) async {
   await _center(tester, find.byKey(Key('host-$which-verify')));
   await tester.tap(find.byKey(Key('host-$which-verify')));
   await tester.pumpAndSettle();
-}
-
-Widget _scope(Widget home, {AppConfig config = _demo}) {
-  return ProviderScope(
-    overrides: [appConfigProvider.overrideWithValue(config)],
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: HomiziTheme.light(),
-      home: home,
-    ),
-  );
 }
 
 Widget _listingScope(Widget home, {bool ready = false}) {

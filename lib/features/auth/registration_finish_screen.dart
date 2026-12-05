@@ -71,13 +71,6 @@ class _RegistrationFinishScreenState
     final mapped = wizardRoleForWire(ref.read(sessionProvider).homiziWire);
     if (mapped != null) {
       _roles.add(mapped);
-      return;
-    }
-    final first = finishRoleForStored(
-      ref.read(profileCreateStoreProvider).draft.roles,
-    );
-    if (first != null) {
-      _roles.add(first);
     }
   }
 
@@ -159,14 +152,7 @@ class _RegistrationFinishScreenState
     final gate = ref.watch(registrationGateProvider);
     final needsFinish = gate.isLoading ? null : gate.asData?.value;
     final session = ref.watch(sessionProvider);
-    final named = profilePublicName(
-      ref.watch(profileCreateStoreProvider).draft,
-    );
-    final alreadyHome = registrationIsComplete(
-      displayName: named,
-      roleWire: session.homiziWire,
-    );
-    if ((alreadyHome || needsFinish == false) && !_done) {
+    if (needsFinish == false && !_done) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _done) {
           return;
@@ -272,12 +258,17 @@ class _RegistrationFinishScreenState
     ];
     return Column(
       children: [
-        const SizedBox(
+        SizedBox(
           height: 56,
           child: Row(
             children: [
-              SizedBox(width: 12),
-              Expanded(
+              IconButton(
+                key: const Key('registration-role-back'),
+                tooltip: 'Back',
+                onPressed: () => context.go(RoutePaths.login),
+                icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
+              ),
+              const Expanded(
                 child: Text(
                   'Welcome to Homizi',
                   style: TextStyle(
@@ -288,9 +279,7 @@ class _RegistrationFinishScreenState
                   ),
                 ),
               ),
-              // No fixed "2 of 7": the plan that follows counts its own
-              // steps, and the two numbers disagreed.
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
             ],
           ),
         ),

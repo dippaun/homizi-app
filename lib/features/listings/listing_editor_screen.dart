@@ -125,6 +125,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   var _loading = true;
   var _busy = false;
   var _step = 0;
+  String? _pickedCity;
   var _stage = 0;
   var _verifyLater = true;
   var _overview = false;
@@ -1378,11 +1379,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     landmark: _landmark,
                                     hidePlace: widget.addressFirst,
                                     hideArea: widget.pgMode || isPgDraft(draft),
-                                    onCity: (city) =>
-                                        _refreshNearby(_locality.text, city),
+                                    onCity: (city) => _pickedCity = city,
                                     onLocality: (value) {
+                                      final city = _pickedCity ?? draft.city;
+                                      _pickedCity = null;
                                       _assignIfDifferent(_locality, value);
-                                      _refreshNearby(value, draft.city);
+                                      _refreshNearby(value, city);
                                     },
                                     onPlace: _onLocalityPlace,
                                     onLandmarkPlace: (place) =>

@@ -9,6 +9,8 @@ import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/profile_create/profile_create_draft.dart';
+import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -137,7 +139,12 @@ class CurrentUserAvatar extends ConsumerWidget {
     final portrait = ref.watch(currentUserPhotoProvider).asData?.value;
     final bytes = portrait?.bytes;
     final remote = displayAvatarRef(portrait?.url);
-    final name = currentUserLabel(session.contact);
+    final savedName = profilePublicName(
+      ref.watch(profileCreateStoreProvider).draft,
+    );
+    final name = savedName.trim().length >= 2
+        ? savedName.trim()
+        : currentUserLabel(session.contact);
     final hasPhoto = signedIn && (portrait?.hasPhoto ?? false);
     return SizedBox(
       key: avatarKey,

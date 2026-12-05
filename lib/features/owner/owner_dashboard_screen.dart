@@ -9,7 +9,9 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/range_field.dart';
+import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_leads_sheet.dart';
 import 'package:homizi/features/owner/owner_models.dart';
@@ -608,13 +610,13 @@ class _InterestedTenantsSheetState extends State<_InterestedTenantsSheet> {
   }
 }
 
-class _InterestedTenantTile extends StatelessWidget {
+class _InterestedTenantTile extends ConsumerWidget {
   const _InterestedTenantTile({required this.person});
 
   final InterestedTenant person;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final budget = person.budgetMinInr != null && person.budgetMaxInr != null
         ? '${formatInr(person.budgetMinInr!)}–${formatInr(person.budgetMaxInr!)}'
         : null;
@@ -633,6 +635,37 @@ class _InterestedTenantTile extends StatelessWidget {
         for (final tag in person.lifestyle.take(1)) HomiziCardChip(tag),
       ],
       lines: [if (person.about.isNotEmpty) person.about],
+      actions: [
+        HomiziCardAction(
+          tooltip: 'Like back',
+          icon: Icons.favorite_border,
+          label: 'Like back',
+          actionKey: Key('like-back-${person.userId}'),
+          primary: true,
+          onPressed: () {
+            unawaited(() async {
+              final error = await ref
+                  .read(socialGraphProvider.notifier)
+                  .likePerson(person.userId);
+              if (!context.mounted) {
+                return;
+              }
+              if (error != null) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(error)));
+                return;
+              }
+              await openProfileChat(
+                context,
+                ref,
+                otherUserId: person.userId,
+                name: person.displayName,
+              );
+            }());
+          },
+        ),
+      ],
     );
   }
 }

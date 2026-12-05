@@ -26,6 +26,14 @@ abstract final class LiveAccountSync {
     if (userId == null) {
       return;
     }
+    if (!_answersWereChosen(json)) {
+      if (json['profilePosted'] is bool) {
+        await RegistrationRepository.setRoommateSeeker(
+          json['profilePosted'] == true,
+        );
+      }
+      return;
+    }
     final city = json['city'] is String ? (json['city'] as String).trim() : '';
     final places = _places(json['localities']);
     final food = json['food'] == 'jain' ? 'veg' : json['food'];
@@ -94,6 +102,26 @@ abstract final class LiveAccountSync {
         json['profilePosted'] == true,
       );
     }
+  }
+
+  /// The roommate form starts with these values. They are not an answer.
+  static bool _answersWereChosen(Map<String, dynamic> json) {
+    if (json['answersChosen'] == true) {
+      return true;
+    }
+    final places = json['localities'];
+    final satellite =
+        places == 'Satellite' ||
+        (places is List && places.length == 1 && places.first == 'Satellite');
+    return !(json['city'] == 'Ahmedabad' &&
+        satellite &&
+        json['food'] == 'veg' &&
+        json['smoking'] == 'never' &&
+        json['drinking'] == 'occasional' &&
+        json['sleep'] == 'early' &&
+        json['cleanliness'] == 4 &&
+        json['budgetMax'] == 15000 &&
+        json['schedule'] == 'hybrid');
   }
 
   static Future<Map<String, dynamic>?> loadRoommateBrief() async {

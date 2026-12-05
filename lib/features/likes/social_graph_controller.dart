@@ -315,7 +315,8 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
         peopleIds.add(actor);
         if (targetType == 'user') {
           peopleIds.add(targetId);
-        } else if (targetType == 'property') {
+        } else if (targetType == 'property' ||
+            targetType == 'listing_requirement') {
           homeIds.add(targetId);
         }
       }
@@ -383,6 +384,14 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
         .from('member_profile')
         .select('user_id, public_name, avatar_path, current_city')
         .inFilter('user_id', wanted);
+    final accounts = await client
+        .from('profiles')
+        .select('user_id, display_name, avatar_path')
+        .inFilter('user_id', wanted);
+    final accountById = <String, Map<String, dynamic>>{
+      for (final raw in _rows(accounts))
+        if (wanted.contains(_text(raw['user_id']))) _text(raw['user_id']): raw,
+    };
     final cards = await client
         .from('roommate_card')
         .select('user_id, public_name, avatar_path, city')
@@ -398,12 +407,21 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
         continue;
       }
       final card = cardById[id];
-      final name = _firstText([raw['public_name'], card?['public_name']]);
+      final account = accountById[id];
+      final name = _firstText([
+        raw['public_name'],
+        account?['display_name'],
+        card?['public_name'],
+      ]);
       final city = _firstText([raw['current_city'], card?['city']]);
-      final photo = _firstText([raw['avatar_path'], card?['avatar_path']]);
+      final photo = _firstText([
+        raw['avatar_path'],
+        account?['avatar_path'],
+        card?['avatar_path'],
+      ]);
       people[id] = SocialPerson(
         id: id,
-        name: name.isEmpty ? 'Member' : name,
+        name: name,
         city: city,
         photoRef: photo.isEmpty ? null : displayAvatarRef(photo),
       );
@@ -417,8 +435,21 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
       final photo = _text(entry.value['avatar_path']);
       people[entry.key] = SocialPerson(
         id: entry.key,
-        name: name.isEmpty ? 'Member' : name,
+        name: name,
         city: city,
+        photoRef: photo.isEmpty ? null : displayAvatarRef(photo),
+      );
+    }
+    for (final entry in accountById.entries) {
+      if (!wanted.contains(entry.key) || people.containsKey(entry.key)) {
+        continue;
+      }
+      final name = _text(entry.value['display_name']);
+      final photo = _text(entry.value['avatar_path']);
+      people[entry.key] = SocialPerson(
+        id: entry.key,
+        name: name,
+        city: '',
         photoRef: photo.isEmpty ? null : displayAvatarRef(photo),
       );
     }
@@ -435,7 +466,8 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
     if (wanted.isEmpty || !Supabase.instance.isInitialized) {
       return {};
     }
-    final rows = await Supabase.instance.client
+    final client = Supabase.instance.client;
+    final rows = await client
         .from('properties')
         .select('id, title, locality, city, rent_inr, host_user_id')
         .inFilter('id', wanted);
@@ -445,6 +477,44 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
       if (home != null) {
         homes[home.id] = home;
       }
+    }
+    final missing = [
+      for (final id in wanted)
+        if (!homes.containsKey(id)) id,
+    ];
+    if (missing.isEmpty) {
+      return homes;
+    }
+    try {
+      final briefs = await client
+          .from('listing_requirements')
+          .select('id, user_id, city, localities, budget_max_inr')
+          .inFilter('id', missing);
+      for (final raw in _rows(briefs)) {
+        final id = _text(raw['id']);
+        if (id.isEmpty) {
+          continue;
+        }
+        final places = raw['localities'];
+        final locality = places is List && places.isNotEmpty
+            ? places.first.toString()
+            : '';
+        final rent = raw['budget_max_inr'];
+        homes[id] = SocialHome(
+          id: id,
+          title: 'Looking for a place',
+          locality: locality,
+          city: _text(raw['city']),
+          hostUserId: _text(raw['user_id']),
+          rentInr: rent is int
+              ? rent
+              : rent is num
+              ? rent.toInt()
+              : null,
+        );
+      }
+    } catch (_) {
+      // A like still appears from the interest row when the brief is hidden.
     }
     return homes;
   }

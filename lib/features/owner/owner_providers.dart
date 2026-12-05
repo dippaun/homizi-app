@@ -145,12 +145,8 @@ class _OwnerFallback implements OwnerGateway {
   }
 
   @override
-  Future<List<ListingViewer>> listingViewers(String propertyId) async {
-    try {
-      return await _remote.listingViewers(propertyId);
-    } catch (_) {
-      return _local.listingViewers(propertyId);
-    }
+  Future<List<ListingViewer>> listingViewers(String propertyId) {
+    return _remote.listingViewers(propertyId);
   }
 
   @override
