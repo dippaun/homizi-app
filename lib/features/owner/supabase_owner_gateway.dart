@@ -124,6 +124,28 @@ class SupabaseOwnerGateway implements OwnerGateway {
   }
 
   @override
+  Future<int?> replyMinutes(String hostUserId) async {
+    if (!isUuid(hostUserId) || _client.auth.currentUser == null) {
+      return null;
+    }
+    try {
+      final raw = await _client.rpc<dynamic>(
+        'reply_about_minutes',
+        params: {'p_user': hostUserId},
+      );
+      if (raw is int) {
+        return raw;
+      }
+      if (raw is num) {
+        return raw.round();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<int?> replyHours(String hostUserId) async {
     if (!isUuid(hostUserId) || _client.auth.currentUser == null) {
       return null;
@@ -182,6 +204,25 @@ class SupabaseOwnerGateway implements OwnerGateway {
       throw const OwnerFailure('Verification cannot be changed here.');
     }
     throw const OwnerFailure('Verification cannot be changed here.');
+  }
+
+  @override
+  Future<List<ListingViewer>> listingViewers(String propertyId) async {
+    _requireUser();
+    if (!isUuid(propertyId)) {
+      return const [];
+    }
+    final raw = await _guard(
+      () => _client.rpc<dynamic>(
+        'listing_viewers',
+        params: {'p_property_id': propertyId},
+      ),
+    );
+    final body = _map(raw);
+    if (body['ok'] != true) {
+      throw OwnerFailure(ownerActionError(body['error']));
+    }
+    return listingViewersFromPayload(body);
   }
 
   @override

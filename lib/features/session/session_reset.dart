@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
@@ -92,6 +93,15 @@ void resetUserCaches(Ref ref) {
   SavedRanks.tenant = null;
   SavedRanks.host = null;
   SmartMoveInterestStore.instance.clear();
+  PaintingBinding.instance.imageCache.clear();
+  PaintingBinding.instance.imageCache.clearLiveImages();
+  try {
+    if (Supabase.instance.isInitialized) {
+      unawaited(Supabase.instance.client.removeAllChannels());
+    }
+  } on Object {
+    // Signed out before the client exists.
+  }
   ref
     ..invalidate(searchPrioritiesProvider)
     ..invalidate(priorityProfileProvider)

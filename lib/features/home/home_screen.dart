@@ -13,6 +13,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/home/home_role_section.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -32,6 +33,17 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(signedInProvider);
+    if (ref.watch(publishedNoticeProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) {
+          return;
+        }
+        ref.read(publishedNoticeProvider.notifier).clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(homiziText(context, 'Published'))),
+        );
+      });
+    }
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(

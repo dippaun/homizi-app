@@ -144,6 +144,9 @@ class DemoOwnerGateway implements OwnerGateway {
   }
 
   @override
+  Future<int?> replyMinutes(String hostUserId) async => null;
+
+  @override
   Future<int?> replyHours(String hostUserId) async {
     for (final home in _memory.homes.values) {
       if (home.replyHours != null) {
@@ -177,6 +180,14 @@ class DemoOwnerGateway implements OwnerGateway {
       throw const OwnerFailure('Verification cannot be changed here.');
     }
     throw const OwnerFailure('Verification cannot be changed here.');
+  }
+
+  @override
+  Future<List<ListingViewer>> listingViewers(String propertyId) async {
+    if (_memory.byId(propertyId) == null) {
+      throw const OwnerFailure('You can only manage your own listing.');
+    }
+    return const [];
   }
 
   @override

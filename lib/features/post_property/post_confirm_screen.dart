@@ -11,6 +11,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class OwnerPostOutcome {
@@ -70,14 +71,33 @@ class OwnerPostedScreen extends ConsumerWidget {
           children: [
             HandoffCta(
               buttonKey: const Key('post-go-dashboard'),
-              label: 'Go to dashboard',
-              onPressed: () => context.go(RoutePaths.ownerDashboard),
+              label: partner
+                  ? 'Open my desk'
+                  : draft?.listingIntent == 'pg'
+                  ? 'My PG'
+                  : 'Accurate matching',
+              onPressed: () {
+                if (partner) {
+                  context.go(RoutePaths.partnerHome);
+                  return;
+                }
+                if (draft?.listingIntent == 'pg') {
+                  context.go(RoutePaths.postPg);
+                  return;
+                }
+                context.push(
+                  '${RoutePaths.registerPlan}?role=owner&after=post',
+                );
+              },
             ),
             const SizedBox(height: 8),
             HandoffSecondaryCta(
               buttonKey: const Key('post-back-home'),
               label: 'Back to Home',
-              onPressed: () => context.go(RoutePaths.home),
+              onPressed: () {
+                ref.read(publishedNoticeProvider.notifier).mark();
+                context.go(RoutePaths.home);
+              },
             ),
           ],
         ),

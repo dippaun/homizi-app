@@ -64,7 +64,9 @@ class _SearchEntryState extends ConsumerState<SearchEntry> {
     if (saved != null && !widget.editing) {
       ref.read(shownPropertySearchProvider.notifier).replace(saved);
       ref.invalidate(savedPropertySearchProvider);
-      final listings = ref.read(discoveryProvider).visibleFeed(ref.read(discoveryProvider).listings);
+      final listings = ref
+          .read(discoveryProvider)
+          .visibleFeed(ref.read(discoveryProvider).listings);
       ref
           .read(rankedHomesProvider.notifier)
           .replace(

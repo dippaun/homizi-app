@@ -124,7 +124,9 @@ void main() {
 
   test('search results re-use the shared match, best first', () {
     final listings = DemoCatalog.listings.take(6).toList();
-    final stale = [for (final listing in listings) RankedHome(listing: listing)];
+    final stale = [
+      for (final listing in listings) RankedHome(listing: listing),
+    ];
     final matches = {
       for (var i = 0; i < listings.length; i++) listings[i].id: 10 + i,
     };

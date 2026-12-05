@@ -155,9 +155,7 @@ String factorLabel(String key) {
 
 String formatLearnedMultiplier(double value) {
   final text = value.toStringAsFixed(2);
-  return text
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
+  return text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
 }
 
 /// Band colour from [HomiziColors]. A must-have miss uses the error pair.
@@ -255,9 +253,7 @@ FitResult? fitResultFromRow(Map<dynamic, dynamic> row, {required String kind}) {
 
 List<FitResult> fitResultsFromRpc(Object? raw, {required String kind}) {
   final rows = _rows(raw);
-  return [
-    for (final row in rows) ?fitResultFromRow(row, kind: kind),
-  ];
+  return [for (final row in rows) ?fitResultFromRow(row, kind: kind)];
 }
 
 List<LearnedWeight> learnedWeightsFromRpc(Object? raw) {

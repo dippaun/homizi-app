@@ -169,7 +169,7 @@ void main() {
     expect(store.draft.roles, ['tenant']);
   });
 
-  testWidgets('registration ends on the confirmation, then opens Home', (
+  testWidgets('registration ends on the confirmation, then opens search', (
     tester,
   ) async {
     final store = ProfileCreateStore(DemoAccountGateway())
@@ -189,7 +189,7 @@ void main() {
     await tester.tap(find.byKey(const Key('registration-home')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const Key('home-screen')), findsOneWidget);
+    expect(find.byKey(const Key('search-stub')), findsOneWidget);
   });
 }
 
@@ -217,6 +217,11 @@ GoRouter _router(String initial) {
         path: RoutePaths.home,
         builder: (context, state) =>
             const Scaffold(key: Key('home-screen'), body: Text('Home')),
+      ),
+      GoRoute(
+        path: RoutePaths.searchMatches,
+        builder: (context, state) =>
+            const Scaffold(key: Key('search-stub'), body: Text('Search')),
       ),
     ],
   );

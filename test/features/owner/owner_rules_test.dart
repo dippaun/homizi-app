@@ -2,11 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 
 void main() {
   test('chips, actions, and reply labels stay owner-only words', () {
-    expect(ownerChipLabel('published'), 'Draft');
+    expect(ownerChipLabel('published'), 'Live');
     expect(ownerChipLabel('live'), 'Live');
     expect(ownerChipLabel('in_review'), 'In review');
     expect(canPauseListing('published'), isTrue);
@@ -20,8 +21,31 @@ void main() {
     expect(canRenewListing('expired'), isTrue);
     expect(replyWithinLabel(0), 'Usually replies within 1 h');
     expect(replyWithinLabel(6), 'Usually replies within 6 h');
+    expect(repliesInAboutMinutes(null), isNull);
+    expect(repliesInAboutMinutes(0), isNull);
+    expect(repliesInAboutMinutes(1), 'Replies in about 1 min');
+    expect(repliesInAboutMinutes(12), 'Replies in about 12 min');
     expect(ownerActionMessage('renew'), contains('30 days'));
     expect(ownerActionError('not_owner'), contains('own listing'));
+  });
+
+  test('profile media keeps answered prompts and drops a failed call', () {
+    expect(profileMediaFromRpc({'ok': false}).isEmpty, isTrue);
+    final media = profileMediaFromRpc({
+      'ok': true,
+      'photos': [
+        {'position': 2, 'path': 'abc/2.jpg'},
+      ],
+      'prompts': [
+        {
+          'key': 'the_flatmate_i_am',
+          'question': 'The flatmate I am',
+          'answer': 'The one who reorders the water can.',
+        },
+      ],
+    });
+    expect(media.photos.single.position, 2);
+    expect(media.prompts.single.answer, contains('water'));
   });
 
   test('stats payload keeps a 30 day series and ignores contact keys', () {

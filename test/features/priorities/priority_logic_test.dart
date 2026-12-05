@@ -80,7 +80,7 @@ HostTenantPriorities _host() => HostTenantPriorities(
   budgetMinInr: 18000,
   budgetMaxInr: 24000,
   moveInFrom: DateTime(2026, 12),
-  moveInTo: DateTime(2027, 1),
+  moveInTo: DateTime(2027),
   ageMin: 21,
   ageMax: 35,
   propertyId: 'prop-1',
@@ -137,9 +137,7 @@ void main() {
   });
 
   test('a must-have budget miss drops the listing below 40%', () {
-    final p = seedTenantPriorities(
-      requirement: _req,
-    ).copyWith(
+    final p = seedTenantPriorities(requirement: _req).copyWith(
       saved: true,
       budgetMinInr: 10000,
       budgetMaxInr: 15000,

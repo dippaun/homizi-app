@@ -1,3 +1,16 @@
+-- On a migrated database this harness is already applied.
+-- psql (supabase test db) records one pass and skips the body.
+-- The pglite runner strips these lines.
+select case when to_regclass('auth.users') is not null then 1 else 0 end as homizi_schema_ready \gset
+\if :homizi_schema_ready
+begin;
+select plan(1);
+select pass('rules fixture skipped; the app schema is already installed');
+select * from finish();
+rollback;
+\endif
+select case when to_regclass('auth.users') is null then 1 else 0 end as homizi_schema_missing \gset
+\if :homizi_schema_missing
 -- =====================================================================
 -- 6. SEED — the question catalog
 -- =====================================================================
@@ -329,5 +342,4 @@ insert into public.registration_documents (role, doc_type, required, any_of_grou
  ('broker','company_registration',      false, null, '{"field":"broker_type","any_of":["agency"]}', 'Agency registration', null);
 
 -- (commit; removed: apply_migration runs the file in one transaction)
-
-
+\endif

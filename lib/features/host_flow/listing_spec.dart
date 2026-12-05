@@ -533,11 +533,7 @@ class ListingTransparencyPage extends StatelessWidget {
 }
 
 class ListingPhotoBoard extends StatelessWidget {
-  const ListingPhotoBoard({
-    required this.draft,
-    this.onPick,
-    super.key,
-  });
+  const ListingPhotoBoard({required this.draft, this.onPick, super.key});
 
   final ListingDraft draft;
   final ValueChanged<String>? onPick;

@@ -1,3 +1,16 @@
+-- On a migrated database this harness is already applied.
+-- psql (supabase test db) records one pass and skips the body.
+-- The pglite runner strips these lines.
+select case when to_regclass('auth.users') is not null then 1 else 0 end as homizi_schema_ready \gset
+\if :homizi_schema_ready
+begin;
+select plan(1);
+select pass('rules fixture skipped; the app schema is already installed');
+select * from finish();
+rollback;
+\endif
+select case when to_regclass('auth.users') is null then 1 else 0 end as homizi_schema_missing \gset
+\if :homizi_schema_missing
 -- columns and tables from later staging migrations that the matching and rules migrations read
 alter table public.role_tenant add column if not exists open_to_flatmates boolean;
 alter table public.role_tenant_lifestyle add column if not exists pets_welcome boolean,
@@ -19,3 +32,4 @@ create table public.interests (id uuid primary key default gen_random_uuid(), ac
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   unique (actor_user_id, target_type, target_id, action));
 create unique index interests_one_stance on public.interests (actor_user_id, target_type, target_id) where action in ('like','pass');
+\endif

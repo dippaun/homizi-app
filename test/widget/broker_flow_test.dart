@@ -72,7 +72,7 @@ void main() {
     await _continue(tester);
     expect(find.byKey(const Key('broker-trust-badge')), findsOneWidget);
     expect(find.text('Mobile verified'), findsOneWidget);
-    expect(find.text('Email verified'), findsOneWidget);
+    expect(find.text('Email verified'), findsNothing);
     _oneBack();
 
     await _continue(tester);

@@ -27,6 +27,9 @@ abstract interface class OwnerGateway {
 
   Future<int?> replyHours(String hostUserId);
 
+  /// Mean reply time in minutes. Null when fewer than three replies exist.
+  Future<int?> replyMinutes(String hostUserId);
+
   Future<UserBadges> badgesFor(String userId);
 
   Future<UserBadges> myBadges();
@@ -36,6 +39,9 @@ abstract interface class OwnerGateway {
 
   /// People who liked this listing. Phone and email stay off the card.
   Future<List<InterestedTenant>> interestedTenants(String propertyId);
+
+  /// People who opened this listing. One row per real view. No phone or email.
+  Future<List<ListingViewer>> listingViewers(String propertyId);
 
   /// Interests and visit requests on this listing. No phone, email, or address.
   Future<List<OwnerLead>> leads(String propertyId);

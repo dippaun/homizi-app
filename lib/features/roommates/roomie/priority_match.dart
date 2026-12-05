@@ -563,10 +563,11 @@ ListingMatch scoreListingWithPriorities(
     factors: factors,
     summary: missedMust.isEmpty
         ? priorityMatchLine(
-            {for (final criterion in ordered) criterion: fraction[criterion] ?? 0},
             {
-              for (var i = 0; i < ordered.length; i++) ordered[i]: i + 1,
+              for (final criterion in ordered)
+                criterion: fraction[criterion] ?? 0,
             },
+            {for (var i = 0; i < ordered.length; i++) ordered[i]: i + 1},
           )
         : 'Misses a must-have: ${missedMust.map(priorityTitle).join(', ')}',
   );

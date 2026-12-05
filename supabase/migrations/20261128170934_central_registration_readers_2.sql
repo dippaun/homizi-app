@@ -61,13 +61,13 @@ select pg_temp.regen_patch('public.list_property_interests(uuid)'::regprocedure,
 ]);
 
 -- seekers_for_my_listings: seeker name
-select pg_temp.regen_patch('public.seekers_for_my_listings()'::regprocedure, '7285e9b7dff5407880cb980afdf32694', array[
-  'left join public.profiles as pr on pr.user_id = r.user_id',
-  E'left join public.profiles as pr on pr.user_id = r.user_id\n    left join public.account_identity as ai on ai.user_id = r.user_id',
-  E'      pr.display_name,\n',
-  E'      coalesce(ai.public_name, pr.display_name) as display_name,\n',
-  $a$coalesce(pr.display_name, 'Seeker')$a$,
-  $b$coalesce(ai.public_name, pr.display_name, 'Seeker')$b$
+-- Hash is the body created by 20261019103000 (join is split across two lines,
+-- and there is no coalesce around the seeker name).
+select pg_temp.regen_patch('public.seekers_for_my_listings()'::regprocedure, '45ed8b759cd18a83ddc52358a02445e4', array[
+  E'left join public.profiles as pr\n    on pr.user_id = r.user_id',
+  E'left join public.profiles as pr\n    on pr.user_id = r.user_id\n  left join public.account_identity as ai\n    on ai.user_id = r.user_id',
+  E'    pr.display_name,\n',
+  E'    coalesce(ai.public_name, pr.display_name) as display_name,\n'
 ]);
 
 -- list_roommate_seekers: name, photo, verified badge

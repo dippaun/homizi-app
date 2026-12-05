@@ -58,7 +58,7 @@ class ListingDetailScreen extends ConsumerStatefulWidget {
 class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   String? _note;
   PreciseAddress _address = const PreciseAddress.hidden();
-  int? _replyHours;
+  int? _replyMinutes;
   List<String>? _galleryLabels;
   int? _commuteMinutes;
   int? _maxCommute;
@@ -144,11 +144,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     if (listing == null) {
       return;
     }
-    final hours = await gateway.replyHours(listing.hostUserId);
+    final minutes = await gateway.replyMinutes(listing.hostUserId);
     if (!mounted) {
       return;
     }
-    setState(() => _replyHours = hours ?? listing.replyWithinHours);
+    setState(() => _replyMinutes = minutes);
   }
 
   Future<void> _recordView() async {
@@ -343,7 +343,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     );
     final badges = listingBadges(listing, published: publishedHome);
     final saved = discovery.savedIds.contains(listing.id);
-    final hours = _replyHours ?? listing.replyWithinHours;
+    final replyLine = repliesInAboutMinutes(_replyMinutes);
     final labels =
         _galleryLabels ?? galleryLabelsForAssets(listing.photoAssets);
     final cost = publishedHome?.cost ?? rentingCostForListing(listing);
@@ -589,7 +589,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   ListingHostRow(
                     listing: listing,
                     verifiedHost: badges.hostVerified || badges.verified,
-                    replyLabel: hours == null ? null : replyWithinLabel(hours),
+                    replyLabel: replyLine,
                   ),
                   const SizedBox(height: 12),
                   FadeUp(

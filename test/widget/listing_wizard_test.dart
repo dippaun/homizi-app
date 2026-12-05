@@ -181,11 +181,13 @@ void main() {
     expect(find.byKey(const Key('listing-floor')), findsOneWidget);
     expect(find.byKey(const Key('listing-total-floors')), findsOneWidget);
     drafts.update(
-      container.read(listingDraftProvider).copyWith(
-        buildingKind: 'house',
-        city: 'Mumbai',
-        locality: 'Bandra West',
-      ),
+      container
+          .read(listingDraftProvider)
+          .copyWith(
+            buildingKind: 'house',
+            city: 'Mumbai',
+            locality: 'Bandra West',
+          ),
     );
     await tester.pump();
     expect(find.byKey(const Key('listing-floor')), findsNothing);
@@ -283,11 +285,13 @@ void main() {
       expect(find.textContaining('photos ready'), findsNothing);
       expect(find.byKey(const Key('listing-photo-slot-Room')), findsOneWidget);
 
-      container.read(listingDraftProvider.notifier).update(
-        container.read(listingDraftProvider).copyWith(
-          photos: wizardSamplePhotos.take(3).toList(),
-        ),
-      );
+      container
+          .read(listingDraftProvider.notifier)
+          .update(
+            container
+                .read(listingDraftProvider)
+                .copyWith(photos: wizardSamplePhotos.take(3).toList()),
+          );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('listing-missing')), findsNothing);
       expect(

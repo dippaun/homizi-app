@@ -15,6 +15,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 
@@ -40,7 +41,7 @@ class PlanStepper extends StatefulWidget {
   save;
   final Future<List<String>> Function() submit;
   final Future<void> Function(RegistrationField field)? onOpen;
-  final VoidCallback? onConfirmed;
+  final void Function(RegistrationPlan plan)? onConfirmed;
 
   @override
   State<PlanStepper> createState() => _PlanStepperState();
@@ -150,10 +151,25 @@ class _PlanStepperState extends State<PlanStepper> {
       if (field.state == 'answered' && !touched) {
         continue;
       }
-      final accepted = field.state == 'prefilled' && !touched;
+      // A suggestion is not an answer. Optional ones are left blank.
+      // Required ones wait until the person picks.
+      if (!touched && field.state == 'prefilled') {
+        if (field.required) {
+          setState(() {
+            _plan = plan;
+            _saving = false;
+            _errors[key] = 'Pick an answer.';
+          });
+          return;
+        }
+        continue;
+      }
+      if (!touched && !field.required) {
+        continue;
+      }
       final value = _payload(field);
       try {
-        plan = await widget.save(key, value, accepted);
+        plan = await widget.save(key, value, false);
       } on Object catch (error) {
         if (!mounted) {
           return;
@@ -172,6 +188,27 @@ class _PlanStepperState extends State<PlanStepper> {
       return;
     }
     if (plan.nextKey == null) {
+      await _submit(plan);
+      return;
+    }
+    // The server may still point at a suggestion we refused to store.
+    // Move on so an optional suggestion is not a dead end.
+    final stuck = current.steps[index].fields.any(
+      (field) =>
+          field.key == plan.nextKey &&
+          field.state == 'prefilled' &&
+          !field.required &&
+          !_touched.contains(field.key),
+    );
+    if (stuck) {
+      if (index + 1 < current.steps.length) {
+        setState(() {
+          _plan = plan;
+          _saving = false;
+          _index = index + 1;
+        });
+        return;
+      }
       await _submit(plan);
       return;
     }
@@ -242,7 +279,7 @@ class _PlanStepperState extends State<PlanStepper> {
         _plan = plan;
         _saving = false;
       });
-      widget.onConfirmed?.call();
+      widget.onConfirmed?.call(plan);
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -449,21 +486,6 @@ class _PlanStepperState extends State<PlanStepper> {
             'time' => _time(field),
             _ => _text(field, lines: 1),
           },
-        if (field.state == 'prefilled' &&
-            !_touched.contains(field.key) &&
-            (field.defaultSource ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 8),
-            child: Text(
-              prefillCaption(field.defaultSource!),
-              key: Key('plan-prefill-${field.key}'),
-              style: const TextStyle(
-                color: HomiziColors.inkSoft,
-                fontSize: 12,
-                height: 1.3,
-              ),
-            ),
-          ),
         if (_errors[field.key] != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -933,7 +955,23 @@ class RegistrationPlanScreen extends ConsumerWidget {
           '${RoutePaths.profileCreate}?registration=1&focus=$step',
         );
       },
-      onConfirmed: () {
+      onConfirmed: (plan) {
+        final after = GoRouterState.of(context).uri.queryParameters['after'];
+        if (after == 'post' && wire == 'owner') {
+          final answer = plan.fieldByKey('owner_accurate_matching')?.shown;
+          final yes = answer == true;
+          if (!yes) {
+            ref.read(publishedNoticeProvider.notifier).mark();
+          }
+          context.go(
+            specEndLocation(
+              wire: 'owner',
+              accurateMatching: yes,
+              afterPost: true,
+            ),
+          );
+          return;
+        }
         context.go('${RoutePaths.registerFinish}?ready=1');
       },
     );

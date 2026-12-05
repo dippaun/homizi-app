@@ -41,22 +41,12 @@ class SupabaseFitClient implements FitClient {
 
   @override
   Future<Map<String, FitResult>> flatFit(List<String> listingIds) {
-    return _map(
-      'flat_fit',
-      'p_listing_ids',
-      listingIds,
-      kind: 'listing',
-    );
+    return _map('flat_fit', 'p_listing_ids', listingIds, kind: 'listing');
   }
 
   @override
   Future<Map<String, FitResult>> flatmateFit(List<String> userIds) {
-    return _map(
-      'flatmate_fit',
-      'p_user_ids',
-      userIds,
-      kind: 'flatmate',
-    );
+    return _map('flatmate_fit', 'p_user_ids', userIds, kind: 'flatmate');
   }
 
   @override
@@ -81,7 +71,22 @@ class SupabaseFitClient implements FitClient {
     }
     final raw = await _client.rpc<dynamic>(fn, params: {param: ids});
     final rows = fitResultsFromRpc(raw, kind: kind);
+    unawaited(_storeSnapshots(kind, ids));
     return {for (final row in rows) row.id: row};
+  }
+
+  /// Keeps the engine's row. A project that has not applied the snapshot
+  /// function yet is left alone. This does not score.
+  Future<void> _storeSnapshots(String kind, List<String> ids) async {
+    try {
+      await _client.rpc<dynamic>(
+        'refresh_fit_snapshots',
+        params: {
+          'p_side': kind == 'flatmate' ? 'flatmate' : 'tenant',
+          'p_ids': ids,
+        },
+      );
+    } catch (_) {}
   }
 }
 
@@ -138,14 +143,7 @@ class FitBatcher {
     waiting[id] = completer;
     if (!flushing()) {
       mark(true);
-      unawaited(
-        _flush(
-          done: done,
-          waiting: waiting,
-          mark: mark,
-          load: load,
-        ),
-      );
+      unawaited(_flush(done: done, waiting: waiting, mark: mark, load: load));
     }
     return completer.future;
   }

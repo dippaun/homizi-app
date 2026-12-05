@@ -42,7 +42,7 @@ Widget _app(PlanStepper stepper) {
 }
 
 void main() {
-  testWidgets('a prefilled answer shows the profile caption', (tester) async {
+  testWidgets('a server suggestion is not selected or saved', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -86,14 +86,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Women only'), findsOneWidget);
-    expect(find.text('From your profile · Woman'), findsOneWidget);
-    expect(find.byKey(const Key('plan-prefill-mate_gender')), findsOneWidget);
+    expect(find.text('From your profile · Woman'), findsNothing);
+    expect(find.byKey(const Key('plan-prefill-mate_gender')), findsNothing);
     expect(find.text('Anyone'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('plan-continue')));
     await tester.pumpAndSettle();
-    expect(savedValue, 'women');
-    expect(accepted, isTrue);
+    expect(savedValue, isNull);
+    expect(accepted, isNull);
   });
 
   testWidgets('resume opens the step named by the plan', (tester) async {

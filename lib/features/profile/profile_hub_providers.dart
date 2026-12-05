@@ -18,25 +18,21 @@ final profileHubGatewayProvider = Provider<ProfileHubGateway>((ref) {
   if (!config.demoSkipLogin) {
     return remote;
   }
-  return _ProfileFallback(remote, local);
+  return _ProfileFallback(remote);
 });
 
 class _ProfileFallback implements ProfileHubGateway {
-  _ProfileFallback(this._remote, this._local);
+  _ProfileFallback(this._remote);
 
   final ProfileHubGateway _remote;
-  final ProfileHubGateway _local;
 
   @override
   Future<ProfileActivity> loadActivity() async {
     try {
-      final activity = await _remote.loadActivity();
-      if (activity.visits.isEmpty && activity.matches.isEmpty) {
-        return _local.loadActivity();
-      }
-      return activity;
+      return await _remote.loadActivity();
     } catch (_) {
-      return _local.loadActivity();
+      // A live account with no rows is empty. Demo counts stay off this path.
+      return ProfileActivity.empty;
     }
   }
 }

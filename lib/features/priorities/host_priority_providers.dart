@@ -29,4 +29,6 @@ final hostPropertiesProvider = Provider<List<HostProperty>>((ref) {
 /// Sample rows and the demo owner's seeded homes are not the user's own
 /// posts, so they are never shown as "your property".
 bool isSampleHostHome(HostProperty home) =>
-    home.sample || home.id.startsWith('demo-own-') || home.id.startsWith('sample-');
+    home.sample ||
+    home.id.startsWith('demo-own-') ||
+    home.id.startsWith('sample-');

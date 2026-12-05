@@ -1,7 +1,7 @@
 /// The sign-up plan returned by `get_registration_plan`.
 ///
-/// The app asks these questions and no others. A value is pre-selected only
-/// when the server sends `state: prefilled` from a `default_rule`.
+/// The app asks these questions and no others. A server suggestion
+/// (`state: prefilled`) is not shown as a chosen answer.
 class RegistrationPlan {
   const RegistrationPlan({
     required this.role,
@@ -131,27 +131,13 @@ class RegistrationField {
 
   /// What the page shows before the person edits it.
   ///
-  /// Answered values and server defaults only. An empty question stays empty.
+  /// Only an answer they saved. A server suggestion stays unselected.
   Object? get shown {
     if (state == 'answered') {
       return value;
     }
-    if (state == 'prefilled') {
-      return defaultValue;
-    }
     return null;
   }
-}
-
-/// "Your profile: Woman" is shown as "From your profile · Woman".
-String prefillCaption(String source) {
-  const mark = 'Your profile:';
-  final trimmed = source.trim();
-  if (trimmed.startsWith(mark)) {
-    final rest = trimmed.substring(mark.length).trim();
-    return rest.isEmpty ? 'From your profile' : 'From your profile · $rest';
-  }
-  return 'From your profile · $trimmed';
 }
 
 /// Server message for a failed `save_registration_answer`.

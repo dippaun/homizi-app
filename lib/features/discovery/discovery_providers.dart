@@ -46,45 +46,18 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
   Future<DiscoveryState> load() async {
     try {
       final state = await _remote.load();
-      final local = await _local.load();
-      final saved = {
-        ...state.savedIds,
-        for (final id in local.savedIds)
-          if (!isUuid(id)) id,
-      };
-      final listings = state.listings.isEmpty ? local.listings : state.listings;
-      final known = listings.map((listing) => listing.id).toSet();
-      return state.copyWith(
-        listings: [
-          ...listings,
-          for (final listing in local.listings)
-            if (saved.contains(listing.id) && !known.contains(listing.id))
-              listing,
-        ],
-        savedIds: saved,
-        likedIds: {
-          ...state.likedIds,
-          for (final id in local.likedIds)
-            if (!isUuid(id)) id,
-        },
-        matches: state.matches.isEmpty ? local.matches : state.matches,
-        clearError: true,
-      );
+      return state.copyWith(clearError: true);
     } catch (_) {
-      return _local.load();
+      return const DiscoveryState();
     }
   }
 
   @override
   Future<List<Listing>> searchListings(ListingFilters filters) async {
     try {
-      final rows = await _remote.searchListings(filters);
-      if (rows.isEmpty) {
-        return _local.searchListings(filters);
-      }
-      return rows;
+      return await _remote.searchListings(filters);
     } catch (_) {
-      return _local.searchListings(filters);
+      return const [];
     }
   }
 
@@ -142,11 +115,7 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
     if (!isUuid(listing.id)) {
       return _local.saveListing(listing);
     }
-    try {
-      return await _remote.saveListing(listing);
-    } catch (_) {
-      return _local.saveListing(listing);
-    }
+    return _remote.saveListing(listing);
   }
 
   @override
@@ -154,11 +123,7 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
     if (!isUuid(listingId)) {
       return _local.unsaveListing(listingId);
     }
-    try {
-      return await _remote.unsaveListing(listingId);
-    } catch (_) {
-      return _local.unsaveListing(listingId);
-    }
+    return _remote.unsaveListing(listingId);
   }
 
   @override

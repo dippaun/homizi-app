@@ -251,6 +251,58 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     }
   }
 
+  Future<void> _showViewers() async {
+    setState(() => _busy = true);
+    try {
+      final people = await ref
+          .read(ownerGatewayProvider)
+          .listingViewers(widget.listing.id);
+      if (!mounted) {
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              Text(
+                homiziText(context, 'Viewers'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              if (people.isEmpty)
+                Text(homiziText(context, 'No viewers yet.'))
+              else
+                for (final person in people)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      person.displayName.trim().isEmpty
+                          ? homiziText(context, 'Name not added')
+                          : person.displayName.trim(),
+                    ),
+                    subtitle: Text(person.viewedOn),
+                  ),
+            ],
+          );
+        },
+      );
+    } on OwnerFailure catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(homiziText(context, error.message))),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   Future<void> _showTenants() async {
     setState(() => _busy = true);
     try {
@@ -380,6 +432,11 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                       ? null
                       : () => context.push(RoutePaths.listingStats(listing.id)),
                   child: Text(homiziText(context, 'Stats')),
+                ),
+                OutlinedButton(
+                  key: Key('viewers-${listing.id}'),
+                  onPressed: _busy ? null : () => unawaited(_showViewers()),
+                  child: Text(homiziText(context, 'Viewers')),
                 ),
                 OutlinedButton(
                   key: Key('interested-${listing.id}'),

@@ -186,6 +186,39 @@ class InterestedTenant {
   final List<String> lifestyle;
 }
 
+/// One person who opened a listing. The name is whatever they saved.
+class ListingViewer {
+  const ListingViewer({
+    required this.userId,
+    required this.displayName,
+    required this.viewedOn,
+  });
+
+  final String userId;
+  final String displayName;
+  final String viewedOn;
+}
+
+ListingViewer listingViewerFromJson(Map<String, dynamic> json) {
+  return ListingViewer(
+    userId: json['user_id']?.toString() ?? '',
+    displayName: json['display_name']?.toString() ?? '',
+    viewedOn: json['viewed_on']?.toString() ?? '',
+  );
+}
+
+List<ListingViewer> listingViewersFromPayload(Object? raw) {
+  final body = _map(raw);
+  final rows = body['viewers'];
+  if (rows is! List) {
+    return const [];
+  }
+  return [
+    for (final item in rows)
+      if (_map(item)['user_id'] != null) listingViewerFromJson(_map(item)),
+  ];
+}
+
 InterestedTenant interestedTenantFromJson(Map<String, dynamic> json) {
   final lifestyle = <String>[];
   final rawLifestyle = json['lifestyle'];
