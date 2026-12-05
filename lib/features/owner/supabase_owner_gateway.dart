@@ -207,6 +207,25 @@ class SupabaseOwnerGateway implements OwnerGateway {
   }
 
   @override
+  Future<List<ListingViewer>> listingViewers(String propertyId) async {
+    _requireUser();
+    if (!isUuid(propertyId)) {
+      return const [];
+    }
+    final raw = await _guard(
+      () => _client.rpc<dynamic>(
+        'listing_viewers',
+        params: {'p_property_id': propertyId},
+      ),
+    );
+    final body = _map(raw);
+    if (body['ok'] != true) {
+      throw OwnerFailure(ownerActionError(body['error']));
+    }
+    return listingViewersFromPayload(body);
+  }
+
+  @override
   Future<List<InterestedTenant>> interestedTenants(String propertyId) async {
     _requireUser();
     if (!isUuid(propertyId)) {

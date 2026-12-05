@@ -49,13 +49,9 @@ class _RoommateFallback implements RoommateGateway {
   @override
   Future<List<RoommateSeeker>> load(RoommateQuery query) async {
     try {
-      final rows = await _remote.load(query);
-      if (rows.isEmpty) {
-        return _local.load(const RoommateQuery());
-      }
-      return rows;
+      return await _remote.load(query);
     } catch (_) {
-      return _local.load(const RoommateQuery());
+      return const [];
     }
   }
 
@@ -87,26 +83,21 @@ class _RoommateFallback implements RoommateGateway {
   @override
   Future<List<RoommateSeeker>> mutual() async {
     try {
-      final rows = await _remote.mutual();
-      if (rows.isEmpty) {
-        return _local.mutual();
-      }
-      return rows;
+      return await _remote.mutual();
     } catch (_) {
-      return _local.mutual();
+      return const [];
     }
   }
 
   @override
   Future<RoommateSeeker?> byId(String id) async {
-    try {
-      final row = await _remote.byId(id);
-      if (row == null) {
-        return _local.byId(id);
-      }
-      return row;
-    } catch (_) {
+    if (!isUuid(id)) {
       return _local.byId(id);
+    }
+    try {
+      return await _remote.byId(id);
+    } catch (_) {
+      return null;
     }
   }
 }

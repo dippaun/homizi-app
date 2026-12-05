@@ -183,6 +183,14 @@ class DemoOwnerGateway implements OwnerGateway {
   }
 
   @override
+  Future<List<ListingViewer>> listingViewers(String propertyId) async {
+    if (_memory.byId(propertyId) == null) {
+      throw const OwnerFailure('You can only manage your own listing.');
+    }
+    return const [];
+  }
+
+  @override
   Future<List<InterestedTenant>> interestedTenants(String propertyId) async {
     if (_memory.byId(propertyId) == null) {
       throw const OwnerFailure('You can only manage your own listing.');

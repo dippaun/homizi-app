@@ -96,26 +96,18 @@ class _OwnerFallback implements OwnerGateway {
   @override
   Future<List<OwnerLead>> leads(String propertyId) async {
     try {
-      final rows = await _remote.leads(propertyId);
-      if (rows.isEmpty) {
-        return _local.leads(propertyId);
-      }
-      return rows;
+      return await _remote.leads(propertyId);
     } catch (_) {
-      return _local.leads(propertyId);
+      return const [];
     }
   }
 
   @override
   Future<List<InterestedTenant>> interestedTenants(String propertyId) async {
     try {
-      final rows = await _remote.interestedTenants(propertyId);
-      if (rows.isEmpty) {
-        return _local.interestedTenants(propertyId);
-      }
-      return rows;
+      return await _remote.interestedTenants(propertyId);
     } catch (_) {
-      return _local.interestedTenants(propertyId);
+      return const [];
     }
   }
 
@@ -124,7 +116,13 @@ class _OwnerFallback implements OwnerGateway {
     try {
       return await _remote.stats(propertyId);
     } catch (_) {
-      return _local.stats(propertyId);
+      return ListingStats(
+        propertyId: propertyId,
+        days: const [],
+        saves: 0,
+        interests: 0,
+        visitRequests: 0,
+      );
     }
   }
 
@@ -143,6 +141,15 @@ class _OwnerFallback implements OwnerGateway {
       return await _remote.loadOwnedDraft(id);
     } catch (_) {
       return _local.loadOwnedDraft(id);
+    }
+  }
+
+  @override
+  Future<List<ListingViewer>> listingViewers(String propertyId) async {
+    try {
+      return await _remote.listingViewers(propertyId);
+    } catch (_) {
+      return _local.listingViewers(propertyId);
     }
   }
 
