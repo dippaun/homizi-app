@@ -15,6 +15,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 
@@ -40,7 +41,7 @@ class PlanStepper extends StatefulWidget {
   save;
   final Future<List<String>> Function() submit;
   final Future<void> Function(RegistrationField field)? onOpen;
-  final VoidCallback? onConfirmed;
+  final void Function(RegistrationPlan plan)? onConfirmed;
 
   @override
   State<PlanStepper> createState() => _PlanStepperState();
@@ -278,7 +279,7 @@ class _PlanStepperState extends State<PlanStepper> {
         _plan = plan;
         _saving = false;
       });
-      widget.onConfirmed?.call();
+      widget.onConfirmed?.call(plan);
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -954,7 +955,23 @@ class RegistrationPlanScreen extends ConsumerWidget {
           '${RoutePaths.profileCreate}?registration=1&focus=$step',
         );
       },
-      onConfirmed: () {
+      onConfirmed: (plan) {
+        final after = GoRouterState.of(context).uri.queryParameters['after'];
+        if (after == 'post' && wire == 'owner') {
+          final answer = plan.fieldByKey('owner_accurate_matching')?.shown;
+          final yes = answer == true;
+          if (!yes) {
+            ref.read(publishedNoticeProvider.notifier).mark();
+          }
+          context.go(
+            specEndLocation(
+              wire: 'owner',
+              accurateMatching: yes,
+              afterPost: true,
+            ),
+          );
+          return;
+        }
         context.go('${RoutePaths.registerFinish}?ready=1');
       },
     );
