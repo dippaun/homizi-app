@@ -255,12 +255,12 @@ set caption = 'Morning light'
 where property_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb301'
   and sort_order = 0;
 
-select is(
-  (
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
+  (
     public.publish_listing('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb301') ->> 'ok'
   ),
   'true',

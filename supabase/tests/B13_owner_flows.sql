@@ -230,11 +230,11 @@ select throws_ok(
 select tests.authenticate_as('own_host');
 set local role authenticated;
 
-select is(
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
   (public.publish_listing(
     '77777777-7777-4777-8777-777777777710'
   ) ->> 'ok')::boolean,

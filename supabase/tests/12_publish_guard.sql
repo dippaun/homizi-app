@@ -81,11 +81,11 @@ where property_id = '88888888-8888-4888-8888-888888888801'
 select tests.authenticate_as('guard_host');
 set local role authenticated;
 
-select is(
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
   (public.publish_listing('88888888-8888-4888-8888-888888888801') ->> 'error'),
   'photos',
   'a rejected photo does not count toward the minimum of 3'
@@ -100,11 +100,11 @@ where property_id = '88888888-8888-4888-8888-888888888801'
 select tests.authenticate_as('guard_host');
 set local role authenticated;
 
-select is(
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
   (public.publish_listing('88888888-8888-4888-8888-888888888801') ->> 'ok'),
   'true',
   'publish_listing accepts three room photos in room-first order'
@@ -129,11 +129,11 @@ values
   ('88888888-8888-4888-8888-888888888802', 'guard/liv.slot', 1, 'living'),
   ('88888888-8888-4888-8888-888888888802', 'guard/bed.slot', 2, 'bedroom');
 
-select is(
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
   (public.publish_listing('88888888-8888-4888-8888-888888888802') ->> 'error'),
   'photo_order',
   'publish_listing refuses an exterior photo before the rooms'

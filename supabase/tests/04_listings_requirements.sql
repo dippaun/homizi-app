@@ -67,12 +67,12 @@ select throws_ok(
   'clients cannot insert a listing status'
 );
 
-select is(
-  (
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
+  (
     public.publish_listing('66666666-6666-4666-8666-666666666601') ->> 'error'
   ),
   'photos',
@@ -94,12 +94,12 @@ select throws_ok(
   'photo moderation status is not client-writable'
 );
 
-select is(
-  (
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
+  (
     public.publish_listing('66666666-6666-4666-8666-666666666601') ->> 'ok'
   ),
   'true',
@@ -142,12 +142,12 @@ values
   ('66666666-6666-4666-8666-666666666604', 'slots/1.slot', 1, 'bedroom'),
   ('66666666-6666-4666-8666-666666666604', 'slots/2.slot', 2, 'kitchen');
 
-select is(
-  (
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
+  (
     public.publish_listing('66666666-6666-4666-8666-666666666604') ->> 'error'
   ),
   'incomplete',
@@ -279,12 +279,12 @@ select tests.clear_authentication();
 select tests.authenticate_as('stranger_list');
 set local role authenticated;
 
-select is(
-  (
 select public.save_listing_verification_docs(
   auth.uid()::text || '/testdoc-id.jpg',
   auth.uid()::text || '/testdoc-own.jpg'
 );
+select is(
+  (
     public.publish_listing('66666666-6666-4666-8666-666666666601') ->> 'error'
   ),
   'not_owner',

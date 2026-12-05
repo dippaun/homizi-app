@@ -19,8 +19,8 @@ begin
   perform public.save_linked_registration_answer(p_role, 'consent_terms', 'true'::jsonb);
   perform public.save_linked_registration_answer(p_role, 'consent_privacy', 'true'::jsonb);
   perform public.save_linked_registration_answer(p_role, 'consent_contact', 'true'::jsonb);
-  perform public.save_registration_answer(p_role, 'public_name', to_jsonb(p_name), false);
-  perform public.save_registration_answer(p_role, 'current_city', to_jsonb('Ahmedabad'), false);
+  perform public.save_registration_answer(p_role, 'public_name', to_jsonb(p_name), false::boolean);
+  perform public.save_registration_answer(p_role, 'current_city', to_jsonb('Ahmedabad'::text), false::boolean);
 end;
 $$;
 
@@ -64,7 +64,7 @@ reset role;
 select tests.authenticate_as('s24_broker');
 set local role authenticated;
 select tests.s24_common('broker', 'S24 Broker', '9000000243');
-select public.save_registration_answer('broker', 'broker_listing_kind', to_jsonb('full_flat'::text), false);
+select public.save_registration_answer('broker', 'broker_listing_kind', to_jsonb('full_flat'::text), false::boolean);
 select is(
   public.submit_role_registration('broker') ->> 'ok',
   'true',
@@ -76,20 +76,20 @@ reset role;
 select tests.authenticate_as('s24_tenant');
 set local role authenticated;
 select tests.s24_common('tenant', 'S24 Tenant', '9000000244');
-select public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false);
-select public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false);
-select public.save_registration_answer('tenant', 'looking_for', '["entire_home"]'::jsonb, false);
-select public.save_registration_answer('tenant', 'preferred_localities', '["Navrangpura"]'::jsonb, false);
-select public.save_registration_answer('tenant', 'search_city', to_jsonb('Ahmedabad'::text), false);
-select public.save_registration_answer('tenant', 'bhk_preference', '["2bhk"]'::jsonb, false);
-select public.save_registration_answer('tenant', 'budget_max', to_jsonb(15000), false);
-select public.save_registration_answer('tenant', 'move_in_date', to_jsonb('2027-01-15'::text), false);
-select public.save_registration_answer('tenant', 'move_in_flexibility', to_jsonb('flexible'::text), false);
-select public.save_registration_answer('tenant', 'pets', to_jsonb('none'::text), false);
-select public.save_registration_answer('tenant', 'household_type', to_jsonb('single'::text), false);
-select public.save_registration_answer('tenant', 'food', to_jsonb('veg'::text), false);
-select public.save_registration_answer('tenant', 'smoking', to_jsonb('no'::text), false);
-select public.save_registration_answer('tenant', 'drinking', to_jsonb('no'::text), false);
+select public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false::boolean);
+select public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);
+select public.save_registration_answer('tenant', 'looking_for', '["entire_home"]'::jsonb, false::boolean);
+select public.save_registration_answer('tenant', 'preferred_localities', '["Navrangpura"]'::jsonb, false::boolean);
+select public.save_registration_answer('tenant', 'search_city', to_jsonb('Ahmedabad'::text), false::boolean);
+select public.save_registration_answer('tenant', 'bhk_preference', '["2bhk"]'::jsonb, false::boolean);
+select public.save_registration_answer('tenant', 'budget_max', to_jsonb(15000), false::boolean);
+select public.save_registration_answer('tenant', 'move_in_date', to_jsonb('2027-01-15'::text), false::boolean);
+select public.save_registration_answer('tenant', 'move_in_flexibility', to_jsonb('flexible'::text), false::boolean);
+select public.save_registration_answer('tenant', 'pets', to_jsonb('none'::text), false::boolean);
+select public.save_registration_answer('tenant', 'household_type', to_jsonb('single'::text), false::boolean);
+select public.save_registration_answer('tenant', 'food', to_jsonb('veg'::text), false::boolean);
+select public.save_registration_answer('tenant', 'smoking', to_jsonb('no'::text), false::boolean);
+select public.save_registration_answer('tenant', 'drinking', to_jsonb('no'::text), false::boolean);
 select is(
   public.submit_role_registration('tenant') ->> 'ok',
   'true',
@@ -145,7 +145,7 @@ reset role;
 select tests.authenticate_as('s24_trial');
 set local role authenticated;
 select tests.s24_common('broker', 'Trial Harish', '9000000245');
-select public.save_registration_answer('broker', 'broker_listing_kind', to_jsonb('full_flat'::text), false);
+select public.save_registration_answer('broker', 'broker_listing_kind', to_jsonb('full_flat'::text), false::boolean);
 select public.submit_role_registration('broker');
 insert into public.properties (
   id, host_user_id, title, locality, city, property_type, furnishing, rent_inr
