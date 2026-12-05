@@ -57639,7 +57639,8 @@ _.r=e
 _.a=f},
 akG:function akG(){},
 dQ5(a){var s,r=B.d.l(a.ay).toLowerCase()
-if(r==="shared_room"||r==="pg"||r==="private_room")return!0
+if(r==="pg")return!1
+if(r==="shared_room"||r==="private_room")return!0
 s=B.d.l(a.fx).toLowerCase()
 return B.d.j(s,"flatmate")||B.d.j(s,"sharer")||B.d.j(s,"roommate")},
 dgY(a,b){var s,r,q,p,o=A.a([],t.kN),n=A.an(t.N)
