@@ -91,8 +91,10 @@ create or replace function public.get_registration_plan(
   p_after_post boolean
 )
 returns jsonb
-language plpgsql stable
-set search_path = public, pg_temp
+language plpgsql
+stable
+security definer
+set search_path = public
 as $$
 declare
   s      public.registration_steps;
@@ -161,7 +163,9 @@ $$;
 
 create or replace function public.get_registration_plan(p_role public.registration_role)
 returns jsonb
-language sql stable
+language sql
+stable
+security definer
 set search_path = public
 as $$
   select public.get_registration_plan(p_role, false);
