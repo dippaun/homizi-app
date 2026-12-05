@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 
 /// Verification chips. Hidden when every flag is false.
@@ -47,8 +46,6 @@ class IdentityBadgeRow extends StatelessWidget {
 List<Widget> _trustChips(UserBadges badges) {
   return [
     if (badges.phoneVerified) const _TrustChip(label: 'Phone verified'),
-    if (engineShowsDetail(EngineDetail.email) && badges.emailVerified)
-      const _TrustChip(label: 'Email verified'),
     if (badges.profileComplete) const _TrustChip(label: 'Profile complete'),
     if (badges.aadhaarVerified)
       const _TrustChip(label: 'Aadhaar verified', emphasize: true),

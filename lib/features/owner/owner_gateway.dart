@@ -27,6 +27,9 @@ abstract interface class OwnerGateway {
 
   Future<int?> replyHours(String hostUserId);
 
+  /// Mean reply time in minutes. Null when fewer than three replies exist.
+  Future<int?> replyMinutes(String hostUserId);
+
   Future<UserBadges> badgesFor(String userId);
 
   Future<UserBadges> myBadges();

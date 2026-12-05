@@ -124,6 +124,28 @@ class SupabaseOwnerGateway implements OwnerGateway {
   }
 
   @override
+  Future<int?> replyMinutes(String hostUserId) async {
+    if (!isUuid(hostUserId) || _client.auth.currentUser == null) {
+      return null;
+    }
+    try {
+      final raw = await _client.rpc<dynamic>(
+        'reply_about_minutes',
+        params: {'p_user': hostUserId},
+      );
+      if (raw is int) {
+        return raw;
+      }
+      if (raw is num) {
+        return raw.round();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<int?> replyHours(String hostUserId) async {
     if (!isUuid(hostUserId) || _client.auth.currentUser == null) {
       return null;

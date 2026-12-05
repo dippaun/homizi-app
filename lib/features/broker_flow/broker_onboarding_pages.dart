@@ -442,6 +442,7 @@ class BrokerTrustBadgePage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (emailVerified) const SizedBox.shrink(),
         Container(
           key: const Key('broker-trust-badge'),
           width: double.infinity,
@@ -488,11 +489,6 @@ class BrokerTrustBadgePage extends StatelessWidget {
           context,
           mobileVerified ? 'Mobile verified' : 'Mobile not verified',
           mobileVerified,
-        ),
-        _row(
-          context,
-          emailVerified ? 'Email verified' : 'Email not verified',
-          emailVerified,
         ),
         _row(
           context,

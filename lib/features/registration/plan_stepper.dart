@@ -150,10 +150,25 @@ class _PlanStepperState extends State<PlanStepper> {
       if (field.state == 'answered' && !touched) {
         continue;
       }
-      final accepted = field.state == 'prefilled' && !touched;
+      // A suggestion is not an answer. Optional ones are left blank.
+      // Required ones wait until the person picks.
+      if (!touched && field.state == 'prefilled') {
+        if (field.required) {
+          setState(() {
+            _plan = plan;
+            _saving = false;
+            _errors[key] = 'Pick an answer.';
+          });
+          return;
+        }
+        continue;
+      }
+      if (!touched && !field.required) {
+        continue;
+      }
       final value = _payload(field);
       try {
-        plan = await widget.save(key, value, accepted);
+        plan = await widget.save(key, value, false);
       } on Object catch (error) {
         if (!mounted) {
           return;
@@ -172,6 +187,27 @@ class _PlanStepperState extends State<PlanStepper> {
       return;
     }
     if (plan.nextKey == null) {
+      await _submit(plan);
+      return;
+    }
+    // The server may still point at a suggestion we refused to store.
+    // Move on so an optional suggestion is not a dead end.
+    final stuck = current.steps[index].fields.any(
+      (field) =>
+          field.key == plan.nextKey &&
+          field.state == 'prefilled' &&
+          !field.required &&
+          !_touched.contains(field.key),
+    );
+    if (stuck) {
+      if (index + 1 < current.steps.length) {
+        setState(() {
+          _plan = plan;
+          _saving = false;
+          _index = index + 1;
+        });
+        return;
+      }
       await _submit(plan);
       return;
     }
@@ -449,21 +485,6 @@ class _PlanStepperState extends State<PlanStepper> {
             'time' => _time(field),
             _ => _text(field, lines: 1),
           },
-        if (field.state == 'prefilled' &&
-            !_touched.contains(field.key) &&
-            (field.defaultSource ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 8),
-            child: Text(
-              prefillCaption(field.defaultSource!),
-              key: Key('plan-prefill-${field.key}'),
-              style: const TextStyle(
-                color: HomiziColors.inkSoft,
-                fontSize: 12,
-                height: 1.3,
-              ),
-            ),
-          ),
         if (_errors[field.key] != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),

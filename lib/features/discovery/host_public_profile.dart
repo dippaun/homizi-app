@@ -180,8 +180,9 @@ HostPublicStory buildHostPublicStory({
   final rating = demo
       ? (persona?.rating ?? _demoRating(anchor.hostUserId))
       : null;
-  final reply =
-      hostReplyLabel(anchor.replyWithinHours) ?? (demo ? 'Same day' : null);
+  final reply = demo
+      ? (hostReplyLabel(anchor.replyWithinHours) ?? 'Same day')
+      : null;
   return HostPublicStory(
     name: anchor.hostDisplayName,
     occupation: anchor.hostOccupation.trim(),

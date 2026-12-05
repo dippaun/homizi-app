@@ -82,6 +82,17 @@ String ownerActionError(Object? code) {
   };
 }
 
+/// "Replies in about N min". Null when there are not enough measured replies.
+String? repliesInAboutMinutes(int? minutes) {
+  if (minutes == null || minutes <= 0) {
+    return null;
+  }
+  if (minutes == 1) {
+    return 'Replies in about 1 min';
+  }
+  return 'Replies in about $minutes min';
+}
+
 /// "Usually replies within X h". Hours below 1 are shown as 1.
 String replyWithinLabel(int hours) {
   final shown = hours < 1 ? 1 : hours;

@@ -156,6 +156,15 @@ class _OwnerFallback implements OwnerGateway {
   }
 
   @override
+  Future<int?> replyMinutes(String hostUserId) async {
+    try {
+      return await _remote.replyMinutes(hostUserId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<int?> replyHours(String hostUserId) async {
     try {
       return await _remote.replyHours(hostUserId);

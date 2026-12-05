@@ -135,7 +135,7 @@ class _VerificationPanelState extends State<VerificationPanel>
         _MethodCard(
           title: 'Email',
           detail: widget.emailVerified
-              ? 'Email verified'
+              ? 'Code accepted'
               : 'Confirm the email on this account.',
           verified: widget.emailVerified,
           pulse: _pulse,

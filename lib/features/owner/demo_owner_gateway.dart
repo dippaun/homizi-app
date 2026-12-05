@@ -144,6 +144,9 @@ class DemoOwnerGateway implements OwnerGateway {
   }
 
   @override
+  Future<int?> replyMinutes(String hostUserId) async => null;
+
+  @override
   Future<int?> replyHours(String hostUserId) async {
     for (final home in _memory.homes.values) {
       if (home.replyHours != null) {

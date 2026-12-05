@@ -13,7 +13,6 @@ import 'package:homizi/features/account/demo_account_gateway.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
-import 'package:homizi/ui/kit/option_tile.dart';
 
 void main() {
   testWidgets('typing a date of birth fills the same boxes the calendar uses', (

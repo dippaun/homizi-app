@@ -81,7 +81,22 @@ class SupabaseFitClient implements FitClient {
     }
     final raw = await _client.rpc<dynamic>(fn, params: {param: ids});
     final rows = fitResultsFromRpc(raw, kind: kind);
+    unawaited(_storeSnapshots(kind, ids));
     return {for (final row in rows) row.id: row};
+  }
+
+  /// Keeps the engine's row. A project that has not applied the snapshot
+  /// function yet is left alone. This does not score.
+  Future<void> _storeSnapshots(String kind, List<String> ids) async {
+    try {
+      await _client.rpc<dynamic>(
+        'refresh_fit_snapshots',
+        params: {
+          'p_side': kind == 'flatmate' ? 'flatmate' : 'tenant',
+          'p_ids': ids,
+        },
+      );
+    } catch (_) {}
   }
 }
 

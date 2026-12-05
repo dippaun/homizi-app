@@ -125,7 +125,7 @@ void main() {
   );
 
   test('empty host factors are left out and a chosen Any still matches', () {
-    final listing = Listing(
+    const listing = Listing(
       id: 'home',
       hostUserId: 'host',
       title: 'Home',
@@ -137,7 +137,7 @@ void main() {
       propertyType: 'apartment',
       petsAllowed: true,
       hostDisplayName: 'Host',
-      amenities: const [],
+      amenities: [],
       summary: '',
     );
     final blank = scoreHostSeeker(listing, _lead(occupancy: ''));
@@ -152,24 +152,14 @@ void main() {
   });
 
   test('an empty property type does not score as a full match', () {
-    final subject = MatchSubject(
+    const subject = MatchSubject(
       rentInr: 15000,
       propertyType: 'apartment',
-      smoking: '',
     );
     final emptyType = scoreMatch(
       seeker: const SeekerMatchInput(budgetMinInr: 10000, budgetMaxInr: 20000),
       subject: subject,
-      computedAt: DateTime.utc(2026, 8, 1),
-    );
-    final statedType = scoreMatch(
-      seeker: const SeekerMatchInput(
-        budgetMinInr: 10000,
-        budgetMaxInr: 20000,
-        propertyTypes: ['flat'],
-      ),
-      subject: subject,
-      computedAt: DateTime.utc(2026, 8, 1),
+      computedAt: DateTime.utc(2026, 8),
     );
     final property = emptyType.factors
         .where((factor) => factor.id == MatchFactorId.propertyType)
@@ -185,7 +175,7 @@ void main() {
         propertyTypes: ['any'],
       ),
       subject: subject,
-      computedAt: DateTime.utc(2026, 8, 1),
+      computedAt: DateTime.utc(2026, 8),
     );
     final anyFactor = anyType.factors
         .where((factor) => factor.id == MatchFactorId.propertyType)
@@ -282,7 +272,6 @@ TenantLead _lead({required String occupancy}) {
     likesYou: false,
     about: '',
     occupancy: occupancy,
-    propertyTypes: const [],
     roomie: const RoomieProfile(
       budgetMinInr: 10000,
       budgetMaxInr: 20000,

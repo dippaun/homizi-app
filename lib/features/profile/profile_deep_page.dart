@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_view_role.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/log_out.dart';
@@ -38,6 +39,7 @@ class ProfileDeepPage extends StatelessWidget {
     this.homeType = '',
     this.areas = '',
     this.homes = const [],
+    this.subjectUserId,
     this.propertyDetails = const [],
     this.preferredTenants = const [],
     this.hostPriorityLines = const [],
@@ -99,6 +101,9 @@ class ProfileDeepPage extends StatelessWidget {
   final List<String> life;
   final String quote;
   final String ageLabel;
+
+  /// Whose photos and prompts to load. Null is the signed-in person.
+  final String? subjectUserId;
   final String moving;
   final String budgetLabel;
   final int matches;
@@ -145,6 +150,8 @@ class ProfileDeepPage extends StatelessWidget {
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: _chips),
         ],
+        const SizedBox(height: 16),
+        ProfileExtrasPanel(own: true, userId: subjectUserId),
         const SizedBox(height: 16),
         _roleTabs(context),
         if (percent != null && gaps.isNotEmpty) ...[
@@ -218,6 +225,7 @@ class ProfileDeepPage extends StatelessWidget {
                   ].join(', '),
                   style: handoffTitle.copyWith(fontSize: 22),
                 ),
+                ProfileExtrasPanel(own: own, userId: subjectUserId),
                 if (fitPercent != null)
                   Text(
                     homiziText(context, '$fitPercent% Fit with you'),

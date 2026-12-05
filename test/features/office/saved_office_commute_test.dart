@@ -46,7 +46,6 @@ void main() {
         placeQuery: 'Ahmedabad',
         budgetMinInr: 10000,
         budgetMaxInr: 20000,
-        useOffice: true,
       ),
       office: office,
     );
@@ -61,7 +60,7 @@ void main() {
         latitude: 23.011,
         longitude: 72.57,
       ),
-      computedAt: DateTime.utc(2026, 8, 1),
+      computedAt: DateTime.utc(2026, 8),
     );
     final without = scoreMatch(
       seeker: const SeekerMatchInput(
@@ -76,7 +75,7 @@ void main() {
         latitude: 23.011,
         longitude: 72.57,
       ),
-      computedAt: DateTime.utc(2026, 8, 1),
+      computedAt: DateTime.utc(2026, 8),
     );
     final commute = withOffice.factor(MatchFactorId.commute)!;
     expect(commute.gap, MatchGap.none);

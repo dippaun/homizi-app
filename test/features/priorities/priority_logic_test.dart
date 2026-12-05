@@ -80,7 +80,7 @@ HostTenantPriorities _host() => HostTenantPriorities(
   budgetMinInr: 18000,
   budgetMaxInr: 24000,
   moveInFrom: DateTime(2026, 12),
-  moveInTo: DateTime(2027, 1),
+  moveInTo: DateTime(2027),
   ageMin: 21,
   ageMax: 35,
   propertyId: 'prop-1',

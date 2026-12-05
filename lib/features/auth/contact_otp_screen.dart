@@ -71,14 +71,17 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
   bool get _email => widget.channel == ContactChannel.email;
 
   String _confirmedTitle(SessionState session) {
-    final verified = _email ? session.emailVerified : session.phoneVerified;
+    if (_email) {
+      return 'Code accepted';
+    }
+    final verified = session.phoneVerified;
     if (!verified && widget.previewConfirmed) {
-      return _email ? 'Email verified' : 'Mobile verified';
+      return 'Mobile verified';
     }
     if (!verified) {
       return 'Code accepted';
     }
-    return _email ? 'Email verified' : 'Mobile verified';
+    return 'Mobile verified';
   }
 
   String _confirmedDetail(SessionState session) {
@@ -261,7 +264,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
       _busy = false;
       _confirmed = true;
     });
-    _snack(_email ? 'Email verified.' : 'Mobile verified.');
+    _snack(_email ? 'Code accepted.' : 'Mobile verified.');
   }
 
   @override
@@ -284,7 +287,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
           title: Text(homiziText(context, _email ? 'Email' : 'Mobile')),
         ),
         body: SavedSummaryCard(
-          title: _email ? 'Email verified' : 'Mobile verified',
+          title: _email ? 'Code accepted' : 'Mobile verified',
           fill: true,
           editLabel: 'Change',
           fields: [
