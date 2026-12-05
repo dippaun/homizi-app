@@ -39,7 +39,7 @@ class ProfileNavAvatar extends ConsumerWidget {
             : null,
       ),
       child: PersonPhoto(
-        name: currentUserLabel(session.contact),
+        name: currentUserName(ref, session.contact),
         bytes: portrait?.bytes,
         photoRef: displayAvatarRef(portrait?.url),
         diameter: photo,

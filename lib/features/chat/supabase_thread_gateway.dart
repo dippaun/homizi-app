@@ -97,14 +97,14 @@ class SupabaseThreadGateway implements ThreadGateway {
                 .from('messages')
                 .select('id, sender_id, body, created_at, status')
                 .eq('conversation_id', resolved)
-                .order('created_at'),
+                .order('created_at', ascending: true),
           );
     final visitRows = await _guard(
       () => _client
           .from('visit_requests')
           .select('id, match_id, requester_id, proposed_slots, status')
           .eq('match_id', matchId)
-          .order('created_at'),
+          .order('created_at', ascending: true),
     );
     final visits = <VisitRequest>[];
     for (final raw in visitRows) {
@@ -275,7 +275,7 @@ class SupabaseThreadGateway implements ThreadGateway {
                   'id, conversation_id, sender_id, body, created_at, status',
                 )
                 .inFilter('conversation_id', conversationIds)
-                .order('created_at'),
+                .order('created_at', ascending: true),
           );
     final messagesByMatch = <String, List<ChatMessage>>{};
     for (final raw in messageRows) {

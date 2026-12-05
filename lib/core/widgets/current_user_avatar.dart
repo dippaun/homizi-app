@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/media/photo_source.dart';
@@ -114,6 +115,23 @@ void publishSavedAvatar(BuildContext context, String? url, {Uint8List? bytes}) {
       .remember(trimmed.isEmpty ? null : trimmed, bytes: bytes);
 }
 
+/// The signed-in person's saved public name from the server, or empty.
+/// Re-read when the account changes, so a switch never shows the last name.
+final ownPublicNameProvider = FutureProvider<String>((ref) async {
+  final userId = ref.watch(sessionProvider.select((s) => s.userId)) ?? '';
+  if (userId.isEmpty) {
+    return '';
+  }
+  final identity = await RegistrationRepository.ownIdentity();
+  return (identity?['public_name'] ?? '').toString().trim();
+});
+
+/// Name for the avatar initial: saved name, then the email's local part.
+String currentUserName(WidgetRef ref, String contact) {
+  final saved = ref.watch(ownPublicNameProvider).asData?.value ?? '';
+  return saved.length >= 2 ? saved : currentUserLabel(contact);
+}
+
 String currentUserLabel(String contact) {
   final local = contact.split('@').first.trim();
   if (local.isEmpty) {
@@ -144,7 +162,7 @@ class CurrentUserAvatar extends ConsumerWidget {
     );
     final name = savedName.trim().length >= 2
         ? savedName.trim()
-        : currentUserLabel(session.contact);
+        : currentUserName(ref, session.contact);
     final hasPhoto = signedIn && (portrait?.hasPhoto ?? false);
     return SizedBox(
       key: avatarKey,
