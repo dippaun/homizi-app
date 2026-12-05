@@ -960,6 +960,11 @@ class RegistrationPlanScreen extends ConsumerWidget {
         // account is registered. Drop the gate's earlier "needs finish".
         ref.read(registrationBypassProvider.notifier).markDone();
         ref.invalidate(registrationGateProvider);
+        if (wire == 'tenant' &&
+            plan.fieldByKey('discoverable_as_flatmate')?.shown == true) {
+          // A yes to "find me as a flatmate" makes the card visible.
+          unawaited(RegistrationRepository.setRoommateSeeker(true));
+        }
         final after = GoRouterState.of(context).uri.queryParameters['after'];
         if (after == 'post' && wire == 'owner') {
           final answer = plan.fieldByKey('owner_accurate_matching')?.shown;

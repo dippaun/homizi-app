@@ -388,12 +388,16 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       if (!mounted) {
         return;
       }
+      final refused =
+          publish &&
+          !result.publishedByServer &&
+          result.message != InventoryCopy.demoRequirementUnpublished;
       setState(() {
         _id = result.draft.id;
-        _note = publish ? null : result.message;
+        _note = publish && !refused ? null : result.message;
         _busy = false;
       });
-      if (publish) {
+      if (publish && !refused) {
         await showBriefLive(
           context,
           ref,
