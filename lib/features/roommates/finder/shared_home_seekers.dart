@@ -5,11 +5,16 @@ import 'package:homizi/features/roommates/finder/finder_models.dart';
 
 /// A published shared home is already a public roommate-seeker profile.
 ///
-/// Full-house owners stay off this list. A flatmate, home-sharer, private
-/// room, shared room, or PG is someone who shared access to their home.
+/// Full-house owners and PG owners stay off this list: a PG is a business
+/// listing shown with homes, not a person looking for a flatmate. A
+/// flatmate, home-sharer, private room or shared room is someone who shared
+/// access to their home.
 bool listingSharesHome(Listing listing) {
   final type = listing.propertyType.trim().toLowerCase();
-  if (type == 'shared_room' || type == 'pg' || type == 'private_room') {
+  if (type == 'pg') {
+    return false;
+  }
+  if (type == 'shared_room' || type == 'private_room') {
     return true;
   }
   final kind = listing.hostKind.trim().toLowerCase();
