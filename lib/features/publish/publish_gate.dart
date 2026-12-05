@@ -9,6 +9,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_posted_screen.dart';
 import 'package:homizi/features/listings/published_search.dart';
+import 'package:homizi/features/post_property/owner_extras.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/publish/brief_live_screen.dart';
 import 'package:homizi/features/publish/published_activity.dart';
@@ -158,8 +159,38 @@ Future<bool> finishListingPublish(
   final ready = releaseGaps(draft).isEmpty;
   final verified = ref.read(ownVerificationProvider).isVerified;
   rememberPublishedHome(ref, draft, onServer: result.publishedByServer);
-  final live = result.publishedByServer || ready;
+  // When the server refused publish_listing, the editor shows its reason
+  // instead of a "posted" page that claimed the home shows in search.
+  final refused =
+      !result.publishedByServer &&
+      result.message.startsWith('Saved as a draft. ');
+  final live = result.publishedByServer || (ready && !refused);
   if (!live || !context.mounted) {
+    if (context.mounted && _needsListingDocs(result.message)) {
+      // ID or ownership proof is missing: open the same upload panel the
+      // post flow uses, so the host can add them and publish again.
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (pageContext) => Scaffold(
+            key: const Key('listing-docs-needed'),
+            backgroundColor: HomiziColors.soft,
+            appBar: AppBar(
+              title: Text(homiziText(pageContext, 'Verification')),
+            ),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              children: [
+                Text(homiziText(pageContext, result.message)),
+                const SizedBox(height: 16),
+                OwnerVerifyPanel(
+                  onVerifyLater: () => Navigator.of(pageContext).maybePop(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return false;
   }
   await Navigator.of(context).push<void>(
@@ -173,3 +204,7 @@ Future<bool> finishListingPublish(
   );
   return true;
 }
+
+bool _needsListingDocs(String message) =>
+    message.contains(publishRefusal('id_document', listing: true)) ||
+    message.contains(publishRefusal('ownership_document', listing: true));
