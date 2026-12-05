@@ -1253,6 +1253,15 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     );
   }
 
+  /// Joins the answers that exist. A question left unanswered adds nothing,
+  /// so the summary never shows an empty slot.
+  String _reviewLine(List<String> parts) {
+    return [
+      for (final part in parts)
+        if (part.trim().isNotEmpty) part.trim(),
+    ].join(' · ');
+  }
+
   Widget _review(BuildContext context) {
     final draft = _draft();
     return Column(
@@ -1273,14 +1282,30 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         Text(
           homiziText(
             context,
-            '${formatInr(draft.budgetMinInr ?? 0)} – ${formatInr(draft.budgetMaxInr ?? 0)} · ${joinRequirementLabels(draft.roomTypes, requirementRoomTypeLabel)} · ${joinRequirementLabels(draft.furnishings, requirementFurnishingLabel)}',
+            _reviewLine([
+              '${formatInr(draft.budgetMinInr ?? 0)} – ${formatInr(draft.budgetMaxInr ?? 0)}',
+              joinRequirementLabels(draft.roomTypes, requirementRoomTypeLabel),
+              joinRequirementLabels(
+                draft.furnishings,
+                requirementFurnishingLabel,
+              ),
+            ]),
           ),
         ),
         const SizedBox(height: 8),
         Text(
           homiziText(
             context,
-            '${joinRequirementLabels(draft.foodHabits, requirementFoodLabel)} · ${joinRequirementLabels(draft.professions, requirementProfessionLabel)} · ${draft.discoverable ? 'Hosts and brokers can see this brief' : 'Hidden from hosts and brokers'}',
+            _reviewLine([
+              joinRequirementLabels(draft.foodHabits, requirementFoodLabel),
+              joinRequirementLabels(
+                draft.professions,
+                requirementProfessionLabel,
+              ),
+              draft.discoverable
+                  ? 'Hosts and brokers can see this brief'
+                  : 'Hidden from hosts and brokers',
+            ]),
           ),
         ),
         if (draft.aboutMe.trim().isNotEmpty) ...[

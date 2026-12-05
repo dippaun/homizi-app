@@ -310,11 +310,11 @@ class _PlanStepperState extends State<PlanStepper> {
       return;
     }
     final after = GoRouterState.of(context).uri.queryParameters['after'];
-    if (after == 'post') {
+    if (after == 'post' || after == 'profile') {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(RoutePaths.home);
+        context.go(after == 'profile' ? RoutePaths.profile : RoutePaths.home);
       }
       return;
     }
@@ -979,6 +979,10 @@ class RegistrationPlanScreen extends ConsumerWidget {
               afterPost: true,
             ),
           );
+          return;
+        }
+        if (after == 'profile') {
+          context.go(RoutePaths.profile);
           return;
         }
         context.go('${RoutePaths.registerFinish}?ready=1');

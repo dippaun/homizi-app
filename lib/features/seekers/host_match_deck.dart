@@ -15,6 +15,7 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_engine.dart';
@@ -55,29 +56,47 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
     try {
       final listings = await _listings();
       final seekers = await _seekers();
-      final scored = await ref.read(fitClientProvider).flatmateFit([
+      final scored = await _hostFits([
         for (final seeker in seekers)
           if (isUuid(seeker.userId)) seeker.userId,
       ]);
       final local = <_HostRow>[];
       for (final seeker in seekers) {
+        final fit = scored[seeker.userId];
         Listing? home;
-        for (final listing in listings) {
-          if (samePlaceCity(seeker.city, listing.city)) {
-            home = listing;
-            break;
+        if (fit != null) {
+          for (final listing in listings) {
+            if (listing.id == fit.listingId) {
+              home = listing;
+              break;
+            }
+          }
+          home ??= Listing(
+            id: fit.listingId,
+            hostUserId: ref.read(sessionProvider).userId ?? '',
+            title: fit.listingTitle,
+            city: seeker.city,
+            locality: seeker.locality,
+            rentInr: 0,
+            depositInr: 0,
+            furnishing: '',
+            propertyType: 'apartment',
+            hostDisplayName: '',
+            amenities: const [],
+            summary: '',
+          );
+        } else {
+          for (final listing in listings) {
+            if (samePlaceCity(seeker.city, listing.city)) {
+              home = listing;
+              break;
+            }
           }
         }
         if (home == null) {
           continue;
         }
-        local.add(
-          _HostRow(
-            seeker: seeker,
-            listing: home,
-            score: scored[seeker.userId]?.score,
-          ),
-        );
+        local.add(_HostRow(seeker: seeker, listing: home, fit: fit));
       }
       local.sort((a, b) {
         final left = a.score;
@@ -108,6 +127,38 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
         _loading = false;
         _error = 'Seekers did not load.';
       });
+    }
+  }
+
+  /// The server's score for each seeker against the host's best home.
+  /// It is the rules engine's flat_fit, run for the seeker. Nothing is
+  /// scored on the device.
+  Future<Map<String, _HostFit>> _hostFits(List<String> ids) async {
+    if (ids.isEmpty) {
+      return const {};
+    }
+    try {
+      final raw = await Supabase.instance.client.rpc<dynamic>(
+        'seeker_fit_for_host',
+        params: {'p_user_ids': ids},
+      );
+      final rows = raw is List ? raw : const <dynamic>[];
+      final out = <String, _HostFit>{};
+      for (final row in rows) {
+        if (row is! Map) {
+          continue;
+        }
+        final fit = _HostFit.fromRow(Map<String, dynamic>.from(row));
+        if (fit != null) {
+          out[fit.userId] = fit;
+        }
+      }
+      return out;
+    } on Object catch (error) {
+      if (isMissingRelation(error)) {
+        return const {};
+      }
+      rethrow;
     }
   }
 
@@ -261,7 +312,13 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
               child: RoommateDeckCard(
                 person: _person(current),
                 percent: current.score,
-                matchBadge: FlatmateFitBadge(userId: current.seeker.userId),
+                matchBadge: current.fit == null
+                    ? null
+                    : MatchBadge(
+                        fit: current.fit!.result,
+                        compact: true,
+                        badgeKey: Key('match-badge-${current.seeker.userId}'),
+                      ),
                 viewerCity: current.listing.city,
                 reasons: const [],
                 onOpen: () => unawaited(
@@ -396,15 +453,51 @@ List<String> _texts(Object? value) {
 }
 
 class _HostRow {
-  const _HostRow({
-    required this.seeker,
-    required this.listing,
-    required this.score,
-  });
+  const _HostRow({required this.seeker, required this.listing, this.fit});
 
   final HostLiveSeeker seeker;
   final Listing listing;
-  final int? score;
+  final _HostFit? fit;
+
+  int? get score => fit?.result.score;
+}
+
+/// One row of `seeker_fit_for_host`: the engine's score and which home.
+class _HostFit {
+  const _HostFit({
+    required this.userId,
+    required this.listingId,
+    required this.listingTitle,
+    required this.result,
+  });
+
+  final String userId;
+  final String listingId;
+  final String listingTitle;
+  final FitResult result;
+
+  static _HostFit? fromRow(Map<String, dynamic> row) {
+    final user = '${row['user_id'] ?? ''}';
+    final listing = '${row['listing_id'] ?? ''}';
+    if (!isUuid(user) || !isUuid(listing)) {
+      return null;
+    }
+    final score = row['score'];
+    return _HostFit(
+      userId: user,
+      listingId: listing,
+      listingTitle: '${row['listing_title'] ?? ''}',
+      result: FitResult(
+        id: listing,
+        kind: 'listing',
+        score: score is num ? score.round() : null,
+        band: '${row['band'] ?? ''}',
+        estimated: row['estimated'] == true,
+        missesMust: row['misses_must'] == true,
+        factors: const [],
+      ),
+    );
+  }
 }
 
 int? _money(Object? value) {

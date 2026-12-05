@@ -630,7 +630,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             : role == 'pg'
             ? 'pg_owner'
             : 'tenant';
-        context.push('${RoutePaths.registerPlan}?role=$wire');
+        context.push('${RoutePaths.registerPlan}?role=$wire&after=profile');
     }
   }
 
