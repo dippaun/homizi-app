@@ -271,7 +271,19 @@ class SupabaseInventoryGateway implements InventoryGateway {
 
   @override
   Future<RequirementDraft?> loadLatestRequirement() async {
-    _requireUser();
+    final user = _requireUser();
+    final own = await _guard(
+      () => _client
+          .from('listing_requirements')
+          .select(requirementSelectColumns)
+          .eq('user_id', user.id)
+          .order('updated_at', ascending: false)
+          .limit(1)
+          .maybeSingle(),
+    );
+    if (own != null) {
+      return requirementDraftFromRow(Map<String, dynamic>.from(own));
+    }
     final tenant = await RegistrationRepository.ownTenant();
     if (tenant == null) {
       return null;
@@ -298,8 +310,24 @@ class SupabaseInventoryGateway implements InventoryGateway {
       throw InventoryFailure(issues.first);
     }
     final user = _requireUser();
-    final id = draft.id ?? newLocalId();
-    final saved = draft.copyWith(id: id);
+    var saved = draft;
+    if (draft.seekerKind == 'tenant') {
+      // The server creates or updates this tenant's own post and refuses
+      // a post for another city or one with an unanswered question.
+      final raw = await _guard(
+        () => _client.rpc<dynamic>(
+          'save_my_requirement',
+          params: {'p_id': draft.id, 'p_row': requirementUpdatePayload(draft)},
+        ),
+      );
+      if (!_ok(raw)) {
+        throw InventoryFailure(_requirementRefusal(_error(raw)));
+      }
+      final savedId = raw is Map ? raw['requirement_id']?.toString() : null;
+      saved = draft.copyWith(id: savedId ?? draft.id);
+    } else {
+      saved = draft.copyWith(id: draft.id ?? newLocalId());
+    }
     await _guard(() async {
       final mirror = requirementPreferenceMirror(saved);
       mirror['user_id'] = user.id;
@@ -350,6 +378,18 @@ class SupabaseInventoryGateway implements InventoryGateway {
           'Saved as a draft. ${publishRefusal(_error(raw), listing: false)}',
       publishedByServer: false,
     );
+  }
+
+  String _requirementRefusal(Object? code) {
+    return switch (code) {
+      'other_city' =>
+        'This post is for a different city than the one you search in. '
+            'Pick your city again.',
+      'missing_answer' => 'Answer every question before saving.',
+      'incomplete' => 'Add at least one area and a budget.',
+      'not_tenant' => 'Only a tenant can post what they are looking for.',
+      _ => 'Your post could not be saved. Try again.',
+    };
   }
 
   User _requireUser() {

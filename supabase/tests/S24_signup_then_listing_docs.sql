@@ -90,6 +90,7 @@ select public.save_registration_answer('tenant', 'household_type', to_jsonb('sin
 select public.save_registration_answer('tenant', 'food', to_jsonb('veg'::text), false::boolean);
 select public.save_registration_answer('tenant', 'smoking', to_jsonb('no'::text), false::boolean);
 select public.save_registration_answer('tenant', 'drinking', to_jsonb('no'::text), false::boolean);
+select public.save_registration_answer('tenant', 'discoverable_as_flatmate', 'false'::jsonb, false::boolean);
 select is(
   public.submit_role_registration('tenant') ->> 'ok',
   'true',

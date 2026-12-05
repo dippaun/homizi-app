@@ -189,21 +189,14 @@ class _InventoryFallback implements InventoryGateway {
     RequirementDraft draft,
   ) async {
     try {
-      final result = await _remote.publishRequirement(draft);
-      if (result.publishedByServer) {
-        return result;
-      }
-      // A refused server publish still shows as live on this device.
-      return _local.publishRequirement(result.draft);
+      // Only the server decides. A refused or failed post is shown as it is,
+      // never as live on this device.
+      return await _remote.publishRequirement(draft);
     } catch (error) {
       if (_standIn(error)) {
         return _local.publishRequirement(draft);
       }
-      try {
-        return await _local.publishRequirement(draft);
-      } on InventoryFailure {
-        rethrow;
-      }
+      rethrow;
     }
   }
 }

@@ -360,6 +360,17 @@ const _actions = <_HubAction>[
   ),
 ];
 
+/// A tenant's "Post" tile: what they are looking for, not a room to share.
+const _lookingForPlace = _HubAction(
+  cardKey: Key('home-card-post'),
+  icon: Icons.search_outlined,
+  title: 'Looking for a place',
+  subtitle: 'Post your budget and areas so hosts can find you',
+  color: HomiziColors.white,
+  path: '${RoutePaths.requirement}?kind=tenant',
+  image: 'assets/images/real/exterior.webp',
+);
+
 bool _hostHome(HomiziRole? role, {required bool pgOwner}) {
   return pgOwner || role == HomiziRole.host || role == HomiziRole.broker;
 }
@@ -404,7 +415,11 @@ class _ActionGrid extends ConsumerWidget {
                   (action.path != RoutePaths.postRoom ||
                       role == HomiziRole.tenant ||
                       role == HomiziRole.roommate))
-                action,
+                if (action.path == RoutePaths.postProperty &&
+                    role == HomiziRole.tenant)
+                  _lookingForPlace
+                else
+                  action,
           ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
