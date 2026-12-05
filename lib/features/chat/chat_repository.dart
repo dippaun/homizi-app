@@ -335,11 +335,15 @@ class ChatRepository {
             listingId: listingId is String && isUuid(listingId)
                 ? listingId
                 : null,
-            posterKind:
-                (listingId is String ? listingPosters[listingId] : null) ??
-                (other == null
-                    ? null
-                    : posterKindFromProfileRole(roles[other])),
+            // The badge describes the other person: the listing's poster
+            // type only when they posted it, else their own saved role.
+            // A tenant or flatmate seeker gets no badge.
+            posterKind: other == null
+                ? null
+                : (listingId is String &&
+                          listingPosters[listingId]?.host == other
+                      ? listingPosters[listingId]!.kind
+                      : _roleBadge(roles[other])),
           ),
         );
       }
@@ -348,6 +352,16 @@ class ChatRepository {
     } on Object catch (error) {
       throw ChatFailure(_message(error));
     }
+  }
+
+  /// Badge for the other person's saved role. Seekers get none.
+  static String? _roleBadge(String? role) {
+    return switch (role) {
+      'broker' => posterBroker,
+      'pg_owner' => posterPg,
+      'owner' => posterOwner,
+      _ => null,
+    };
   }
 
   Future<Map<String, String>> _roles(Set<String> ids) async {
@@ -362,9 +376,16 @@ class ChatRepository {
       final roles = <String, String>{};
       for (final raw in rows) {
         final id = raw['user_id'];
-        final role = raw['primary_role'];
-        if (id is String && role is String && role.trim().isNotEmpty) {
-          roles[id] = role.trim();
+        final active = raw['active_roles'];
+        if (id is! String || active is! List) {
+          continue;
+        }
+        final saved = [for (final role in active) '$role'.trim()];
+        for (final role in const ['broker', 'pg_owner', 'owner']) {
+          if (saved.contains(role)) {
+            roles[id] = role;
+            break;
+          }
         }
       }
       return roles;
@@ -373,14 +394,16 @@ class ChatRepository {
     }
   }
 
-  Future<Map<String, String>> _listingPosters(List<String> ids) async {
+  Future<Map<String, ({String kind, String? host})>> _listingPosters(
+    List<String> ids,
+  ) async {
     if (ids.isEmpty) {
       return const {};
     }
     try {
       final rows = await _client
           .from('properties')
-          .select('id, listed_by, property_type')
+          .select('id, host_user_id, listed_by, property_type')
           .inFilter('id', ids);
       final features = await _client
           .from('property_features')
@@ -395,13 +418,14 @@ class ChatRepository {
           stored[id] = value;
         }
       }
-      final posters = <String, String>{};
+      final posters = <String, ({String kind, String? host})>{};
       for (final raw in rows) {
         final id = raw['id'];
         if (id is! String) {
           continue;
         }
-        posters[id] = posterKindFromSignals(
+        final host = raw['host_user_id'];
+        final kind = posterKindFromSignals(
           stored: stored[id],
           listedBy: raw['listed_by'] is String
               ? raw['listed_by'] as String
@@ -410,6 +434,7 @@ class ChatRepository {
               ? raw['property_type'] as String
               : null,
         );
+        posters[id] = (kind: kind, host: host is String ? host : null);
       }
       return posters;
     } on Object {

@@ -749,10 +749,14 @@ class _NearbyRowState extends State<_NearbyRow> {
                             ),
                           ),
                         ),
+                        // Blank until the poster types both numbers, so
+                        // an empty row never says "Distance unavailable".
                         Expanded(
                           child: Text(
                             key: Key('listing-nearby-${place.kind}-time'),
-                            homiziText(context, place.distanceLabel),
+                            place.hasDistance
+                                ? homiziText(context, place.distanceLabel)
+                                : '',
                             textAlign: TextAlign.end,
                             style: const TextStyle(
                               color: HomiziColors.ink,
