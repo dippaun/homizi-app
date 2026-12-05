@@ -236,6 +236,7 @@ class _PlanStepperState extends State<PlanStepper> {
         }
         return num.tryParse(shown?.toString() ?? '');
       case 'toggle':
+      case 'consent':
         return _toggleBool(shown);
       case 'multi_select':
       case 'locality_multi':
