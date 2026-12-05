@@ -207503,7 +207503,7 @@ bkN(a){var s,r,q,p,o,n,m=null,l=this.nS(a)
 switch(a.d){case"number":case"money":case"rating":if(typeof l=="number")return l
 s=l==null?m:J.a7(l)
 return A.cYU(s==null?"":s)
-case"toggle":return A.dcP(l)
+case"toggle":case"consent":return A.dcP(l)
 case"multi_select":case"locality_multi":case"city_multi":if(t.j.b(l)){s=A.a([],t.s)
 for(r=J.S(l);r.t();){q=r.gC()
 p=J.i2(q)
