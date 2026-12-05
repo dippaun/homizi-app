@@ -804,6 +804,7 @@ class _PlanStepperState extends State<PlanStepper> {
                 ? catalogLocalitySuggestions(city)
                 : const [],
             biasPoint: areas ? cityCentreFor(city) : null,
+            restrictToCity: areas ? city : null,
             onSelected: (place) {
               if (selected.length >= 10) {
                 controller.clear();

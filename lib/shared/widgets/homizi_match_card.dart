@@ -764,17 +764,20 @@ class _Action extends StatelessWidget {
               ? const CircleBorder()
               : const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: action.actionKey,
-            onTap: action.onPressed,
-            customBorder: action.label == null
-                ? const CircleBorder()
-                : const StadiumBorder(),
-            child: Semantics(
-              button: true,
-              enabled: enabled,
-              label: label,
-              child: face,
+          // Its own semantics node, so the action is tappable on its own
+          // and does not merge into the card.
+          child: Semantics(
+            container: true,
+            button: true,
+            enabled: enabled,
+            label: label,
+            child: InkWell(
+              key: action.actionKey,
+              onTap: action.onPressed,
+              customBorder: action.label == null
+                  ? const CircleBorder()
+                  : const StadiumBorder(),
+              child: ExcludeSemantics(child: face),
             ),
           ),
         ),

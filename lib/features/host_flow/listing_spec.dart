@@ -796,7 +796,7 @@ class ListingReviewPage extends StatelessWidget {
                         color: HomiziColors.muted,
                       ),
                     )
-                  : Image.asset(assetForPhoto(photo), fit: BoxFit.cover),
+                  : ListingSlotImage(photo: photo),
             ),
           ),
           const SizedBox(height: 12),

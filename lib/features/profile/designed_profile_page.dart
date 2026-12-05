@@ -991,6 +991,7 @@ Future<_ProfileFacts> _readFacts(
     identity: identity,
     homes: homes,
     owner: owner,
+    tenant: tenant,
   );
   final budget = tenant['budget_max_inr'];
   final move = _text(tenant['move_in_date']);
@@ -1051,6 +1052,7 @@ _ProfileRole _roleFor({
   required Map<String, dynamic> identity,
   required List<_ListingCard> homes,
   required Map<String, dynamic> owner,
+  Map<String, dynamic> tenant = const {},
 }) {
   if (pg || wire == 'pg_owner') {
     return const _ProfileRole('pg', 'PG owner');
@@ -1080,7 +1082,16 @@ _ProfileRole _roleFor({
       'Owner · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
     );
   }
-  return const _ProfileRole('tenant', 'Looking for a flatmate');
+  // "Looking for a flatmate" only when the person chose it at sign-up.
+  final looking = tenant['looking_for'];
+  final wantsFlatmate =
+      tenant['discoverable_as_flatmate'] == true ||
+      identity['discoverable_as_flatmate'] == true ||
+      (looking is List && looking.map((e) => '$e').contains('flatmate'));
+  return _ProfileRole(
+    'tenant',
+    wantsFlatmate ? 'Looking for a flatmate' : 'Looking for a home',
+  );
 }
 
 Future<Map<String, dynamic>> _one(

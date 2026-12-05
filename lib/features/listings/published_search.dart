@@ -99,7 +99,9 @@ PublishedHome? publishedHomeFromDraft(
       ],
       photoAssets: [
         for (final photo in orderedPhotoSlots(draft.photos))
-          if (photo.moderationStatus != 'rejected') assetForPhoto(photo),
+          if (photo.moderationStatus != 'rejected' &&
+              assetForPhoto(photo).isNotEmpty)
+            assetForPhoto(photo),
       ],
       hostAvatarUrl: 'assets/avatars/avatar_01.webp',
       hostVerified: hostVerified,

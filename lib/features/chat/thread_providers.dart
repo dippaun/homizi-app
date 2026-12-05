@@ -19,15 +19,16 @@ final threadGatewayProvider = Provider<ThreadGateway>((ref) {
       session.userId != null &&
       session.userId!.isNotEmpty;
   if (!config.connectsToSupabase || forceDemo || !signedIn) {
-    return DemoThreadGateway(seedDemoInbox: true, autoReply: true);
+    return DemoThreadGateway(seedDemoInbox: true);
   }
   return RoutingThreadGateway(
     SupabaseThreadGateway(Supabase.instance.client),
-    DemoThreadGateway(autoReply: true),
+    DemoThreadGateway(),
   );
 });
 
-/// Real match uuids use Supabase. Demo match ids stay on the device thread.
+/// Real match uuids use Supabase. A signed-in person never gets an on-device
+/// thread: a non-uuid match id is a real error, not a practice chat.
 class RoutingThreadGateway implements ThreadGateway {
   RoutingThreadGateway(this._remote, this._local);
 
@@ -36,10 +37,14 @@ class RoutingThreadGateway implements ThreadGateway {
 
   bool _demo(String matchId) => !isUuid(matchId);
 
+  static const _notOnServer = ThreadFailure(
+    'This chat is not on the server. Go back and open it again.',
+  );
+
   @override
   Future<ThreadSnapshot> load(String matchId) {
     if (_demo(matchId)) {
-      return _local.load(matchId);
+      return Future.error(_notOnServer);
     }
     return _remote.load(matchId);
   }
@@ -47,7 +52,7 @@ class RoutingThreadGateway implements ThreadGateway {
   @override
   Future<ThreadSnapshot> send(String matchId, String body) {
     if (_demo(matchId)) {
-      return _local.send(matchId, body);
+      return Future.error(_notOnServer);
     }
     return _remote.send(matchId, body);
   }
@@ -55,7 +60,7 @@ class RoutingThreadGateway implements ThreadGateway {
   @override
   Future<ThreadSnapshot> requestVisit(String matchId, List<DateTime> slots) {
     if (_demo(matchId)) {
-      return _local.requestVisit(matchId, slots);
+      return Future.error(_notOnServer);
     }
     return _remote.requestVisit(matchId, slots);
   }
@@ -82,7 +87,7 @@ class RoutingThreadGateway implements ThreadGateway {
   @override
   Stream<ChatMessage> watchMessages(String matchId) {
     if (_demo(matchId)) {
-      return _local.watchMessages(matchId);
+      return Stream<ChatMessage>.error(_notOnServer);
     }
     return _remote.watchMessages(matchId);
   }

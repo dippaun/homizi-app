@@ -987,6 +987,10 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
 
   @override
   Widget build(BuildContext context) {
+    // Nothing measured yet: hide the section rather than show guesses.
+    if (_rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final picks = _nearbyPicks(_rows);
     return Material(
       color: HomiziColors.white,
@@ -1475,9 +1479,12 @@ class ListingActionBar extends StatelessWidget {
     required this.onSave,
     required this.onInterested,
     this.price,
+    this.interestSent = false,
     super.key,
   });
 
+  /// The like is saved on the server. The button says so and stays off.
+  final bool interestSent;
   final bool saved;
   final bool busy;
   final String? note;
@@ -1537,7 +1544,8 @@ class ListingActionBar extends StatelessWidget {
                   Expanded(
                     child: _InterestButton(
                       busy: busy,
-                      onPressed: busy ? null : onInterested,
+                      sent: interestSent,
+                      onPressed: busy || interestSent ? null : onInterested,
                     ),
                   ),
                 ],
@@ -1592,16 +1600,25 @@ class _BarButton extends StatelessWidget {
 }
 
 class _InterestButton extends StatelessWidget {
-  const _InterestButton({required this.busy, required this.onPressed});
+  const _InterestButton({
+    required this.busy,
+    required this.onPressed,
+    this.sent = false,
+  });
 
   final bool busy;
+  final bool sent;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final label = busy ? 'Saving…' : "I'm Interested";
+    final label = busy
+        ? 'Saving…'
+        : sent
+        ? 'Interest sent'
+        : "I'm Interested";
     return Opacity(
-      opacity: onPressed == null ? 0.5 : 1,
+      opacity: onPressed == null && !sent ? 0.5 : 1,
       child: Material(
         color: HomiziColors.clear,
         borderRadius: BorderRadius.circular(14),
@@ -1635,8 +1652,8 @@ class _InterestButton extends StatelessWidget {
                         ),
                         if (!busy) ...[
                           const SizedBox(width: 6),
-                          const Icon(
-                            Icons.arrow_forward,
+                          Icon(
+                            sent ? Icons.check_circle : Icons.arrow_forward,
                             size: 18,
                             color: HomiziColors.onPrimary,
                           ),

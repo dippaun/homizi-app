@@ -199,6 +199,11 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
     if (targetType == 'property' && listingId == null) {
       return;
     }
+    // A like-back makes a match in the same server call. Show the match,
+    // not "is interested", when the like closed the pair.
+    if (await _matchedWith(self, actor)) {
+      return;
+    }
     ref
         .read(socialPromptProvider.notifier)
         .offer(
@@ -263,6 +268,24 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
             listingTitle: home?.title,
           ),
         );
+  }
+
+  Future<bool> _matchedWith(String self, String other) async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    try {
+      final rows = await Supabase.instance.client
+          .from('matches')
+          .select('id')
+          .eq('status', 'active')
+          .or(
+            'and(participant_a.eq.$self,participant_b.eq.$other),'
+            'and(participant_a.eq.$other,participant_b.eq.$self)',
+          )
+          .limit(1);
+      return rows.isNotEmpty;
+    } on Object {
+      return false;
+    }
   }
 
   String? get _selfId {

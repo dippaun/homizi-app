@@ -106,8 +106,11 @@ class NearbyPlacesService {
       return fallback;
     }
     final byKind = await _measure(origin, picks, fallback);
+    // Only kinds Maps actually found. A missing kind is hidden, not filled
+    // with a placeholder.
     return [
-      for (final kind in nearbyKinds) byKind[kind] ?? _rowFrom(fallback, kind),
+      for (final kind in nearbyKinds)
+        if (byKind[kind] != null) byKind[kind]!,
     ];
   }
 
@@ -124,15 +127,6 @@ class NearbyPlacesService {
           minutes: place.minutes,
         ),
     ];
-  }
-
-  NearbyCommuteRow _rowFrom(List<NearbyCommuteRow> rows, String kind) {
-    for (final row in rows) {
-      if (row.kind == kind) {
-        return row;
-      }
-    }
-    return NearbyCommuteRow(kind: kind, name: nearbyKindLabel(kind));
   }
 
   Future<Map<String, NearbyCommuteRow>> _measure(

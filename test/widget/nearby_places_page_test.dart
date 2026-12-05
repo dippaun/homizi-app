@@ -8,7 +8,9 @@ import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/nearby/nearby_places_preview.dart';
 
 void main() {
-  testWidgets('see all opens the full nearby page', (tester) async {
+  testWidgets('with no measured places the nearby preview stays hidden', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -44,32 +46,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('listing-nearby-places')), findsOneWidget);
-    expect(find.byKey(const Key('nearby-row-metro')), findsOneWidget);
-    expect(find.byKey(const Key('nearby-row-gym')), findsNothing);
-    expect(find.text('See all'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('listing-nearby-see-all')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('nearby-places-page')), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('nearby-places-page')),
-        matching: find.byKey(const Key('nearby-row-metro')),
-      ),
-      findsOneWidget,
-    );
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('nearby-row-gym')),
-      200,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('nearby-places-page')),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    expect(find.byKey(const Key('nearby-row-gym')), findsOneWidget);
-    expect(find.byKey(const Key('listing-area-map')), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    // No maps key in this test, so nothing is measured and nothing is
+    // invented: the section is not shown.
+    expect(find.byKey(const Key('listing-nearby-places')), findsNothing);
+    expect(find.byKey(const Key('nearby-row-metro')), findsNothing);
   });
 }
