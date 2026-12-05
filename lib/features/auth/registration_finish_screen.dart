@@ -65,6 +65,26 @@ class _RegistrationFinishScreenState
     }
   }
 
+  /// `go('/register/finish?ready=1')` after sign-up reuses this state, so
+  /// [initState] does not run again. Show the closing page here too.
+  @override
+  void didUpdateWidget(covariant RegistrationFinishScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.ready && !oldWidget.ready) {
+      _done = true;
+      _lockedIn = true;
+      _busy = false;
+      _page = _FinishPage.done;
+      _place = ref.read(profileCreateStoreProvider).draft.city.trim();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        ref.read(registrationBypassProvider.notifier).markDone();
+      });
+    }
+  }
+
   /// One role is picked here ("Pick one to start"). The current app role
   /// wins over older device answers, so a second role never outranks it.
   void _seedRoles() {
@@ -162,7 +182,7 @@ class _RegistrationFinishScreenState
       return const Scaffold(
         key: Key('registration-skip-complete'),
         backgroundColor: HomiziColors.white,
-        body: SizedBox.shrink(),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
     final savedRole = wizardRoleForWire(session.homiziWire);
@@ -182,10 +202,14 @@ class _RegistrationFinishScreenState
       return const Scaffold(
         key: Key('registration-resume'),
         backgroundColor: HomiziColors.white,
-        body: SizedBox.shrink(),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
     if (needsFinish == true && !widget.ready) {
+      _lockedIn = true;
+    }
+    // A failed account read must not leave a page that never fills in.
+    if (gate.hasError && !gate.isLoading) {
       _lockedIn = true;
     }
     if (!_done && !_lockedIn && needsFinish != true) {
@@ -199,7 +223,7 @@ class _RegistrationFinishScreenState
       }
       return const Scaffold(
         backgroundColor: HomiziColors.white,
-        body: SizedBox.shrink(),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(

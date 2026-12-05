@@ -12,6 +12,7 @@ import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
+import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -952,6 +953,10 @@ class RegistrationPlanScreen extends ConsumerWidget {
       },
       submit: () => RegistrationRepository.submitRegistration(wire),
       onConfirmed: (plan) {
+        // submit_role_registration returned ok, so the server now says this
+        // account is registered. Drop the gate's earlier "needs finish".
+        ref.read(registrationBypassProvider.notifier).markDone();
+        ref.invalidate(registrationGateProvider);
         final after = GoRouterState.of(context).uri.queryParameters['after'];
         if (after == 'post' && wire == 'owner') {
           final answer = plan.fieldByKey('owner_accurate_matching')?.shown;
