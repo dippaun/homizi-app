@@ -121,6 +121,10 @@ values
   ('e23e23e2-e23e-423e-823e-e23e23e23e01', 'e2e/1.jpg', 0, 'living'),
   ('e23e23e2-e23e-423e-823e-e23e23e23e01', 'e2e/2.jpg', 1, 'bedroom'),
   ('e23e23e2-e23e-423e-823e-e23e23e23e01', 'e2e/3.jpg', 2, 'kitchen');
+select public.save_listing_verification_docs(
+  tests.get_supabase_uid('e2e_owner')::text || '/e2e-id.jpg',
+  tests.get_supabase_uid('e2e_owner')::text || '/e2e-own.jpg'
+);
 select ok(
   (public.publish_listing('e23e23e2-e23e-423e-823e-e23e23e23e01'::uuid) ->> 'ok')::boolean,
   'the owner publishes the listing'

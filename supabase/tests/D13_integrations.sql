@@ -43,6 +43,10 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01', 'd/2.slot', 2, 'kitchen');
 
 select is(
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
   (public.publish_listing('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01') ->> 'ok'),
   'true',
   'the map listing can be published'

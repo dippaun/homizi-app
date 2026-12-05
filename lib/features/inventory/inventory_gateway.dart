@@ -103,6 +103,10 @@ String publishRefusal(Object? code, {required bool listing}) {
       return 'The server needs at least 3 photos that are not rejected.';
     case 'photo_order':
       return 'Put a room photo first. Exterior shots follow the rooms.';
+    case 'id_document':
+      return 'Upload an ID document before this listing can go live.';
+    case 'ownership_document':
+      return 'Upload proof of ownership before this listing can go live.';
     default:
       return 'The server did not publish this.';
   }

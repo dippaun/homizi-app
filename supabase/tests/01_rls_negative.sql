@@ -45,6 +45,10 @@ values
   ('44444444-4444-4444-8444-444444444401', 'test/3.jpg', 2, 'kitchen');
 
 select ok(
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
   (public.publish_listing('44444444-4444-4444-8444-444444444401'::uuid) ->> 'ok')::boolean,
   'host can publish a complete listing'
 );

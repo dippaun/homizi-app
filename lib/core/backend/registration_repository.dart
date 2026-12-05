@@ -1805,6 +1805,57 @@ abstract final class RegistrationRepository {
     }
   }
 
+  /// Whether this account may publish without ID and ownership uploads.
+  static Future<Map<String, dynamic>> listingVerificationState() async {
+    final client = _client;
+    if (client == null || userId == null) {
+      return const {
+        'ok': false,
+        'trial': false,
+        'has_id': false,
+        'has_ownership': false,
+        'ready': false,
+      };
+    }
+    try {
+      final raw = await client.rpc<dynamic>('listing_verification_state');
+      if (raw is Map) {
+        return Map<String, dynamic>.from(raw);
+      }
+    } on Object catch (error) {
+      debugPrint('listing_verification_state: $error');
+    }
+    return const {
+      'ok': false,
+      'trial': false,
+      'has_id': false,
+      'has_ownership': false,
+      'ready': false,
+    };
+  }
+
+  static Future<Map<String, dynamic>> saveListingVerificationDocs({
+    String? idPath,
+    String? ownershipPath,
+  }) async {
+    final client = _client;
+    if (client == null || userId == null) {
+      return listingVerificationState();
+    }
+    try {
+      final raw = await client.rpc<dynamic>(
+        'save_listing_verification_docs',
+        params: {'p_id_path': idPath, 'p_ownership_path': ownershipPath},
+      );
+      if (raw is Map) {
+        return Map<String, dynamic>.from(raw);
+      }
+    } on Object catch (error) {
+      debugPrint('save_listing_verification_docs: $error');
+    }
+    return listingVerificationState();
+  }
+
   static Future<void> mirrorHousemates({
     required String listingId,
     required List<Map<String, Object?>> people,

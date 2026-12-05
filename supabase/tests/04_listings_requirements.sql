@@ -69,6 +69,10 @@ select throws_ok(
 
 select is(
   (
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
     public.publish_listing('66666666-6666-4666-8666-666666666601') ->> 'error'
   ),
   'photos',
@@ -92,6 +96,10 @@ select throws_ok(
 
 select is(
   (
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
     public.publish_listing('66666666-6666-4666-8666-666666666601') ->> 'ok'
   ),
   'true',
@@ -136,6 +144,10 @@ values
 
 select is(
   (
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
     public.publish_listing('66666666-6666-4666-8666-666666666604') ->> 'error'
   ),
   'incomplete',
@@ -269,6 +281,10 @@ set local role authenticated;
 
 select is(
   (
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
     public.publish_listing('66666666-6666-4666-8666-666666666601') ->> 'error'
   ),
   'not_owner',

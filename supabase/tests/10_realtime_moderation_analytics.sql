@@ -72,6 +72,10 @@ values
   ('12121212-1212-4121-8121-121212121212', 'queue/2.slot', 2, 'kitchen');
 
 select is(
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
   (public.publish_listing('12121212-1212-4121-8121-121212121212'::uuid) ->> 'ok'),
   'true',
   'the host can publish the listing the queue will hide'
@@ -104,6 +108,10 @@ values
   ('12121212-1212-4121-8121-121212121213', 'queue/5.slot', 2, 'kitchen');
 
 select is(
+select public.save_listing_verification_docs(
+  auth.uid()::text || '/testdoc-id.jpg',
+  auth.uid()::text || '/testdoc-own.jpg'
+);
   (public.publish_listing('12121212-1212-4121-8121-121212121213'::uuid) ->> 'ok'),
   'true',
   'the host can publish a second listing that suspend will hide'
