@@ -335,6 +335,10 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           if (issue.startsWith('Move-in') || issue.startsWith('Choose a lease'))
             issue,
       ],
+      'people' => [
+        for (final issue in all)
+          if (issue.startsWith('Occupancy must')) issue,
+      ],
       _ => const [],
     };
   }
