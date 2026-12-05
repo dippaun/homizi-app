@@ -19,12 +19,23 @@ import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// Homes shown on the landing deck. Photo listings only, capped at [limit].
 /// A couple-friendly home is kept in the second slot when the catalog has one.
-List<Listing> homeSwipeListings(List<Listing> source, {int limit = 8}) {
+List<Listing> homeSwipeListings(
+  List<Listing> source, {
+  int limit = 8,
+  Map<String, int> scores = const {},
+}) {
   final photos = [
     for (final listing in source)
       if (listing.photoAssets.isNotEmpty) listing,
   ];
   photos.sort((a, b) {
+    if (scores.isNotEmpty) {
+      // The engine's own score, highest first. A home without one goes last.
+      final byScore = (scores[b.id] ?? -1).compareTo(scores[a.id] ?? -1);
+      if (byScore != 0) {
+        return byScore;
+      }
+    }
     final city = _rankCity(b.city).compareTo(_rankCity(a.city));
     if (city != 0) {
       return city;

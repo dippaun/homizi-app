@@ -16,6 +16,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/matching/match_controller.dart';
@@ -36,7 +37,11 @@ class FlatsSwipeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final source = ref.watch(locatedListingsProvider);
-    final listings = homeSwipeListings(source, limit: source.length);
+    final listings = homeSwipeListings(
+      source,
+      limit: source.length,
+      scores: watchListingScores(ref, [for (final row in source) row.id]),
+    );
     return FadeUp(
       child: Scaffold(
         key: const Key('flats-swipe-screen'),

@@ -41,18 +41,20 @@ class RegistrationPlan {
     return null;
   }
 
-  /// Page to open. `next` wins. Otherwise the first unfinished step.
+  /// Page to open: the first unfinished step in the plan's own order
+  /// (account, consent, basic, then the role steps). The server's `next`
+  /// field skips the mobile and consent steps, so it is only a fallback.
   int get resumeIndex {
+    final pending = steps.indexWhere((step) => !step.complete);
+    if (pending >= 0) {
+      return pending;
+    }
     final next = nextStep;
     if (next != null) {
       final index = steps.indexWhere((step) => step.key == next);
       if (index >= 0) {
         return index;
       }
-    }
-    final pending = steps.indexWhere((step) => !step.complete);
-    if (pending >= 0) {
-      return pending;
     }
     if (steps.isEmpty) {
       return 0;

@@ -945,7 +945,7 @@ Future<_ProfileFacts> _readFacts(
   final media = await store?.load(userId: userId) ?? const ProfileMedia();
   if (!Supabase.instance.isInitialized) {
     return _ProfileFacts(
-      role: const _ProfileRole('tenant', 'Looking for a flatmate'),
+      role: const _ProfileRole('tenant', 'Tenant'),
       name: '',
       subtitle: '',
       media: media,
@@ -1096,15 +1096,24 @@ _ProfileRole _roleFor({
       'Owner · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
     );
   }
-  // "Looking for a flatmate" only when the person chose it at sign-up.
+  // The label is the person's own answer to "What are you looking for?".
+  // Nothing is added to it and nothing is guessed.
   final looking = tenant['looking_for'];
-  final wantsFlatmate =
-      tenant['discoverable_as_flatmate'] == true ||
-      identity['discoverable_as_flatmate'] == true ||
-      (looking is List && looking.map((e) => '$e').contains('flatmate'));
+  const names = {
+    'entire_home': 'a whole home',
+    'private_room': 'a private room',
+    'shared_room': 'a shared room',
+    'pg': 'a PG',
+    'flatmate': 'a flatmate',
+  };
+  final chosen = [
+    if (looking is List)
+      for (final item in looking)
+        if (names.containsKey('$item')) names['$item']!,
+  ];
   return _ProfileRole(
     'tenant',
-    wantsFlatmate ? 'Looking for a flatmate' : 'Looking for a home',
+    chosen.isEmpty ? 'Tenant' : 'Tenant · looking for ${chosen.join(', ')}',
   );
 }
 

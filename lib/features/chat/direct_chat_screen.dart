@@ -97,7 +97,9 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
       _remember();
       setState(() {
         _loading = false;
-        _note = 'Chat needs a signed-in account on both sides.';
+        _note = _demoPerson
+            ? 'This is a sample profile, so there is nobody to message.'
+            : 'Sign in to send a message. It is saved for them and they read it whenever they open Homizi.';
       });
       return;
     }
@@ -196,11 +198,23 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
     setState(() => _busy = true);
     try {
       final repo = ref.read(chatRepositoryProvider);
-      final id = _conversationId;
-      if (repo == null || id == null) {
+      if (repo == null || _demoPerson) {
         throw const ChatFailure(
-          'This chat is not open. Go back and try again.',
+          'Sign in to send a message. It is saved for them to read later.',
         );
+      }
+      // The thread may not have opened yet (a slow network on the first try).
+      // Opening it again here means a signed-in sender can always send.
+      final id =
+          _conversationId ??
+          await repo.openDirect(
+            otherUserId: widget.otherUserId,
+            listingId: widget.listingId,
+          );
+      if (_conversationId == null) {
+        _remember(conversationId: id);
+        _conversationId = id;
+        _bindRemote(repo, id);
       }
       await repo.send(id, text);
       final messages = await repo.loadMessages(id);
@@ -379,11 +393,9 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                     ),
                   Expanded(
                     child: _messages.isEmpty
-                        ? const EmptyState(
-                            key: Key('direct-chat-empty'),
-                            title: 'No messages yet',
-                            message:
-                                'Say hello without a phone number or an email address.',
+                        ? _NoMessagesYet(
+                            key: const Key('direct-chat-empty'),
+                            otherName: name,
                           )
                         : ListView(
                             key: const Key('chat-log'),
@@ -504,7 +516,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                             foregroundColor: HomiziColors.ink,
                             minimumSize: const Size(48, 48),
                           ),
-                          onPressed: _busy || _conversationId == null
+                          onPressed: _busy || _demoPerson
                               ? null
                               : () => unawaited(_send()),
                           icon: const Icon(Icons.send, size: 18),
@@ -646,6 +658,59 @@ class _ContactWarning extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Empty thread. Text and an icon only, no photo.
+class _NoMessagesYet extends StatelessWidget {
+  const _NoMessagesYet({required this.otherName, super.key});
+
+  final String otherName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: HomiziColors.logoOrange.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                RealLifeIcons.chat,
+                color: HomiziColors.logoOrange,
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              homiziText(context, 'No messages yet'),
+              style: const TextStyle(
+                color: HomiziColors.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              homiziText(
+                context,
+                'Say hello without a phone number or an email address. $otherName reads it whenever they open Homizi.',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+            ),
+          ],
         ),
       ),
     );
