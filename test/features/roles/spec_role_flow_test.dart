@@ -15,7 +15,7 @@ void main() {
       RoutePaths.ownerDashboard,
     );
     expect(specEndLocation(wire: 'owner', afterPost: true), RoutePaths.home);
-    expect(specEndLocation(wire: 'broker'), RoutePaths.flowBroker);
+    expect(specEndLocation(wire: 'broker'), RoutePaths.partnerHome);
     expect(
       specEndLocation(wire: 'broker', afterPost: true),
       RoutePaths.partnerHome,

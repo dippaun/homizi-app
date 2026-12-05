@@ -200,6 +200,20 @@ bool isPgDraft(ListingDraft draft) {
   return draft.listingIntent == 'pg' || draft.posterKind == 'pg';
 }
 
+/// True when the PG owner has answered whether meals are included.
+bool pgMealsAnswered(String pgJson) {
+  final text = pgJson.trim();
+  if (text.isEmpty) {
+    return false;
+  }
+  try {
+    final decoded = jsonDecode(text);
+    return decoded is Map && decoded['meals'] is bool;
+  } on FormatException {
+    return false;
+  }
+}
+
 /// Lowest single, double, or triple sharing price stored in [pgJson].
 int? lowestPgSharingRent(String pgJson) {
   final text = pgJson.trim();
@@ -337,6 +351,12 @@ String wizardAnchorId(String gap) {
       text.contains('sequence')) {
     return 'photos';
   }
+  if (text.contains('furnishing')) {
+    return 'furnishing';
+  }
+  if (text.contains('meals')) {
+    return 'pgDetails';
+  }
   if (text.contains('parking')) {
     return 'parking';
   }
@@ -434,7 +454,7 @@ int wizardStepForGap(String gap) {
     'floor' ||
     'address' => 1,
     'nearby' => 2,
-    'parking' || 'age' || 'wc' || 'water' || 'amenities' => 3,
+    'furnishing' || 'parking' || 'age' || 'wc' || 'water' || 'amenities' => 3,
     'pets' ||
     'guests' ||
     'nonveg' ||
@@ -459,9 +479,17 @@ int wizardStepForGap(String gap) {
 
 /// Post Property stage for [gap]. The generated title is edited on
 /// Property Details, not on Basic Info.
-int postStageForGap(String gap) {
-  if (wizardAnchorId(gap) == 'title') {
+int postStageForGap(String gap, {bool addressFirst = false}) {
+  final id = wizardAnchorId(gap);
+  if (id == 'title') {
     return 1;
+  }
+  // Address-first flows (PG, broker, room share) ask only the place and the
+  // rooms on the first page; property type, floor and size are on Details.
+  if (addressFirst) {
+    return const {'intent', 'place', 'building', 'address'}.contains(id)
+        ? 0
+        : 1;
   }
   return wizardStepForGap(gap) <= 1 ? 0 : 1;
 }
@@ -556,6 +584,9 @@ List<String> wizardGaps(ListingDraft draft) {
         (draft.rentInr != null && draft.rentInr! > 0 ? draft.rentInr : null);
     if (sharing == null) {
       gaps.add('Enter a sharing price.');
+    }
+    if (!pgMealsAnswered(draft.pgJson)) {
+      gaps.add('Say whether meals are included.');
     }
   } else {
     final rent = draft.rentInr;

@@ -8,6 +8,7 @@ import 'package:homizi/core/location/homizi_map_view.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
@@ -53,6 +54,16 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
     _locality = TextEditingController(text: draft.locality);
     _city = TextEditingController(text: draft.city);
     _pin = TextEditingController(text: draft.pincode);
+    // A new PG has not said how many rooms are free. The draft's built-in
+    // count of 1 is not an answer, so the tiles start empty and the page
+    // asks for it.
+    if (widget.rooms && draft.id == null && draft.occupancy == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.draft.id == null) {
+          _emit(rooms: 0);
+        }
+      });
+    }
   }
 
   @override
@@ -159,13 +170,20 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
     );
   }
 
+  String? _searchCity(ListingDraft draft) {
+    final city = draft.city.trim().isNotEmpty
+        ? draft.city.trim()
+        : (ref.watch(ownCityProvider).asData?.value ?? '').trim();
+    return city.isEmpty ? null : city;
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
     final draft = widget.draft;
     final bias = draft.latitude != null && draft.longitude != null
         ? GeoFix(latitude: draft.latitude!, longitude: draft.longitude!)
-        : null;
+        : cityCentreFor(_searchCity(draft) ?? '');
     return Column(
       key: const Key('poster-address-step'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,6 +215,8 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
           includedPrimaryTypes: const ['establishment'],
           commitLabel: false,
           biasPoint: bias,
+          // Same city only: the listing's city, else the poster's own city.
+          restrictToCity: _searchCity(draft),
           prefixIcon: const Icon(
             Icons.apartment,
             color: HomiziColors.logoOrange,

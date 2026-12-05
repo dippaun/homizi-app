@@ -112,14 +112,17 @@ class _PartnerPropertyChatsState extends ConsumerState<PartnerPropertyChats> {
         return;
       }
       setState(() {
+        // One row per person; the chat opens with that person's user id.
+        final seen = <String>{};
         _live = [
           for (final row in liked)
-            _Selector(
-              id: '${row['id']}',
-              name: names[row['actor_user_id'] as String] ?? 'Someone',
-              line: 'Selected one of your properties',
-              sample: false,
-            ),
+            if (seen.add(row['actor_user_id'] as String))
+              _Selector(
+                id: row['actor_user_id'] as String,
+                name: names[row['actor_user_id'] as String] ?? 'Someone',
+                line: 'Selected one of your properties',
+                sample: false,
+              ),
         ];
         _loading = false;
       });

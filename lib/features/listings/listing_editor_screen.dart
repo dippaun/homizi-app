@@ -100,6 +100,9 @@ class ListingEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
+  /// A new listing has no furnishing answer until the poster taps one.
+  var _furnishingPicked = false;
+
   late final TextEditingController _title;
   late final TextEditingController _locality;
   late final TextEditingController _building;
@@ -222,6 +225,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     final wanted = widget.propertyId;
     if (wanted == null &&
         (current.id != null || current.title.trim().isNotEmpty)) {
+      _furnishingPicked = current.id != null;
       _applyControllers(current);
       _loading = false;
       return;
@@ -241,6 +245,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         return;
       }
       if (loaded != null) {
+        _furnishingPicked = loaded.id != null;
         ref.read(listingDraftProvider.notifier).update(loaded);
         _ensureDemoPhotos();
         _applyControllers(ref.read(listingDraftProvider));
@@ -416,7 +421,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             return gap;
           }
         }
-        return null;
+        return _furnishingPicked ? null : _furnishingGap;
       }
       if (_stage == 2) {
         final photos = photoQualityGaps(draft.photos);
@@ -435,10 +440,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     }
     final gaps = wizardGaps(_draftForGaps(draft));
     if (gaps.isEmpty) {
-      return null;
+      return _furnishingPicked ? null : _furnishingGap;
     }
     return gaps.first;
   }
+
+  static const _furnishingGap = 'Choose the furnishing.';
 
   bool _pointsAtField(String note) {
     final id = wizardAnchorId(note);
@@ -866,6 +873,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       _assignIfDifferent(_address, label);
     } else if (kind == 'landmark') {
       _assignIfDifferent(_landmark, label);
+      // A landmark is a nearby reference. It never moves the home's pin or
+      // changes its locality once the home itself is placed.
+      final placed = ref.read(listingDraftProvider);
+      if (placed.latitude != null && placed.longitude != null) {
+        return;
+      }
     } else if (kind == 'building') {
       _assignIfDifferent(_building, shortBuildingName(label));
     }
@@ -904,7 +917,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     setState(() {
       _note = note;
       if (widget.postFlow) {
-        _stage = postStageForGap(note);
+        _stage = postStageForGap(note, addressFirst: widget.addressFirst);
       } else {
         _step = wizardStepForGap(note);
         _intro = false;
@@ -1536,10 +1549,14 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     draft: draft,
                                     age: _age,
                                     waterHours: _waterHours,
-                                    onFurnishing: (value) => _set(
-                                      (current) =>
-                                          current.copyWith(furnishing: value),
-                                    ),
+                                    furnishingPicked: _furnishingPicked,
+                                    onFurnishing: (value) {
+                                      _furnishingPicked = true;
+                                      _set(
+                                        (current) =>
+                                            current.copyWith(furnishing: value),
+                                      );
+                                    },
                                     onParking: (value) => _set(
                                       (current) => current.copyWith(
                                         parkingKind: value,

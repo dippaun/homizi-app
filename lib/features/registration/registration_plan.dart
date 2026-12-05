@@ -155,6 +155,13 @@ String registrationErrorText(Object error) {
     return error.message;
   }
   final text = error.toString().trim();
+  // A raw database error is never shown. A taken mobile gets a plain line.
+  if (text.contains('account_contacts_mobile_key')) {
+    return 'This mobile number is already on another Homizi account. Use a different number.';
+  }
+  if (text.startsWith('PostgrestException')) {
+    return 'That answer could not be saved. Try again.';
+  }
   const prefix = 'Exception: ';
   if (text.startsWith(prefix)) {
     return text.substring(prefix.length).trim();

@@ -41,7 +41,9 @@ String specEndLocation({
       return accurateMatching ? RoutePaths.ownerDashboard : RoutePaths.home;
     case 'broker':
     case 'partner':
-      return afterPost ? RoutePaths.partnerHome : RoutePaths.flowBroker;
+      // flowBroker redirects back to the finish page, so a finished broker
+      // goes straight to the partner desk.
+      return RoutePaths.partnerHome;
     case 'roommate':
     case 'sharer':
       return RoutePaths.roommate;

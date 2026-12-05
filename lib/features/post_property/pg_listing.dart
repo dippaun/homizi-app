@@ -14,7 +14,7 @@ class PgListingDetails {
     this.singlePrice = '',
     this.doublePrice = '',
     this.triplePrice = '',
-    this.meals = false,
+    this.meals,
     this.gender = '',
     this.curfew = '',
     this.rules = '',
@@ -23,7 +23,9 @@ class PgListingDetails {
   final String singlePrice;
   final String doublePrice;
   final String triplePrice;
-  final bool meals;
+
+  /// Null until the PG owner answers. Never assumed.
+  final bool? meals;
 
   /// `boys`, `girls`, or `coliving`.
   final String gender;
@@ -34,7 +36,7 @@ class PgListingDetails {
       singlePrice.trim().isEmpty &&
       doublePrice.trim().isEmpty &&
       triplePrice.trim().isEmpty &&
-      !meals &&
+      meals == null &&
       gender.trim().isEmpty &&
       curfew.trim().isEmpty &&
       rules.trim().isEmpty;
@@ -47,7 +49,7 @@ class PgListingDetails {
       'single': singlePrice.trim(),
       'double': doublePrice.trim(),
       'triple': triplePrice.trim(),
-      'meals': meals,
+      if (meals != null) 'meals': meals,
       'gender': gender.trim(),
       'curfew': curfew.trim(),
       'rules': rules.trim(),
@@ -74,7 +76,7 @@ class PgListingDetails {
         singlePrice: read('single'),
         doublePrice: read('double'),
         triplePrice: read('triple'),
-        meals: decoded['meals'] == true,
+        meals: decoded['meals'] is bool ? decoded['meals'] as bool : null,
         gender: gender == 'boys' || gender == 'girls' || gender == 'coliving'
             ? gender
             : '',
@@ -132,7 +134,7 @@ class _PgListingFieldsState extends State<PgListingFields> {
   late final TextEditingController _triple;
   late final TextEditingController _curfew;
   late final TextEditingController _rules;
-  late bool _meals;
+  late bool? _meals;
   late String _gender;
 
   @override
