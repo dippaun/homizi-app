@@ -32,6 +32,30 @@ select ok(
   'sign-up does not ask accurate matching'
 );
 select ok(
+  jsonb_array_length(public.get_registration_plan('owner') -> 'steps') > 0,
+  'the owner sign-up plan has questions'
+);
+select ok(
+  position('"step": "basic"' in public.get_registration_plan('owner')::text) > 0,
+  'the owner sign-up plan asks the basic step'
+);
+select ok(
+  jsonb_array_length(public.get_registration_plan('pg_owner') -> 'steps') > 0,
+  'the PG owner sign-up plan has questions'
+);
+select ok(
+  jsonb_array_length(public.get_registration_plan('broker') -> 'steps') > 0,
+  'the broker sign-up plan has questions'
+);
+select ok(
+  jsonb_array_length(public.get_registration_plan('tenant') -> 'steps') > 0,
+  'the tenant sign-up plan has questions'
+);
+select ok(
+  position('"step": "tenant_search"' in public.get_registration_plan('tenant')::text) > 0,
+  'the tenant sign-up plan asks the search step'
+);
+select ok(
   position('owner_accurate_matching' in public.get_registration_plan('owner', true)::text) > 0,
   'accurate matching is asked after a listing is posted'
 );
