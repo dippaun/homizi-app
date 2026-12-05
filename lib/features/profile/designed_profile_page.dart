@@ -995,6 +995,18 @@ Future<_ProfileFacts> _readFacts(
   );
   final budget = tenant['budget_max_inr'];
   final move = _text(tenant['move_in_date']);
+  // "Let other seekers find me as a flatmate": the saved answer, or a plain
+  // "Not answered" when the sign-up asked it and the person has not replied.
+  final looksFor = tenant['looking_for'];
+  final asked =
+      looksFor is List &&
+      looksFor
+          .map((e) => '$e')
+          .any((e) => e == 'entire_home' || e == 'flatmate');
+  final saved = tenant['discoverable_as_flatmate'];
+  final optIn = saved is bool
+      ? (saved ? 'Yes' : 'No')
+      : (asked ? 'Not answered' : '');
   return _ProfileFacts(
     role: role,
     name: name,
@@ -1015,6 +1027,8 @@ Future<_ProfileFacts> _readFacts(
       ('Move-in month', move ?? ''),
       ('Max budget', budget is num ? formatInr(budget.round()) : ''),
       ('Role', role.label),
+      if (own && role.wire == 'tenant' && optIn.isNotEmpty)
+        ('Find me as a flatmate', optIn),
     ],
     habitRows: [
       ('Food', _label(_text(lifestyle['food']))),

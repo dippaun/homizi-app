@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
@@ -77,10 +76,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   /// Structured tags such as `asked:budget`. Kept on save, never shown.
   late List<String> _internalTags;
   late List<String> _documents;
-
-  /// Saved answer to "Let other seekers find me as a flatmate". Null until
-  /// the person has answered. Never defaulted.
-  bool? _flatmateOptIn;
   Uint8List? _bytes;
   String? _photoRef;
 
@@ -118,22 +113,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _documents = [...draft.documents];
     _bytes = widget.photoBytes;
     _photoRef = widget.photoRef;
-    unawaited(_loadFlatmateOptIn());
-  }
-
-  Future<void> _loadFlatmateOptIn() async {
-    final tenant = await RegistrationRepository.ownTenant();
-    final saved = tenant?['discoverable_as_flatmate'];
-    if (!mounted || saved is! bool) {
-      return;
-    }
-    setState(() => _flatmateOptIn = saved);
-  }
-
-  Future<void> _setFlatmateOptIn(String answer) async {
-    final yes = answer == 'Yes';
-    setState(() => _flatmateOptIn = yes);
-    await RegistrationRepository.setRoommateSeeker(yes);
   }
 
   ProfileCreateDraft _result() {
@@ -610,30 +589,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           _choiceRow('Pets', _pets, profilePetOptions, (value) {
             _pets = value;
           }),
-          if (ref.watch(currentRoleProvider) == HomiziRole.tenant)
-            _row(
-              label: 'Find me as a flatmate',
-              value: switch (_flatmateOptIn) {
-                true => 'Yes',
-                false => 'No',
-                null => '',
-              },
-              empty: 'Add',
-              rowKey: const Key('profile-edit-flatmate-optin'),
-              caption: 'Let other seekers find me as a flatmate',
-              onTap: () => unawaited(
-                _editChoice(
-                  title: 'Let other seekers find me as a flatmate',
-                  options: const ['Yes', 'No'],
-                  selected: switch (_flatmateOptIn) {
-                    true => 'Yes',
-                    false => 'No',
-                    null => null,
-                  },
-                  apply: (value) => unawaited(_setFlatmateOptIn(value)),
-                ),
-              ),
-            ),
           _row(
             label: 'Tags',
             value: _tags.join(', '),
