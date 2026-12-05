@@ -284,4 +284,40 @@ update public.registration_fields
 set required_for = '{}'
 where field_key in ('selfie', 'avatar');
 
+-- The app calls this as the signed-in user. It was an invoker, so a new
+-- account could not insert its own account_identity row.
+create or replace function public.start_role_registration(p_role public.registration_role)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+  insert into public.account_identity (user_id) values (uid) on conflict do nothing;
+  insert into public.account_contacts (user_id) values (uid) on conflict do nothing;
+  insert into public.identity_checks (user_id) values (uid) on conflict do nothing;
+  insert into public.account_roles (user_id, role) values (uid, p_role) on conflict do nothing;
+
+  case p_role
+    when 'tenant' then
+      insert into public.role_tenant (user_id) values (uid) on conflict do nothing;
+      insert into public.role_tenant_lifestyle (user_id) values (uid) on conflict do nothing;
+    when 'owner' then
+      insert into public.role_owner (user_id) values (uid) on conflict do nothing;
+    when 'pg_owner' then
+      insert into public.role_pg_owner (user_id) values (uid) on conflict do nothing;
+    when 'broker' then
+      insert into public.role_broker (user_id) values (uid) on conflict do nothing;
+  end case;
+end;
+$$;
+
+revoke all on function public.start_role_registration(public.registration_role) from public, anon;
+grant execute on function public.start_role_registration(public.registration_role) to authenticated;
+
 commit;
