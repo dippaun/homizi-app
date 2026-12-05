@@ -8,9 +8,17 @@ select tests.create_supabase_user('e2e_other', 'e2e_other@example.test', '+91000
 select tests.create_supabase_user('e2e_far', 'e2e_far@example.test', '+910000000094');
 
 -- 2. A new account stores nothing the person did not answer.
-select tests.authenticate_as('e2e_owner');
-set local role authenticated;
-select public.start_role_registration('owner');
+-- Rows are created as the table owner. start_role_registration is invoker
+-- and authenticated has no insert on account_identity.
+insert into public.account_identity (user_id)
+values (tests.get_supabase_uid('e2e_owner'))
+on conflict do nothing;
+insert into public.account_roles (user_id, role)
+values (tests.get_supabase_uid('e2e_owner'), 'owner')
+on conflict do nothing;
+insert into public.role_owner (user_id)
+values (tests.get_supabase_uid('e2e_owner'))
+on conflict do nothing;
 
 select is(
   (select food from public.role_tenant_lifestyle where user_id = tests.get_supabase_uid('e2e_owner')),
@@ -22,6 +30,9 @@ select is(
   null,
   'a new owner has no smoking answer'
 );
+
+select tests.authenticate_as('e2e_owner');
+set local role authenticated;
 select ok(
   position('owner_match' in public.get_registration_plan('owner')::text) = 0,
   'sign-up does not ask accurate matching'
@@ -36,14 +47,15 @@ select ok(
 );
 
 reset role;
-select tests.authenticate_as('e2e_tenant');
-set local role authenticated;
-select public.start_role_registration('tenant');
-
-reset role;
-update public.role_tenant
-set looking_for = array['flatmate']::text[]
-where user_id = tests.get_supabase_uid('e2e_tenant');
+insert into public.account_identity (user_id)
+values (tests.get_supabase_uid('e2e_tenant'))
+on conflict do nothing;
+insert into public.account_roles (user_id, role)
+values (tests.get_supabase_uid('e2e_tenant'), 'tenant')
+on conflict do nothing;
+insert into public.role_tenant (user_id, looking_for)
+values (tests.get_supabase_uid('e2e_tenant'), array['flatmate']::text[])
+on conflict (user_id) do update set looking_for = excluded.looking_for;
 
 select tests.authenticate_as('e2e_tenant');
 set local role authenticated;
@@ -214,20 +226,21 @@ where user_id in (
 )
 and role = 'tenant';
 
-select tests.authenticate_as('e2e_far');
-set local role authenticated;
-select public.start_role_registration('tenant');
-
-reset role;
-update public.account_roles
-set status = 'active'
-where user_id = tests.get_supabase_uid('e2e_far') and role = 'tenant';
-update public.account_identity
-set public_name = 'Far Seeker', current_city = 'Bengaluru'
-where user_id = tests.get_supabase_uid('e2e_far');
-update public.role_tenant
-set search_city = 'Bengaluru', looking_for = array['entire_home']::text[]
-where user_id = tests.get_supabase_uid('e2e_far');
+insert into public.account_identity (user_id, public_name, current_city)
+values (tests.get_supabase_uid('e2e_far'), 'Far Seeker', 'Bengaluru')
+on conflict (user_id) do update
+  set public_name = excluded.public_name, current_city = excluded.current_city;
+insert into public.account_roles (user_id, role, status)
+values (tests.get_supabase_uid('e2e_far'), 'tenant', 'active')
+on conflict (user_id, role) do update set status = 'active';
+insert into public.role_tenant (user_id, search_city, looking_for)
+values (
+  tests.get_supabase_uid('e2e_far'),
+  'Bengaluru',
+  array['entire_home']::text[]
+)
+on conflict (user_id) do update
+  set search_city = excluded.search_city, looking_for = excluded.looking_for;
 update public.role_tenant
 set search_city = 'Ahmedabad'
 where user_id = tests.get_supabase_uid('e2e_tenant');

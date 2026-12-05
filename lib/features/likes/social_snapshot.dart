@@ -189,9 +189,7 @@ class SocialSnapshot {
           person = SocialPerson(id: like.actorId, name: '', city: viewerCity);
         }
       }
-      if (person == null) {
-        person = SocialPerson(id: like.actorId, name: '', city: '');
-      }
+      person ??= SocialPerson(id: like.actorId, name: '', city: '');
       if (!seen.add(person.id)) {
         continue;
       }
