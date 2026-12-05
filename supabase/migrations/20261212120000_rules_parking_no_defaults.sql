@@ -257,7 +257,6 @@ begin
     return next;
   end loop;
 end;
-$function$
-
+$function$;
 
 commit;

@@ -126,22 +126,31 @@ class _RegistrationFinishScreenState
     await context.push('${RoutePaths.registerPlan}?role=$role');
   }
 
-  void _home() {
+  void _home({bool justFinished = false}) {
     ref.read(registrationBypassProvider.notifier).markDone();
     ref.read(registrationHomePassProvider.notifier).allow();
     final next = ref.read(postResumeProvider.notifier).take();
+    if (next != null) {
+      context.go(next);
+      return;
+    }
+    // An account that is already finished is leaving the role page, so it
+    // returns home. The confirmation button is the end of a role flow.
+    if (!justFinished) {
+      context.go(RoutePaths.home);
+      return;
+    }
     final wire =
         profilePrimaryWire(ProfileCreateDraft(roles: rolesForGoals(_roles))) ??
         'tenant';
     final flatmate = _roles.contains('finder') || _roles.contains('sharer');
     final pg = _roles.contains('pg');
     context.go(
-      next ??
-          specEndLocation(
-            wire: wire,
-            flatmate: flatmate && !(_roles.contains('tenant')),
-            pg: pg,
-          ),
+      specEndLocation(
+        wire: wire,
+        flatmate: flatmate && !(_roles.contains('tenant')),
+        pg: pg,
+      ),
     );
   }
 
@@ -404,7 +413,7 @@ class _RegistrationFinishScreenState
               child: HandoffCta(
                 buttonKey: const Key('registration-home'),
                 label: homiziText(context, 'Show my matches'),
-                onPressed: _home,
+                onPressed: () => _home(justFinished: true),
               ),
             ),
           ],
