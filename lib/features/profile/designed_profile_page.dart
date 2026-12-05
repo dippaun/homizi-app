@@ -1139,8 +1139,8 @@ Future<List<_ListingCard>> _homes(
             if (raw['rent_inr'] is num)
               formatInr((raw['rent_inr'] as num).round()),
           ].whereType<String>().join(' · '),
-          status: _text(raw['status']) ?? '',
-          meta: _text(raw['property_type']) ?? '',
+          status: _readable(_text(raw['status']) ?? ''),
+          meta: _readable(_text(raw['property_type']) ?? ''),
         ),
     ];
   } catch (_) {
@@ -1191,4 +1191,17 @@ String _maskPhone(String phone) {
     return phone;
   }
   return '+${digits.substring(0, 2)} ${digits.substring(2, 4)}•••• ${digits.substring(digits.length - 4)}';
+}
+
+/// `independent_house` → `Independent house`; `published` → `Live`.
+String _readable(String wire) {
+  final value = wire.trim();
+  if (value.isEmpty) {
+    return '';
+  }
+  if (value == 'published') {
+    return 'Live';
+  }
+  final words = value.replaceAll('_', ' ');
+  return '${words[0].toUpperCase()}${words.substring(1)}';
 }

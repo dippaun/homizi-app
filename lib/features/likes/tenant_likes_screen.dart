@@ -530,30 +530,44 @@ class _LiveLikedPane extends ConsumerWidget {
                             RoutePaths.roommatePerson(person.id),
                           ),
                         ),
-                        TextButton(
-                          key: Key('like-back-${person.id}'),
-                          onPressed: () async {
-                            final error = await ref
-                                .read(socialGraphProvider.notifier)
-                                .likePerson(person.id);
-                            if (!context.mounted) {
-                              return;
-                            }
-                            if (error != null) {
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(SnackBar(content: Text(error)));
-                              return;
-                            }
-                            await openProfileChat(
+                        // Already a match: open the chat instead of a like.
+                        if (graph.activeMatchIds.containsKey(person.id))
+                          TextButton(
+                            key: Key('message-${person.id}'),
+                            onPressed: () => openProfileChat(
                               context,
                               ref,
                               otherUserId: person.id,
                               name: person.name,
-                            );
-                          },
-                          child: Text(homiziText(context, 'Like back')),
-                        ),
+                              avatarUrl: person.photoRef,
+                            ),
+                            child: Text(homiziText(context, 'Message')),
+                          )
+                        else
+                          TextButton(
+                            key: Key('like-back-${person.id}'),
+                            onPressed: () async {
+                              final error = await ref
+                                  .read(socialGraphProvider.notifier)
+                                  .likePerson(person.id);
+                              if (!context.mounted) {
+                                return;
+                              }
+                              if (error != null) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(error)));
+                                return;
+                              }
+                              await openProfileChat(
+                                context,
+                                ref,
+                                otherUserId: person.id,
+                                name: person.name,
+                              );
+                            },
+                            child: Text(homiziText(context, 'Like back')),
+                          ),
                       ],
                     ),
                 ],

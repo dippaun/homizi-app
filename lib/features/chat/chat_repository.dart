@@ -82,7 +82,7 @@ class ChatRepository {
             'id, conversation_id, sender_id, body, created_at, read_at, status',
           )
           .eq('conversation_id', conversationId)
-          .order('created_at');
+          .order('created_at', ascending: true);
       return [for (final raw in rows) ?chatMessageFromRealtime(raw, user.id)];
     } on Object catch (error) {
       throw ChatFailure(_message(error));
@@ -268,7 +268,7 @@ class ChatRepository {
             'id, conversation_id, sender_id, body, created_at, read_at, status',
           )
           .inFilter('conversation_id', conversationIds)
-          .order('created_at');
+          .order('created_at', ascending: true);
       final others = <String, String>{};
       for (final raw in otherRows) {
         final row = raw;
