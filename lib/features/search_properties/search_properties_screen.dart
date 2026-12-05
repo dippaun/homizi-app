@@ -1149,7 +1149,25 @@ class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
       final shown = ref.read(shownPropertySearchProvider);
       final search =
           shown ?? await ref.read(propertySearchStoreProvider).read();
-      if (search == null || !mounted) {
+      if (!mounted) {
+        return;
+      }
+      if (search == null) {
+        // A new account has its sign-up answers but no saved search yet.
+        // Show every published same-city home from the feed, ranked by the
+        // server's flat_fit, instead of an empty deck.
+        if (ref.read(discoveryProvider).listings.isEmpty) {
+          await ref.read(discoveryProvider.notifier).refresh();
+        }
+        if (!mounted) {
+          return;
+        }
+        final feed = ref
+            .read(discoveryProvider)
+            .visibleFeed(ref.read(discoveryProvider).listings);
+        ref
+            .read(rankedHomesProvider.notifier)
+            .replace(rankHomes(listings: feed, search: const PropertySearch()));
         return;
       }
       if (shown == null) {

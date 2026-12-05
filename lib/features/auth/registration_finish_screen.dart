@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_resume.dart';
@@ -140,6 +141,10 @@ class _RegistrationFinishScreenState
   }
 
   void _home({bool justFinished = false}) {
+    // The name and city were just saved, so the avatar initial re-reads them.
+    ref
+      ..invalidate(ownPublicNameProvider)
+      ..invalidate(ownCityProvider);
     ref.read(registrationBypassProvider.notifier).markDone();
     ref.read(registrationHomePassProvider.notifier).allow();
     final next = ref.read(postResumeProvider.notifier).take();

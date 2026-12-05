@@ -728,6 +728,8 @@ class _PlanStepperState extends State<PlanStepper> {
       labelText: field.label,
       hintText: 'City',
       stackedLabel: true,
+      // Only cities, never an airport, bus depot or station.
+      includedPrimaryTypes: const ['(cities)'],
       onChanged: (value) => _edit(field, value),
       onSelected: (place) {
         controller.text = place.label;

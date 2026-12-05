@@ -126,6 +126,16 @@ final ownPublicNameProvider = FutureProvider<String>((ref) async {
   return (identity?['public_name'] ?? '').toString().trim();
 });
 
+/// The signed-in person's saved city from the server, or empty.
+final ownCityProvider = FutureProvider<String>((ref) async {
+  final userId = ref.watch(sessionProvider.select((s) => s.userId)) ?? '';
+  if (userId.isEmpty) {
+    return '';
+  }
+  final identity = await RegistrationRepository.ownIdentity();
+  return (identity?['current_city'] ?? '').toString().trim();
+});
+
 /// Name for the avatar initial: saved name, then the email's local part.
 String currentUserName(WidgetRef ref, String contact) {
   final saved = ref.watch(ownPublicNameProvider).asData?.value ?? '';

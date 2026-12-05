@@ -800,8 +800,12 @@ class LivingStep extends StatelessWidget {
     required this.onWater,
     required this.onAmenity,
     this.showAmenities = true,
+    this.furnishingPicked = true,
     super.key,
   });
+
+  /// False until the poster taps a furnishing, so no chip looks answered.
+  final bool furnishingPicked;
 
   final ListingDraft draft;
   final TextEditingController age;
@@ -818,7 +822,11 @@ class LivingStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _ChoiceLabel(icon: Icons.chair_outlined, label: 'Furnishing'),
+        wizardAnchor(
+          context,
+          'furnishing',
+          const _ChoiceLabel(icon: Icons.chair_outlined, label: 'Furnishing'),
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -831,7 +839,7 @@ class LivingStep extends StatelessWidget {
               FilterChip(
                 key: Key('listing-furnishing-${item.$1}'),
                 label: Text(homiziText(context, item.$2)),
-                selected: draft.furnishing == item.$1,
+                selected: furnishingPicked && draft.furnishing == item.$1,
                 onSelected: (_) => onFurnishing(item.$1),
               ),
           ],
