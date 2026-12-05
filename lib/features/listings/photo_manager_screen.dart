@@ -10,6 +10,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 import 'package:homizi/features/listings/domain/photo_upload.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
@@ -18,13 +19,40 @@ import 'package:homizi/features/profile/photo_cropper.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const _suggestedLabels = [
-  'Living room',
-  'Bedroom',
-  'Kitchen',
-  'Bathroom',
-  'Exterior',
-];
+// The listing wizard checks photos against this same sequence (Room,
+// Kitchen, WC first). Other labels here could never pass that check.
+const _suggestedLabels = photoSequence;
+
+/// The first label in the sequence that [photos] does not use yet.
+String _nextLabel(List<PhotoSlot> photos) {
+  final used = {for (final photo in photos) photo.label};
+  for (final label in _suggestedLabels) {
+    if (!used.contains(label)) {
+      return label;
+    }
+  }
+  return _suggestedLabels[photos.length % _suggestedLabels.length];
+}
+
+/// [photos] plus [slot], kept in the sequence order with the first one as
+/// the cover, which is what the listing wizard asks for.
+List<PhotoSlot> _withSlot(List<PhotoSlot> photos, PhotoSlot slot) {
+  int rank(PhotoSlot photo) {
+    final index = _suggestedLabels.indexOf(photo.label);
+    return index < 0 ? _suggestedLabels.length : index;
+  }
+
+  final all = [...photos, slot];
+  final ordered = [for (var i = 0; i < all.length; i++) (i, all[i])]
+    ..sort((a, b) {
+      final byRank = rank(a.$2).compareTo(rank(b.$2));
+      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+    });
+  return [
+    for (var i = 0; i < ordered.length; i++)
+      ordered[i].$2.copyWith(isPrimary: i == 0),
+  ];
+}
 
 class PhotoManagerScreen extends ConsumerStatefulWidget {
   const PhotoManagerScreen({super.key});
@@ -198,10 +226,10 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
                 OptionTile(
                   label: homiziText(context, label),
                   icon: switch (label) {
-                    'Bedroom' => RealLifeIcons.privateRoom,
+                    'Room' => RealLifeIcons.privateRoom,
                     'Kitchen' => RealLifeIcons.fridge,
-                    'Bathroom' => RealLifeIcons.bathroom,
-                    'Exterior' => RealLifeIcons.house,
+                    'WC' => RealLifeIcons.bathroom,
+                    'Building exterior' => RealLifeIcons.house,
                     _ => RealLifeIcons.furnished,
                   },
                   selected: false,
@@ -273,15 +301,19 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
       return;
     }
     final photos = ref.read(listingDraftProvider).photos;
-    ref.read(listingDraftProvider.notifier).setPhotos([
-      ...photos,
-      PhotoSlot(
-        label: _suggestedLabels[photos.length % _suggestedLabels.length],
-        isPrimary: photos.isEmpty,
-        bytes: framed.bytes,
-        contentType: type,
-      ),
-    ]);
+    ref
+        .read(listingDraftProvider.notifier)
+        .setPhotos(
+          _withSlot(
+            photos,
+            PhotoSlot(
+              label: _nextLabel(photos),
+              isPrimary: photos.isEmpty,
+              bytes: framed.bytes,
+              contentType: type,
+            ),
+          ),
+        );
     setState(() => _note = null);
   }
 
@@ -376,14 +408,17 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
 
   void _addEmptySlot({String? label}) {
     final photos = ref.read(listingDraftProvider).photos;
-    ref.read(listingDraftProvider.notifier).setPhotos([
-      ...photos,
-      PhotoSlot(
-        label:
-            label ?? _suggestedLabels[photos.length % _suggestedLabels.length],
-        isPrimary: photos.isEmpty,
-      ),
-    ]);
+    ref
+        .read(listingDraftProvider.notifier)
+        .setPhotos(
+          _withSlot(
+            photos,
+            PhotoSlot(
+              label: label ?? _nextLabel(photos),
+              isPrimary: photos.isEmpty,
+            ),
+          ),
+        );
   }
 }
 
