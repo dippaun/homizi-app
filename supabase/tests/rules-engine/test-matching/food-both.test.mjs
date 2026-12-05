@@ -6,7 +6,12 @@ import fs from 'fs';
 import assert from 'assert/strict';
 
 const db = new PGlite();
-const file = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+const harnessSql = (text) => text.includes('homizi_schema_missing')
+  ? text.split(/\r?\n/).filter((line) =>
+      !line.includes('homizi_schema_missing') && !/^\s*\\(if|endif|gset)\b/.test(line)
+    ).join('\n')
+  : text;
+const file = (f) => harnessSql(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
 await db.exec(file('./stub.sql'));
 await db.exec(file('./seed.sql'));
 await db.exec(fs.readFileSync(process.argv[2], 'utf8'));

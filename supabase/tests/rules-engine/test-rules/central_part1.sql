@@ -1,3 +1,7 @@
+-- On a migrated database this harness is already applied.
+-- psql (supabase test db) skips the body. The pglite runner strips these lines.
+select case when to_regclass('auth.users') is null then 1 else 0 end as homizi_schema_missing \gset
+\if :homizi_schema_missing
 -- Applied by Grok Bot with Deep's approval (29 Nov 2026, question card t194s1702).
 -- Deep's central_registration.sql, unchanged except the marked REVIEW FIX
 -- blocks: read models moved behind security_invoker views, anon revoked,
@@ -852,3 +856,4 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+\endif

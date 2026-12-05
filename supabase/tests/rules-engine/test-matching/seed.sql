@@ -1,3 +1,7 @@
+-- On a migrated database this harness is already applied.
+-- psql (supabase test db) skips the body. The pglite runner strips these lines.
+select case when to_regclass('auth.users') is null then 1 else 0 end as homizi_schema_missing \gset
+\if :homizi_schema_missing
 -- people
 insert into public.users values ('a0000000-0000-0000-0000-000000000001'),('b0000000-0000-0000-0000-000000000002'),('c0000000-0000-0000-0000-000000000003'),('d0000000-0000-0000-0000-000000000004');
 -- A: Ananya, tenant, Pune, Baner/Aundh, 12-16k, 15 Jan, 1bhk, semi/furnished, veg, early, rarely guests, office, tidy 4
@@ -26,3 +30,4 @@ insert into public.properties (id,host_user_id,title,locality,city,property_type
  ('10000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000003','2BHK Hadapsar','Hadapsar','Pune','apartment','unfurnished',62000,0,'2027-03-01',18.502,73.926,true,true,'{family}',false),
  ('10000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000003','Room Aundh','Aundh','Pune','private_room','furnished',17000,500,'2027-01-20',18.558,73.807,false,false,'{female}',true);
 insert into public.property_features values ('10000000-0000-0000-0000-000000000001','bedrooms','1'),('10000000-0000-0000-0000-000000000002','bedrooms','2');
+\endif

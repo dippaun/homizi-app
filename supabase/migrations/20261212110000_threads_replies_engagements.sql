@@ -422,6 +422,16 @@ begin
   if kind <> 'user' and listed is null then
     return null;
   end if;
+  -- A like can name a person who is not in public.users yet. The
+  -- engagement row is a mirror; it must not abort the interest.
+  if who is not null and not exists (
+    select 1 from public.users u where u.id = who
+  ) then
+    if kind = 'user' then
+      return null;
+    end if;
+    who := null;
+  end if;
   update public.card_engagements e
      set updated_at = now()
    where e.actor_user_id = new.actor_user_id

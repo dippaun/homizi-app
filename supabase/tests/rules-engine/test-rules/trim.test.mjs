@@ -1,7 +1,12 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'fs';
 import assert from 'assert/strict';
-const here = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+const harnessSql = (text) => text.includes('homizi_schema_missing')
+  ? text.split(/\r?\n/).filter((line) =>
+      !line.includes('homizi_schema_missing') && !/^\s*\\(if|endif|gset)\b/.test(line)
+    ).join('\n')
+  : text;
+const here = (f) => harnessSql(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
 const db = new PGlite();
 for (const f of ['prelude.sql', 'central_part1.sql', 'central_seed.sql', 'prelude2.sql',
                   '../../../migrations/' + '20261208100000_matching_single_source.sql',
