@@ -210,6 +210,7 @@ select is(
 
 -- 6. Seekers from another city stay off this broker's list.
 reset role;
+select tests.clear_authentication();
 update public.account_roles
 set status = 'active'
 where user_id in (
@@ -222,6 +223,7 @@ select tests.authenticate_as('e2e_far');
 set local role authenticated;
 select public.start_role_registration('tenant');
 reset role;
+select tests.clear_authentication();
 update public.account_roles
 set status = 'active'
 where user_id = tests.get_supabase_uid('e2e_far') and role = 'tenant';
