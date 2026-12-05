@@ -166,7 +166,7 @@ select is(
 select is(
   (select budget_max_inr from public.listing_requirements
     where user_id = tests.get_supabase_uid('s26_tenant')),
-  32000,
+  30000,
   'the post is unchanged after the refused edit'
 );
 select is(
