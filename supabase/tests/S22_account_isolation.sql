@@ -155,6 +155,7 @@ select is(
   'the owner inquiry count is the one incoming like'
 );
 
+reset role;
 select tests.authenticate_as('iso_guest');
 set local role authenticated;
 select is(
@@ -163,6 +164,7 @@ select is(
   'the guest match count is the same pair'
 );
 
+reset role;
 select tests.authenticate_as('iso_owner');
 set local role authenticated;
 select ok(
