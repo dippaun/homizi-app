@@ -82,20 +82,21 @@ class _PropertySwipePageState extends ConsumerState<PropertySwipePage>
     final source = _source(discovery.listings);
     final visible = orderListingsByCity(source, ref.watch(feedCityProvider));
     final scores = watchListingScores(ref, [for (final row in visible) row.id]);
-    final ranked = [...visible]..sort((a, b) {
-      final left = scores[a.id];
-      final right = scores[b.id];
-      if (left == null && right == null) {
-        return 0;
-      }
-      if (left == null) {
-        return 1;
-      }
-      if (right == null) {
-        return -1;
-      }
-      return right.compareTo(left);
-    });
+    final ranked = [...visible]
+      ..sort((a, b) {
+        final left = scores[a.id];
+        final right = scores[b.id];
+        if (left == null && right == null) {
+          return 0;
+        }
+        if (left == null) {
+          return 1;
+        }
+        if (right == null) {
+          return -1;
+        }
+        return right.compareTo(left);
+      });
     const blank = PropertyMatchScore(
       percent: null,
       topReasons: [],
@@ -105,8 +106,7 @@ class _PropertySwipePageState extends ConsumerState<PropertySwipePage>
     );
     final scored = [
       for (final listing in ranked)
-        if (!_gone.contains(listing.id) &&
-            !discovery.hidesFromFeed(listing.id))
+        if (!_gone.contains(listing.id) && !discovery.hidesFromFeed(listing.id))
           ScoredProperty(listing: listing, score: blank),
     ];
     final deck = filterScoredProperties(

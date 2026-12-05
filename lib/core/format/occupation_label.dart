@@ -13,13 +13,14 @@ String humanOccupationLabel(String raw) {
     'both' => 'Student or professional',
     'actor' || 'actors' => 'Actor',
     'others' || 'other' => 'Other',
-    _ => value.contains('_')
-        ? value
-              .split('_')
-              .where((part) => part.isNotEmpty)
-              .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-              .join(' ')
-        : value,
+    _ =>
+      value.contains('_')
+          ? value
+                .split('_')
+                .where((part) => part.isNotEmpty)
+                .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+                .join(' ')
+          : value,
   };
 }
 

@@ -152,10 +152,7 @@ void main() {
   });
 
   test('an empty property type does not score as a full match', () {
-    const subject = MatchSubject(
-      rentInr: 15000,
-      propertyType: 'apartment',
-    );
+    const subject = MatchSubject(rentInr: 15000, propertyType: 'apartment');
     final emptyType = scoreMatch(
       seeker: const SeekerMatchInput(budgetMinInr: 10000, budgetMaxInr: 20000),
       subject: subject,

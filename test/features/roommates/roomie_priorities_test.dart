@@ -239,8 +239,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    GoRouter.of(tester.element(find.byKey(const Key('home-screen'))))
-        .go(RoutePaths.explore);
+    GoRouter.of(
+      tester.element(find.byKey(const Key('home-screen'))),
+    ).go(RoutePaths.explore);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 

@@ -34,10 +34,7 @@ final fitBatcherProvider = Provider<FitBatcher>((ref) {
   return FitBatcher(ref.watch(fitClientProvider));
 });
 
-final listingFitProvider = FutureProvider.family<FitResult?, String>((
-  ref,
-  id,
-) {
+final listingFitProvider = FutureProvider.family<FitResult?, String>((ref, id) {
   if (!isUuid(id)) {
     return Future<FitResult?>.value();
   }

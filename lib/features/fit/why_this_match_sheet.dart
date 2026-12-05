@@ -25,13 +25,14 @@ class WhyThisMatchSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final factors = [...fit.factors]..sort((a, b) {
-      final byWeight = b.weight.compareTo(a.weight);
-      if (byWeight != 0) {
-        return byWeight;
-      }
-      return a.key.compareTo(b.key);
-    });
+    final factors = [...fit.factors]
+      ..sort((a, b) {
+        final byWeight = b.weight.compareTo(a.weight);
+        if (byWeight != 0) {
+          return byWeight;
+        }
+        return a.key.compareTo(b.key);
+      });
     final theme = Theme.of(context);
     return SafeArea(
       child: ListView(

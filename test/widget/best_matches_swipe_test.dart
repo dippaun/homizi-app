@@ -261,10 +261,7 @@ void main() {
   ) async {
     final bandra = demoHomeById('lst_match_bandra');
     expect(bandra, isNotNull);
-    await pump(tester, [
-      RankedHome(listing: bandra!,
-      ),
-    ]);
+    await pump(tester, [RankedHome(listing: bandra!)]);
 
     expect(
       find.byKey(const Key('property-card-lst_match_bandra')),

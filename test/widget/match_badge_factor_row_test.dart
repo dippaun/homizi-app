@@ -115,34 +115,31 @@ void main() {
     expect(fit.factors.first.learnedLine, 'Counts more from your likes');
   });
 
-  testWidgets('MatchBadge shows a tilde when estimated and the must-have line', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: HomiziTheme.light(),
-        home: Scaffold(
-          body: Column(
-            children: [
-              MatchBadge(fit: _fit(score: 82, estimated: true, band: 'good')),
-              MatchBadge(
-                fit: _fit(
-                  score: 49,
-                  band: 'misses_must',
-                  missesMust: true,
+  testWidgets(
+    'MatchBadge shows a tilde when estimated and the must-have line',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: HomiziTheme.light(),
+          home: Scaffold(
+            body: Column(
+              children: [
+                MatchBadge(fit: _fit(score: 82, estimated: true, band: 'good')),
+                MatchBadge(
+                  fit: _fit(score: 49, band: 'misses_must', missesMust: true),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    expect(find.text('~82%'), findsOneWidget);
-    expect(find.text('Good match'), findsOneWidget);
-    expect(find.text('49%'), findsOneWidget);
-    expect(find.text('Misses a must-have'), findsOneWidget);
-    expect(find.text('Great match'), findsNothing);
-  });
+      );
+      expect(find.text('~82%'), findsOneWidget);
+      expect(find.text('Good match'), findsOneWidget);
+      expect(find.text('49%'), findsOneWidget);
+      expect(find.text('Misses a must-have'), findsOneWidget);
+      expect(find.text('Great match'), findsNothing);
+    },
+  );
 
   testWidgets('FactorRow maps state, must-have, assumed, and learned lines', (
     tester,

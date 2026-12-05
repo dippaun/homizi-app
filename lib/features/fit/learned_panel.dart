@@ -62,7 +62,9 @@ class _BodyState extends ConsumerState<_Body> {
       refreshFits(ref.read(fitEpochProvider.notifier));
       ref.invalidate(learnedWeightsProvider);
       if (mounted) {
-        setState(() => _note = 'Reset. The next matches use your saved priorities.');
+        setState(
+          () => _note = 'Reset. The next matches use your saved priorities.',
+        );
       }
     } on Object {
       if (mounted) {

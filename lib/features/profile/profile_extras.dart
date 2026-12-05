@@ -183,15 +183,17 @@ class ProfileMediaStore {
     final bytes = await picked.readAsBytes();
     final path = '${user.id.toLowerCase()}/$position.jpg';
     try {
-      await client.storage.from('profile-photos').uploadBinary(
-        path,
-        bytes,
-        fileOptions: const FileOptions(
-          upsert: true,
-          contentType: 'image/jpeg',
-          cacheControl: '0',
-        ),
-      );
+      await client.storage
+          .from('profile-photos')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+              cacheControl: '0',
+            ),
+          );
       final raw = await client.rpc<dynamic>(
         'save_profile_photo',
         params: {'p_position': position, 'p_storage_path': path},
@@ -362,12 +364,17 @@ class _ProfileExtrasPanelState extends State<ProfileExtrasPanel> {
 
   Widget _photos(BuildContext context) {
     final store = ProfileMediaStore.tryLive();
-    final byPosition = {for (final photo in _media.photos) photo.position: photo};
+    final byPosition = {
+      for (final photo in _media.photos) photo.position: photo,
+    };
     final count = widget.own ? 6 : _media.photos.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(homiziText(context, 'Photos'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(
+          homiziText(context, 'Photos'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -423,7 +430,10 @@ class _ProfileExtrasPanelState extends State<ProfileExtrasPanel> {
                       ),
               ),
               child: url == null && widget.own
-                  ? const Icon(Icons.add_a_photo_outlined, color: HomiziColors.inkSoft)
+                  ? const Icon(
+                      Icons.add_a_photo_outlined,
+                      color: HomiziColors.inkSoft,
+                    )
                   : null,
             ),
           ),

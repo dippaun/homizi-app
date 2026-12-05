@@ -691,10 +691,7 @@ class HostTenantPriorities {
     DateTime? availableFrom,
     DateTime? today,
   }) {
-    return copyWith(
-      propertyId: id,
-      propertyLabel: label,
-    );
+    return copyWith(propertyId: id, propertyLabel: label);
   }
 
   /// The legacy host rank list (`priority_rank`, [SavedRanks]).
@@ -802,7 +799,6 @@ class HostTenantPriorities {
     );
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // Storage: the device first, then `priority_preferences` when that table is

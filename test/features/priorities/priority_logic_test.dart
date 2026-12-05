@@ -137,9 +137,7 @@ void main() {
   });
 
   test('a must-have budget miss drops the listing below 40%', () {
-    final p = seedTenantPriorities(
-      requirement: _req,
-    ).copyWith(
+    final p = seedTenantPriorities(requirement: _req).copyWith(
       saved: true,
       budgetMinInr: 10000,
       budgetMaxInr: 15000,

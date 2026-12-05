@@ -41,22 +41,12 @@ class SupabaseFitClient implements FitClient {
 
   @override
   Future<Map<String, FitResult>> flatFit(List<String> listingIds) {
-    return _map(
-      'flat_fit',
-      'p_listing_ids',
-      listingIds,
-      kind: 'listing',
-    );
+    return _map('flat_fit', 'p_listing_ids', listingIds, kind: 'listing');
   }
 
   @override
   Future<Map<String, FitResult>> flatmateFit(List<String> userIds) {
-    return _map(
-      'flatmate_fit',
-      'p_user_ids',
-      userIds,
-      kind: 'flatmate',
-    );
+    return _map('flatmate_fit', 'p_user_ids', userIds, kind: 'flatmate');
   }
 
   @override
@@ -153,14 +143,7 @@ class FitBatcher {
     waiting[id] = completer;
     if (!flushing()) {
       mark(true);
-      unawaited(
-        _flush(
-          done: done,
-          waiting: waiting,
-          mark: mark,
-          load: load,
-        ),
-      );
+      unawaited(_flush(done: done, waiting: waiting, mark: mark, load: load));
     }
     return completer.future;
   }
