@@ -117,6 +117,11 @@ begin
       where rp.user_id = p_target_id
         and rp.discoverable is true
         and rp.open_to_flatmates is true
+      union all
+      select 1
+      from public.listing_requirements r
+      where r.user_id = p_target_id
+        and r.status = 'published'
     ), exists (select 1 from public.users u where u.id = p_target_id)
       into v_owner, v_visible, v_found;
   end if;
@@ -501,7 +506,7 @@ as $fn$
     union all
     select rp.user_id, pr.display_name, rp.age, pr.occupation, pr.avatar_path,
            rp.city, rp.localities, rp.budget_min_inr, rp.budget_max_inr,
-           rp.move_in_date, rp.gender, rp.thoughts
+           rp.move_in_date, rp.gender, pr.public_bio
     from public.roommate_profiles rp
     left join public.profiles pr on pr.user_id = rp.user_id
     where rp.discoverable is true
@@ -670,6 +675,126 @@ begin
   return jsonb_build_object('ok', true);
 end;
 $fn$;
+
+-- Phone and email live on private_contacts for accounts that have not
+-- copied them onto account_contacts yet. Consent still decides the scope.
+create or replace function public.get_contact_visibility(p_match_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_match public.matches;
+  v_other uuid;
+  v_consent public.contact_consents;
+  v_mobile text;
+  v_email text;
+begin
+  if v_uid is null then
+    return jsonb_build_object('visible', false, 'reason', 'unauthenticated');
+  end if;
+  select * into v_match from public.matches where id = p_match_id;
+  if not found
+     or (v_uid <> v_match.participant_a and v_uid <> v_match.participant_b) then
+    return jsonb_build_object('visible', false, 'reason', 'not_found');
+  end if;
+  if v_match.status <> 'active' then
+    return jsonb_build_object('visible', false, 'reason', 'match_inactive');
+  end if;
+  v_other := case
+    when v_uid = v_match.participant_a then v_match.participant_b
+    else v_match.participant_a
+  end;
+  if exists (
+    select 1 from public.blocks
+    where (blocker_id = v_uid and blocked_user_id = v_other)
+       or (blocker_id = v_other and blocked_user_id = v_uid)
+  ) then
+    return jsonb_build_object('visible', false, 'reason', 'blocked');
+  end if;
+  select * into v_consent
+  from public.contact_consents
+  where match_id = p_match_id
+    and granted_by = v_other
+    and revoked_at is null;
+  if not found then
+    return jsonb_build_object('visible', false, 'reason', 'consent_required');
+  end if;
+  select coalesce(nullif(btrim(ac.mobile), ''), nullif(btrim(pc.phone), '')),
+         coalesce(nullif(btrim(ac.email), ''), nullif(btrim(pc.email), ''))
+    into v_mobile, v_email
+  from public.users u
+  left join public.account_contacts ac on ac.user_id = u.id
+  left join public.private_contacts pc on pc.user_id = u.id
+  where u.id = v_other;
+  return jsonb_strip_nulls(jsonb_build_object(
+    'visible', true,
+    'reason', 'granted',
+    'phone', case when v_consent.scope in ('phone', 'phone_and_email') then v_mobile else null end,
+    'email', case when v_consent.scope in ('email', 'phone_and_email') then v_email else null end
+  ));
+end;
+$fn$;
+
+revoke all on function public.get_contact_visibility(uuid) from public, anon;
+grant execute on function public.get_contact_visibility(uuid) to authenticated;
+
+-- Opted-in published briefs against the caller's own listings.
+-- Security invoker: a draft or a hidden brief stays invisible.
+create or replace function public.seekers_for_my_listings()
+returns table (
+  requirement_id uuid,
+  listing_id uuid,
+  display_name text,
+  city text,
+  localities text[],
+  budget_min_inr integer,
+  budget_max_inr integer,
+  room_type text,
+  seeker_kind text,
+  about_me text,
+  profession text,
+  match_percent integer
+)
+language sql
+stable
+security invoker
+set search_path = public
+as $fn$
+  select distinct on (r.id)
+    r.id,
+    p.id,
+    coalesce(ai.public_name, pr.display_name),
+    r.city,
+    r.localities,
+    r.budget_min_inr,
+    r.budget_max_inr,
+    array_to_string(coalesce(r.room_type, '{}'::text[]), ', '),
+    r.seeker_kind,
+    r.about_me,
+    array_to_string(coalesce(r.profession, '{}'::text[]), ', '),
+    scored.match_percent
+  from public.properties as p
+  join public.listing_requirements as r
+    on r.status = 'published'
+   and r.discoverable
+   and r.user_id <> auth.uid()
+  left join public.profiles as pr
+    on pr.user_id = r.user_id
+  left join public.account_identity as ai
+    on ai.user_id = r.user_id
+  cross join lateral (
+    select public.requirement_listing_match(p.id, r.id) as match_percent
+  ) as scored
+  where p.host_user_id = auth.uid()
+    and p.status in ('published', 'draft')
+  order by r.id, scored.match_percent desc, p.id;
+$fn$;
+
+revoke all on function public.seekers_for_my_listings() from public, anon;
+grant execute on function public.seekers_for_my_listings() to authenticated;
 
 revoke all on function public.record_kyc_consent(text) from public, anon;
 revoke all on function public.delete_my_verification() from public, anon;
