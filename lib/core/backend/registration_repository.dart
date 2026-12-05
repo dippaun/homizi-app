@@ -1882,7 +1882,9 @@ abstract final class RegistrationRepository {
     }
   }
 
-  /// Yes posts a roommate card. No keeps the flag false so the banner stays off.
+  /// Saves the tenant's own yes or no to "find me as a flatmate". It writes
+  /// that one flag only. What the tenant is looking for stays exactly as they
+  /// answered it, because the finder lists every opted-in tenant.
   static Future<void> setRoommateSeeker(bool posted) async {
     final id = userId;
     final client = _client;
@@ -1891,23 +1893,9 @@ abstract final class RegistrationRepository {
     }
     try {
       await startRole('tenant');
-      final current = await client
-          .from('role_tenant')
-          .select('looking_for')
-          .eq('user_id', id)
-          .maybeSingle();
-      final looking = <String>[
-        for (final item in _strings(current?['looking_for']))
-          if (RegistrationCodec.lookingFor(item) != null)
-            RegistrationCodec.lookingFor(item)!,
-      ];
-      if (posted && !looking.contains('flatmate')) {
-        looking.add('flatmate');
-      }
       await client.from('role_tenant').upsert({
         'user_id': id,
         'discoverable_as_flatmate': posted,
-        if (looking.isNotEmpty) 'looking_for': looking,
       });
     } on Object catch (error) {
       debugPrint('role_tenant: $error');
