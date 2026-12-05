@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
@@ -84,6 +85,7 @@ class HomeTenantFeed extends ConsumerWidget {
                   else if (row.rentInr > 0)
                     '${formatInr(row.rentInr)}/mo',
                 ].join(' · '),
+                trailing: _HomeFitPill(listingId: row.id),
                 onTap: () => context.push(RoutePaths.listing(row.id)),
               ),
             const SizedBox(height: 8),
@@ -183,6 +185,27 @@ class HomeMyListings extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The server's flat_fit percent for one home row, 0% included.
+/// Nothing shows while it loads, so no number is guessed.
+class _HomeFitPill extends ConsumerWidget {
+  const _HomeFitPill({required this.listingId});
+
+  final String listingId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final score = watchListingFit(ref, listingId)?.score;
+    if (score == null) {
+      return const SizedBox.shrink();
+    }
+    return HandoffPill(
+      pillKey: Key('home-feed-fit-$listingId'),
+      label: homiziText(context, '$score% match'),
+      tone: HandoffTone.caution,
     );
   }
 }
