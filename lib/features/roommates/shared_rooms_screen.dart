@@ -11,10 +11,11 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/discovery/domain/listing_match.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
-import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_qualities.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/occupancy_search_screen.dart';
@@ -40,8 +41,17 @@ class SharedRoomsScreen extends ConsumerWidget {
     final roomie = entry == OccupancyEntry.roomie;
     final homes = ref.watch(sharedHomesProvider);
     final need = ref.watch(occupancyNeedProvider);
-    final score = ref.watch(sharedHomeScoreProvider);
-    final ranked = rankSharedHomes(homes.homes, need, score);
+    // Order by the rules engine's own score (flat_fit). A home without a
+    // server score ranks after the ones that have one and shows no badge.
+    final scores = watchListingScores(ref, [
+      for (final home in homes.homes) home.listing.id,
+    ]);
+    final ranked = rankSharedHomes(
+      homes.homes,
+      need,
+      (home) =>
+          ListingMatch(score: scores[home.listing.id] ?? -1, factors: const []),
+    );
     final list = _HomesList(
       ranked: ranked,
       need: need,
@@ -259,9 +269,11 @@ class SharedHomeCard extends ConsumerWidget {
       photos: home.listing.photoAssets,
       photoSeed: home.id,
       verified: home.listing.listingVerified || home.listing.hostVerified,
-      matchPercent: row.match.showBadge ? row.match.score : null,
-      matchKey: Key('shared-match-${home.id}'),
-      onMatchTap: () => showMatchBreakdown(context, match: row.match),
+      matchBadge: ListingFitBadge(
+        listingId: home.listing.id,
+        badgeKey: Key('shared-match-${home.id}'),
+        hideWithoutScore: true,
+      ),
       onTap: () => context.push(SharedHomePaths.home(home.id)),
       chips: [
         HomiziCardChip(home.tag),
@@ -400,12 +412,6 @@ class _NewRoomiesState extends ConsumerState<_NewRoomies> {
               separatorBuilder: (context, index) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final person = deck[index];
-                final percent = scoreFinderPerson(
-                  snapshot.requirements,
-                  person,
-                  ask: snapshot.ask,
-                  saved: snapshot.requirementsSaved,
-                ).percent;
                 return HomiziMatchCard(
                   cardKey: Key('shared-roomie-${person.id}'),
                   title: person.name,
@@ -421,7 +427,11 @@ class _NewRoomiesState extends ConsumerState<_NewRoomies> {
                   ],
                   photoSeed: person.id,
                   verified: person.seeker.trust.anyIdentity,
-                  matchPercent: percent,
+                  matchBadge: FlatmateFitBadge(
+                    userId: person.id,
+                    badgeKey: Key('shared-roomie-match-${person.id}'),
+                    hideWithoutScore: true,
+                  ),
                   onTap: () =>
                       context.push(RoutePaths.roommatePerson(person.id)),
                   chips: [

@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -23,7 +24,11 @@ class SearchDeckScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(signedInProvider);
-    final listings = homeSwipeListings(ref.watch(locatedListingsProvider));
+    final located = ref.watch(locatedListingsProvider);
+    final listings = homeSwipeListings(
+      located,
+      scores: watchListingScores(ref, [for (final row in located) row.id]),
+    );
     return Scaffold(
       key: const Key('search-deck-screen'),
       backgroundColor: HomiziColors.soft,

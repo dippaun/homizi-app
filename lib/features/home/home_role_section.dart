@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/discovery/domain/listing_sort.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_models.dart';
@@ -46,7 +47,14 @@ class HomeTenantFeed extends ConsumerWidget {
     if (pgOwner || role == HomiziRole.host || role == HomiziRole.broker) {
       return const SizedBox.shrink();
     }
-    final rows = ref.watch(locatedListingsProvider).take(3).toList();
+    final located = ref.watch(locatedListingsProvider);
+    // Highest server match first. A home with no score yet goes last.
+    final scores = watchListingScores(ref, [for (final row in located) row.id]);
+    final rows = sortListings(
+      located,
+      ListingSort.bestMatch,
+      matchScores: scores,
+    ).take(3).toList();
     if (rows.isEmpty) return const SizedBox.shrink();
     return Padding(
       key: const Key('home-tenant-feed'),

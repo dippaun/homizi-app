@@ -11,7 +11,6 @@ import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/domain/thread_state.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/features/session/session_state.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ChatFailure implements Exception {
@@ -28,10 +27,10 @@ final chatRepositoryProvider = Provider<ChatRepository?>((ref) {
   final config = ref.watch(appConfigProvider);
   final forceDemo = ref.watch(forceDemoModeProvider);
   final session = ref.watch(sessionProvider);
+  // Any signed-in account can chat. The session phase (consent, role pick)
+  // is about onboarding, not about whether the person may send a message.
   final signedIn =
-      session.phase == SessionPhase.ready &&
-      session.userId != null &&
-      isUuid(session.userId!);
+      session.hasAccount && session.userId != null && isUuid(session.userId!);
   if (!config.connectsToSupabase || forceDemo || !signedIn) {
     return null;
   }
