@@ -766,7 +766,7 @@ as $fn$
   select distinct on (r.id)
     r.id,
     p.id,
-    coalesce(ai.public_name, pr.display_name),
+    pr.display_name,
     r.city,
     r.localities,
     r.budget_min_inr,
@@ -783,8 +783,6 @@ as $fn$
    and r.user_id <> auth.uid()
   left join public.profiles as pr
     on pr.user_id = r.user_id
-  left join public.account_identity as ai
-    on ai.user_id = r.user_id
   cross join lateral (
     select public.requirement_listing_match(p.id, r.id) as match_percent
   ) as scored
