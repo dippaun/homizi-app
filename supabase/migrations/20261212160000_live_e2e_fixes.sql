@@ -324,4 +324,27 @@ $$;
 revoke all on function public.start_role_registration(public.registration_role) from public, anon;
 grant execute on function public.start_role_registration(public.registration_role) to authenticated;
 
+-- The signed-in app reads and writes its own rows on these tables.
+-- RLS still limits each statement to auth.uid(). The privilege was missing,
+-- so a new account could not select or save its lifestyle and identity.
+grant select, insert, update on
+  public.account_identity,
+  public.account_contacts,
+  public.account_consents,
+  public.identity_checks,
+  public.account_roles,
+  public.account_offices,
+  public.role_tenant,
+  public.role_tenant_lifestyle,
+  public.role_owner,
+  public.role_pg_owner,
+  public.role_broker
+to authenticated;
+
+grant select on
+  public.registration_steps,
+  public.registration_fields,
+  public.registration_documents
+to authenticated;
+
 commit;
