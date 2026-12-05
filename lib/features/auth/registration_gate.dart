@@ -72,6 +72,13 @@ final registrationGateProvider = FutureProvider<bool>((ref) async {
   if (savedWire != null && !isHomiziRoleWire(session.homiziWire)) {
     ref.read(sessionProvider.notifier).noteSavedRole(savedWire);
   }
+  // The server answered and its `next` is not home: a role is still in
+  // progress (or none is picked). A saved name and role row alone do not
+  // finish registration. Only a missing answer falls back to local checks.
+  final next = account?['next'];
+  if (next is String && next.isNotEmpty) {
+    return next != 'home';
+  }
   var displayName = registrationPublicName(account);
   final roleWire = savedWire ?? session.homiziWire;
   if (displayName.length < 2) {
