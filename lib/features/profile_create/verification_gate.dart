@@ -8,7 +8,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
-import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 
 /// True when this person can message, chat, or show interest.
@@ -103,10 +102,7 @@ Future<void> guardVerifiedAction(
   ref.read(pendingVerifiedActionProvider.notifier).arm(action);
   final router = GoRouter.maybeOf(context);
   if (router != null) {
-    await router.push(RoutePaths.profileCreate);
+    await router.push('${RoutePaths.registerPlan}?role=tenant');
     return;
   }
-  await Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(builder: (context) => const ProfileCreateScreen()),
-  );
 }

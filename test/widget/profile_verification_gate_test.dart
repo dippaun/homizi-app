@@ -9,7 +9,6 @@ import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/account/demo_account_gateway.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
-import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 
@@ -120,7 +119,7 @@ class _RouterHostState extends State<_RouterHost> {
       ),
       GoRoute(
         path: RoutePaths.profileCreate,
-        builder: (context, state) => const ProfileCreateScreen(),
+        builder: (context, state) => const Scaffold(body: Text('Plan')),
       ),
       GoRoute(
         path: RoutePaths.home,

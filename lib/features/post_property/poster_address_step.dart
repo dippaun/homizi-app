@@ -5,6 +5,7 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/homizi_map_view.dart';
 import 'package:homizi/core/location/location_models.dart';
+import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
@@ -225,28 +226,24 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
           onChanged: (value) => _emit(street: value),
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('poster-locality'),
-          controller: _locality,
-          textCapitalization: TextCapitalization.words,
-          decoration: postFieldDecoration(
-            context,
-            'Locality',
-            Icons.place_outlined,
-          ),
-          onChanged: (value) => _emit(locality: value),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('poster-city'),
-          controller: _city,
-          textCapitalization: TextCapitalization.words,
-          decoration: postFieldDecoration(
-            context,
-            'City',
-            Icons.location_city_outlined,
-          ),
-          onChanged: (value) => _emit(city: value),
+        CityLocalityField(
+          cityKey: const Key('poster-city'),
+          localityKey: const Key('poster-locality'),
+          addKey: const Key('poster-add-locality'),
+          maxLocalities: 1,
+          city: _city.text,
+          localities: [
+            if (_locality.text.trim().isNotEmpty)
+              PickedPlace(label: _locality.text.trim()),
+          ],
+          onChanged: (selection) {
+            final place = selection.localities.isEmpty
+                ? ''
+                : selection.localities.first.label;
+            _city.text = selection.city;
+            _locality.text = place;
+            _emit(city: selection.city, locality: place);
+          },
         ),
         const SizedBox(height: 12),
         TextField(

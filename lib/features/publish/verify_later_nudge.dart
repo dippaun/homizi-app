@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/profile_create/profile_create_screen.dart';
 
 /// Soft reminder after a brief or home is already live.
 class VerifyLaterNudge extends StatelessWidget {
@@ -50,16 +49,8 @@ class VerifyLaterNudge extends StatelessWidget {
                   onPressed: () {
                     final router = GoRouter.maybeOf(context);
                     if (router != null) {
-                      // The finished profile page returned straight to
-                      // Home. Open the identity step itself.
                       router.push(RoutePaths.verifyIdentity);
-                      return;
                     }
-                    Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const ProfileCreateScreen(),
-                      ),
-                    );
                   },
                   child: Text(homiziText(context, 'Verify now')),
                 ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
@@ -81,6 +82,37 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     _areas = chips;
     _area = TextEditingController(text: chips.isEmpty ? storedAreas : '');
     _about = TextEditingController(text: draft.about);
+    unawaited(_prefillContact());
+  }
+
+  var _profileContact = false;
+
+  Future<void> _prefillContact() async {
+    final identity = await RegistrationRepository.ownIdentity();
+    final contacts = await RegistrationRepository.ownContacts();
+    if (!mounted) {
+      return;
+    }
+    final public = identity?['public_name']?.toString().trim() ?? '';
+    final mobile = contacts?['mobile']?.toString().trim() ?? '';
+    final email = contacts?['email']?.toString().trim() ?? '';
+    if (_name.text.trim().isEmpty && public.length >= 2) {
+      _name.text = public;
+    }
+    if (_mobile.text.trim().isEmpty && mobile.length >= 10) {
+      _mobile.text = mobile;
+    }
+    if (_email.text.trim().isEmpty && email.contains('@')) {
+      _email.text = email;
+    }
+    _syncContact();
+    final ready =
+        _name.text.trim().length >= 2 &&
+        _mobile.text.replaceAll(RegExp(r'\D'), '').length >= 10 &&
+        _email.text.contains('@');
+    if (ready) {
+      setState(() => _profileContact = true);
+    }
   }
 
   @override
@@ -130,7 +162,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
 
   void _continueType() {
     setState(() {
-      _page = 1;
+      _page = _profileContact ? 2 : 1;
       _note = null;
     });
   }

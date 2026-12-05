@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/features/auth/otp/indian_phone_field.dart';
 import 'package:homizi/features/listings/photo_file_picker.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
@@ -54,6 +55,7 @@ class _OwnerContactFieldsState extends ConsumerState<OwnerContactFields> {
   late final TextEditingController _name;
   late final TextEditingController _mobile;
   late final TextEditingController _email;
+  var _known = false;
 
   @override
   void initState() {
@@ -65,6 +67,48 @@ class _OwnerContactFieldsState extends ConsumerState<OwnerContactFields> {
     _name.addListener(_sync);
     _mobile.addListener(_sync);
     _email.addListener(_sync);
+    unawaited(_prefill());
+  }
+
+  Future<void> _prefill() async {
+    final identity = await RegistrationRepository.ownIdentity();
+    final contacts = await RegistrationRepository.ownContacts();
+    if (!mounted) {
+      return;
+    }
+    final savedName =
+        [
+              identity?['public_name'],
+              identity?['first_name'],
+              identity?['surname'],
+            ]
+            .whereType<String>()
+            .map((part) => part.trim())
+            .where((part) => part.isNotEmpty);
+    final name = savedName.isEmpty
+        ? ''
+        : (identity?['public_name']?.toString().trim().isNotEmpty == true
+              ? identity!['public_name'].toString().trim()
+              : savedName.join(' '));
+    final mobile = contacts?['mobile']?.toString().trim() ?? '';
+    final email = contacts?['email']?.toString().trim() ?? '';
+    if (_name.text.trim().isEmpty && name.length >= 2) {
+      _name.text = name;
+    }
+    if (_mobile.text.trim().isEmpty && mobile.length >= 10) {
+      _mobile.text = mobile;
+    }
+    if (_email.text.trim().isEmpty && email.contains('@')) {
+      _email.text = email;
+    }
+    _sync();
+    final ready =
+        _name.text.trim().length >= 2 &&
+        _mobile.text.replaceAll(RegExp(r'\D'), '').length >= 10 &&
+        _email.text.contains('@');
+    if (ready) {
+      setState(() => _known = true);
+    }
   }
 
   @override
@@ -94,6 +138,9 @@ class _OwnerContactFieldsState extends ConsumerState<OwnerContactFields> {
 
   @override
   Widget build(BuildContext context) {
+    if (_known) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -130,11 +130,13 @@ class SocialSnapshot {
     final seen = <String>{};
     final rows = <SocialPerson>[];
     for (final like in _mine(targetType: 'user')) {
-      final person = people[like.targetId];
-      if (person == null || !seen.add(person.id)) {
+      final person =
+          people[like.targetId] ??
+          SocialPerson(id: like.targetId, name: '', city: '');
+      if (!seen.add(person.id)) {
         continue;
       }
-      if (!_personInCity(person, viewerCity)) {
+      if (!_keptInCity(person.city, viewerCity)) {
         continue;
       }
       rows.add(person);
@@ -142,15 +144,32 @@ class SocialSnapshot {
     return rows;
   }
 
+  /// Flats, PG listings, broker listings, and requirement likes.
   List<SocialHome> outgoingHomes(String viewerCity) {
     final seen = <String>{};
     final rows = <SocialHome>[];
-    for (final like in _mine(targetType: 'property')) {
-      final home = homes[like.targetId];
-      if (home == null || !seen.add(home.id)) {
+    for (final like in likes) {
+      if (like.actorId != selfId) {
         continue;
       }
-      if (!_homeInCity(home, viewerCity)) {
+      if (like.targetType != 'property' &&
+          like.targetType != 'listing_requirement') {
+        continue;
+      }
+      final home =
+          homes[like.targetId] ??
+          SocialHome(
+            id: like.targetId,
+            title: like.targetType == 'listing_requirement'
+                ? 'Looking for a place'
+                : 'Listing',
+            city: '',
+            hostUserId: '',
+          );
+      if (!seen.add(home.id)) {
+        continue;
+      }
+      if (!_keptInCity(home.city, viewerCity)) {
         continue;
       }
       rows.add(home);
@@ -170,10 +189,13 @@ class SocialSnapshot {
           person = SocialPerson(id: like.actorId, name: '', city: viewerCity);
         }
       }
-      if (person == null || !seen.add(person.id)) {
+      if (person == null) {
+        person = SocialPerson(id: like.actorId, name: '', city: '');
+      }
+      if (!seen.add(person.id)) {
         continue;
       }
-      if (!_personInCity(person, viewerCity)) {
+      if (!_keptInCity(person.city, viewerCity)) {
         continue;
       }
       rows.add(person);
@@ -317,20 +339,21 @@ class SocialSnapshot {
     return rows;
   }
 
-  /// No saved city keeps the row. A saved city keeps the same city only.
-  bool _personInCity(SocialPerson person, String viewerCity) {
+  /// A missing city stays. A saved city keeps the same city only.
+  bool _keptInCity(String itemCity, String viewerCity) {
     final city = viewerCity.trim();
-    if (city.isEmpty) {
+    final theirs = itemCity.trim();
+    if (city.isEmpty || theirs.isEmpty) {
       return true;
     }
-    return sameMemberCity(person.city, city);
+    return sameMemberCity(theirs, city);
+  }
+
+  bool _personInCity(SocialPerson person, String viewerCity) {
+    return _keptInCity(person.city, viewerCity);
   }
 
   bool _homeInCity(SocialHome home, String viewerCity) {
-    final city = viewerCity.trim();
-    if (city.isEmpty) {
-      return true;
-    }
-    return sameMemberCity(home.city, city);
+    return _keptInCity(home.city, viewerCity);
   }
 }

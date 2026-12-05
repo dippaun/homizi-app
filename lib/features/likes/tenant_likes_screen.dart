@@ -169,11 +169,7 @@ int _likedCount(WidgetRef ref) {
   final graph = _liveGraph(ref);
   if (graph != null) {
     final city = ref.watch(feedCityProvider);
-    final live =
-        graph.outgoingPeople(city).length +
-        graph.outgoingHomes(city).length +
-        graph.incomingPeople(city).length;
-    return live > shown ? live : shown;
+    return graph.outgoingPeople(city).length + graph.outgoingHomes(city).length;
   }
   return shown;
 }
