@@ -385,6 +385,7 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
             fieldKey: widget.localityKey,
             labelText: 'Locality',
             hintText: 'Search inside ${widget.city}',
+            restrictToCity: widget.city,
             stackedLabel: true,
             pickOnly: true,
             includedPrimaryTypes: const ['sublocality', 'neighborhood'],

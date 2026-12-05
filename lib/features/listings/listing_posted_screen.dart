@@ -6,7 +6,9 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/broker_flow/broker_listing_extras.dart';
+import 'package:homizi/features/host_flow/listing_spec.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/listing_payload.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/publish/unverified_badge.dart';
@@ -49,13 +51,21 @@ class ListingPostedScreen extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: Image.asset(
-                  draft.photos.isEmpty
-                      ? 'assets/images/real/living.webp'
-                      : assetForPhoto(draft.photos.first),
+                // The host's own cover photo; no stock image stands in.
+                child: SizedBox(
                   height: 180,
                   width: double.infinity,
-                  fit: BoxFit.cover,
+                  child: draft.photos.isEmpty
+                      ? const ColoredBox(
+                          color: HomiziColors.mist,
+                          child: Icon(
+                            Icons.photo_outlined,
+                            color: HomiziColors.muted,
+                          ),
+                        )
+                      : ListingSlotImage(
+                          photo: orderedPhotoSlots(draft.photos).first,
+                        ),
                 ),
               ),
               const SizedBox(height: 16),

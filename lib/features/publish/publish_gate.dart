@@ -180,7 +180,17 @@ Future<bool> finishListingPublish(
             body: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
-                Text(homiziText(pageContext, result.message)),
+                Consumer(
+                  builder: (_, docsRef, _) => Text(
+                    key: const Key('listing-docs-message'),
+                    homiziText(
+                      pageContext,
+                      docsRef.watch(ownerDocsProvider).ready
+                          ? 'Documents added. Go back and tap Publish again.'
+                          : result.message,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 OwnerVerifyPanel(
                   onVerifyLater: () => Navigator.of(pageContext).maybePop(),

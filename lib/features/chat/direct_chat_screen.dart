@@ -20,8 +20,8 @@ import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
-/// Thread with one other profile. Realtime when both ids are uuids.
-/// Demo and other non-uuid profiles stay in [LocalDirectChatStore].
+/// Thread with one other profile, always on the server with realtime.
+/// When the server cannot open it, the real error shows; nothing is faked.
 class DirectChatScreen extends ConsumerStatefulWidget {
   const DirectChatScreen({
     required this.otherUserId,
@@ -55,9 +55,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
   var _busy = false;
   String? _note;
   String? _conversationId;
-  var _local = true;
   List<ChatMessage> _messages = const [];
-  StreamSubscription<List<ChatMessage>>? _localLive;
   StreamSubscription<ChatMessage>? _remoteLive;
 
   @override
@@ -72,7 +70,6 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
 
   @override
   void dispose() {
-    unawaited(_localLive?.cancel());
     unawaited(_remoteLive?.cancel());
     _body.dispose();
     _scroll.dispose();
@@ -98,9 +95,16 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
     final repo = ref.read(chatRepositoryProvider);
     if (repo == null || _demoPerson) {
       _remember();
-      _bindLocal();
+      setState(() {
+        _loading = false;
+        _note = 'Chat needs a signed-in account on both sides.';
+      });
       return;
     }
+    setState(() {
+      _loading = true;
+      _note = null;
+    });
     try {
       final id = await repo.openDirect(
         otherUserId: widget.otherUserId,
@@ -112,7 +116,6 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
         return;
       }
       setState(() {
-        _local = false;
         _conversationId = id;
         _messages = messages;
         _loading = false;
@@ -126,9 +129,11 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
       if (!mounted) {
         return;
       }
-      _note = error.message;
       _remember();
-      _bindLocal();
+      setState(() {
+        _loading = false;
+        _note = 'Could not open this chat. ${error.message}';
+      });
     }
   }
 
@@ -141,24 +146,6 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
       listingTitle: widget.listingTitle ?? '',
       locality: widget.place ?? '',
     );
-  }
-
-  void _bindLocal() {
-    final store = ref.read(localDirectChatsProvider);
-    setState(() {
-      _local = true;
-      _loading = false;
-      _messages = store.messagesFor(widget.otherUserId);
-    });
-    _offerGreeting(_messages.isEmpty);
-    _localLive = store.watch(widget.otherUserId).listen((messages) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _messages = messages);
-      _jumpToEnd();
-    });
-    _jumpToEnd();
   }
 
   void _bindRemote(ChatRepository repo, String conversationId) {
@@ -199,25 +186,26 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
 
   Future<void> _send() async {
     final text = _body.text;
+    if (text.trim().isEmpty) {
+      return;
+    }
     if (containsContactText(text)) {
       setState(() => _note = ThreadCopy.contactRejected);
       return;
     }
     setState(() => _busy = true);
     try {
-      if (_local || _conversationId == null) {
-        ref.read(localDirectChatsProvider).send(widget.otherUserId, text);
-      } else {
-        final repo = ref.read(chatRepositoryProvider);
-        if (repo == null) {
-          ref.read(localDirectChatsProvider).send(widget.otherUserId, text);
-        } else {
-          await repo.send(_conversationId!, text);
-          final messages = await repo.loadMessages(_conversationId!);
-          if (mounted) {
-            setState(() => _messages = messages);
-          }
-        }
+      final repo = ref.read(chatRepositoryProvider);
+      final id = _conversationId;
+      if (repo == null || id == null) {
+        throw const ChatFailure(
+          'This chat is not open. Go back and try again.',
+        );
+      }
+      await repo.send(id, text);
+      final messages = await repo.loadMessages(id);
+      if (mounted) {
+        setState(() => _messages = messages);
       }
       if (!mounted) {
         return;
@@ -322,11 +310,13 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
               ListingFitBadge(
                 listingId: widget.listingId!.trim(),
                 badgeKey: const Key('chat-match-badge'),
+                hideWithoutScore: true,
               )
             else if (isUuid(widget.otherUserId))
               FlatmateFitBadge(
                 userId: widget.otherUserId,
                 badgeKey: const Key('chat-match-badge'),
+                hideWithoutScore: true,
               ),
             if (widget.otherUserId.isNotEmpty)
               IconButton(
@@ -372,6 +362,19 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                       child: LiveNotice(
                         key: const Key('chat-note'),
                         message: homiziText(context, _note!),
+                      ),
+                    ),
+                  if (_conversationId == null && !_demoPerson)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const Key('chat-retry'),
+                          onPressed: () => unawaited(_open()),
+                          icon: const Icon(Icons.refresh),
+                          label: Text(homiziText(context, 'Try again')),
+                        ),
                       ),
                     ),
                   Expanded(
@@ -501,7 +504,9 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                             foregroundColor: HomiziColors.ink,
                             minimumSize: const Size(48, 48),
                           ),
-                          onPressed: _busy ? null : () => unawaited(_send()),
+                          onPressed: _busy || _conversationId == null
+                              ? null
+                              : () => unawaited(_send()),
                           icon: const Icon(Icons.send, size: 18),
                           label: Text(homiziText(context, 'Send')),
                         ),

@@ -336,13 +336,9 @@ class _BrokerFlowScreenState extends ConsumerState<BrokerFlowScreen> {
     return null;
   }
 
-  String? _nearbyIssue() {
-    if (_draft.nearby.length < nearbyKinds.length ||
-        _draft.nearby.any((place) => place.name.trim().isEmpty)) {
-      return 'Add a name for each nearby place. Leave distance blank if maps cannot measure it.';
-    }
-    return null;
-  }
+  // Nearby places are optional: only Maps results or the owner's own
+  // entries are kept, so an empty row is not a gap.
+  String? _nearbyIssue() => null;
 
   String? _livingIssue() {
     if (_draft.parkingKind.isEmpty) {

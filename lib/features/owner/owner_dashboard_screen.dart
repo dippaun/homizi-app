@@ -620,6 +620,11 @@ class _InterestedTenantTile extends ConsumerWidget {
     final budget = person.budgetMinInr != null && person.budgetMaxInr != null
         ? '${formatInr(person.budgetMinInr!)}–${formatInr(person.budgetMaxInr!)}'
         : null;
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final matched =
+        graph != null &&
+        graph.live &&
+        graph.activeMatchIds.containsKey(person.userId);
     return HomiziMatchCard(
       title: person.displayName,
       price: budget,
@@ -636,35 +641,53 @@ class _InterestedTenantTile extends ConsumerWidget {
       ],
       lines: [if (person.about.isNotEmpty) person.about],
       actions: [
-        HomiziCardAction(
-          tooltip: 'Like back',
-          icon: Icons.favorite_border,
-          label: 'Like back',
-          actionKey: Key('like-back-${person.userId}'),
-          primary: true,
-          onPressed: () {
-            unawaited(() async {
-              final error = await ref
-                  .read(socialGraphProvider.notifier)
-                  .likePerson(person.userId);
-              if (!context.mounted) {
-                return;
-              }
-              if (error != null) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(error)));
-                return;
-              }
-              await openProfileChat(
+        if (matched)
+          HomiziCardAction(
+            tooltip: 'Message',
+            icon: Icons.chat_bubble_outline,
+            label: 'Message',
+            actionKey: Key('message-${person.userId}'),
+            primary: true,
+            onPressed: () => unawaited(
+              openProfileChat(
                 context,
                 ref,
                 otherUserId: person.userId,
                 name: person.displayName,
-              );
-            }());
-          },
-        ),
+                avatarUrl: person.avatarUrl,
+              ),
+            ),
+          )
+        else
+          HomiziCardAction(
+            tooltip: 'Like back',
+            icon: Icons.favorite_border,
+            label: 'Like back',
+            actionKey: Key('like-back-${person.userId}'),
+            primary: true,
+            onPressed: () {
+              unawaited(() async {
+                final error = await ref
+                    .read(socialGraphProvider.notifier)
+                    .likePerson(person.userId);
+                if (!context.mounted) {
+                  return;
+                }
+                if (error != null) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(error)));
+                  return;
+                }
+                await openProfileChat(
+                  context,
+                  ref,
+                  otherUserId: person.userId,
+                  name: person.displayName,
+                );
+              }());
+            },
+          ),
       ],
     );
   }

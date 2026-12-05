@@ -178,8 +178,9 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('interest-note')), findsNothing);
-    expect(find.text('Added to Liked'), findsOneWidget);
+    // The page stays open and confirms the interest on the bar.
+    expect(find.byKey(const Key('interest-note')), findsOneWidget);
+    expect(find.text('Interest sent'), findsWidgets);
     expect(find.textContaining('+91'), findsNothing);
     expect(find.textContaining('@'), findsNothing);
   });

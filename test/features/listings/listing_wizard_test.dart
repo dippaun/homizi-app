@@ -4,18 +4,8 @@ import 'package:homizi/features/listings/domain/listing_payload.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 
 void main() {
-  test('a locality gets stable nearby estimates the owner can edit', () {
-    final first = nearbyPlacesFor(city: 'Mumbai', locality: 'Bandra West');
-    final again = nearbyPlacesFor(city: 'Mumbai', locality: '  bandra west ');
-    expect(first.map((place) => place.kind), nearbyKinds);
-    expect(again, first);
-    expect(first.every((place) => place.name.isNotEmpty), isTrue);
-    expect(first.every((place) => place.hasDistance), isTrue);
-    expect(first.first.name, contains('Bandra West'));
-    expect(
-      first.singleWhere((place) => place.kind == 'airport').name,
-      'Chhatrapati Shivaji Airport',
-    );
+  test('nearby rows are never invented before Maps answers', () {
+    expect(nearbyPlacesFor(city: 'Mumbai', locality: 'Bandra West'), isEmpty);
     expect(nearbyPlacesFor(city: 'Mumbai', locality: ' '), isEmpty);
   });
 

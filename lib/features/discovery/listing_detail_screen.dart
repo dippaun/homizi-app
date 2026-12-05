@@ -41,6 +41,7 @@ import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -251,7 +252,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       );
       return;
     }
-    _toastAndLeave('Added to Liked');
+    // Stay on the home so the person sees the confirmation.
+    setState(
+      () => _note = 'Interest sent. The owner sees you in Interested tenants.',
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(homiziText(context, 'Interest sent'))),
+    );
   }
 
   Future<void> _skip(Listing listing) async {
@@ -347,16 +354,22 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final labels =
         _galleryLabels ?? galleryLabelsForAssets(listing.photoAssets);
     final cost = publishedHome?.cost ?? rentingCostForListing(listing);
+    final selfId = ref.watch(sessionProvider).userId ?? '';
+    final ownListing = selfId.isNotEmpty && listing.hostUserId == selfId;
     return HandoffScaffold(
-      bottom: ListingActionBar(
-        saved: saved,
-        busy: discovery.busy,
-        note: _note,
-        onSkip: () => unawaited(_skip(listing)),
-        onSave: () => unawaited(_toggleSave(listing.id)),
-        onInterested: () => unawaited(_like(listing)),
-        price: formatInr(listing.rentInr),
-      ),
+      // The owner's own home has no Skip, Save or I'm Interested.
+      bottom: ownListing
+          ? null
+          : ListingActionBar(
+              interestSent: discovery.likedIds.contains(listing.id),
+              saved: saved,
+              busy: discovery.busy,
+              note: _note,
+              onSkip: () => unawaited(_skip(listing)),
+              onSave: () => unawaited(_toggleSave(listing.id)),
+              onInterested: () => unawaited(_like(listing)),
+              price: formatInr(listing.rentInr),
+            ),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [

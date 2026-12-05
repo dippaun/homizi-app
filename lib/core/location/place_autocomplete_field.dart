@@ -96,6 +96,7 @@ class PlaceAutocompleteField extends ConsumerStatefulWidget {
     this.stackedLabel = false,
     this.pickOnly = false,
     this.biasRadiusMeters,
+    this.restrictToCity,
     super.key,
   });
 
@@ -141,6 +142,10 @@ class PlaceAutocompleteField extends ConsumerStatefulWidget {
 
   /// Override the autocomplete bias circle. City search uses a wide one.
   final double? biasRadiusMeters;
+
+  /// When set, only places in this city are suggested. Places only biases
+  /// by distance, so other cities are dropped here.
+  final String? restrictToCity;
 
   @override
   ConsumerState<PlaceAutocompleteField> createState() =>
@@ -242,7 +247,9 @@ class _PlaceAutocompleteFieldState
       if (!mounted || widget.controller.text.trim() != query) {
         return;
       }
-      setState(() => _suggestions = places);
+      setState(
+        () => _suggestions = placesInCity(places, widget.restrictToCity),
+      );
     } on Object {
       if (!mounted || widget.controller.text.trim() != query) {
         return;
@@ -522,4 +529,21 @@ class _PlaceAutocompleteFieldState
       ),
     );
   }
+}
+
+/// [places] in [city] only. A blank [city] keeps every place.
+List<PlaceSuggestion> placesInCity(List<PlaceSuggestion> places, String? city) {
+  final want = city?.trim().toLowerCase() ?? '';
+  if (want.isEmpty) {
+    return places;
+  }
+  return [
+    for (final place in places)
+      if ((place.city?.trim().toLowerCase() ?? '') == want ||
+          ((place.city?.trim() ?? '').isEmpty &&
+              '${place.label} ${place.address ?? ''}'.toLowerCase().contains(
+                want,
+              )))
+        place,
+  ];
 }

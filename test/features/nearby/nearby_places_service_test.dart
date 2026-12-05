@@ -73,30 +73,30 @@ class _Places implements LocationService {
 }
 
 void main() {
-  test('a missing key caches the estimate and does not call Places', () async {
-    final places = _Places(false);
-    final service = NearbyPlacesService(location: places);
-    final first = await service.load(
-      cacheKey: 'lst_koramangala',
-      city: 'Bengaluru',
-      locality: 'Koramangala',
-      latitude: 12.935,
-      longitude: 77.624,
-    );
-    final second = await service.load(
-      cacheKey: 'lst_koramangala',
-      city: 'Bengaluru',
-      locality: 'Koramangala',
-      latitude: 12.935,
-      longitude: 77.624,
-    );
-    expect(places.nearbyCalls, 0);
-    expect(identical(first, second), isTrue);
-    expect(first, hasLength(9));
-    expect(first.first.kind, 'metro');
-    expect(first.first.km, isNotNull);
-    expect(first.first.live, isFalse);
-  });
+  test(
+    'a missing key shows no invented places and does not call Places',
+    () async {
+      final places = _Places(false);
+      final service = NearbyPlacesService(location: places);
+      final first = await service.load(
+        cacheKey: 'lst_koramangala',
+        city: 'Bengaluru',
+        locality: 'Koramangala',
+        latitude: 12.935,
+        longitude: 77.624,
+      );
+      final second = await service.load(
+        cacheKey: 'lst_koramangala',
+        city: 'Bengaluru',
+        locality: 'Koramangala',
+        latitude: 12.935,
+        longitude: 77.624,
+      );
+      expect(places.nearbyCalls, 0);
+      expect(identical(first, second), isTrue);
+      expect(first, isEmpty);
+    },
+  );
 
   test(
     'Places names are cached and a failed follow-up is not repeated',
@@ -123,7 +123,8 @@ void main() {
       expect(metro.live, isTrue);
       expect(metro.kmLabel, '0.8 km');
       expect(metro.minutesLabel, '8 min');
-      expect(rows, hasLength(9));
+      // Only kinds Places found are shown; nothing is filled in.
+      expect(rows.every((row) => row.live), isTrue);
     },
   );
 }

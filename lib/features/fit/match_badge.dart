@@ -133,6 +133,7 @@ class ListingFitBadge extends ConsumerWidget {
     required this.listingId,
     this.compact = true,
     this.badgeKey,
+    this.hideWithoutScore = false,
     super.key,
   });
 
@@ -140,9 +141,15 @@ class ListingFitBadge extends ConsumerWidget {
   final bool compact;
   final Key? badgeKey;
 
+  /// Shows nothing until the server has a real score, instead of 0%.
+  final bool hideWithoutScore;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loaded = watchListingFit(ref, listingId);
+    if (hideWithoutScore && (loaded == null || !loaded.hasScore)) {
+      return const SizedBox.shrink();
+    }
     final fit = loaded != null && loaded.hasScore
         ? loaded
         : FitResult(
@@ -171,6 +178,7 @@ class FlatmateFitBadge extends ConsumerWidget {
     required this.userId,
     this.compact = true,
     this.badgeKey,
+    this.hideWithoutScore = false,
     super.key,
   });
 
@@ -178,9 +186,15 @@ class FlatmateFitBadge extends ConsumerWidget {
   final bool compact;
   final Key? badgeKey;
 
+  /// Shows nothing until the server has a real score, instead of 0%.
+  final bool hideWithoutScore;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loaded = watchFlatmateFit(ref, userId);
+    if (hideWithoutScore && (loaded == null || !loaded.hasScore)) {
+      return const SizedBox.shrink();
+    }
     final fit = loaded != null && loaded.hasScore
         ? loaded
         : FitResult(

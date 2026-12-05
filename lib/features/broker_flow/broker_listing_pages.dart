@@ -5,7 +5,9 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/broker_flow/broker_listing_extras.dart';
 import 'package:homizi/features/discovery/data/locality_seed.dart';
+import 'package:homizi/features/host_flow/listing_spec.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/listing_payload.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
 import 'package:homizi/features/publish/unverified_badge.dart';
@@ -851,7 +853,7 @@ class BrokerPhotosPage extends StatelessWidget {
                 index: index + 1,
                 label: photoSequence[index],
                 done: labels.contains(photoSequence[index]),
-                asset: _assetFor(draft, photoSequence[index]),
+                photo: _photoFor(draft, photoSequence[index]),
               ),
           ],
         ),
@@ -889,10 +891,10 @@ class BrokerPhotosPage extends StatelessWidget {
     );
   }
 
-  String? _assetFor(ListingDraft draft, String label) {
+  PhotoSlot? _photoFor(ListingDraft draft, String label) {
     for (final photo in draft.photos) {
       if (photo.label == label) {
-        return assetForPhoto(photo);
+        return photo;
       }
     }
     return null;
@@ -916,7 +918,7 @@ class BrokerReviewPage extends StatelessWidget {
     final rent = draft.rentInr ?? 0;
     final photo = draft.photos.isEmpty
         ? null
-        : assetForPhoto(draft.photos.first);
+        : orderedPhotoSlots(draft.photos).first;
     final config = _configLabel(draft.configuration);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -940,12 +942,7 @@ class BrokerReviewPage extends StatelessWidget {
                       width: double.infinity,
                       child: photo == null
                           ? const ColoredBox(color: HomiziColors.mist)
-                          : Image.asset(
-                              photo,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const ColoredBox(color: HomiziColors.mist),
-                            ),
+                          : ListingSlotImage(photo: photo),
                     ),
                     const Positioned(
                       left: 12,
@@ -1340,13 +1337,13 @@ class _PhotoTile extends StatelessWidget {
     required this.index,
     required this.label,
     required this.done,
-    required this.asset,
+    required this.photo,
   });
 
   final int index;
   final String label;
   final bool done;
-  final String? asset;
+  final PhotoSlot? photo;
 
   @override
   Widget build(BuildContext context) {
@@ -1355,15 +1352,10 @@ class _PhotoTile extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (asset == null)
+          if (photo == null)
             const ColoredBox(color: HomiziColors.mist)
           else
-            Image.asset(
-              asset!,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  const ColoredBox(color: HomiziColors.mist),
-            ),
+            ListingSlotImage(photo: photo!),
           Positioned(
             left: 6,
             right: 6,

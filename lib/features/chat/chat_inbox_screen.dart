@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/supabase/missing_relation.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/split_section.dart';
@@ -111,28 +110,12 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
       if (repo == null) {
         return _withOpened(const []);
       }
-      try {
-        return _withOpened(await repo.listConversations());
-      } on ChatFailure catch (error) {
-        if (isMissingRelation(error) ||
-            error.message == unavailableYetMessage) {
-          return _withOpened(const []);
-        }
-        rethrow;
-      }
+      return _withOpened(await repo.listConversations());
     }
     if (repo == null) {
       return _withOpened(await gateway.listConversations());
     }
-    try {
-      final remote = await repo.listConversations();
-      return _withOpened(remote);
-    } on ChatFailure catch (error) {
-      if (isMissingRelation(error) || error.message == unavailableYetMessage) {
-        return _withOpened(await gateway.listConversations());
-      }
-      rethrow;
-    }
+    return _withOpened(await repo.listConversations());
   }
 
   List<ConversationPreview> _withOpened(List<ConversationPreview> rows) {
