@@ -7,7 +7,6 @@ import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
-import 'package:homizi/features/tenant/tenant_intent.dart';
 
 /// Old role homes and long wizards. Choosing a role must not open these.
 const legacyRolePaths = <String>{
@@ -21,12 +20,13 @@ const legacyRolePaths = <String>{
 };
 
 String setupPathFor(String wire) {
-  return switch (wire) {
-    'host' => readyLocation('host'),
-    'broker' => RoutePaths.partnerSetup,
-    'roommate' => RoutePaths.sharerSetup,
-    _ => RoutePaths.personalize,
+  final role = switch (wire) {
+    'host' || 'owner' => 'owner',
+    'broker' || 'partner' => 'broker',
+    'pg_owner' => 'pg_owner',
+    _ => 'tenant',
   };
+  return '${RoutePaths.registerPlan}?role=$role';
 }
 
 String homePathFor(String wire) {
@@ -58,11 +58,6 @@ Future<String?> persistChosenRole(WidgetRef ref, String wire) async {
 /// Opens the short setup for [wire]. Owners skip the property questions and
 /// land on the ready screen. A pending host profile still resumes.
 void openRoleSetup(BuildContext context, WidgetRef ref, String wire) {
-  if (wire == 'tenant' &&
-      ref.read(tenantIntentProvider) == TenantIntent.profile) {
-    context.go(RoutePaths.tenantSetup);
-    return;
-  }
   if (wire == 'host') {
     final pending = ref.read(hostIntentProvider).afterAuth;
     ref.read(hostIntentProvider.notifier).consumeAuth();
@@ -76,10 +71,7 @@ void openRoleSetup(BuildContext context, WidgetRef ref, String wire) {
 }
 
 String readyLocation(String wire) {
-  return Uri(
-    path: RoutePaths.roleReady,
-    queryParameters: {'role': wire},
-  ).toString();
+  return setupPathFor(wire);
 }
 
 HomiziRole? roleFromWire(String? wire) => homiziRoleFromWire(wire);

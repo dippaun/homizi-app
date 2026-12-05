@@ -246,6 +246,7 @@ abstract final class RegistrationRepository {
   static Future<Map<String, dynamic>?> plan(
     String role, {
     bool refresh = false,
+    bool afterPost = false,
   }) async {
     lastPlanError = null;
     final wire = RegistrationCodec.registrationRole(role) ?? 'tenant';
@@ -260,8 +261,9 @@ abstract final class RegistrationRepository {
           : 'This device is signed in as a different profile. Sign in again to load your questions.';
       return null;
     }
-    if (!refresh && _plans[wire] != null) {
-      return _plans[wire];
+    final cacheKey = afterPost ? '$wire:after' : wire;
+    if (!refresh && _plans[cacheKey] != null) {
+      return _plans[cacheKey];
     }
     final client = _client;
     if (client == null) {
@@ -271,20 +273,20 @@ abstract final class RegistrationRepository {
     try {
       final raw = await client.rpc<dynamic>(
         'get_registration_plan',
-        params: {'p_role': wire},
+        params: {'p_role': wire, if (afterPost) 'p_after_post': true},
       );
       if (raw is Map) {
         final decoded = Map<String, dynamic>.from(raw);
-        _plans[wire] = decoded;
+        _plans[cacheKey] = decoded;
         return decoded;
       }
       lastPlanError = 'The questions could not be loaded.';
     } on Object catch (error) {
       debugPrint('get_registration_plan: $error');
       lastPlanError = _planRpcMessage(error);
-      return _plans[wire];
+      return _plans[cacheKey];
     }
-    return _plans[wire];
+    return _plans[cacheKey];
   }
 
   static String _planRpcMessage(Object error) {
@@ -329,6 +331,17 @@ abstract final class RegistrationRepository {
       rethrow;
     } on PostgrestException catch (error) {
       final message = error.message.trim();
+      if (message.contains('on its own screen')) {
+        final linked = await client.rpc<dynamic>(
+          'save_linked_registration_answer',
+          params: {'p_role': wire, 'p_field': fieldKey, 'p_value': value},
+        );
+        if (linked is Map) {
+          final decoded = Map<String, dynamic>.from(linked);
+          _plans[wire] = decoded;
+          return decoded;
+        }
+      }
       throw RegistrationSaveException(
         message.isEmpty ? 'That answer could not be saved.' : message,
       );
@@ -717,15 +730,22 @@ abstract final class RegistrationRepository {
 
     final tenant = await ownTenant();
     final identity = await ownIdentity();
+    final contacts = await ownContacts();
     final birth = _date(values['date_of_birth']);
     final languages = _strings(values['languages']);
     final looking = _strings(values['looking_for']);
     var next = draft.copyWith(
-      firstName: keep(draft.firstName, _text(values['first_name'])),
-      surname: keep(draft.surname, _text(values['surname'])),
+      firstName: keep(
+        draft.firstName,
+        _text(values['first_name']) ?? _text(identity?['first_name']),
+      ),
+      surname: keep(
+        draft.surname,
+        _text(values['surname']) ?? _text(identity?['surname']),
+      ),
       nickname: keep(
         draft.nickname,
-        _text(values['public_name'])?.split(' ').first,
+        _text(values['public_name']) ?? _text(identity?['public_name']),
       ),
       city: keep(
         draft.city,
@@ -782,8 +802,14 @@ abstract final class RegistrationRepository {
       birthDay: draft.birthDay ?? birth?.day,
       birthMonth: draft.birthMonth ?? birth?.month,
       birthYear: draft.birthYear ?? birth?.year,
-      email: keep(draft.email, _text(values['email'])),
-      mobile: keep(draft.mobile, _digits(_text(values['mobile']))),
+      email: keep(
+        draft.email,
+        _text(values['email']) ?? _text(contacts?['email']),
+      ),
+      mobile: keep(
+        draft.mobile,
+        _digits(_text(values['mobile']) ?? _text(contacts?['mobile'])),
+      ),
       termsAccepted: draft.termsAccepted || values['consent_terms'] == true,
       privacyAccepted:
           draft.privacyAccepted || values['consent_privacy'] == true,
@@ -821,7 +847,9 @@ abstract final class RegistrationRepository {
             RegistrationCodec.registrationRole(role)!,
       };
       if (roles.isEmpty) {
-        roles.add('tenant');
+        await _identity(client, id, draft);
+        await _contacts(client, id, draft);
+        return;
       }
       for (final role in roles) {
         await startRole(role);
@@ -1323,6 +1351,28 @@ abstract final class RegistrationRepository {
       return null;
     }
     return Map<String, dynamic>.from(row);
+  }
+
+  static Future<Map<String, dynamic>?> ownContacts() async {
+    final id = userId;
+    final client = _client;
+    if (id == null || client == null) {
+      return null;
+    }
+    try {
+      final row = await client
+          .from('account_contacts')
+          .select()
+          .eq('user_id', id)
+          .maybeSingle();
+      if (row == null) {
+        return null;
+      }
+      return Map<String, dynamic>.from(row);
+    } on Object catch (error) {
+      debugPrint('account_contacts: $error');
+      return null;
+    }
   }
 
   static Future<Map<String, dynamic>?> ownIdentity() async {
@@ -2025,6 +2075,14 @@ abstract final class RegistrationRepository {
     }
     if (public.length >= 2 && public.length <= 40) {
       row['public_name'] = public;
+      try {
+        await client.from('profiles').upsert({
+          'user_id': id,
+          'display_name': public,
+        });
+      } on Object catch (error) {
+        debugPrint('profiles.display_name: $error');
+      }
     }
     final birth = _birth(draft);
     if (birth != null) {

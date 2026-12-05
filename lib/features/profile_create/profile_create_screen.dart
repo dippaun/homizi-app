@@ -417,6 +417,12 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         _step = _advancePastFilled(_step);
       }
     });
+    if (widget.focusStep != null && _stepSatisfied(_step) && mounted) {
+      final router = GoRouter.maybeOf(context);
+      if (router != null && router.canPop()) {
+        router.pop();
+      }
+    }
   }
 
   /// Office on the next page is the company. A name already saved is kept
@@ -726,6 +732,24 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
         return;
       }
       setState(() => _saving = false);
+      return;
+    }
+    if (widget.focusStep != null) {
+      _markStepAnswered();
+      setState(() => _saving = true);
+      try {
+        await _persist();
+      } on Object {
+        // The draft is already in memory. The plan keeps the answer.
+      }
+      if (!mounted) {
+        return;
+      }
+      setState(() => _saving = false);
+      final router = GoRouter.maybeOf(context);
+      if (router != null && router.canPop()) {
+        router.pop();
+      }
       return;
     }
     _markStepAnswered();
@@ -1553,7 +1577,9 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
     final stepNumber = _showDone
         ? profileCreateStepCount
         : (_step + 1).clamp(1, profileCreateStepCount);
-    final stepLabel = 'Step $stepNumber of $profileCreateStepCount';
+    final stepLabel = widget.focusStep == null
+        ? 'Step $stepNumber of $profileCreateStepCount'
+        : title;
     return RepaintBoundary(
       key: const Key('profile-create-shot'),
       child: PopScope(
@@ -1843,7 +1869,7 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
           textCapitalization: TextCapitalization.words,
           includedPrimaryTypes: const ['(cities)'],
           nearbyLocalities: catalogCitySuggestions(),
-          biasRadiusMeters: 2000000,
+          biasRadiusMeters: 50000,
           prefixIcon: const Icon(
             RealLifeIcons.pin,
             color: HomiziColors.logoOrange,
@@ -3014,10 +3040,10 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       case profileStepRole:
         return draft.roles.isNotEmpty;
       case profileStepBasic:
-        return profilePublicName(draft).length >= 2 &&
-            draft.city.trim().isNotEmpty &&
-            (!engineShowsDetail(EngineDetail.occupation) ||
-                validateOccupation(draft.occupation) == null);
+        return profilePublicName(draft).length >= 2;
+      case profileStepContact:
+        return draft.mobileVerified ||
+            draft.mobile.replaceAll(RegExp(r'\D'), '').length >= 10;
       case profileStepOffice:
         final office = ref.read(officeRepositoryProvider).primary;
         return office != null && office.hasCoordinates;
@@ -3026,6 +3052,9 @@ class _ProfileCreateScreenState extends ConsumerState<ProfileCreateScreen> {
       case profileStepAadhaar:
         return _skipIdCheck;
       case profileStepLifestyle:
+        if (!draft.needsLifestyle) {
+          return true;
+        }
         return (draft.smoking ?? '').isNotEmpty &&
             (draft.food ?? '').isNotEmpty &&
             (draft.drinking ?? '').isNotEmpty;

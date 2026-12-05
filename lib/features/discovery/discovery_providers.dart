@@ -40,7 +40,12 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
   final DemoDiscoveryGateway _local;
 
   @override
-  DiscoveryState? get cachedOrNull => _local.cachedOrNull;
+  DiscoveryState? get cachedOrNull {
+    if (Supabase.instance.client.auth.currentUser != null) {
+      return null;
+    }
+    return _local.cachedOrNull;
+  }
 
   @override
   Future<DiscoveryState> load() async {
@@ -69,7 +74,10 @@ class _DemoFallbackDiscovery implements DiscoveryGateway {
         return row;
       }
     } catch (_) {
-      // The local catalog still opens a card the feed already showed.
+      // A signed-in account never falls back to the sample catalog.
+    }
+    if (Supabase.instance.client.auth.currentUser != null) {
+      return null;
     }
     return _local.listingById(id);
   }

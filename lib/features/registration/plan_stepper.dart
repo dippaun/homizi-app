@@ -11,9 +11,7 @@ import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
-import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -144,7 +142,7 @@ class _PlanStepperState extends State<PlanStepper> {
     final keys = [for (final field in current.steps[index].fields) field.key];
     for (final key in keys) {
       final field = plan.fieldByKey(key);
-      if (field == null || field.linkedScreen) {
+      if (field == null) {
         continue;
       }
       final touched = _touched.contains(key);
@@ -164,7 +162,15 @@ class _PlanStepperState extends State<PlanStepper> {
         }
         continue;
       }
-      if (!touched && !field.required) {
+      if (!touched && field.state != 'answered') {
+        if (field.required) {
+          setState(() {
+            _plan = plan;
+            _saving = false;
+            _errors[key] = 'Pick an answer.';
+          });
+          return;
+        }
         continue;
       }
       final value = _payload(field);
@@ -301,19 +307,16 @@ class _PlanStepperState extends State<PlanStepper> {
       });
       return;
     }
-    HomiziBackButton.leave(context);
-  }
-
-  Future<void> _open(RegistrationField field) async {
-    final open = widget.onOpen;
-    if (open == null) {
+    final after = GoRouterState.of(context).uri.queryParameters['after'];
+    if (after == 'post') {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(RoutePaths.home);
+      }
       return;
     }
-    await open(field);
-    if (!mounted) {
-      return;
-    }
-    await _load(resume: true);
+    context.go(RoutePaths.registerFinish);
   }
 
   @override
@@ -469,23 +472,23 @@ class _PlanStepperState extends State<PlanStepper> {
       key: Key('plan-field-${field.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (field.linkedScreen)
-          _link(field)
-        else
-          switch (field.input) {
-            'select' => _select(field),
-            'multi_select' => _multi(field),
-            'money' => _number(field, money: true),
-            'number' => _number(field, money: false),
-            'rating' => _rating(field),
-            'toggle' => _toggle(field),
-            'date' => _date(field),
-            'city' => _city(field),
-            'city_multi' || 'locality_multi' => _places(field),
-            'textarea' => _text(field, lines: 4),
-            'time' => _time(field),
-            _ => _text(field, lines: 1),
-          },
+        switch (field.input) {
+          'select' => _select(field),
+          'multi_select' => _multi(field),
+          'money' => _number(field, money: true),
+          'number' => _number(field, money: false),
+          'rating' => _rating(field),
+          'toggle' || 'consent' => _toggle(field),
+          'date' => _date(field),
+          'city' => _city(field),
+          'city_multi' || 'locality_multi' => _places(field),
+          'textarea' => _text(field, lines: 4),
+          'time' => _time(field),
+          'phone' || 'email' || 'place' => _text(field, lines: 1),
+          'kyc' => _later(field, 'Verify later'),
+          'photo' => _later(field, 'Add a photo later'),
+          _ => _text(field, lines: 1),
+        },
         if (_errors[field.key] != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -495,30 +498,6 @@ class _PlanStepperState extends State<PlanStepper> {
               style: const TextStyle(color: HomiziColors.error, fontSize: 12),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _link(RegistrationField field) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
-        if ((field.help ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              homiziText(context, field.help!),
-              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
-            ),
-          ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: Key('plan-open-${field.key}'),
-          onPressed: () => unawaited(_open(field)),
-          icon: Icon(_stepIcon(field.input)),
-          label: Text(homiziText(context, 'Open ${field.label}')),
-        ),
       ],
     );
   }
@@ -650,6 +629,33 @@ class _PlanStepperState extends State<PlanStepper> {
               ),
           ],
         ),
+      ],
+    );
+  }
+
+  Widget _later(RegistrationField field, String label) {
+    final chosen = _shown(field)?.toString() == 'pending';
+    return Column(
+      key: Key('plan-later-${field.key}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
+        if ((field.help ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              homiziText(context, field.help!),
+              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+            ),
+          ),
+        if (field.input == 'kyc') ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: Key('plan-kyc-later-${field.key}'),
+            onPressed: () => _edit(field, 'pending'),
+            child: Text(homiziText(context, chosen ? 'Verify later' : label)),
+          ),
+        ],
       ],
     );
   }
@@ -916,10 +922,16 @@ class RegistrationPlanScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wire = RegistrationCodec.registrationRole(role) ?? role;
+    final afterPost =
+        GoRouterState.of(context).uri.queryParameters['after'] == 'post';
     return PlanStepper(
-      key: ValueKey('registration-plan-$wire'),
+      key: ValueKey('registration-plan-$wire-$afterPost'),
       load: () async {
-        final raw = await RegistrationRepository.plan(wire, refresh: true);
+        final raw = await RegistrationRepository.plan(
+          wire,
+          refresh: true,
+          afterPost: afterPost,
+        );
         if (raw == null) {
           throw RegistrationSaveException(
             RegistrationRepository.lastPlanError ??
@@ -938,23 +950,6 @@ class RegistrationPlanScreen extends ConsumerWidget {
         return registrationPlanFromJson(raw);
       },
       submit: () => RegistrationRepository.submitRegistration(wire),
-      onOpen: (field) async {
-        final step = switch (field.input) {
-          'phone' || 'email' => profileStepContact,
-          'photo' =>
-            field.key == 'selfie' ? profileStepSelfie : profileStepPhoto,
-          'kyc' => profileStepAadhaar,
-          'consent' => profileStepTerms,
-          'place' => profileStepOffice,
-          _ => null,
-        };
-        if (step == null) {
-          return;
-        }
-        await context.push(
-          '${RoutePaths.profileCreate}?registration=1&focus=$step',
-        );
-      },
       onConfirmed: (plan) {
         final after = GoRouterState.of(context).uri.queryParameters['after'];
         if (after == 'post' && wire == 'owner') {

@@ -80,14 +80,11 @@ import 'package:homizi/features/profile/host_profile_screen.dart';
 import 'package:homizi/features/profile/profile_inquiries_screen.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/profile/tenant_profile_screen.dart';
-import 'package:homizi/features/profile_create/profile_create_screen.dart';
 import 'package:homizi/features/registration/plan_stepper.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
 import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_flow.dart';
 import 'package:homizi/features/roles/role_provider.dart';
-import 'package:homizi/features/roles/role_ready_screen.dart';
-import 'package:homizi/features/roles/role_setup_screens.dart';
 import 'package:homizi/features/roles/seeker_matches_screen.dart';
 import 'package:homizi/features/roommates/finder/roommate_routes.dart';
 import 'package:homizi/features/roommates/flatmate_return.dart';
@@ -115,7 +112,6 @@ import 'package:homizi/features/shell/home_shell.dart';
 import 'package:homizi/features/support/help_screen.dart';
 import 'package:homizi/features/tenant/tenant_intent.dart';
 import 'package:homizi/features/tenant/tenant_search_screen.dart';
-import 'package:homizi/features/tenant/tenant_setup_screen.dart';
 import 'package:homizi/features/tenant/tenant_visits_screen.dart';
 import 'package:homizi/features/tenant_flow/tenant_flow_screen.dart';
 import 'package:homizi/features/tools/agreement_screen.dart';
@@ -401,24 +397,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.ownerSetup,
-        redirect: (context, state) => readyLocation('host'),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.partnerSetup,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const PartnerSetupScreen()),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.sharerSetup,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const SharerSetupScreen()),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.roleReady,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          RoleReadyScreen(role: state.uri.queryParameters['role'] ?? 'tenant'),
-        ),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.partnerHome,
@@ -664,8 +655,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.tenantSetup,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const TenantSetupScreen()),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.tenantVisits,
@@ -709,14 +699,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Agent B replaces this line.
       GoRoute(
         path: RoutePaths.profileCreate,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          ProfileCreateScreen(
-            registrationFinish:
-                state.uri.queryParameters['registration'] == '1',
-            focusStep: int.tryParse(state.uri.queryParameters['focus'] ?? ''),
-          ),
-        ),
+        redirect: (context, state) => RoutePaths.registerFinish,
       ),
       GoRoute(
         path: RoutePaths.profileMe,

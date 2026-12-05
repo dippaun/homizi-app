@@ -475,7 +475,7 @@ class _MatchesPane extends ConsumerWidget {
   }
 }
 
-class _LiveLikedPane extends StatelessWidget {
+class _LiveLikedPane extends ConsumerWidget {
   const _LiveLikedPane({
     required this.graph,
     required this.city,
@@ -487,7 +487,7 @@ class _LiveLikedPane extends StatelessWidget {
   final VoidCallback onOpenMatches;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final people = graph.outgoingPeople(city);
     final incoming = graph.incomingPeople(city);
     final homes = graph.outgoingHomes(city);
@@ -523,12 +523,42 @@ class _LiveLikedPane extends StatelessWidget {
               _PhotoGrid(
                 children: [
                   for (final person in incoming)
-                    HandoffPhotoCard(
-                      title: person.name,
-                      subtitle: person.city,
-                      image: _fillPhoto(person.photoRef),
-                      onTap: () =>
-                          context.push(RoutePaths.roommatePerson(person.id)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        HandoffPhotoCard(
+                          title: person.name,
+                          subtitle: person.city,
+                          image: _fillPhoto(person.photoRef),
+                          onTap: () => context.push(
+                            RoutePaths.roommatePerson(person.id),
+                          ),
+                        ),
+                        TextButton(
+                          key: Key('like-back-${person.id}'),
+                          onPressed: () async {
+                            final error = await ref
+                                .read(socialGraphProvider.notifier)
+                                .likePerson(person.id);
+                            if (!context.mounted) {
+                              return;
+                            }
+                            if (error != null) {
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text(error)));
+                              return;
+                            }
+                            await openProfileChat(
+                              context,
+                              ref,
+                              otherUserId: person.id,
+                              name: person.name,
+                            );
+                          },
+                          child: Text(homiziText(context, 'Like back')),
+                        ),
+                      ],
                     ),
                 ],
               ),

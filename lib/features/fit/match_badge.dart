@@ -142,14 +142,25 @@ class ListingFitBadge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fit = watchListingFit(ref, listingId);
+    final loaded = watchListingFit(ref, listingId);
+    final fit = loaded != null && loaded.hasScore
+        ? loaded
+        : FitResult(
+            id: listingId,
+            kind: 'listing',
+            score: 0,
+            band: '',
+            estimated: false,
+            missesMust: false,
+            factors: const [],
+          );
     return MatchBadge(
       fit: fit,
       compact: compact,
       badgeKey: badgeKey ?? Key('match-badge-$listingId'),
-      onTap: fit == null || !fit.hasScore
+      onTap: loaded == null || !loaded.hasScore
           ? null
-          : () => showWhyThisMatch(context, fit),
+          : () => showWhyThisMatch(context, loaded),
     );
   }
 }
@@ -169,14 +180,25 @@ class FlatmateFitBadge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fit = watchFlatmateFit(ref, userId);
+    final loaded = watchFlatmateFit(ref, userId);
+    final fit = loaded != null && loaded.hasScore
+        ? loaded
+        : FitResult(
+            id: userId,
+            kind: 'flatmate',
+            score: 0,
+            band: '',
+            estimated: false,
+            missesMust: false,
+            factors: const [],
+          );
     return MatchBadge(
       fit: fit,
       compact: compact,
       badgeKey: badgeKey ?? Key('match-badge-$userId'),
-      onTap: fit == null || !fit.hasScore
+      onTap: loaded == null || !loaded.hasScore
           ? null
-          : () => showWhyThisMatch(context, fit),
+          : () => showWhyThisMatch(context, loaded),
     );
   }
 }

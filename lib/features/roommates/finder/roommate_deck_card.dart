@@ -74,24 +74,28 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
   @override
   Widget build(BuildContext context) {
     final person = widget.person;
-    final portrait = personPortrait(
-      personId: person.id,
+    final portrait = savedPersonPhoto(
       photoRef: person.seeker.photoRef,
       gallery: person.gallery,
     );
     final otherCity = differentCityNote(person.traits.city, widget.viewerCity);
-    final who = ageProfessionLine(
-      age: person.seeker.age,
-      profession: !engineShowsDetail(EngineDetail.occupation)
-          ? ''
-          : person.field.trim().isEmpty
-          ? person.seeker.profession
-          : person.field,
-    );
-    final facts = [
-      (Icons.place_outlined, person.seeker.localityLabel),
-      (Icons.payments_outlined, person.seeker.budgetLabel),
-      (Icons.calendar_today_outlined, person.seeker.moveInLabel),
+    final profession = !engineShowsDetail(EngineDetail.occupation)
+        ? ''
+        : person.seeker.profession.trim().isNotEmpty
+        ? person.seeker.profession
+        : person.field.trim() == 'Roommate'
+        ? ''
+        : person.field;
+    final who = ageProfessionLine(age: 0, profession: profession);
+    final facts = <(IconData, String)>[
+      if (person.traits.localities.isNotEmpty ||
+          person.traits.city.trim().isNotEmpty)
+        (Icons.place_outlined, person.seeker.localityLabel),
+      if (person.traits.budgetMinInr != null ||
+          person.traits.budgetMaxInr != null)
+        (Icons.payments_outlined, person.seeker.budgetLabel),
+      if (person.traits.moveIn != null)
+        (Icons.calendar_today_outlined, person.seeker.moveInLabel),
     ];
     final life = finderLifestyleChips(person);
     return Material(
@@ -104,11 +108,29 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ListingPhoto(
-              asset: portrait,
-              semanticLabel: person.name,
-              alignment: Alignment.topCenter,
-            ),
+            if (portrait == null)
+              ColoredBox(
+                color: HomiziColors.accentWash,
+                child: Center(
+                  child: Text(
+                    person.name.trim().isEmpty
+                        ? '?'
+                        : person.name.trim().substring(0, 1).toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      color: HomiziColors.accent,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 72,
+                    ),
+                  ),
+                ),
+              )
+            else
+              ListingPhoto(
+                asset: portrait,
+                semanticLabel: person.name,
+                alignment: Alignment.topCenter,
+              ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -160,17 +182,19 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                       fontSize: 30,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    who,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: HomiziColors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
+                  if (who.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      who,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: HomiziColors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,

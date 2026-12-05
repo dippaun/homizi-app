@@ -149,6 +149,8 @@ Map<String, Object?> autocompleteRequestBody(
     for (final type in includedPrimaryTypes)
       if (type.trim().isNotEmpty) type.trim(),
   ];
+  // Places rejects a circle wider than 50 km.
+  final radius = biasRadiusMeters.clamp(0, 50000).toDouble();
   return {
     'input': input,
     'includedRegionCodes': ['in'],
@@ -158,7 +160,7 @@ Map<String, Object?> autocompleteRequestBody(
       'locationBias': {
         'circle': {
           'center': {'latitude': near.latitude, 'longitude': near.longitude},
-          'radius': biasRadiusMeters,
+          'radius': radius,
         },
       },
     if (token.isNotEmpty) 'sessionToken': token,

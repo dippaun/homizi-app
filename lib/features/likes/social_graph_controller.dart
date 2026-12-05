@@ -383,6 +383,14 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
         .from('member_profile')
         .select('user_id, public_name, avatar_path, current_city')
         .inFilter('user_id', wanted);
+    final accounts = await client
+        .from('profiles')
+        .select('user_id, display_name, avatar_path')
+        .inFilter('user_id', wanted);
+    final accountById = <String, Map<String, dynamic>>{
+      for (final raw in _rows(accounts))
+        if (wanted.contains(_text(raw['user_id']))) _text(raw['user_id']): raw,
+    };
     final cards = await client
         .from('roommate_card')
         .select('user_id, public_name, avatar_path, city')
@@ -398,12 +406,21 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
         continue;
       }
       final card = cardById[id];
-      final name = _firstText([raw['public_name'], card?['public_name']]);
+      final account = accountById[id];
+      final name = _firstText([
+        raw['public_name'],
+        account?['display_name'],
+        card?['public_name'],
+      ]);
       final city = _firstText([raw['current_city'], card?['city']]);
-      final photo = _firstText([raw['avatar_path'], card?['avatar_path']]);
+      final photo = _firstText([
+        raw['avatar_path'],
+        account?['avatar_path'],
+        card?['avatar_path'],
+      ]);
       people[id] = SocialPerson(
         id: id,
-        name: name.isEmpty ? 'Member' : name,
+        name: name,
         city: city,
         photoRef: photo.isEmpty ? null : displayAvatarRef(photo),
       );
@@ -417,8 +434,21 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
       final photo = _text(entry.value['avatar_path']);
       people[entry.key] = SocialPerson(
         id: entry.key,
-        name: name.isEmpty ? 'Member' : name,
+        name: name,
         city: city,
+        photoRef: photo.isEmpty ? null : displayAvatarRef(photo),
+      );
+    }
+    for (final entry in accountById.entries) {
+      if (!wanted.contains(entry.key) || people.containsKey(entry.key)) {
+        continue;
+      }
+      final name = _text(entry.value['display_name']);
+      final photo = _text(entry.value['avatar_path']);
+      people[entry.key] = SocialPerson(
+        id: entry.key,
+        name: name,
+        city: '',
         photoRef: photo.isEmpty ? null : displayAvatarRef(photo),
       );
     }

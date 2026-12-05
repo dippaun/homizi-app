@@ -163,7 +163,13 @@ class SocialSnapshot {
     final seen = <String>{};
     final rows = <SocialPerson>[];
     for (final like in _incoming()) {
-      final person = people[like.actorId];
+      var person = people[like.actorId];
+      if (person == null && like.targetType == 'property') {
+        final home = homes[like.targetId];
+        if (home != null && home.hostUserId == selfId) {
+          person = SocialPerson(id: like.actorId, name: '', city: viewerCity);
+        }
+      }
       if (person == null || !seen.add(person.id)) {
         continue;
       }
@@ -179,11 +185,14 @@ class SocialSnapshot {
   List<IncomingInterest> incomingInterests(String viewerCity) {
     final rows = <IncomingInterest>[];
     for (final like in _incoming()) {
-      final person = people[like.actorId];
+      var person = people[like.actorId];
+      final home = like.targetType == 'property' ? homes[like.targetId] : null;
+      if (person == null && home != null && home.hostUserId == selfId) {
+        person = SocialPerson(id: like.actorId, name: '', city: home.city);
+      }
       if (person == null || !_personInCity(person, viewerCity)) {
         continue;
       }
-      final home = like.targetType == 'property' ? homes[like.targetId] : null;
       if (like.targetType == 'property') {
         if (home == null || !_homeInCity(home, viewerCity)) {
           continue;
