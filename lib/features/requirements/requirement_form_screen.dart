@@ -910,6 +910,26 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           onToggled: (value) =>
               setState(() => _toggle(_drinking, value, requirementHabits)),
         ),
+        if (_kind == 'tenant') ...[
+          const SizedBox(height: 16),
+          Text(
+            homiziText(
+              context,
+              _cleanliness < 1
+                  ? 'Cleanliness'
+                  : 'Cleanliness $_cleanliness of 5',
+            ),
+            key: const Key('requirement-cleanliness'),
+          ),
+          Slider(
+            value: (_cleanliness < 1 ? 1 : _cleanliness).toDouble(),
+            min: 1,
+            max: 5,
+            divisions: 4,
+            label: '$_cleanliness',
+            onChanged: (value) => setState(() => _cleanliness = value.round()),
+          ),
+        ],
       ],
     );
   }

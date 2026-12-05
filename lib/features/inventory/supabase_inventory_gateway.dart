@@ -289,7 +289,33 @@ class SupabaseInventoryGateway implements InventoryGateway {
       return null;
     }
     final places = tenant['preferred_localities'];
+    final lifestyle = await RegistrationRepository.ownLifestyle();
     return RequirementDraft(
+      // Answers already saved at sign-up, so nothing is asked twice. A
+      // question with no saved answer stays empty.
+      moveInDate: parseIsoDate(tenant['move_in_date']),
+      roomTypes: _saved(tenant['bhk_preference'], requirementRoomTypes, {
+        '4bhk_plus': '4bhk',
+      }),
+      furnishings: _saved(
+        tenant['furnishing_preference'],
+        requirementFurnishings,
+      ),
+      amenities: _saved(tenant['wanted_amenities'], requirementAmenities),
+      pets: _saved(tenant['pets'], requirementPets, {'none': 'no_pets'}),
+      foodHabits: _saved(lifestyle?['food'], requirementFoodHabits),
+      smoking: _saved(lifestyle?['smoking'], requirementHabits),
+      drinking: _saved(lifestyle?['drinking'], requirementHabits, {
+        'occasional': 'occasionally',
+      }),
+      sleepSchedules: _saved(lifestyle?['sleep_schedule'], requirementSleep, {
+        'early_riser': 'early',
+        'night_owl': 'night',
+      }),
+      cleanliness: switch (lifestyle?['cleanliness']) {
+        final int value when value >= 1 && value <= 5 => value,
+        _ => 0,
+      },
       city: tenant['search_city']?.toString() ?? '',
       budgetMinInr: tenant['budget_min_inr'] is int
           ? tenant['budget_min_inr'] as int
@@ -378,6 +404,23 @@ class SupabaseInventoryGateway implements InventoryGateway {
           'Saved as a draft. ${publishRefusal(_error(raw), listing: false)}',
       publishedByServer: false,
     );
+  }
+
+  /// Keeps only saved answers the post form knows. Nothing is guessed.
+  List<String> _saved(
+    Object? raw,
+    List<String> allowed, [
+    Map<String, String> rename = const {},
+  ]) {
+    final items = raw is List ? raw : (raw == null ? const <Object?>[] : [raw]);
+    final out = <String>[];
+    for (final item in items) {
+      final key = rename['$item'] ?? '$item';
+      if (allowed.contains(key) && !out.contains(key)) {
+        out.add(key);
+      }
+    }
+    return out;
   }
 
   String _requirementRefusal(Object? code) {
