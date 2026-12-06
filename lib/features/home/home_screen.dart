@@ -377,8 +377,8 @@ bool _hostHome(HomiziRole? role, {required bool pgOwner}) {
 
 /// Slot that replaced the signed-in "Create Your Profile" tile.
 ///
-/// Holds the role block: your listings for owners and brokers, a short
-/// homes feed for tenants. The block lives in home_role_section.dart.
+/// Holds the role block: your listings for owners and brokers.
+/// The block lives in home_role_section.dart.
 class HomeCustomSection extends StatelessWidget {
   const HomeCustomSection({super.key});
 
@@ -447,7 +447,6 @@ class _ActionGrid extends ConsumerWidget {
               ),
             ),
           ],
-        if (signedIn) const HomeTenantFeed(),
       ],
     );
   }
