@@ -185,13 +185,20 @@ bool isPartnerDesk(String path) {
       bare == RoutePaths.postPartnerEnquiries;
 }
 
-/// Home-sharer. Their own tabs, without Search Properties.
+/// Home-sharer. Search Properties stays on the bar so they can still
+/// find flats, the same as a tenant, across sessions.
 const sharerDestinations = <ShellDestination>[
   ShellDestination(
     label: 'Home',
     icon: Icons.home_outlined,
     selectedIcon: Icons.home,
     path: RoutePaths.home,
+  ),
+  ShellDestination(
+    label: 'Search',
+    icon: Icons.search,
+    selectedIcon: Icons.search,
+    path: RoutePaths.explore,
   ),
   ShellDestination(
     label: 'Roommate',
