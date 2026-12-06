@@ -196,6 +196,32 @@ class _PlanStepperState extends State<PlanStepper> {
     if (!mounted) {
       return;
     }
+    // An answer here can add a follow-up question to this step or an
+    // earlier one (e.g. home size after "A whole home"). Show it there
+    // instead of moving on and bouncing back at the end.
+    final asked = plan.nextKey;
+    if (asked != null) {
+      final here = plan.steps.indexWhere(
+        (step) => step.key == current.steps[index].key,
+      );
+      final askedAt = plan.steps.indexWhere(
+        (step) => step.fields.any((field) => field.key == asked),
+      );
+      final askedField = plan.fieldByKey(asked);
+      if (here >= 0 &&
+          askedAt >= 0 &&
+          askedAt <= here &&
+          askedField != null &&
+          askedField.required &&
+          askedField.state != 'answered') {
+        setState(() {
+          _plan = plan;
+          _saving = false;
+          _index = askedAt;
+        });
+        return;
+      }
+    }
     final following = _laterStep(plan, current.steps[index].key);
     if (plan.nextKey == null && following == null) {
       await _submit(plan);

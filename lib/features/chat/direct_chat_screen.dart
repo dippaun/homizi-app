@@ -16,7 +16,7 @@ import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/domain/thread_state.dart';
 import 'package:homizi/features/chat/host_greeting.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
-import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -319,19 +319,11 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
             ),
           ),
           actions: [
-            if ((widget.listingId ?? '').trim().isNotEmpty &&
-                isUuid(widget.listingId!.trim()))
-              ListingFitBadge(
-                listingId: widget.listingId!.trim(),
-                badgeKey: const Key('chat-match-badge'),
-                hideWithoutScore: true,
-              )
-            else if (isUuid(widget.otherUserId))
-              FlatmateFitBadge(
-                userId: widget.otherUserId,
-                badgeKey: const Key('chat-match-badge'),
-                hideWithoutScore: true,
-              ),
+            ChatFitBadge(
+              otherUserId: widget.otherUserId,
+              listingId: widget.listingId,
+              badgeKey: const Key('chat-match-badge'),
+            ),
             if (widget.otherUserId.isNotEmpty)
               IconButton(
                 key: const Key('report-match'),
