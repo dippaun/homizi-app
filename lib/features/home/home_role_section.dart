@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing_sort.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
@@ -56,6 +57,12 @@ class HomeTenantFeed extends ConsumerWidget {
       matchScores: scores,
     ).take(3).toList();
     if (rows.isEmpty) {
+      // Homes you already liked, saved or skipped leave the feed. When every
+      // home in the city is one of those, say so instead of "no homes yet".
+      final seenAll = orderListingsByCity(
+        ref.watch(discoveryProvider).listings,
+        ref.watch(feedCityProvider),
+      ).isNotEmpty;
       // Nothing in the person's city yet: say so and offer the next step.
       return Padding(
         key: const Key('home-tenant-feed-empty'),
@@ -65,14 +72,21 @@ class HomeTenantFeed extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                homiziText(context, 'No homes in your city yet'),
+                homiziText(
+                  context,
+                  seenAll
+                      ? 'You have seen every home in your city'
+                      : 'No homes in your city yet',
+                ),
                 style: handoffSectionTitle,
               ),
               const SizedBox(height: 6),
               Text(
                 homiziText(
                   context,
-                  'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
+                  seenAll
+                      ? 'Homes you liked or saved are in Likes. New homes in your city show up here with your match %.'
+                      : 'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
                 ),
                 style: handoffLabel.copyWith(fontSize: 14, height: 1.4),
               ),
@@ -87,11 +101,18 @@ class HomeTenantFeed extends ConsumerWidget {
                         context.push('${RoutePaths.requirement}?kind=tenant'),
                     child: Text(homiziText(context, 'Post what I need')),
                   ),
-                  TextButton(
-                    key: const Key('home-feed-empty-browse'),
-                    onPressed: () => context.go(RoutePaths.explore),
-                    child: Text(homiziText(context, 'Browse homes')),
-                  ),
+                  if (seenAll)
+                    TextButton(
+                      key: const Key('home-feed-empty-likes'),
+                      onPressed: () => context.go(RoutePaths.likes),
+                      child: Text(homiziText(context, 'Open Likes')),
+                    )
+                  else
+                    TextButton(
+                      key: const Key('home-feed-empty-browse'),
+                      onPressed: () => context.go(RoutePaths.explore),
+                      child: Text(homiziText(context, 'Browse homes')),
+                    ),
                 ],
               ),
             ],
