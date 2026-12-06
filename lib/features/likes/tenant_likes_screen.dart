@@ -24,6 +24,8 @@ import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
@@ -488,6 +490,12 @@ class _LiveLikedPane extends ConsumerWidget {
     final incoming = graph.incomingPeople(city);
     final homes = graph.outgoingHomes(city);
     final matched = graph.activeMatches(city).length;
+    // A home owner, PG owner or broker likes tenants, not flatmates.
+    final role = ref.watch(currentRoleProvider);
+    final asLister =
+        role == HomiziRole.host ||
+        role == HomiziRole.broker ||
+        pgOwnerActive(ref.watch(pgOwnerModeProvider));
     return ListView(
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -575,14 +583,17 @@ class _LiveLikedPane extends ConsumerWidget {
           ],
         ),
         SplitSection(
-          sectionKey: const Key('likes-section-roommates'),
-          icon: Icons.groups_outlined,
-          title: 'Roommates',
+          sectionKey: Key(
+            asLister ? 'likes-section-seekers' : 'likes-section-roommates',
+          ),
+          icon: asLister ? Icons.person_search_outlined : Icons.groups_outlined,
+          title: asLister ? 'Tenants' : 'Roommates',
           count: people.length,
           tint: HomiziColors.homiziLavender,
           accent: HomiziColors.homiziPurple,
-          emptyLine:
-              'No roommate likes yet. People you mark Interested show up here.',
+          emptyLine: asLister
+              ? 'No tenant likes yet. Tenants you like show up here.'
+              : 'No roommate likes yet. People you mark Interested show up here.',
           children: [
             if (people.isNotEmpty)
               _PhotoGrid(

@@ -409,7 +409,7 @@ class _BrokerFlowScreenState extends ConsumerState<BrokerFlowScreen> {
   }
 
   String? _photoIssue() {
-    if (_draft.photos.length < 3) {
+    if (_draft.photos.where((photo) => photo.hasImage).length < 3) {
       return 'Add at least 3 photos.';
     }
     final gaps = photoSequenceGaps(_draft.photos);

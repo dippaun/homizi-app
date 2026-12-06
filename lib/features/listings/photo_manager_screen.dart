@@ -133,12 +133,13 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final photos = ref.watch(listingDraftProvider).photos;
+    final filled = photos.where((photo) => photo.hasImage).length;
     final connected =
         ref.watch(appConfigProvider).connectsToSupabase &&
         !ref.watch(forceDemoModeProvider);
     return HandoffScaffold(
       bar: HandoffBar(
-        title: photos.isEmpty ? 'Photos' : 'Photos · ${photos.length}',
+        title: filled == 0 ? 'Photos' : 'Photos · $filled',
         onBack: () => handoffLeave(context),
       ),
       bottom: HandoffBottomBar(
@@ -195,8 +196,8 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
           Text(
             homiziText(
               context,
-              photos.length < 3
-                  ? 'Add at least 3 photos before publish. ${3 - photos.length} still needed.'
+              filled < 3
+                  ? 'Add at least 3 photos before publish. ${3 - filled} still needed.'
                   : 'Minimum of 3 photos is met.',
             ),
           ),
@@ -233,7 +234,7 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
                     _ => RealLifeIcons.furnished,
                   },
                   selected: false,
-                  onTap: () => _addEmptySlot(label: label),
+                  onTap: () => unawaited(_addPhoto(label: label)),
                 ),
             ],
           ),
@@ -249,11 +250,6 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
                 onRetry: () => unawaited(_retry(index)),
               ),
           const SizedBox(height: 12),
-          FilledButton.tonal(
-            key: const Key('add-empty-photo-slot'),
-            onPressed: () => _addEmptySlot(),
-            child: Text(homiziText(context, 'Add empty slot')),
-          ),
           const SizedBox(height: 12),
           const HandoffBanner(
             text:
@@ -266,7 +262,7 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
     );
   }
 
-  Future<void> _addPhoto() async {
+  Future<void> _addPhoto({String? label}) async {
     final PickedListingPhoto? picked;
     try {
       picked = await ref.read(photoFilePickerProvider).pick();
@@ -307,7 +303,7 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
           _withSlot(
             photos,
             PhotoSlot(
-              label: _nextLabel(photos),
+              label: label ?? _nextLabel(photos),
               isPrimary: photos.isEmpty,
               bytes: framed.bytes,
               contentType: type,
@@ -404,21 +400,6 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
       bytes: bytes,
       contentType: framed.cropped ? 'image/png' : picked.contentType,
     );
-  }
-
-  void _addEmptySlot({String? label}) {
-    final photos = ref.read(listingDraftProvider).photos;
-    ref
-        .read(listingDraftProvider.notifier)
-        .setPhotos(
-          _withSlot(
-            photos,
-            PhotoSlot(
-              label: label ?? _nextLabel(photos),
-              isPrimary: photos.isEmpty,
-            ),
-          ),
-        );
   }
 }
 

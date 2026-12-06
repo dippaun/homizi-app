@@ -353,7 +353,7 @@ const _actions = <_HubAction>[
     cardKey: Key('home-card-search'),
     icon: Icons.search,
     title: 'Search Properties',
-    subtitle: 'Find your next home across cities',
+    subtitle: 'Find your next home in your city',
     color: HomiziColors.white,
     path: RoutePaths.searchStart,
     image: 'assets/images/real/apartment.webp',

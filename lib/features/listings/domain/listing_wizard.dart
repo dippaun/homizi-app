@@ -249,7 +249,7 @@ bool showsFlatmates(ListingDraft draft) {
 }
 
 bool draftPhotosVerified(ListingDraft draft) {
-  if (draft.photos.length < 3) {
+  if (draft.photos.where((photo) => photo.hasImage).length < 3) {
     return false;
   }
   return draft.photos.every((photo) => photo.moderationStatus == 'approved');
@@ -611,8 +611,13 @@ List<String> wizardGaps(ListingDraft draft) {
   return unique;
 }
 
-List<String> photoSequenceGaps(List<PhotoSlot> photos) {
+List<String> photoSequenceGaps(List<PhotoSlot> allSlots) {
   final gaps = <String>[];
+  // An empty placeholder slot is not a photo.
+  final photos = [
+    for (final photo in allSlots)
+      if (photo.hasImage) photo,
+  ];
   if (photos.length < 3) {
     gaps.add('Add at least 3 photos.');
   }

@@ -12,6 +12,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/broker_flow/broker_listing_extras.dart';
@@ -172,6 +173,31 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       unawaited(ref.read(pgOwnerModeProvider.notifier).enable());
     }
     unawaited(_load());
+    unawaited(_prefillStoredCity());
+  }
+
+  /// The city is asked once, at sign-up. A new listing starts from that
+  /// saved city instead of asking again. The person can still change it.
+  Future<void> _prefillStoredCity() async {
+    try {
+      final stored = (await ref.read(ownCityProvider.future)).trim();
+      if (!mounted || stored.isEmpty) {
+        return;
+      }
+      // Wait for the fresh draft to be created before reading it.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (!mounted) {
+        return;
+      }
+      final draft = ref.read(listingDraftProvider);
+      if (draft.city.trim().isEmpty && draft.id == null) {
+        ref
+            .read(listingDraftProvider.notifier)
+            .update(draft.copyWith(city: stored));
+      }
+    } on Object {
+      // No saved city: the field stays empty.
+    }
   }
 
   Future<void> _load() async {
@@ -197,14 +223,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             .update(
               ListingDraft(
                 listedBy: _brokerPoster ? 'broker' : 'host',
-                city:
-                    widget.spec &&
-                        !widget.postFlow &&
-                        !widget.pgMode &&
-                        !widget.brokerMode &&
-                        !widget.roomSharerMode
-                    ? 'Ahmedabad'
-                    : '',
+                // The stored city is filled in below. Nothing is invented.
                 listingIntent: intent,
                 propertyType: widget.pgMode
                     ? 'pg'
