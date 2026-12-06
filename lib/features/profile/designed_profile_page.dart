@@ -526,6 +526,18 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
 
   Widget _visitorBar(_ProfileFacts facts) {
     final id = widget.userId ?? '';
+    // After a match there is nothing left to like: the chat is the next step.
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final matched =
+        graph != null && graph.live && graph.activeMatchIds.containsKey(id);
+    final liked =
+        graph != null &&
+        graph.likes.any(
+          (like) =>
+              like.actorId == graph.selfId &&
+              like.targetType == 'user' &&
+              like.targetId == id,
+        );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       color: HomiziColors.white,
@@ -544,20 +556,24 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               label: const Text('Message'),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              key: const Key('profile-like'),
-              style: FilledButton.styleFrom(
-                backgroundColor: HomiziColors.logoOrange,
-                foregroundColor: HomiziColors.white,
+          if (!matched) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('profile-like'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HomiziColors.logoOrange,
+                  foregroundColor: HomiziColors.white,
+                ),
+                onPressed: liked
+                    ? null
+                    : () =>
+                          ref.read(socialGraphProvider.notifier).likePerson(id),
+                icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
+                label: Text(liked ? 'Liked' : 'Like'),
               ),
-              onPressed: () =>
-                  ref.read(socialGraphProvider.notifier).likePerson(id),
-              icon: const Icon(Icons.favorite_border),
-              label: const Text('Like'),
             ),
-          ),
+          ],
         ],
       ),
     );

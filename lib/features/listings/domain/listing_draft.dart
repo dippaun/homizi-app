@@ -42,6 +42,21 @@ class PhotoSlot {
   /// File bytes chosen on this device. Cleared after a private upload.
   final Uint8List? bytes;
 
+  /// True when this slot holds a real picture: bytes picked on this device,
+  /// a stored image, or a bundled demo frame. An empty `.slot` placeholder
+  /// is not a photo and never counts toward the 3-photo minimum.
+  bool get hasImage {
+    final data = bytes;
+    if (data != null && data.isNotEmpty) {
+      return true;
+    }
+    if ((sampleAsset ?? '').isNotEmpty) {
+      return true;
+    }
+    final path = (storagePath ?? '').trim();
+    return path.isNotEmpty && !path.endsWith('.slot');
+  }
+
   /// `image/jpeg`, `image/png`, or `image/webp` when [bytes] is set.
   final String? contentType;
 
@@ -616,13 +631,14 @@ class ListingDraft {
         !blockers.contains('Enter a monthly rent in rupees.')) {
       blockers.add('Enter a monthly rent in rupees.');
     }
-    if (photos.length < 3) {
+    final filled = photos.where((photo) => photo.hasImage).toList();
+    if (filled.length < 3) {
       blockers.add('Add at least 3 photos.');
     }
     if (photos.isNotEmpty && !photos.any((photo) => photo.isPrimary)) {
       blockers.add('Mark a primary photo.');
     }
-    if (photos.length >= 3 &&
+    if (filled.length >= 3 &&
         !photos.any((photo) => photo.isPrimary && photo.isRoom)) {
       blockers.add('Mark a room as the primary photo.');
     }

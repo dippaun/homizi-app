@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/otp/indian_phone_field.dart';
 import 'package:homizi/features/listings/photo_file_picker.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
@@ -357,21 +359,21 @@ class OwnerVerifyPanel extends ConsumerWidget {
           rowKey: const Key('post-owner-pan'),
           title: 'ID document (PAN)',
           done: docs.pan.isNotEmpty,
-          onTap: () => unawaited(_pick(ref, 'pan')),
+          onTap: () => unawaited(_pick(context, ref, 'pan')),
         ),
         const SizedBox(height: 8),
         _Doc(
           rowKey: const Key('post-owner-aadhaar'),
           title: 'ID document (Aadhaar)',
           done: docs.aadhaar.isNotEmpty,
-          onTap: () => unawaited(_pick(ref, 'aadhaar')),
+          onTap: () => unawaited(_pick(context, ref, 'aadhaar')),
         ),
         const SizedBox(height: 8),
         _Doc(
           rowKey: const Key('post-owner-ownership'),
           title: 'Proof of ownership',
           done: docs.ownership.isNotEmpty,
-          onTap: () => unawaited(_pick(ref, 'ownership')),
+          onTap: () => unawaited(_pick(context, ref, 'ownership')),
         ),
         const SizedBox(height: 12),
         OutlinedButton(
@@ -388,14 +390,34 @@ class OwnerVerifyPanel extends ConsumerWidget {
     );
   }
 
-  Future<void> _pick(WidgetRef ref, String kind) async {
+  void _say(BuildContext context, String message) {
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(homiziText(context, message))));
+  }
+
+  Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
     try {
       final picked = await ref.read(photoFilePickerProvider).pick();
       if (picked == null) {
         return;
       }
       final type = picked.contentType ?? '';
-      if (type != 'image/jpeg' && type != 'image/png') {
+      if (type != 'image/jpeg' && type != 'image/png' && type != 'image/webp') {
+        if (!context.mounted) {
+          return;
+        }
+        _say(context, 'Use a JPEG, PNG or WebP image for this document.');
+        return;
+      }
+      if (picked.bytes.length > partnerDocumentMaxBytes) {
+        if (!context.mounted) {
+          return;
+        }
+        _say(context, 'This file is too large. Pick a smaller image.');
         return;
       }
       final path = await storePartnerDocument(
@@ -405,6 +427,16 @@ class OwnerVerifyPanel extends ConsumerWidget {
         bytes: picked.bytes,
         contentType: type,
       );
+      final live =
+          ref.read(appConfigProvider).connectsToSupabase &&
+          !ref.read(forceDemoModeProvider);
+      if (path == null && live) {
+        if (!context.mounted) {
+          return;
+        }
+        _say(context, 'The document did not upload. Try again.');
+        return;
+      }
       final label = path ?? kind;
       final current = ref.read(ownerDocsProvider);
       ref.read(ownerDocsProvider.notifier).set(switch (kind) {
