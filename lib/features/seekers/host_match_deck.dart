@@ -17,6 +17,7 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -256,9 +257,25 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
     ];
   }
 
-  _HostRow? get _current {
+  /// Seekers this host already liked or matched with leave the deck, so a
+  /// matched seeker never shows a Like button again.
+  Set<String> _alreadyHandled() {
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    if (graph == null) {
+      return const {};
+    }
+    return {
+      for (final like in graph.likes)
+        if (like.actorId == graph.selfId && like.targetType == 'user')
+          like.targetId,
+      ...graph.activeMatchIds.keys,
+    };
+  }
+
+  _HostRow? _currentFor(Set<String> handled) {
     for (final fit in _fits) {
-      if (!_gone.contains(fit.seeker.userId)) {
+      final id = fit.seeker.userId;
+      if (!_gone.contains(id) && !handled.contains(id)) {
         return fit;
       }
     }
@@ -287,7 +304,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
 
   @override
   Widget build(BuildContext context) {
-    final current = _current;
+    final current = _currentFor(_alreadyHandled());
     return Scaffold(
       key: const Key('host-match-deck'),
       backgroundColor: HomiziColors.white,
