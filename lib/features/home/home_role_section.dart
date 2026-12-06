@@ -55,7 +55,50 @@ class HomeTenantFeed extends ConsumerWidget {
       ListingSort.bestMatch,
       matchScores: scores,
     ).take(3).toList();
-    if (rows.isEmpty) return const SizedBox.shrink();
+    if (rows.isEmpty) {
+      // Nothing in the person's city yet: say so and offer the next step.
+      return Padding(
+        key: const Key('home-tenant-feed-empty'),
+        padding: const EdgeInsets.only(top: 12),
+        child: HandoffSection(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                homiziText(context, 'No homes in your city yet'),
+                style: handoffSectionTitle,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                homiziText(
+                  context,
+                  'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
+                ),
+                style: handoffLabel.copyWith(fontSize: 14, height: 1.4),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    key: const Key('home-feed-empty-post'),
+                    onPressed: () =>
+                        context.push('${RoutePaths.requirement}?kind=tenant'),
+                    child: Text(homiziText(context, 'Post what I need')),
+                  ),
+                  TextButton(
+                    key: const Key('home-feed-empty-browse'),
+                    onPressed: () => context.go(RoutePaths.explore),
+                    child: Text(homiziText(context, 'Browse homes')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       key: const Key('home-tenant-feed'),
       padding: const EdgeInsets.only(top: 12),

@@ -1330,7 +1330,6 @@ class ServicesStep extends StatelessWidget {
               label: 'Possession date',
               firstDate: DateTime(DateTime.now().year - 1),
               lastDate: DateTime(DateTime.now().year + 5),
-              initialWhenEmpty: DateTime.now(),
             ),
           ),
         ],

@@ -101,6 +101,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.initState();
     _confirmHold = ref.read(loginConfirmHoldProvider.notifier);
     _contact.addListener(_refreshContactMode);
+    // The role pictures on the next page load while the code is typed, so
+    // they are not blank when that page opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      for (final name in const [
+        'living_04',
+        'bed_01',
+        'exterior_01',
+        'kitchen_01',
+        'workspace_01',
+      ]) {
+        unawaited(
+          precacheImage(AssetImage('assets/photos/$name.webp'), context),
+        );
+      }
+    });
     if (widget.previewCooldown > 0) {
       _resend.remaining = widget.previewCooldown;
       _codeSent = true;
@@ -1028,7 +1046,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: _busy
                   ? null
                   : () => unawaited(
-                      _requestPhone(reading, channel: PhoneOtpChannel.whatsapp),
+                      _requestPhone(
+                        // Read the field now, not the text from the last build.
+                        readAuthContact(_contact.text),
+                        channel: PhoneOtpChannel.whatsapp,
+                      ),
                     ),
             ),
             const SizedBox(height: 8),
@@ -1037,7 +1059,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: _busy
                   ? null
                   : () => unawaited(
-                      _requestPhone(reading, channel: PhoneOtpChannel.sms),
+                      _requestPhone(
+                        // Read the field now, not the text from the last build.
+                        readAuthContact(_contact.text),
+                        channel: PhoneOtpChannel.sms,
+                      ),
                     ),
             ),
           ] else if (reading.isPhone)
@@ -1046,7 +1072,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: _busy
                   ? null
                   : () => unawaited(
-                      _requestPhone(reading, channel: PhoneOtpChannel.sms),
+                      _requestPhone(
+                        // Read the field now, not the text from the last build.
+                        readAuthContact(_contact.text),
+                        channel: PhoneOtpChannel.sms,
+                      ),
                     ),
               child: _busy
                   ? const SizedBox(
@@ -1332,7 +1362,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: !_resend.canResend || _busy
                   ? null
                   : () => unawaited(
-                      _requestPhone(reading, channel: PhoneOtpChannel.sms),
+                      _requestPhone(
+                        // Read the field now, not the text from the last build.
+                        readAuthContact(_contact.text),
+                        channel: PhoneOtpChannel.sms,
+                      ),
                     ),
             ),
           ] else if (phone && phoneWhatsappOtp) ...[
@@ -1344,7 +1378,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: !_resend.canResend || _busy
                   ? null
                   : () => unawaited(
-                      _requestPhone(reading, channel: PhoneOtpChannel.whatsapp),
+                      _requestPhone(
+                        // Read the field now, not the text from the last build.
+                        readAuthContact(_contact.text),
+                        channel: PhoneOtpChannel.whatsapp,
+                      ),
                     ),
             ),
           ],

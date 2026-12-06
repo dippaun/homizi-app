@@ -304,9 +304,11 @@ List<ShellDestination> destinationsFor(
     return guestDestinations;
   }
   final destinations = switch (role) {
-    HomiziRole.tenant => seekerDestinations,
+    // A signed-in account whose role has not loaded yet is a seeker, the
+    // same as after sign-up, so the bar does not change between sessions.
+    HomiziRole.tenant || null => seekerDestinations,
     HomiziRole.host || HomiziRole.broker => listerDestinations,
-    HomiziRole.roommate || null => sharerDestinations,
+    HomiziRole.roommate => sharerDestinations,
   };
   if (showPriorities) {
     return destinations;

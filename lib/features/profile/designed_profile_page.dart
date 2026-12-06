@@ -8,6 +8,8 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/homizi_date_field.dart';
+import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
@@ -350,7 +352,16 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       _card([
         if (facts.email.isNotEmpty) ('Email', _maskEmail(facts.email)),
         if (facts.phone.isNotEmpty) ('Phone', _maskPhone(facts.phone)),
-        ('Switch role', 'Tenant, owner, broker, PG'),
+        (
+          'Switch role',
+          'Now: ${facts.role.wire == 'pg'
+              ? 'PG owner'
+              : facts.role.wire == 'broker'
+              ? 'Broker'
+              : facts.role.wire == 'owner'
+              ? 'Owner'
+              : 'Tenant'}',
+        ),
         ('Privacy', 'Who sees my profile'),
         ('Log out', ''),
       ]),
@@ -618,7 +629,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       case 'Log out':
         unawaited(confirmLogOut(context, ref));
       case 'Switch role':
-        context.go(RoutePaths.registerFinish);
+        unawaited(_switchRole());
       case 'Privacy':
         context.push(RoutePaths.settings);
       default:
@@ -630,7 +641,103 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             : role == 'pg'
             ? 'pg_owner'
             : 'tenant';
-        context.push('${RoutePaths.registerPlan}?role=$wire&after=profile');
+        unawaited(
+          context
+              .push('${RoutePaths.registerPlan}?role=$wire&after=profile')
+              .then((_) {
+                if (mounted) {
+                  setState(() => _loading = true);
+                  unawaited(_load());
+                }
+              }),
+        );
+    }
+  }
+
+  /// Picks another role. The account role changes on the server, then the
+  /// role's own sign-up questions open; saved answers are not asked again.
+  Future<void> _switchRole() async {
+    final current = _facts?.role.wire ?? 'tenant';
+    const options = <(String, String, IconData)>[
+      ('tenant', 'Tenant', Icons.search),
+      ('owner', 'Owner', Icons.home_outlined),
+      ('pg', 'PG owner', Icons.apartment_outlined),
+      ('broker', 'Broker', Icons.badge_outlined),
+    ];
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: HomiziColors.white,
+      builder: (context) => SafeArea(
+        child: Column(
+          key: const Key('profile-switch-role-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text(
+                homiziText(context, 'Switch role'),
+                style: const TextStyle(
+                  color: HomiziColors.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+            for (final option in options)
+              ListTile(
+                key: Key('profile-switch-role-${option.$1}'),
+                leading: Icon(option.$3, color: HomiziColors.logoOrange),
+                title: Text(
+                  homiziText(context, option.$2),
+                  style: const TextStyle(color: HomiziColors.ink),
+                ),
+                trailing: option.$1 == current
+                    ? const Icon(Icons.check, color: HomiziColors.ink)
+                    : null,
+                onTap: () => Navigator.pop(context, option.$1),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == current || !mounted) {
+      return;
+    }
+    final wire = switch (picked) {
+      'owner' || 'pg' => 'host',
+      'broker' => 'broker',
+      _ => 'tenant',
+    };
+    final pgMode = ref.read(pgOwnerModeProvider.notifier);
+    if (picked == 'pg') {
+      await pgMode.enable();
+    } else {
+      await pgMode.disable();
+    }
+    final error = await ref
+        .read(sessionProvider.notifier)
+        .selectPrimaryRole(wire);
+    if (!mounted) {
+      return;
+    }
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+      return;
+    }
+    final plan = switch (picked) {
+      'owner' => 'owner',
+      'pg' => 'pg_owner',
+      'broker' => 'broker',
+      _ => 'tenant',
+    };
+    await context.push('${RoutePaths.registerPlan}?role=$plan&after=profile');
+    if (mounted) {
+      setState(() => _loading = true);
+      unawaited(_load());
     }
   }
 
@@ -942,8 +1049,11 @@ Future<_ProfileFacts> _readFacts(
   bool pg = false,
 }) async {
   final store = ProfileMediaStore.tryLive();
-  final media = await store?.load(userId: userId) ?? const ProfileMedia();
+  // Started now and awaited below, so photos load alongside the rows.
+  final mediaRead =
+      store?.load(userId: userId) ?? Future.value(const ProfileMedia());
   if (!Supabase.instance.isInitialized) {
+    final media = await mediaRead;
     return _ProfileFacts(
       role: const _ProfileRole('tenant', 'Tenant'),
       name: '',
@@ -955,6 +1065,7 @@ Future<_ProfileFacts> _readFacts(
   final self = client.auth.currentUser?.id;
   final id = (userId == null || userId.isEmpty) ? self : userId;
   if (id == null) {
+    final media = await mediaRead;
     return _ProfileFacts(
       role: const _ProfileRole('tenant', ''),
       name: '',
@@ -968,16 +1079,26 @@ Future<_ProfileFacts> _readFacts(
   Map<String, dynamic> tenant = const {};
   Map<String, dynamic> lifestyle = const {};
   Map<String, dynamic> owner = const {};
+  // All reads run at the same time. One after another took 15-20 seconds.
+  final homesRead = _homes(client, id, own: own);
   if (own) {
-    identity = await RegistrationRepository.ownIdentity() ?? const {};
-    contacts = await RegistrationRepository.ownContacts() ?? const {};
-    tenant = await RegistrationRepository.ownTenant() ?? const {};
-    lifestyle = await _one(client, 'role_tenant_lifestyle', id);
-    owner = await _one(client, 'role_owner', id);
+    final rows = await Future.wait<Map<String, dynamic>?>([
+      RegistrationRepository.ownIdentity(),
+      RegistrationRepository.ownContacts(),
+      RegistrationRepository.ownTenant(),
+      _one(client, 'role_tenant_lifestyle', id),
+      _one(client, 'role_owner', id),
+    ]);
+    identity = rows[0] ?? const {};
+    contacts = rows[1] ?? const {};
+    tenant = rows[2] ?? const {};
+    lifestyle = rows[3] ?? const {};
+    owner = rows[4] ?? const {};
   } else {
     identity = await _one(client, 'member_profile', id);
   }
-  final homes = await _homes(client, id, own: own);
+  final homes = await homesRead;
+  final media = await mediaRead;
   final name =
       _text(identity['public_name']) ??
       _text(identity['display_name']) ??
@@ -994,7 +1115,12 @@ Future<_ProfileFacts> _readFacts(
     tenant: tenant,
   );
   final budget = tenant['budget_max_inr'];
-  final move = _text(tenant['move_in_date']);
+  final moveRaw = _text(tenant['move_in_date']);
+  final moveDay = moveRaw == null ? null : DateTime.tryParse(moveRaw);
+  final move = moveDay == null ? moveRaw : formatHomiziDay(moveDay);
+  final minBudget = tenant['budget_min_inr'];
+  final city =
+      _text(identity['current_city']) ?? _text(tenant['search_city']) ?? '';
   // "Let other seekers find me as a flatmate": the saved answer, or a plain
   // "Not answered" when the sign-up asked it and the person has not replied.
   final looksFor = tenant['looking_for'];
@@ -1011,7 +1137,9 @@ Future<_ProfileFacts> _readFacts(
     role: role,
     name: name,
     subtitle: role.label,
-    email: _text(contacts['email']) ?? '',
+    email: isStagingPhoneTestMailbox(_text(contacts['email']))
+        ? ''
+        : _text(contacts['email']) ?? '',
     phone: _text(contacts['mobile']) ?? '',
     gender: _label(_text(identity['gender']) ?? _text(tenant['gender'])),
     office:
@@ -1024,8 +1152,11 @@ Future<_ProfileFacts> _readFacts(
       ('Full name', name),
       ('Gender', _label(_text(identity['gender']))),
       ('Office or college', _text(tenant['organisation_name']) ?? ''),
-      ('Move-in month', move ?? ''),
+      ('City', city),
+      ('Move-in date', move ?? ''),
+      ('Min budget', minBudget is num ? formatInr(minBudget.round()) : ''),
       ('Max budget', budget is num ? formatInr(budget.round()) : ''),
+      ('Household', _label(_text(tenant['household_type']))),
       ('Role', role.label),
       if (own && role.wire == 'tenant' && optIn.isNotEmpty)
         ('Find me as a flatmate', optIn),
@@ -1034,9 +1165,11 @@ Future<_ProfileFacts> _readFacts(
       ('Food', _label(_text(lifestyle['food']))),
       ('Smoking', _label(_text(lifestyle['smoking']))),
       ('Drinking', _label(_text(lifestyle['drinking']))),
-      ('Cleanliness', _label(_text(lifestyle['cleanliness']))),
+      ('Sleep', _label(_text(lifestyle['sleep_schedule']))),
+      ('Guests', _label(_text(lifestyle['guests']))),
+      ('Tidiness', _tidiness(lifestyle['cleanliness'])),
       ('Cooking', _label(_text(lifestyle['cooking']))),
-      ('Pets', _label(_text(lifestyle['pets']))),
+      ('Pets', _label(_text(lifestyle['pets']) ?? _text(tenant['pets']))),
     ],
     wantRows: [],
     ownerPrefRows: [
@@ -1188,6 +1321,14 @@ String _label(String? value) {
       .where((part) => part.isNotEmpty)
       .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
       .join(' ');
+}
+
+/// Cleanliness is saved as a 1-5 rating, or as a word on older rows.
+String _tidiness(Object? value) {
+  if (value is num) {
+    return '${value.round()} of 5';
+  }
+  return _label(_text(value));
 }
 
 String _yesNo(Object? value) {

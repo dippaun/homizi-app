@@ -64,6 +64,13 @@ AuthContact? parseAuthContact(String raw) {
   return AuthContact.phone('+91${match.group(1)}');
 }
 
+/// True for a staging phone-test mailbox (`qa+phone<10 digits>@homizi.in`) address. It is never shown as a contact.
+bool isStagingPhoneTestMailbox(String? email) {
+  return RegExp(
+    r'^qa\+phone[0-9]{10}@homizi\.in$',
+  ).hasMatch((email ?? '').trim().toLowerCase());
+}
+
 /// What the signed-in person should see for their own account.
 /// A synthetic phone mailbox is not shown, and it is not a public contact.
 String displayContactFor({required String? email, required String? phone}) {
@@ -71,7 +78,8 @@ String displayContactFor({required String? email, required String? phone}) {
   final storedEmail = email?.trim();
   final synthetic =
       storedEmail != null &&
-      storedEmail.endsWith('@${AuthContact.syntheticDomain}');
+      (storedEmail.endsWith('@${AuthContact.syntheticDomain}') ||
+          isStagingPhoneTestMailbox(storedEmail));
   if (storedPhone != null &&
       storedPhone.isNotEmpty &&
       (synthetic || storedEmail == null || storedEmail.isEmpty)) {
