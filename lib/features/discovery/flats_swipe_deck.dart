@@ -71,6 +71,7 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
     this.hintKey = const Key('flats-swipe-hint'),
     this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 4),
     this.showHint = true,
+    this.empty,
     super.key,
   });
 
@@ -81,6 +82,9 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
   final Key hintKey;
   final EdgeInsets padding;
   final bool showHint;
+
+  /// Replaces the default empty card when there is nothing to swipe.
+  final Widget? empty;
 
   @override
   ConsumerState<FlatsSwipeDeck> createState() => _FlatsSwipeDeckState();
@@ -766,10 +770,11 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
             ),
           Expanded(
             child: total == 0
-                ? const EmptyState(
-                    title: 'No homes to show',
-                    message: 'Published listings will show up here.',
-                  )
+                ? (widget.empty ??
+                      const EmptyState(
+                        title: 'No homes to show',
+                        message: 'Published listings will show up here.',
+                      ))
                 : done
                 ? const _Done()
                 : _card(listing!),
