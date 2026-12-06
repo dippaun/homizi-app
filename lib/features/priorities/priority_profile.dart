@@ -370,7 +370,9 @@ String priorityOccupancy({String? stored, List<String> lookingFor = const []}) {
       if ((RegistrationCodec.lookingFor(item) ?? item.trim()).isNotEmpty)
         RegistrationCodec.lookingFor(item) ?? item.trim(),
   };
-  final shared = wants.contains('shared_room') || wants.contains('flatmate');
+  // "Looking for a flatmate" is not an occupancy answer. Only a picked
+  // room type counts.
+  final shared = wants.contains('shared_room');
   final single =
       wants.contains('private_room') || wants.contains('entire_home');
   if (shared && single) {

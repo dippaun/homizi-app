@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/platform/page_reload.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/storage/storage_key.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/account/demo_account_gateway.dart';
+import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_store.dart';
@@ -79,6 +81,8 @@ Future<void> confirmLogOut(BuildContext context, WidgetRef ref) async {
     return;
   }
   router.go(RoutePaths.home);
+  // Drop every in-memory provider of the previous account.
+  reloadAppAfterSignOut();
 }
 
 Future<void> _clearLocalCache(WidgetRef ref) async {
@@ -102,6 +106,9 @@ Future<void> _clearLocalCache(WidgetRef ref) async {
   ref.invalidate(priorityStateProvider);
   ref.invalidate(finderProvider);
   ref.invalidate(discoveryProvider);
+  ref.invalidate(ownPublicNameProvider);
+  ref.invalidate(ownCityProvider);
+  ref.invalidate(registrationGateProvider);
 }
 
 /// Red Log out row. This is the only place the action is shown.

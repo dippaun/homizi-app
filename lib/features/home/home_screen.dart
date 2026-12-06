@@ -402,6 +402,9 @@ class _ActionGrid extends ConsumerWidget {
       role,
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
+    // Until the saved role loads, a signed-in account is a seeker, the same
+    // as after sign-up, so Home shows the same cards every session.
+    final seeker = role == HomiziRole.tenant || (signedIn && role == null);
     final actions = host
         ? [
             for (final action in _actions)
@@ -411,12 +414,11 @@ class _ActionGrid extends ConsumerWidget {
             for (final action in _actions)
               if ((action.path != RoutePaths.profileCreate || !signedIn) &&
                   (action.path != RoutePaths.searchStart ||
-                      (signedIn && role == HomiziRole.tenant)) &&
+                      (signedIn && seeker)) &&
                   (action.path != RoutePaths.postRoom ||
-                      role == HomiziRole.tenant ||
+                      seeker ||
                       role == HomiziRole.roommate))
-                if (action.path == RoutePaths.postProperty &&
-                    role == HomiziRole.tenant)
+                if (action.path == RoutePaths.postProperty && seeker)
                   _lookingForPlace
                 else
                   action,

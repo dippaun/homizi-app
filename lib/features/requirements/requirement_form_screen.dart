@@ -292,7 +292,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       context,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: DateTime(now.year + 2),
-      initial: _moveIn ?? now,
+      initial: _moveIn,
     );
     if (picked != null) {
       setState(() => _moveIn = picked);

@@ -25,10 +25,15 @@ class RoomShareStart extends ConsumerStatefulWidget {
 }
 
 class _RoomShareStartState extends ConsumerState<RoomShareStart> {
-  String _kind = 'shared';
+  // Nothing is picked until the person taps one.
+  String? _kind;
 
   Future<void> _continue() async {
-    final next = '${RoutePaths.postRoomList}?kind=$_kind';
+    final kind = _kind;
+    if (kind == null) {
+      return;
+    }
+    final next = '${RoutePaths.postRoomList}?kind=$kind';
     if (!ref.read(signedInProvider)) {
       ref.read(postResumeProvider.notifier).remember(next);
       ref.read(signInReturnPathProvider.notifier).remember(next);
@@ -57,7 +62,7 @@ class _RoomShareStartState extends ConsumerState<RoomShareStart> {
       footer: PostGradientButton(
         buttonKey: const Key('room-share-continue'),
         label: 'Continue',
-        onPressed: () => unawaited(_continue()),
+        onPressed: _kind == null ? null : () => unawaited(_continue()),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),

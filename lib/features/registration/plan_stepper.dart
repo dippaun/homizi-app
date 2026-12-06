@@ -140,7 +140,9 @@ class _PlanStepperState extends State<PlanStepper> {
     }
     final index = _index.clamp(0, current.steps.length - 1);
     var plan = current;
-    final keys = [for (final field in current.steps[index].fields) field.key];
+    final keys = [
+      for (final field in _cityFirst(current.steps[index].fields)) field.key,
+    ];
     for (final key in keys) {
       final field = plan.fieldByKey(key);
       if (field == null) {
@@ -194,8 +196,18 @@ class _PlanStepperState extends State<PlanStepper> {
     if (!mounted) {
       return;
     }
-    if (plan.nextKey == null) {
+    final following = _laterStep(plan, current.steps[index].key);
+    if (plan.nextKey == null && following == null) {
       await _submit(plan);
+      return;
+    }
+    if (plan.nextKey == null) {
+      // Required answers are in, but later optional steps are still shown.
+      setState(() {
+        _plan = plan;
+        _saving = false;
+        _index = following!;
+      });
       return;
     }
     // The server may still point at a suggestion we refused to store.
@@ -222,8 +234,56 @@ class _PlanStepperState extends State<PlanStepper> {
     setState(() {
       _plan = plan;
       _saving = false;
-      _index = plan.resumeIndex;
+      _index = _nextIndex(plan, current.steps[index].key);
     });
+  }
+
+  /// The step after [currentKey] in the new plan. A step is skipped only when
+  /// every question on it already has a saved answer, so optional steps are
+  /// still shown and the counter never jumps.
+  /// A city question is shown, and checked, before the areas inside it, so
+  /// "Pick an answer." lands under the field that is really empty.
+  List<RegistrationField> _cityFirst(List<RegistrationField> fields) {
+    final cities = [
+      for (final field in fields)
+        if (field.input == 'city') field,
+    ];
+    if (cities.isEmpty) {
+      return fields;
+    }
+    final firstArea = fields.indexWhere(
+      (field) => field.input == 'locality_multi',
+    );
+    if (firstArea < 0) {
+      return fields;
+    }
+    final rest = [
+      for (final field in fields)
+        if (field.input != 'city') field,
+    ];
+    final at = rest.indexWhere((field) => field.input == 'locality_multi');
+    return [...rest.sublist(0, at), ...cities, ...rest.sublist(at)];
+  }
+
+  int _nextIndex(RegistrationPlan plan, String currentKey) {
+    return _laterStep(plan, currentKey) ?? plan.resumeIndex;
+  }
+
+  int? _laterStep(RegistrationPlan plan, String currentKey) {
+    final at = plan.steps.indexWhere((step) => step.key == currentKey);
+    if (at < 0) {
+      return null;
+    }
+    for (var i = at + 1; i < plan.steps.length; i++) {
+      final fields = plan.steps[i].fields;
+      final saved =
+          fields.isNotEmpty &&
+          fields.every((field) => field.state == 'answered');
+      if (!saved) {
+        return i;
+      }
+    }
+    return null;
   }
 
   Object? _payload(RegistrationField field) {
@@ -385,7 +445,7 @@ class _PlanStepperState extends State<PlanStepper> {
               ),
             ],
             const SizedBox(height: 16),
-            for (final field in step.fields) ...[
+            for (final field in _cityFirst(step.fields)) ...[
               _field(field),
               const SizedBox(height: 8),
             ],
@@ -425,6 +485,8 @@ class _PlanStepperState extends State<PlanStepper> {
         ],
       ),
       body: ListView(
+        // A new step opens at its top, not where the last one was scrolled.
+        key: ValueKey('plan-scroll-$index'),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
@@ -555,7 +617,8 @@ class _PlanStepperState extends State<PlanStepper> {
           fieldKey: Key('plan-input-${field.key}'),
           label: field.label,
           controller: controller,
-          hint: money ? '15000' : null,
+          // A word, not a sample amount that looks like a saved answer.
+          hint: money ? 'Enter amount' : null,
           prefixText: money ? '₹ ' : null,
           helper: field.help,
           keyboardType: TextInputType.number,
@@ -673,20 +736,25 @@ class _PlanStepperState extends State<PlanStepper> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(homiziText(context, field.label), style: kitFieldLabelStyle),
-        if (!answered)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
+        // The hint keeps its space after an answer, so the page does not
+        // jump and the next tap lands where the person aimed.
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Opacity(
+            opacity: answered ? 0 : 1,
             child: Text(
               homiziText(context, 'Not answered yet'),
               style: const TextStyle(color: HomiziColors.inkSoft, fontSize: 12),
             ),
           ),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           children: [
             for (final option in const [true, false])
               ChoiceChip(
+                showCheckmark: false,
                 key: Key('plan-toggle-${field.key}-${option ? 'yes' : 'no'}'),
                 label: Text(homiziText(context, option ? 'Yes' : 'No')),
                 selected: answered && shown == option,
@@ -713,8 +781,7 @@ class _PlanStepperState extends State<PlanStepper> {
       label: field.label,
       controller: controller,
       firstDate: birth ? null : start,
-      lastDate: birth ? null : DateTime(today.year + 2, 12, 31),
-      initialWhenEmpty: birth ? null : start,
+      lastDate: birth ? start : DateTime(today.year + 2, 12, 31),
       onChanged: (value) => _edit(field, value),
     );
   }
@@ -982,7 +1049,12 @@ class RegistrationPlanScreen extends ConsumerWidget {
           return;
         }
         if (after == 'profile') {
-          context.go(RoutePaths.profile);
+          // Back to the profile that opened this, so it reloads its rows.
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(RoutePaths.profile);
+          }
           return;
         }
         context.go('${RoutePaths.registerFinish}?ready=1');

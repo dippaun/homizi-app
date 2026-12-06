@@ -300,6 +300,82 @@ abstract final class RegistrationRepository {
     return text;
   }
 
+  static final _linkedKeys = <String>{
+    'consent_terms',
+    'consent_privacy',
+    'consent_contact',
+    'consent_kyc',
+    'mobile',
+    'office',
+    'avatar',
+    'selfie',
+    'kyc',
+  };
+
+  static bool _linkedField(String wire, String fieldKey) {
+    if (_linkedKeys.contains(fieldKey)) {
+      return true;
+    }
+    final steps = _plans[wire]?['steps'];
+    if (steps is! List) {
+      return false;
+    }
+    for (final step in steps) {
+      final fields = step is Map ? step['fields'] : null;
+      if (fields is! List) {
+        continue;
+      }
+      for (final field in fields) {
+        if (field is Map && field['key'] == fieldKey) {
+          final input = field['input']?.toString() ?? '';
+          return const {
+            'consent',
+            'photo',
+            'kyc',
+            'place',
+            'phone',
+          }.contains(input);
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Writes through `save_linked_registration_answer`. A refusal is raised so
+  /// the screen stays on the step and shows it.
+  static Future<Map<String, dynamic>> _saveLinked(
+    SupabaseClient client,
+    String wire,
+    String fieldKey,
+    Object? value,
+  ) async {
+    try {
+      final linked = await client.rpc<dynamic>(
+        'save_linked_registration_answer',
+        params: {'p_role': wire, 'p_field': fieldKey, 'p_value': value},
+      );
+      if (linked is Map) {
+        final decoded = Map<String, dynamic>.from(linked);
+        _plans[wire] = decoded;
+        return decoded;
+      }
+    } on PostgrestException catch (error) {
+      final message = error.message.trim();
+      final code = (error.code ?? '').toLowerCase();
+      if (code == '23505' || message.toLowerCase().contains('duplicate')) {
+        throw const RegistrationSaveException(
+          'This mobile number is already linked to another account.',
+        );
+      }
+      throw RegistrationSaveException(
+        message.isEmpty ? 'That answer could not be saved.' : message,
+      );
+    } on Object catch (error) {
+      throw RegistrationSaveException(registrationErrorText(error));
+    }
+    throw const RegistrationSaveException('That answer could not be saved.');
+  }
+
   /// The only write for a sign-up answer. Errors are raised for the field.
   static Future<Map<String, dynamic>> saveAnswer({
     required String role,
@@ -311,6 +387,11 @@ abstract final class RegistrationRepository {
     final wire = RegistrationCodec.registrationRole(role);
     if (client == null || planAuthUserId == null || wire == null) {
       throw const RegistrationSaveException('Not signed in');
+    }
+    // Consent, mobile, office, photo and KYC answers are stored by the
+    // linked save. Sending them there first avoids a refused request.
+    if (_linkedField(wire, fieldKey)) {
+      return _saveLinked(client, wire, fieldKey, value);
     }
     try {
       final raw = await client.rpc<dynamic>(
@@ -332,15 +413,8 @@ abstract final class RegistrationRepository {
     } on PostgrestException catch (error) {
       final message = error.message.trim();
       if (message.contains('on its own screen')) {
-        final linked = await client.rpc<dynamic>(
-          'save_linked_registration_answer',
-          params: {'p_role': wire, 'p_field': fieldKey, 'p_value': value},
-        );
-        if (linked is Map) {
-          final decoded = Map<String, dynamic>.from(linked);
-          _plans[wire] = decoded;
-          return decoded;
-        }
+        _linkedKeys.add(fieldKey);
+        return _saveLinked(client, wire, fieldKey, value);
       }
       throw RegistrationSaveException(
         message.isEmpty ? 'That answer could not be saved.' : message,

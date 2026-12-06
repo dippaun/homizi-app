@@ -627,7 +627,8 @@ class HandoffSearchBox extends StatelessWidget {
         hintStyle: handoffLabel.copyWith(fontSize: 15),
         prefixIcon: const Padding(
           padding: EdgeInsets.only(left: 12, right: 8),
-          child: HandoffSvg(HandoffIcons.search, size: 18),
+          // A plain magnifier. The small drawn one read as a letter Q.
+          child: Icon(Icons.search, size: 20, color: HomiziColors.logoOrange),
         ),
         prefixIconConstraints: const BoxConstraints(
           minWidth: 40,

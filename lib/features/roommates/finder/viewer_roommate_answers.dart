@@ -88,10 +88,12 @@ bool sameRoommateCity(String a, String b) {
 
 Future<String> _ownCity() async {
   final reads = <Future<String?> Function()>[
-    () async =>
-        (await RegistrationRepository.ownTenant())?['search_city']?.toString(),
+    // Same order as the server's person_city: current city, then the
+    // tenant search city, so Home, Search and Roommate show one city.
     () async => (await RegistrationRepository.ownIdentity())?['current_city']
         ?.toString(),
+    () async =>
+        (await RegistrationRepository.ownTenant())?['search_city']?.toString(),
     () async => (await _ownColumn('profile_details', 'city')),
     () async => (await _ownColumn('tenant_preferences', 'city')),
     () async => (await _ownColumn('roommate_profiles', 'city')),

@@ -665,9 +665,7 @@ class _SearchPropertiesScreenState
                     context,
                     firstDate: DateTime.now(),
                     lastDate: DateTime.now().add(const Duration(days: 365)),
-                    initial:
-                        _draft.possessionDate ??
-                        DateTime.now().add(const Duration(days: 14)),
+                    initial: _draft.possessionDate,
                   );
                   if (picked != null) {
                     _edit(_draft.copyWith(possessionDate: picked));

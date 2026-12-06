@@ -19,6 +19,12 @@ class PgOwnerMode extends AsyncNotifier<bool> {
     state = const AsyncData(true);
     await writeDeviceString(pgOwnerModeKey, '1');
   }
+
+  /// Leaves PG owner mode, for a switch to another role.
+  Future<void> disable() async {
+    state = const AsyncData(false);
+    await writeDeviceString(pgOwnerModeKey, '0');
+  }
 }
 
 final pgOwnerModeProvider = AsyncNotifierProvider<PgOwnerMode, bool>(

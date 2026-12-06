@@ -126,11 +126,13 @@ Future<DateTime?> pickHomiziDate(
   final now = DateTime.now();
   final first = firstDate ?? DateTime(now.year - 80);
   final last = lastDate ?? DateTime(now.year + 6);
-  var seed = initial ?? DateTime(now.year - 26, now.month, now.day);
-  if (seed.isBefore(first)) {
+  // No day is preselected when nothing was answered yet. A birth date
+  // (no first date given) opens on the year list instead.
+  var seed = initial;
+  if (seed != null && seed.isBefore(first)) {
     seed = first;
   }
-  if (seed.isAfter(last)) {
+  if (seed != null && seed.isAfter(last)) {
     seed = last;
   }
   final theme = Theme.of(context);
@@ -139,6 +141,10 @@ Future<DateTime?> pickHomiziDate(
     initialDate: seed,
     firstDate: first,
     lastDate: last,
+    initialDatePickerMode:
+        seed == null && (firstDate == null || last.isBefore(now))
+        ? DatePickerMode.year
+        : DatePickerMode.day,
     builder: (context, child) {
       return Theme(
         data: theme.copyWith(

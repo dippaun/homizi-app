@@ -14,7 +14,6 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
-import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -152,24 +151,9 @@ class _RegistrationFinishScreenState
       context.go(next);
       return;
     }
-    // An account that is already finished is leaving the role page, so it
-    // returns home. The confirmation button is the end of a role flow.
-    if (!justFinished) {
-      context.go(RoutePaths.home);
-      return;
-    }
-    final wire =
-        profilePrimaryWire(ProfileCreateDraft(roles: rolesForGoals(_roles))) ??
-        'tenant';
-    final flatmate = _roles.contains('finder') || _roles.contains('sharer');
-    final pg = _roles.contains('pg');
-    context.go(
-      specEndLocation(
-        wire: wire,
-        flatmate: flatmate && !(_roles.contains('tenant')),
-        pg: pg,
-      ),
-    );
+    // Finishing sign-up, or leaving an already finished role page, opens
+    // Home. Nothing else is chosen for the person.
+    context.go(RoutePaths.home);
   }
 
   @override

@@ -34,7 +34,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 ///
 /// `staging_create_test_user` accepts this `qa+` address. It is not
 /// `test5@homizi.in`, which stays an on-device demo with no Supabase session.
-const stagingPhoneTestMailbox = 'qa+phone9999999999@homizi.in';
+/// Staging mailbox for one `PHONE_TEST_NUMBERS` mobile. Each number gets its
+/// own Auth user, so two test numbers never share a profile.
+String stagingPhoneTestMailbox(String phoneE164) {
+  final digits = phoneE164.replaceAll(RegExp(r'[^0-9]'), '');
+  final local = digits.length > 10
+      ? digits.substring(digits.length - 10)
+      : digits;
+  return 'qa+phone$local@homizi.in';
+}
 
 final sessionProvider = NotifierProvider<SessionController, SessionState>(
   SessionController.new,
@@ -890,9 +898,10 @@ class SessionController extends Notifier<SessionState> {
     _codeSignIn = true;
     try {
       final gateway = ref.read(accountGatewayProvider);
-      await gateway.ensureStagingTestUser(email: stagingPhoneTestMailbox);
+      final mailbox = stagingPhoneTestMailbox(phoneE164);
+      await gateway.ensureStagingTestUser(email: mailbox);
       final snapshot = await gateway.signInWithPasswordAccount(
-        email: stagingPhoneTestMailbox,
+        email: mailbox,
         password: password,
         policyVersion: policy,
       );

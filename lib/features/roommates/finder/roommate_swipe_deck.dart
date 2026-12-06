@@ -250,7 +250,8 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
     if (widget.noPeople) {
       return const EmptyState(
         title: 'No roommate posts in your city yet',
-        message: 'No roommate posts in your city yet',
+        message:
+            'New posts from people in your city show up here. Share your room or turn on "Find me as a flatmate" in Profile so others can find you.',
         pictureOnly: true,
       );
     }
