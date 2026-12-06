@@ -6,8 +6,10 @@ import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
+import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
@@ -29,6 +31,27 @@ class SearchDeckScreen extends ConsumerWidget {
       located,
       scores: watchListingScores(ref, [for (final row in located) row.id]),
     );
+    // Same two empty states #250 used on Home. Liked, saved or skipped
+    // same-city homes leave the deck; other cities are never included.
+    final seenAll = orderListingsByCity(
+      ref.watch(discoveryProvider).listings,
+      ref.watch(feedCityProvider),
+    ).isNotEmpty;
+    final empty = seenAll
+        ? EmptyState(
+            key: const Key('search-deck-seen-all'),
+            title: 'You have seen every home in your city',
+            message:
+                'Homes you liked or saved are in Likes. New homes in your city show up here with your match %.',
+            actionLabel: 'Open Likes',
+            onAction: () => context.go(RoutePaths.likes),
+          )
+        : const EmptyState(
+            key: Key('search-deck-empty-city'),
+            title: 'No homes in your city yet',
+            message:
+                'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
+          );
     return Scaffold(
       key: const Key('search-deck-screen'),
       backgroundColor: HomiziColors.soft,
@@ -54,6 +77,7 @@ class SearchDeckScreen extends ConsumerWidget {
                 returnPath: RoutePaths.explore,
                 padding: EdgeInsets.zero,
                 showHint: false,
+                empty: empty,
                 cardKey: const Key('search-deck-card'),
                 surfaceKey: const Key('search-deck-surface'),
                 hintKey: const Key('search-deck-hint'),
