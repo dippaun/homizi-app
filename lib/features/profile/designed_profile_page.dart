@@ -13,6 +13,7 @@ import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
@@ -409,6 +410,22 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
 
   Widget _fits(_ProfileFacts facts) {
     final id = widget.userId ?? '';
+    if (facts.role.wire == 'tenant') {
+      // An owner sees the seeker's score on the owner's own home, the same
+      // number the seeker sees on that home card.
+      final host = ref.watch(seekerHostFitProvider(id));
+      if (host.isLoading) {
+        return const SizedBox.shrink();
+      }
+      final asHost = host.asData?.value;
+      if (asHost != null && asHost.result.hasScore) {
+        return _fitShell(
+          asHost.result.score ?? 0,
+          const [],
+          forHome: asHost.listingTitle,
+        );
+      }
+    }
     final fit = facts.role.wire == 'tenant' ? watchFlatmateFit(ref, id) : null;
     final factors = fit?.factors ?? const <FitFactor>[];
     final shown =
@@ -443,7 +460,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return _fitShell(score, shown);
   }
 
-  Widget _fitShell(int score, List<FitFactor> rows) {
+  Widget _fitShell(int score, List<FitFactor> rows, {String forHome = ''}) {
     if (rows.isEmpty && score == 0) {
       return const SizedBox.shrink();
     }
@@ -466,6 +483,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               color: HomiziColors.ink,
             ),
           ),
+          if (forHome.trim().isNotEmpty)
+            Text(
+              homiziText(context, 'For your home: ${forHome.trim()}'),
+              key: const Key('profile-fit-for-home'),
+              style: const TextStyle(color: HomiziColors.muted),
+            ),
           const SizedBox(height: 8),
           for (final factor in rows)
             Padding(
