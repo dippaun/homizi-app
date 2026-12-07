@@ -4,8 +4,9 @@ void mountOfficeMap(
   String apiKey,
   double latitude,
   double longitude,
-  String label,
-) {}
+  String label, [
+  bool showPin = true,
+]) {}
 
 void mountAreaMap(
   Object element,

@@ -132,6 +132,7 @@ class _CountingGateway
   @override
   Future<String?> stagingTestMobileMailbox(String phoneE164) async => null;
 
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     ensureCalls += 1;
     lastEmail = email;

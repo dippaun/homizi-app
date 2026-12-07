@@ -7,9 +7,10 @@ void mountOfficeMap(
   String apiKey,
   double latitude,
   double longitude,
-  String label,
-) {
-  impl.mountOfficeMap(element, apiKey, latitude, longitude, label);
+  String label, [
+  bool showPin = true,
+]) {
+  impl.mountOfficeMap(element, apiKey, latitude, longitude, label, showPin);
 }
 
 /// Approximate-area circle. [showPin] marks the centre of that circle.

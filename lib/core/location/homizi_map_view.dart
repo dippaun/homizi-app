@@ -54,6 +54,7 @@ class HomiziMapView extends StatelessWidget {
                         latitude!,
                         longitude!,
                         label,
+                        pinned,
                       );
                     },
                   ),

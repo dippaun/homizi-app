@@ -118,6 +118,7 @@ class DemoAccountGateway
   @override
   Future<String?> stagingTestMobileMailbox(String phoneE164) async => null;
 
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     throw const AccountFailure(
       'Staging test accounts are only created on the hosted staging project.',
