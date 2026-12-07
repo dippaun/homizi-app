@@ -801,6 +801,7 @@ class SupabaseAccountGateway implements AccountGateway {
     }
   }
 
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     final normalized = email.trim().toLowerCase();
     if (!isStagingFreshTesterEmail(normalized)) {

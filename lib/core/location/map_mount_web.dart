@@ -9,8 +9,9 @@ void mountOfficeMap(
   String apiKey,
   double latitude,
   double longitude,
-  String label,
-) {
+  String label, [
+  bool showPin = true,
+]) {
   final key = apiKey.trim();
   if (key.isEmpty) {
     return;
@@ -21,6 +22,7 @@ void mountOfficeMap(
     latitude.toJS,
     longitude.toJS,
     label.toJS,
+    showPin.toJS,
   );
 }
 
@@ -56,6 +58,7 @@ external void _homiziMountOfficeMap(
   JSNumber latitude,
   JSNumber longitude,
   JSString label,
+  JSBoolean showPin,
 );
 
 @JS('homiziMountAreaMap')
