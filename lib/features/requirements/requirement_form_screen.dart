@@ -527,6 +527,15 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                     message: homiziText(context, error),
                     isError: true,
                   ),
+                if (last && !ready && _errors.isEmpty)
+                  LiveNotice(
+                    key: const Key('requirement-blocked'),
+                    message: draft
+                        .errors(today: DateTime.now())
+                        .map((error) => homiziText(context, error))
+                        .join(' '),
+                    isError: true,
+                  ),
                 if (_note != null)
                   LiveNotice(
                     key: const Key('requirement-note'),

@@ -1287,7 +1287,9 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                             child: widget.postFlow
                                 ? PostStepper(
-                                    labels: widget.addressFirst
+                                    labels: widget.roomSharerMode
+                                        ? const ['Address', 'Details', 'Photos']
+                                        : widget.addressFirst
                                         ? const [
                                             'Address',
                                             'Details',
