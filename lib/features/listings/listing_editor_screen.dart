@@ -812,7 +812,19 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         );
   }
 
-  int get _lastPostStage => widget.addressFirst ? 3 : 2;
+  /// A tenant sharing a room. It goes live with no ID or ownership upload,
+  /// so the verification stage is left out of this flow.
+  bool get _isRoomShare {
+    if (widget.roomSharerMode) {
+      return true;
+    }
+    final draft = ref.read(listingDraftProvider);
+    return draft.listingIntent == 'shared_space' ||
+        draft.posterKind == 'room_sharer';
+  }
+
+  int get _lastPostStage =>
+      widget.addressFirst ? (widget.roomSharerMode ? 2 : 3) : 2;
 
   bool _visibleStep(int step) {
     if (!widget.postFlow) {
@@ -1045,6 +1057,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   }
 
   Future<void> _publishIfAllowed() async {
+    if (_isRoomShare) {
+      // A room share needs no documents. Publish straight away.
+      await _publish();
+      return;
+    }
     final docs = ref.read(ownerDocsProvider);
     final state = await RegistrationRepository.listingVerificationState();
     final trial = state['trial'] == true;
@@ -1404,6 +1421,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     const SizedBox(height: 12),
                                 ],
                                 if (widget.postFlow &&
+                                    !widget.roomSharerMode &&
                                     _stage == (widget.addressFirst ? 3 : 2))
                                   OwnerVerifyPanel(
                                     onVerifyLater: () {
