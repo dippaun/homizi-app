@@ -33,6 +33,16 @@ In the dashboard this is Authentication, Providers, Email, or Authentication, Em
 
 Keep `in.homizi.app://login-callback` under Authentication, URL Configuration, Redirect URLs. The app does not send that URL on the code request. It is used only when an email contains a link and the phone opens `in.homizi.app://login-callback`.
 
+## Before a new person can sign up
+
+Sign-up and sign-in are the same email code flow: "Get started" opens Create account, `signInWithOtp` creates the user, and `verifyOTP` signs them in. Check these in the staging dashboard before testing with a real mailbox:
+
+1. Custom SMTP is connected (Authentication, Emails, SMTP Settings). Without it the built-in mailer only emails members of the Supabase team and refuses other addresses. The app then shows "We could not email a code to this address yet. No code was sent."
+2. The Magic Link and Confirm signup templates are the files in `supabase/templates/` and show `{{ .Token }}`. A template with only `{{ .ConfirmationURL }}` sends a link and no code.
+3. Email OTP length is 6 and expiry is 300 seconds or more.
+4. Redirect URLs include `in.homizi.app://login-callback` and the GitHub Pages site URL.
+5. Email sign-ups are enabled, and the email rate limit (Authentication, Rate Limits) allows more than a few messages an hour. A refused send shows "The code email could not be sent right now. No code was sent."
+
 ## Staging test login
 
 `config/staging.json` sets `STAGING_TEST_PASSWORD` to `REDACTED_STAGING_PASSWORD`. That is a throwaway password for one staging mailbox. It is acceptable to commit. It is not a production secret, a service role key, or a database password.
