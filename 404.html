@@ -308,7 +308,7 @@
       });
       return window.homiziMapsReady;
     };
-    window.homiziMountOfficeMap = function (el, key, lat, lng, label) {
+    window.homiziMountOfficeMap = function (el, key, lat, lng, label, showPin) {
       if (!el || !key) {
         return;
       }
@@ -323,11 +323,14 @@
           fullscreenControl: false,
           clickableIcons: false
         });
-        new google.maps.Marker({
-          position: { lat: lat, lng: lng },
-          map: map,
-          title: label || 'My Office'
-        });
+        // No pin when the point only centres the map on a city.
+        if (showPin !== false) {
+          new google.maps.Marker({
+            position: { lat: lat, lng: lng },
+            map: map,
+            title: label || 'My Office'
+          });
+        }
       }).catch(function () {});
     };
 
