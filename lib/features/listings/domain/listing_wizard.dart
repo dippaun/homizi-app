@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/photo_upload.dart';
+import 'package:homizi/features/listings/domain/room_share_plan.dart';
 
 /// Eight sections of the property listing wizard.
 const listingWizardSteps = <String>[
@@ -591,7 +592,17 @@ List<String> wizardGaps(ListingDraft draft) {
   } else {
     final rent = draft.rentInr;
     if (rent == null || rent <= 0) {
-      gaps.add('Enter a monthly rent in rupees.');
+      gaps.add(
+        draft.listingIntent == 'shared_space'
+            ? 'Enter the rent per person today.'
+            : 'Enter a monthly rent in rupees.',
+      );
+    }
+    if (draft.listingIntent == 'shared_space' &&
+        !RoomSharePlan.decode(draft.shareJson).offerChosen) {
+      gaps.add(
+        'Choose how many rooms are up for rent and how many people each takes.',
+      );
     }
   }
   gaps.addAll(photoSequenceGaps(draft.photos));

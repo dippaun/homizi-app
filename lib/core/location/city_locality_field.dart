@@ -84,14 +84,29 @@ const catalogLocalities = <String, List<String>>{
   'Delhi NCR': ['Saket', 'Dwarka', 'Gurugram', 'Noida'],
 };
 
+/// Places can offer both `Pune` and `Pune City`. Both are the same city, so
+/// a trailing ` City` is dropped and one canonical name is stored.
+String canonicalCityName(String raw) {
+  final name = raw.trim();
+  final match = RegExp(
+    r'^(.+?)\s+city$',
+    caseSensitive: false,
+  ).firstMatch(name);
+  if (match == null) {
+    return name;
+  }
+  final head = match.group(1)!.trim();
+  return head.isEmpty ? name : head;
+}
+
 /// City name from a Places row. The full label often includes the state.
 String pickedCityName(PlaceSuggestion place) {
   final city = place.city?.trim() ?? '';
   if (city.isNotEmpty) {
-    return city;
+    return canonicalCityName(city);
   }
   final label = place.label.split(',').first.trim();
-  return label;
+  return canonicalCityName(label);
 }
 
 /// Neighbourhood name. Drops a trailing city when Places includes it.
@@ -336,6 +351,9 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
             latitude: point.latitude,
             longitude: point.longitude,
             label: widget.city.isEmpty ? 'City' : widget.city,
+            // The point only centres the map on the city. No pin until a
+            // locality is picked.
+            pinned: widget.localities.isNotEmpty,
           ),
         ],
         const SizedBox(height: 12),

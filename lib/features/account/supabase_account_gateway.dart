@@ -786,6 +786,21 @@ class SupabaseAccountGateway implements AccountGateway {
   }
 
   @override
+  @override
+  Future<String?> stagingTestMobileMailbox(String phoneE164) async {
+    try {
+      final raw = await _client.rpc<dynamic>(
+        'staging_test_mobile_mailbox',
+        params: {'p_mobile': phoneE164},
+      );
+      final mailbox = raw is String ? raw.trim().toLowerCase() : '';
+      return mailbox.isEmpty ? null : mailbox;
+    } on Object {
+      // Older databases lack the lookup. Use the qa+phone mailbox as before.
+      return null;
+    }
+  }
+
   Future<void> ensureStagingTestUser({required String email}) async {
     final normalized = email.trim().toLowerCase();
     if (!isStagingFreshTesterEmail(normalized)) {

@@ -197,6 +197,42 @@ class ListingViewer {
   final String userId;
   final String displayName;
   final String viewedOn;
+
+  /// When they last opened it. A date with no time reads as midnight.
+  DateTime get viewedAt =>
+      DateTime.tryParse(viewedOn)?.toLocal() ??
+      DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// `7 Dec 2026`, or `7 Dec 2026, 3:05 PM` when the row carries a time.
+  String get viewedLabel {
+    final parsed = DateTime.tryParse(viewedOn);
+    if (parsed == null) {
+      return viewedOn;
+    }
+    final when = parsed.toLocal();
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final day = '${when.day} ${months[when.month - 1]} ${when.year}';
+    if (!viewedOn.contains('T') && !viewedOn.contains(' ')) {
+      return day;
+    }
+    final hour = when.hour % 12 == 0 ? 12 : when.hour % 12;
+    final minute = when.minute.toString().padLeft(2, '0');
+    final suffix = when.hour >= 12 ? 'PM' : 'AM';
+    return '$day, $hour:$minute $suffix';
+  }
 }
 
 ListingViewer listingViewerFromJson(Map<String, dynamic> json) {
@@ -213,10 +249,20 @@ List<ListingViewer> listingViewersFromPayload(Object? raw) {
   if (rows is! List) {
     return const [];
   }
-  return [
-    for (final item in rows)
-      if (_map(item)['user_id'] != null) listingViewerFromJson(_map(item)),
-  ];
+  final latest = <String, ListingViewer>{};
+  for (final item in rows) {
+    if (_map(item)['user_id'] == null) {
+      continue;
+    }
+    final viewer = listingViewerFromJson(_map(item));
+    final seen = latest[viewer.userId];
+    if (seen == null || viewer.viewedAt.isAfter(seen.viewedAt)) {
+      latest[viewer.userId] = viewer;
+    }
+  }
+  final viewers = latest.values.toList()
+    ..sort((a, b) => b.viewedAt.compareTo(a.viewedAt));
+  return viewers;
 }
 
 InterestedTenant interestedTenantFromJson(Map<String, dynamic> json) {

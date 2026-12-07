@@ -115,6 +115,7 @@ class IntentStep extends StatelessWidget {
     required this.onIntent,
     this.showTitle = true,
     this.hostPair = false,
+    this.hideSharedSpace = false,
     this.onTitleChanged,
     super.key,
   });
@@ -125,6 +126,9 @@ class IntentStep extends StatelessWidget {
 
   /// Host "I want to list" offers only a room or a shared space.
   final bool hostPair;
+
+  /// A broker is not an existing tenant, so the shared-space choice is left out.
+  final bool hideSharedSpace;
 
   /// Post Property writes a title from the type and place, and edits it
   /// on Property Details. The eight-step wizard still shows the field here.
@@ -157,17 +161,18 @@ class IntentStep extends StatelessWidget {
                   minTileWidth: 140,
                   children: [
                     for (final option in listingIntentOptions)
-                      SizedBox(
-                        height: 176,
-                        child: OptionTile(
-                          key: Key('listing-intent-${option.$1}'),
-                          label: homiziText(context, option.$2),
-                          subtitle: homiziText(context, option.$3),
-                          icon: listingIntentIcon(option.$1),
-                          selected: draft.listingIntent == option.$1,
-                          onTap: () => onIntent(option.$1),
+                      if (!(hideSharedSpace && option.$1 == 'shared_space'))
+                        SizedBox(
+                          height: 176,
+                          child: OptionTile(
+                            key: Key('listing-intent-${option.$1}'),
+                            label: homiziText(context, option.$2),
+                            subtitle: homiziText(context, option.$3),
+                            icon: listingIntentIcon(option.$1),
+                            selected: draft.listingIntent == option.$1,
+                            onTap: () => onIntent(option.$1),
+                          ),
                         ),
-                      ),
                   ],
                 ),
         ),
@@ -565,6 +570,7 @@ class NearbyStep extends StatelessWidget {
             latitude: latitude,
             longitude: longitude,
             label: mapLabel,
+            pinned: draft.latitude != null && draft.longitude != null,
           ),
           const SizedBox(height: 12),
           Text(
@@ -1366,6 +1372,7 @@ class ChargesStep extends StatelessWidget {
     required this.brokerageTerms,
     required this.showBroker,
     this.hideRent = false,
+    this.hideBrokerage = false,
     super.key,
   });
 
@@ -1382,6 +1389,7 @@ class ChargesStep extends StatelessWidget {
   final TextEditingController brokerageTerms;
   final bool showBroker;
   final bool hideRent;
+  final bool hideBrokerage;
 
   @override
   Widget build(BuildContext context) {
@@ -1403,13 +1411,14 @@ class ChargesStep extends StatelessWidget {
           controller: deposit,
           label: 'Security deposit (₹)',
         ),
-        _money(
-          context,
-          key: 'listing-charges',
-          anchor: 'brokerage',
-          controller: brokerage,
-          label: 'Brokerage (₹)',
-        ),
+        if (!hideBrokerage)
+          _money(
+            context,
+            key: 'listing-charges',
+            anchor: 'brokerage',
+            controller: brokerage,
+            label: 'Brokerage (₹)',
+          ),
         _money(
           context,
           key: 'listing-onetime',

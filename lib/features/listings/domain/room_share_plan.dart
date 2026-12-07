@@ -20,16 +20,18 @@ String rentableForIntent(String intent) => switch (intent) {
 /// A room the existing tenant is offering, and who already lives in the home.
 class RoomSharePlan {
   const RoomSharePlan({
-    this.roomsForRent = 1,
-    this.occupancy = const [1],
+    this.roomsForRent = 0,
+    this.occupancy = const [],
     this.people = const [],
     this.totalRent = 0,
     this.perPersonRent = 0,
   });
 
+  /// Rooms on offer. 0 until the person picks a number.
   final int roomsForRent;
 
   /// People the offered room can take: 1, 2, or 3. One entry per room.
+  /// 0 means that room's occupancy is not chosen yet.
   final List<int> occupancy;
   final List<RoomSharePerson> people;
   final int totalRent;
@@ -53,6 +55,21 @@ class RoomSharePlan {
     }
     return perPersonRent * currentPeople;
   }
+
+  /// The rent the listing carries: what one person pays today, or the
+  /// estimate from the whole-home rent. Null until the person typed one.
+  int? get listedRent {
+    if (perPersonRent > 0) {
+      return perPersonRent;
+    }
+    return quote(1);
+  }
+
+  /// True once the rooms and each room's occupancy are chosen.
+  bool get offerChosen =>
+      roomsForRent >= 1 &&
+      occupancy.length >= roomsForRent &&
+      occupancy.take(roomsForRent).every((seats) => seats >= 1);
 
   /// Rent each person would pay if [newcomers] move into the room on offer.
   int? quote(int newcomers) {
@@ -83,10 +100,10 @@ class RoomSharePlan {
   RoomSharePlan clamped(String configuration) {
     final cap = configurationRooms(configuration);
     final maxRooms = cap < 1 ? 4 : cap;
-    final rooms = roomsForRent.clamp(1, maxRooms);
+    final rooms = roomsForRent.clamp(0, maxRooms);
     final seats = [
       for (var i = 0; i < rooms; i++)
-        i < occupancy.length ? occupancy[i].clamp(1, 3) : 1,
+        i < occupancy.length ? occupancy[i].clamp(0, 3) : 0,
     ];
     return copyWith(roomsForRent: rooms, occupancy: seats);
   }
@@ -117,11 +134,11 @@ class RoomSharePlan {
       final seats = json['occupancy'];
       final people = json['people'];
       return RoomSharePlan(
-        roomsForRent: rooms is num ? rooms.round().clamp(1, 8) : 1,
+        roomsForRent: rooms is num ? rooms.round().clamp(0, 8) : 0,
         occupancy: [
           if (seats is List)
             for (final seat in seats)
-              if (seat is num) seat.round().clamp(1, 3),
+              if (seat is num) seat.round().clamp(0, 3),
         ],
         people: [
           if (people is List)

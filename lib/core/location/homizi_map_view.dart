@@ -14,6 +14,7 @@ class HomiziMapView extends StatelessWidget {
     this.latitude,
     this.longitude,
     this.label = 'My Office',
+    this.pinned = true,
     super.key,
   });
 
@@ -22,6 +23,10 @@ class HomiziMapView extends StatelessWidget {
   final double? latitude;
   final double? longitude;
   final String label;
+
+  /// False when the point only centres the map on a city. No pin is drawn
+  /// until the person picks a real place.
+  final bool pinned;
 
   bool get _hasPoint => latitude != null && longitude != null;
 
@@ -52,21 +57,23 @@ class HomiziMapView extends StatelessWidget {
                       );
                     },
                   ),
-                  const Center(
-                    child: HandoffPinDrop(
-                      child: Icon(
-                        Icons.location_on,
-                        color: HomiziColors.accent,
-                        size: 36,
+                  if (pinned)
+                    const Center(
+                      child: HandoffPinDrop(
+                        child: Icon(
+                          Icons.location_on,
+                          color: HomiziColors.accent,
+                          size: 36,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               )
             : _MapPlaceholder(
                 label: label,
                 mapsReady: mapsEnabled && apiKey.trim().isNotEmpty,
                 hasPoint: _hasPoint,
+                pinned: pinned,
               ),
       ),
     );
@@ -78,11 +85,13 @@ class _MapPlaceholder extends StatelessWidget {
     required this.label,
     required this.mapsReady,
     required this.hasPoint,
+    this.pinned = true,
   });
 
   final String label;
   final bool mapsReady;
   final bool hasPoint;
+  final bool pinned;
 
   @override
   Widget build(BuildContext context) {
@@ -106,14 +115,16 @@ class _MapPlaceholder extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const HandoffPinDrop(
-                  child: Icon(
-                    Icons.location_on,
-                    color: HomiziColors.primary,
-                    size: 36,
+                if (pinned) ...[
+                  const HandoffPinDrop(
+                    child: Icon(
+                      Icons.location_on,
+                      color: HomiziColors.primary,
+                      size: 36,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
+                  const SizedBox(height: 4),
+                ],
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,

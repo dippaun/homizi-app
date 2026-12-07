@@ -2285,12 +2285,14 @@ abstract final class RegistrationRepository {
       extra['has_place_to_share'] = share;
     }
     if (keepListed) {
-      extra['discoverable_as_flatmate'] = true;
       final looking = RegistrationCodec.lookingForAll(draft.lookingFor);
       if (!looking.contains('flatmate')) {
         looking.add('flatmate');
       }
+      // "Let other seekers find me" only applies once looking_for includes
+      // a flatmate, so looking_for is saved first.
       extra['looking_for'] = looking;
+      extra['discoverable_as_flatmate'] = true;
     }
     final sizes = answeredBhk(draft.tags);
     if (sizes.isNotEmpty) {

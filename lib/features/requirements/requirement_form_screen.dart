@@ -66,7 +66,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   final List<String> _professions = [];
   final List<String> _guests = [];
   final Set<String> _amenities = {};
-  var _discoverable = true;
+  var _discoverable = false;
   final List<String> _sleeps = [];
   int _cleanliness = 0;
   final List<String> _socials = [];

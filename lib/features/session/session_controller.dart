@@ -898,7 +898,10 @@ class SessionController extends Notifier<SessionState> {
     _codeSignIn = true;
     try {
       final gateway = ref.read(accountGatewayProvider);
-      final mailbox = stagingPhoneTestMailbox(phoneE164);
+      // A test mobile that an existing account already stored signs in to
+      // that account, so no second qa+phone account is created.
+      final existing = await gateway.stagingTestMobileMailbox(phoneE164);
+      final mailbox = existing ?? stagingPhoneTestMailbox(phoneE164);
       await gateway.ensureStagingTestUser(email: mailbox);
       final snapshot = await gateway.signInWithPasswordAccount(
         email: mailbox,
