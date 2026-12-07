@@ -134,49 +134,57 @@ class _OtpCodeFieldState extends State<OtpCodeField>
           right: 0,
           top: 0,
           height: 56,
+          // The boxes only draw the field's text. Kept out of the
+          // accessibility tree: their digit nodes changing under the
+          // focused field took focus away after the fourth digit.
           child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _shake,
-              builder: (context, child) {
-                final t = _shake.value;
-                final dx = math.sin(t * math.pi * 6) * 10 * (1 - t);
-                return Transform.translate(offset: Offset(dx, 0), child: child);
-              },
-              child: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: widget.controller,
-                builder: (context, value, _) {
-                  final digits = otpDigits(value.text);
-                  final focused = _focus.hasFocus;
-                  return Row(
-                    children: [
-                      for (var index = 0; index < 6; index++) ...[
-                        if (index > 0) const SizedBox(width: 8),
-                        Expanded(
-                          child: _OtpBox(
-                            digit: index < digits.length ? digits[index] : '',
-                            state: widget.verified
-                                ? _BoxState.verified
-                                : hasError
-                                ? _BoxState.error
-                                : focused &&
-                                      (index == digits.length ||
-                                          (digits.length == 6 && index == 5))
-                                ? _BoxState.active
-                                : index < digits.length
-                                ? _BoxState.filled
-                                : _BoxState.empty,
-                            caret:
-                                focused &&
-                                !hasError &&
-                                !widget.verified &&
-                                index == digits.length,
-                            boxKey: Key('otp-box-$index'),
-                          ),
-                        ),
-                      ],
-                    ],
+            child: ExcludeSemantics(
+              child: AnimatedBuilder(
+                animation: _shake,
+                builder: (context, child) {
+                  final t = _shake.value;
+                  final dx = math.sin(t * math.pi * 6) * 10 * (1 - t);
+                  return Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: child,
                   );
                 },
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: widget.controller,
+                  builder: (context, value, _) {
+                    final digits = otpDigits(value.text);
+                    final focused = _focus.hasFocus;
+                    return Row(
+                      children: [
+                        for (var index = 0; index < 6; index++) ...[
+                          if (index > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: _OtpBox(
+                              digit: index < digits.length ? digits[index] : '',
+                              state: widget.verified
+                                  ? _BoxState.verified
+                                  : hasError
+                                  ? _BoxState.error
+                                  : focused &&
+                                        (index == digits.length ||
+                                            (digits.length == 6 && index == 5))
+                                  ? _BoxState.active
+                                  : index < digits.length
+                                  ? _BoxState.filled
+                                  : _BoxState.empty,
+                              caret:
+                                  focused &&
+                                  !hasError &&
+                                  !widget.verified &&
+                                  index == digits.length,
+                              boxKey: Key('otp-box-$index'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
