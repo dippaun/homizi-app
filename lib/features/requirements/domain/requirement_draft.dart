@@ -325,7 +325,7 @@ class RequirementDraft {
     this.guestsPolicies = const [],
     this.amenities = const [],
     this.aboutMe = '',
-    this.discoverable = true,
+    this.discoverable = false,
     this.sleepSchedules = const [],
     this.cleanliness = 0,
     this.socialStyles = const [],

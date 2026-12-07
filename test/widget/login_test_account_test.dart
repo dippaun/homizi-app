@@ -104,6 +104,9 @@ class _LoginGateway
   }
 
   @override
+  @override
+  Future<String?> stagingTestMobileMailbox(String phoneE164) async => null;
+
   Future<void> ensureStagingTestUser({required String email}) async {
     ensureCalls += 1;
   }

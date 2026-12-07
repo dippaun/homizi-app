@@ -183,7 +183,13 @@ IconData iconForChoice(String raw, {String? group}) {
   if (text.contains('furnish')) {
     return RealLifeIcons.furnished;
   }
-  if (text.contains('park') || text.contains('wheel')) {
+  if (text.contains('car or two') || text == 'car') {
+    return RealLifeIcons.car;
+  }
+  if (text.contains('wheeler')) {
+    return Icons.two_wheeler;
+  }
+  if (text.contains('park')) {
     return RealLifeIcons.parking;
   }
   if (text.contains('lift') || text.contains('elevator')) {

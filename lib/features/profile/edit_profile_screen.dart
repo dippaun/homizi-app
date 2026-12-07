@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
@@ -1086,7 +1087,9 @@ class _CityPageState extends State<_CityPage> {
               if (place.manual) {
                 return;
               }
-              final name = (place.city ?? place.label.split(',').first).trim();
+              final name = canonicalCityName(
+                place.city ?? place.label.split(',').first,
+              );
               if (name.isEmpty) {
                 return;
               }

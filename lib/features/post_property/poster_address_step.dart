@@ -229,6 +229,7 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
           apiKey: config.mapsApiKey,
           latitude: draft.latitude,
           longitude: draft.longitude,
+          pinned: draft.latitude != null && draft.longitude != null,
           label: _locality.text.trim().isEmpty
               ? 'Your home'
               : _locality.text.trim(),

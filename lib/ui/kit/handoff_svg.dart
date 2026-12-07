@@ -814,9 +814,6 @@ String? _glyphSvg(IconData icon) {
   if (icon == Icons.eco_outlined || icon == RealLifeIcons.veg) {
     return HandoffIcons.vegan;
   }
-  if (icon == Icons.directions_car_outlined || icon == RealLifeIcons.car) {
-    return HandoffIcons.car;
-  }
   if (icon == Icons.family_restroom || icon == RealLifeIcons.family) {
     return HandoffIcons.family;
   }

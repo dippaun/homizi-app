@@ -47,10 +47,7 @@ class ListingDraftController extends Notifier<ListingDraft> {
           : state.genderPreference,
       petsAllowed: map['pets_allowed'] == true || state.petsAllowed,
       nonVegAllowed: map['non_veg_allowed'] == true || state.nonVegAllowed,
-      smokingChoice: state.smokingChoice ?? map['smoking_allowed'] as bool?,
-      guestsAllowed: state.guestsAllowed ?? map['guests_allowed'] as bool?,
-      drinkingAllowed:
-          state.drinkingAllowed ?? map['drinking_allowed'] as bool?,
+      // Smoking, drinking and guests stay unanswered until the person picks.
     );
   }
 

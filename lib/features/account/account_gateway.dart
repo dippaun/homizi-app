@@ -113,6 +113,11 @@ abstract interface class AccountGateway {
   /// builds do not call this.
   Future<void> ensureStagingTestUser({required String email});
 
+  /// Staging only. The login mailbox a `PHONE_TEST_NUMBERS` mobile signs in
+  /// to: the account that already stored that mobile, so no second account
+  /// is created. Null when the database has no lookup yet.
+  Future<String?> stagingTestMobileMailbox(String phoneE164);
+
   /// Signs in a person whose mobile is already verified. Does not create a user.
   ///
   /// [channel] is SMS unless WhatsApp is switched on for this build.

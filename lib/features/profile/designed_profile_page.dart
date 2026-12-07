@@ -682,7 +682,16 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             : 'tenant';
         unawaited(
           context
-              .push('${RoutePaths.registerPlan}?role=$wire&after=profile')
+              .push(
+                Uri(
+                  path: RoutePaths.registerPlan,
+                  queryParameters: {
+                    'role': wire,
+                    'after': 'profile',
+                    'focus': label,
+                  },
+                ).toString(),
+              )
               .then((_) {
                 if (mounted) {
                   setState(() => _loading = true);
@@ -1181,21 +1190,30 @@ Future<_ProfileFacts> _readFacts(
         : _text(contacts['email']) ?? '',
     phone: _text(contacts['mobile']) ?? '',
     gender: _label(_text(identity['gender']) ?? _text(tenant['gender'])),
-    office:
-        _text(tenant['organisation_name']) ??
-        _text(tenant['office_area']) ??
-        '',
-    moveIn: move == null ? '' : 'Move-in $move',
-    budget: budget is num ? 'Up to ${formatInr(budget.round())}' : '',
+    office: role.wire != 'tenant'
+        ? ''
+        : _text(tenant['organisation_name']) ??
+              _text(tenant['office_area']) ??
+              '',
+    moveIn: role.wire != 'tenant' || move == null ? '' : 'Move-in $move',
+    budget: role.wire != 'tenant' || budget is! num
+        ? ''
+        : 'Up to ${formatInr(budget.round())}',
     aboutRows: [
       ('Full name', name),
       ('Gender', _label(_text(identity['gender']))),
-      ('Office or college', _text(tenant['organisation_name']) ?? ''),
+      // Tenant answers show only on a tenant profile. A broker, owner or PG
+      // owner sees the fields of the role they are in.
+      if (role.wire == 'tenant') ...[
+        ('Office or college', _text(tenant['organisation_name']) ?? ''),
+      ],
       ('City', city),
-      ('Move-in date', move ?? ''),
-      ('Min budget', minBudget is num ? formatInr(minBudget.round()) : ''),
-      ('Max budget', budget is num ? formatInr(budget.round()) : ''),
-      ('Household', _label(_text(tenant['household_type']))),
+      if (role.wire == 'tenant') ...[
+        ('Move-in date', move ?? ''),
+        ('Min budget', minBudget is num ? formatInr(minBudget.round()) : ''),
+        ('Max budget', budget is num ? formatInr(budget.round()) : ''),
+        ('Household', _label(_text(tenant['household_type']))),
+      ],
       ('Role', role.label),
       if (own && role.wire == 'tenant' && optIn.isNotEmpty)
         ('Find me as a flatmate', optIn),

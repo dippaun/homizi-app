@@ -285,7 +285,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                           ? homiziText(context, 'Name not added')
                           : person.displayName.trim(),
                     ),
-                    subtitle: Text(person.viewedOn),
+                    subtitle: Text(person.viewedLabel),
                   ),
             ],
           );

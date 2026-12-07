@@ -1443,6 +1443,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         !widget.pgMode &&
                                         !_brokerPoster &&
                                         !widget.roomSharerMode,
+                                    hideSharedSpace: _brokerPoster,
                                     showTitle: !widget.postFlow,
                                     onTitleChanged: _onTitleEdited,
                                     onIntent: (value) {
@@ -1487,9 +1488,16 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                       final shared = plan.occupancy.any(
                                         (seats) => seats >= 2,
                                       );
+                                      final listed = plan.listedRent;
+                                      if (listed != null) {
+                                        _assign(_rent, '$listed');
+                                      }
                                       _set(
                                         (current) => current.copyWith(
                                           shareJson: value,
+                                          rentText: listed == null
+                                              ? current.rentText
+                                              : '$listed',
                                           rentableArea: shared
                                               ? 'double'
                                               : 'single',
@@ -1725,7 +1733,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     other: _otherMonthly,
                                     brokerageTerms: _brokerageTerms,
                                     showBroker: broker,
-                                    hideRent: widget.pgMode || isPgDraft(draft),
+                                    hideRent:
+                                        widget.pgMode ||
+                                        isPgDraft(draft) ||
+                                        _isRoomShare,
+                                    hideBrokerage: _isRoomShare,
                                   ),
                                   if (broker) ...[
                                     const SizedBox(height: 8),

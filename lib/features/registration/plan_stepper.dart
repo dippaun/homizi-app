@@ -30,6 +30,7 @@ class PlanStepper extends StatefulWidget {
     required this.submit,
     this.onOpen,
     this.onConfirmed,
+    this.focusLabel,
     super.key,
   });
 
@@ -43,6 +44,10 @@ class PlanStepper extends StatefulWidget {
   final Future<List<String>> Function() submit;
   final Future<void> Function(RegistrationField field)? onOpen;
   final void Function(RegistrationPlan plan)? onConfirmed;
+
+  /// A profile row the person tapped. The stepper opens on the step that asks
+  /// that question instead of the resume step.
+  final String? focusLabel;
 
   @override
   State<PlanStepper> createState() => _PlanStepperState();
@@ -75,6 +80,30 @@ class _PlanStepperState extends State<PlanStepper> {
     super.dispose();
   }
 
+  /// Step whose question or title matches the tapped profile row.
+  int? _focusIndex(RegistrationPlan plan) {
+    final want = (widget.focusLabel ?? '').trim().toLowerCase();
+    if (want.isEmpty) {
+      return null;
+    }
+    bool same(String text) {
+      final have = text.trim().toLowerCase();
+      return have.isNotEmpty && (have == want || have.contains(want));
+    }
+
+    for (var i = 0; i < plan.steps.length; i++) {
+      if (plan.steps[i].fields.any((field) => same(field.label))) {
+        return i;
+      }
+    }
+    for (var i = 0; i < plan.steps.length; i++) {
+      if (same(plan.steps[i].title)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
   Future<void> _load({required bool resume}) async {
     try {
       final plan = await widget.load();
@@ -86,7 +115,7 @@ class _PlanStepperState extends State<PlanStepper> {
         _loading = false;
         _loadError = null;
         if (resume) {
-          _index = plan.resumeIndex;
+          _index = _focusIndex(plan) ?? plan.resumeIndex;
         }
       });
     } on Object catch (error) {
@@ -357,6 +386,13 @@ class _PlanStepperState extends State<PlanStepper> {
           ];
         }
         return const <String>[];
+      case 'city':
+        final raw = shown?.toString().trim() ?? '';
+        if (raw.isEmpty) {
+          return null;
+        }
+        // "Pune City, Maharashtra" is stored as the canonical city "Pune".
+        return canonicalCityName(raw.split(',').first);
       case 'date':
         final raw = shown?.toString() ?? '';
         return homiziDayIso(raw) ?? (raw.isEmpty ? null : raw);
@@ -847,8 +883,10 @@ class _PlanStepperState extends State<PlanStepper> {
       includedPrimaryTypes: const ['(cities)'],
       onChanged: (value) => _edit(field, value),
       onSelected: (place) {
-        controller.text = place.label;
-        _edit(field, place.label);
+        // "Pune City, Maharashtra" is stored as the canonical city "Pune".
+        final name = pickedCityName(place);
+        controller.text = name;
+        _edit(field, name);
       },
     );
   }
@@ -1042,10 +1080,12 @@ class RegistrationPlanScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wire = RegistrationCodec.registrationRole(role) ?? role;
-    final afterPost =
-        GoRouterState.of(context).uri.queryParameters['after'] == 'post';
+    final query = GoRouterState.of(context).uri.queryParameters;
+    final afterPost = query['after'] == 'post';
+    final focus = query['focus'];
     return PlanStepper(
-      key: ValueKey('registration-plan-$wire-$afterPost'),
+      focusLabel: focus,
+      key: ValueKey('registration-plan-$wire-$afterPost-${focus ?? ''}'),
       load: () async {
         final raw = await RegistrationRepository.plan(
           wire,
