@@ -114,7 +114,7 @@ class OwnerPostedScreen extends ConsumerWidget {
           Text(
             homiziText(
               context,
-              live ? 'Your listing is live' : 'Listing published',
+              live ? 'Your listing is live' : 'Saved as a draft',
             ),
             textAlign: TextAlign.center,
             style: handoffHeadline.copyWith(fontSize: 25),
@@ -144,7 +144,7 @@ class OwnerPostedScreen extends ConsumerWidget {
               context,
               live
                   ? 'We\'re showing it to verified tenants. You\'ll get a notification for each interest.'
-                  : 'This home is on this device and shows in search here. The server did not publish this listing.',
+                  : 'It is not live yet, so seekers cannot see it. Open it from your listings to finish what is missing.',
             ),
             textAlign: TextAlign.center,
             style: handoffLabel.copyWith(fontSize: 15, height: 1.5),

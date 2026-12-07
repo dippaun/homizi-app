@@ -80,7 +80,7 @@ class ListingPostedScreen extends StatelessWidget {
                   context,
                   serverPublished
                       ? 'Your listing is live and appears in search.'
-                      : 'This home is on this device and shows in search here. The server did not publish this listing.',
+                      : 'Saved as a draft. It is not live yet, so seekers cannot see it.',
                 ),
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: HomiziColors.ink,

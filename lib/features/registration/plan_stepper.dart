@@ -15,6 +15,8 @@ import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 
@@ -192,6 +194,26 @@ class _PlanStepperState extends State<PlanStepper> {
       }
       _edits.remove(key);
       _touched.remove(key);
+      // A required consent stays unanswered on "No". Say so here instead
+      // of letting the person finish every step and bounce back to it.
+      final after = plan.fieldByKey(key);
+      if (field.input == 'consent' &&
+          value == false &&
+          field.required &&
+          after != null &&
+          after.state != 'answered') {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _plan = plan;
+          _saving = false;
+          _errors[key] =
+              'Choose Yes to continue. This is needed for every '
+              'account.';
+        });
+        return;
+      }
     }
     if (!mounted) {
       return;
@@ -1053,6 +1075,13 @@ class RegistrationPlanScreen extends ConsumerWidget {
         // account is registered. Drop the gate's earlier "needs finish".
         ref.read(registrationBypassProvider.notifier).markDone();
         ref.invalidate(registrationGateProvider);
+        // The bypass above skips the gate, and the gate is what loads the
+        // saved role. Without this a new owner, broker or PG owner landed
+        // on the seeker Home and footer until Profile was opened.
+        final appWire = homiziWireForRegistrationRole(wire);
+        if (appWire != null) {
+          ref.read(sessionProvider.notifier).noteSavedRole(appWire);
+        }
         if (wire == 'tenant' &&
             plan.fieldByKey('discoverable_as_flatmate')?.shown == true) {
           // A yes to "find me as a flatmate" makes the card visible.
