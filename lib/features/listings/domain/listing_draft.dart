@@ -324,7 +324,13 @@ class ListingDraft {
     this.flatNo = '',
     this.pincode = '',
     this.shareJson = '',
+    this.bedroomPrivacy = '',
   });
+
+  /// Room poster's own answer to "Private bedroom or shared bedroom?":
+  /// `private`, `shared`, or empty when not answered. Stored in
+  /// properties.bedroom_privacy and never inferred from property_type.
+  final String bedroomPrivacy;
 
   /// Client-generated id so a later save updates the same row.
   final String? id;
@@ -716,6 +722,7 @@ class ListingDraft {
     String? flatNo,
     String? pincode,
     String? shareJson,
+    String? bedroomPrivacy,
   }) {
     return ListingDraft(
       id: id ?? this.id,
@@ -787,6 +794,7 @@ class ListingDraft {
       flatNo: flatNo ?? this.flatNo,
       pincode: pincode ?? this.pincode,
       shareJson: shareJson ?? this.shareJson,
+      bedroomPrivacy: bedroomPrivacy ?? this.bedroomPrivacy,
     );
   }
 }

@@ -12,6 +12,8 @@ import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/host_flow/listing_spec.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/listing_payload.dart'
+    show isRoomPostDraft;
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
@@ -1015,6 +1017,7 @@ class RulesStep extends StatelessWidget {
     required this.onFriendlyTag,
     required this.onGender,
     required this.onOccupation,
+    this.onBedroomPrivacy,
     super.key,
   });
 
@@ -1030,6 +1033,7 @@ class RulesStep extends StatelessWidget {
   final ValueChanged<String> onFriendlyTag;
   final ValueChanged<String> onGender;
   final ValueChanged<String> onOccupation;
+  final ValueChanged<String>? onBedroomPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -1037,6 +1041,11 @@ class RulesStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isRoomPostDraft(draft) && onBedroomPrivacy != null)
+          BedroomPrivacyField(
+            value: draft.bedroomPrivacy,
+            onChanged: onBedroomPrivacy!,
+          ),
         Text(
           homiziText(
             context,
@@ -1881,6 +1890,68 @@ class YesNoField extends StatelessWidget {
             label: Text(homiziText(context, 'No')),
             selected: value == false,
             onSelected: (_) => onChanged(false),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Required for every room poster: "Private bedroom or shared bedroom?"
+/// Nothing is selected until the poster picks one. Stored in its own column.
+class BedroomPrivacyField extends StatelessWidget {
+  const BedroomPrivacyField({
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.bed_outlined,
+                color: HomiziColors.logoOrange,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  homiziText(context, 'Private bedroom or shared bedroom?'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          wizardAnchor(
+            context,
+            'bedroom',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in const [
+                  ('private', 'Private bedroom'),
+                  ('shared', 'Shared bedroom'),
+                ])
+                  IconChoiceChip(
+                    key: Key('listing-bedroom-${item.$1}'),
+                    multi: false,
+                    label: Text(homiziText(context, item.$2)),
+                    selected: value == item.$1,
+                    onSelected: (_) => onChanged(item.$1),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

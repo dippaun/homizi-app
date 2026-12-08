@@ -96,7 +96,7 @@ class SupabaseOwnerGateway implements OwnerGateway {
       () => _client
           .from('properties')
           .select(
-            'id, title, locality, city, furnishing, property_type, rent_inr, deposit_inr, brokerage_inr, maintenance_inr, occupancy_max',
+            'id, title, locality, city, furnishing, property_type, rent_inr, deposit_inr, brokerage_inr, maintenance_inr, occupancy_max, bedroom_privacy',
           )
           .eq('id', id)
           .eq('host_user_id', user.id)
