@@ -25,7 +25,14 @@ class RoomSharePlan {
     this.people = const [],
     this.totalRent = 0,
     this.perPersonRent = 0,
+    this.privateRoom = false,
   });
+
+  /// True when the poster chose "Private room" on the first page: one
+  /// private room of their own in a shared flat. It is saved as a
+  /// `private_room` home so the rules engine can match it to a seeker who
+  /// asked for a private room.
+  final bool privateRoom;
 
   /// Rooms on offer. 0 until the person picks a number.
   final int roomsForRent;
@@ -65,6 +72,10 @@ class RoomSharePlan {
     return quote(1);
   }
 
+  /// The offered rooms are all single occupancy.
+  bool get allSingle =>
+      offerChosen && occupancy.take(roomsForRent).every((seats) => seats == 1);
+
   /// True once the rooms and each room's occupancy are chosen.
   bool get offerChosen =>
       roomsForRent >= 1 &&
@@ -87,8 +98,10 @@ class RoomSharePlan {
     List<RoomSharePerson>? people,
     int? totalRent,
     int? perPersonRent,
+    bool? privateRoom,
   }) {
     return RoomSharePlan(
+      privateRoom: privateRoom ?? this.privateRoom,
       roomsForRent: roomsForRent ?? this.roomsForRent,
       occupancy: occupancy ?? this.occupancy,
       people: people ?? this.people,
@@ -118,6 +131,7 @@ class RoomSharePlan {
       ],
       'totalRent': totalRent,
       'perPersonRent': perPersonRent,
+      if (privateRoom) 'privateRoom': true,
     });
   }
 
@@ -155,6 +169,7 @@ class RoomSharePlan {
         perPersonRent: json['perPersonRent'] is num
             ? (json['perPersonRent'] as num).round()
             : 0,
+        privateRoom: json['privateRoom'] == true,
       ).clamped('');
     } on Object {
       return const RoomSharePlan();

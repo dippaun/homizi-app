@@ -16,6 +16,7 @@ class ListingFlow extends StatelessWidget {
     this.pgMode = false,
     this.roomSharerMode = false,
     this.initialIntent = '',
+    this.initialPrivateRoom = false,
     this.onLeaveIntro,
     super.key,
   });
@@ -38,6 +39,9 @@ class ListingFlow extends StatelessWidget {
   /// `shared_space` or `whole_flat` chosen before this wizard opens.
   final String initialIntent;
 
+  /// "Private room" chosen first: one private room of the poster's own.
+  final bool initialPrivateRoom;
+
   /// Broker listing. Forwarded to the shared editor so brokerage, owner
   /// authorisation, and the Listed by Broker badge stay available.
   final bool brokerMode;
@@ -56,6 +60,7 @@ class ListingFlow extends StatelessWidget {
       pgMode: pgMode,
       roomSharerMode: roomSharerMode,
       initialIntent: initialIntent,
+      initialPrivateRoom: initialPrivateRoom,
       onLeaveIntro: onLeaveIntro,
     );
   }

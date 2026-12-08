@@ -56,6 +56,7 @@ class ListingEditorScreen extends ConsumerStatefulWidget {
     this.pgMode = false,
     this.roomSharerMode = false,
     this.initialIntent = '',
+    this.initialPrivateRoom = false,
     this.onLeaveIntro,
     super.key,
   });
@@ -89,6 +90,9 @@ class ListingEditorScreen extends ConsumerStatefulWidget {
 
   /// Intent chosen before the wizard, such as `shared_space` or `whole_flat`.
   final String initialIntent;
+
+  /// Started from "Private room": one private room, single occupancy.
+  final bool initialPrivateRoom;
 
   bool get addressFirst => postFlow && (pgMode || brokerMode || roomSharerMode);
 
@@ -231,7 +235,14 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                     ? 'shared_room'
                     : 'apartment',
                 posterKind: poster,
-                rentableArea: widget.pgMode ? '' : '',
+                rentableArea: widget.initialPrivateRoom ? 'single' : '',
+                shareJson: widget.initialPrivateRoom
+                    ? const RoomSharePlan(
+                        roomsForRent: 1,
+                        occupancy: [1],
+                        privateRoom: true,
+                      ).encode()
+                    : '',
               ),
             );
         _ensureDemoPhotos();
@@ -378,6 +389,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       intent: draft.listingIntent,
       city: draft.city,
       locality: draft.locality,
+      privateRoom: RoomSharePlan.decode(draft.shareJson).privateRoom,
     );
     _titleTouched = suggested == null || value.trim() != suggested;
   }
@@ -395,6 +407,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       locality: draft.locality.trim().isNotEmpty
           ? draft.locality
           : _locality.text.trim(),
+      privateRoom: RoomSharePlan.decode(draft.shareJson).privateRoom,
     );
     if (next == null) {
       return;
@@ -420,6 +433,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       intent: draft.listingIntent,
       city: draft.city,
       locality: draft.locality,
+      privateRoom: RoomSharePlan.decode(draft.shareJson).privateRoom,
     );
     if (suggested == null) {
       return draft;
@@ -1202,6 +1216,26 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   Widget build(BuildContext context) {
     final draft = ref.watch(listingDraftProvider);
     final role = ref.watch(currentRoleProvider);
+    if (widget.pgMode &&
+        !_loading &&
+        widget.fresh &&
+        draft.listingIntent.trim().isEmpty) {
+      // A PG wizard has no intent step. A cold start can land here before
+      // the new draft carries its type, so set the one choice this flow has.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final current = ref.read(listingDraftProvider);
+        if (current.listingIntent.trim().isEmpty) {
+          ref
+              .read(listingDraftProvider.notifier)
+              .update(
+                current.copyWith(listingIntent: 'pg', propertyType: 'pg'),
+              );
+        }
+      });
+    }
     if (widget.spec && _overview) {
       return ListingTransparencyPage(
         onBack: _listingBack,

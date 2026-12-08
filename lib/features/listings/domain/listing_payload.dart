@@ -5,6 +5,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 import 'package:homizi/features/listings/domain/photo_upload.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
+import 'package:homizi/features/listings/domain/room_share_plan.dart';
 
 /// Columns granted to authenticated clients on insert. Status is absent on purpose.
 const propertyInsertColumns = <String>[
@@ -180,6 +181,12 @@ String storedPropertyType(ListingDraft draft) {
     case 'shared_space':
       if (draft.rentableArea == 'double') {
         return 'shared_room';
+      }
+      // "Private room": one private room of the poster's own in a shared
+      // flat. The rules engine credits it to a seeker who asked for one.
+      final plan = RoomSharePlan.decode(draft.shareJson);
+      if (plan.privateRoom && plan.allSingle && plan.roomsForRent == 1) {
+        return 'private_room';
       }
       return _roomInFlatType(draft.configuration);
     case 'whole_flat':
