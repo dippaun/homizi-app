@@ -33,6 +33,10 @@ begin
 end;
 $$;
 
+-- listing_publish_issue reads a statement snapshot, so a listing created in
+-- the same statement has no visible photos. Each listing is made first.
+create temp table s28_last (id uuid);
+
 -- Tenant who rents the flat and has the agreement's permission to share.
 insert into public.account_roles (user_id, role, status)
 values (tests.get_supabase_uid('s28_tenant'), 'tenant', 'active');
@@ -61,20 +65,24 @@ reset role;
 update public.role_tenant set agreement_permits_sharing = true
  where user_id = tests.get_supabase_uid('s28_tenant');
 
+delete from s28_last;
+insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_tenant'), 'room_sharer');
 select is(
   public.listing_publish_issue(
     'S28 listing', 'Baner', 'Pune', 15000,
-    tests.s28_listing(tests.get_supabase_uid('s28_tenant'), 'room_sharer')
+    (select id from s28_last)
   ),
   null,
   'a tenant room share has no ID or ownership requirement'
 );
 
 -- A tenant listing that is not marked as a room share keeps the gate.
+delete from s28_last;
+insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_tenant'), 'host');
 select is(
   public.listing_publish_issue(
     'S28 listing', 'Baner', 'Pune', 15000,
-    tests.s28_listing(tests.get_supabase_uid('s28_tenant'), 'host')
+    (select id from s28_last)
   ),
   'id_document',
   'a listing not marked room_sharer still needs the ID document'
@@ -83,18 +91,22 @@ select is(
 -- Owner, broker and PG listings keep the gate, even when marked room_sharer.
 insert into public.account_roles (user_id, role, status)
 values (tests.get_supabase_uid('s28_owner'), 'owner', 'active');
+delete from s28_last;
+insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'host');
 select is(
   public.listing_publish_issue(
     'S28 listing', 'Baner', 'Pune', 15000,
-    tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'host')
+    (select id from s28_last)
   ),
   'id_document',
   'an owner listing still needs the ID document'
 );
+delete from s28_last;
+insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'room_sharer');
 select is(
   public.listing_publish_issue(
     'S28 listing', 'Baner', 'Pune', 15000,
-    tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'room_sharer')
+    (select id from s28_last)
   ),
   'id_document',
   'an owner cannot skip the gate by marking a listing room_sharer'
@@ -104,10 +116,12 @@ insert into public.account_roles (user_id, role, status)
 values
   (tests.get_supabase_uid('s28_dual'), 'tenant', 'active'),
   (tests.get_supabase_uid('s28_dual'), 'broker', 'active');
+delete from s28_last;
+insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_dual'), 'room_sharer');
 select is(
   public.listing_publish_issue(
     'S28 listing', 'Baner', 'Pune', 15000,
-    tests.s28_listing(tests.get_supabase_uid('s28_dual'), 'room_sharer')
+    (select id from s28_last)
   ),
   'id_document',
   'an account with an active broker role keeps the gate'
@@ -116,10 +130,12 @@ select is(
 -- Owner with an ID but no ownership document still needs the document.
 insert into public.identity_checks (user_id, id_document_path)
 values (tests.get_supabase_uid('s28_owner'), tests.get_supabase_uid('s28_owner')::text || '/id.jpg');
+delete from s28_last;
+insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'host');
 select is(
   public.listing_publish_issue(
     'S28 listing', 'Baner', 'Pune', 15000,
-    tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'host')
+    (select id from s28_last)
   ),
   'ownership_document',
   'an owner with an ID still needs the ownership document'

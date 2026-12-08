@@ -3,6 +3,11 @@ begin;
 select no_plan();
 select set_config('homizi.regen_sync', 'on', true);
 
+-- Test mobiles only resolve on a project with staging test accounts on.
+insert into public.staging_flags (key, enabled)
+values ('test_accounts_enabled', true)
+on conflict (key) do update set enabled = true;
+
 select tests.create_supabase_user('s30_email', 'qa+s30email@homizi.in');
 insert into public.account_contacts (user_id, mobile)
 values (tests.get_supabase_uid('s30_email'), '+919999999998')
