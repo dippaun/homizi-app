@@ -1523,9 +1523,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         (seats) => seats >= 2,
                                       );
                                       final listed = plan.listedRent;
-                                      if (listed != null) {
-                                        _assign(_rent, '$listed');
-                                      }
+                                      // Follow every keystroke of the plan, not just the
+                                      // first digit, or 15000 is saved as 1.
+                                      _assignIfDifferent(
+                                        _rent,
+                                        listed == null ? '' : '$listed',
+                                      );
                                       _set(
                                         (current) => current.copyWith(
                                           shareJson: value,
