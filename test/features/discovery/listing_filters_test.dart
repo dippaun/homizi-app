@@ -193,9 +193,10 @@ void main() {
       amenities: [],
       summary: 'A home.',
     );
+    // A home that never answered who it is for is left in, not hidden.
     expect(
       const ListingFilters(preferredTenant: 'family').matches(blankTenants),
-      isFalse,
+      isTrue,
     );
     expect(
       const ListingFilters(photosOnly: true).matches(blankTenants),
