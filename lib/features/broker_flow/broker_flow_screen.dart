@@ -16,6 +16,7 @@ import 'package:homizi/features/broker_flow/broker_onboarding_pages.dart';
 import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/listing_payload.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/owner/owner_models.dart';
@@ -350,13 +351,18 @@ class _BrokerFlowScreenState extends ConsumerState<BrokerFlowScreen> {
     if (_draft.wcType.isEmpty) {
       return 'Choose a separate or shared WC.';
     }
-    if (_draft.waterSupply.isEmpty || _draft.waterHours.trim().isEmpty) {
+    if (_draft.waterSupply.isEmpty ||
+        (_draft.waterSupply != 'municipal' &&
+            _draft.waterHours.trim().isEmpty)) {
       return 'Choose the water supply and the hours.';
     }
     return null;
   }
 
   String? _rulesIssue() {
+    if (isRoomPostDraft(_draft) && _draft.bedroomPrivacy.isEmpty) {
+      return 'Say whether the bedroom is private or shared.';
+    }
     if (_draft.petsChoice == null ||
         _draft.guestsAllowed == null ||
         _draft.nonVegChoice == null ||
@@ -837,6 +843,8 @@ class _BrokerFlowScreenState extends ConsumerState<BrokerFlowScreen> {
       BrokerFlowPage.rules => [
         BrokerRulesPage(
           draft: _draft,
+          onBedroomPrivacy: (value) =>
+              _set(_draft.copyWith(bedroomPrivacy: value)),
           onPets: (value) =>
               _set(_draft.copyWith(petsChoice: value, petsAllowed: value)),
           onGuests: (value) => _set(_draft.copyWith(guestsAllowed: value)),
@@ -1290,6 +1298,7 @@ ListingDraft _seedDraft() {
     city: city,
     locality: locality,
     listingIntent: 'room',
+    bedroomPrivacy: 'private',
     buildingName: 'Sea View Residency',
     buildingKind: 'apartment',
     floorText: '4',

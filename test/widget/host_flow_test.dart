@@ -37,6 +37,7 @@ ListingDraft _readyDraft() {
     city: 'Mumbai',
     locality: 'Bandra West',
     listingIntent: 'room',
+    bedroomPrivacy: 'private',
     buildingName: 'Sea View Residency',
     buildingKind: 'apartment',
     floorText: '5',

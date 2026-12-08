@@ -490,9 +490,16 @@ InputDecoration postFieldDecoration(
 }
 
 class PropertyPhotoUploadCard extends StatelessWidget {
-  const PropertyPhotoUploadCard({required this.onTap, super.key});
+  const PropertyPhotoUploadCard({
+    required this.onTap,
+    this.photoCount = 0,
+    super.key,
+  });
 
   final VoidCallback onTap;
+
+  /// Photos already added. Shown so the owner can see the upload worked.
+  final int photoCount;
 
   @override
   Widget build(BuildContext context) {
@@ -531,8 +538,13 @@ class PropertyPhotoUploadCard extends StatelessWidget {
               Text(
                 homiziText(
                   context,
-                  'Tap to upload or drag and drop. JPG/PNG up to 10MB.',
+                  photoCount == 0
+                      ? 'Tap to upload or drag and drop. JPG/PNG up to 10MB.'
+                      : photoCount == 1
+                      ? '1 photo added. Tap to add more or reorder.'
+                      : '$photoCount photos added. Tap to add more or reorder.',
                 ),
+                key: const Key('post-photo-count'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: HomiziColors.inkSoft,
