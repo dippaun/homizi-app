@@ -1,0 +1,83 @@
+# Deploy the staging web app to GitHub Pages (dippaun.github.io/homizi-app).
+# Runs only by hand. Builds main with tool/build_pages_web.sh, publishes
+# gh-pages as one orphan commit with .nojekyll and 404.html, then checks the
+# live main.dart.js md5 against the build.
+#
+# Needs the repository secret STAGING_TEST_PASSWORD (the staging tester
+# password; without it test<N>@homizi.in sign-in breaks, so the job stops).
+# HOMIZI_MAPS_API_KEY is optional. Secret values are never printed.
+name: Deploy GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Require the tester password secret
+        env:
+          STAGING_TEST_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
+        run: |
+          if [ -z "${STAGING_TEST_PASSWORD}" ]; then
+            echo "STAGING_TEST_PASSWORD is not set. Nothing was deployed." >&2
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.9"
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build
+        env:
+          STAGING_TEST_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
+          HOMIZI_MAPS_API_KEY: ${{ secrets.HOMIZI_MAPS_API_KEY }}
+        run: bash tool/build_pages_web.sh
+
+      - name: Publish gh-pages as one orphan commit
+        id: publish
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse --short HEAD)
+          md5=$(md5sum build/web/main.dart.js | cut -d' ' -f1)
+          touch build/web/.nojekyll
+          cp build/web/index.html build/web/404.html
+          cd build/web
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy main ${sha} ${md5}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          echo "md5=${md5}" >> "$GITHUB_OUTPUT"
+          echo "Deployed ${sha}, main.dart.js md5 ${md5}"
+
+      - name: Confirm the live build
+        run: |
+          set -euo pipefail
+          want="${{ steps.publish.outputs.md5 }}"
+          for i in $(seq 1 30); do
+            got=$(curl -fsSL "https://dippaun.github.io/homizi-app/main.dart.js?nocache=$(date +%s)" | md5sum | cut -d' ' -f1 || true)
+            if [ "${got}" = "${want}" ]; then
+              echo "Live md5 matches: ${got}"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "Live md5 ${got} does not match ${want} after 10 minutes." >&2
+          exit 1

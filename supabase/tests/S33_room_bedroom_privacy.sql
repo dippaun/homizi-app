@@ -1,10 +1,11 @@
--- S33: bedroom_privacy (pending 20261213150000_room_bedroom_privacy.sql).
--- Run inside a transaction after the pending migration; everything rolls back.
+-- S33: bedroom_privacy (migration 20261213150000_room_bedroom_privacy.sql).
+-- Run inside a transaction after the migration; everything rolls back.
 -- A private-room seeker gets Full only when the room poster answered
 -- "Private bedroom"; Miss for "Shared bedroom"; Gap (neutral, left out) when
 -- the post never answered. Whole homes and PG stay as today. Seekers who did
 -- not ask for a private room are unchanged.
 begin;
+select no_plan();
 select set_config('homizi.regen_sync', 'on', true);
 
 select tests.create_supabase_user('s33_priv', 's33_priv@example.test', '+910000000331');
@@ -83,7 +84,8 @@ begin
 end
 $chk$;
 
-select name, case when ok then 'PASS' else 'FAIL' end result from s33_checks;
-select count(*) filter (where ok) passed, count(*) total from s33_checks;
+-- Report each check through pgTAP so `supabase test db` counts it.
+select ok(ok, name) from s33_checks;
+select * from finish();
 
 rollback;
