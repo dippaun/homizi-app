@@ -547,7 +547,9 @@ List<String> wizardGaps(ListingDraft draft) {
   if (draft.wcType.isEmpty) {
     gaps.add('Choose a separate or shared WC.');
   }
-  if (draft.waterSupply.isEmpty || draft.waterHours.trim().isEmpty) {
+  if (draft.waterSupply.isEmpty ||
+      (draft.waterSupply != 'municipal' && draft.waterHours.trim().isEmpty)) {
+    // Municipal supply is 24/7, so it needs no separate hours.
     gaps.add('Choose the water supply and the hours.');
   }
   if (isRoomPostDraft(draft) && draft.bedroomPrivacy.isEmpty) {

@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
+import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/storage/storage_key.dart';
 import 'package:homizi/core/storage/user_scope.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
@@ -94,6 +95,8 @@ void resetUserCaches(Ref ref) {
   SavedRanks.tenant = null;
   SavedRanks.host = null;
   SmartMoveInterestStore.instance.clear();
+  // The next account on this device must not see this person's draft.
+  unawaited(removeDeviceString(listingDraftDeviceKey));
   PaintingBinding.instance.imageCache.clear();
   PaintingBinding.instance.imageCache.clearLiveImages();
   try {

@@ -1145,6 +1145,9 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         return;
       }
       ref.read(listingDraftProvider.notifier).update(result.draft);
+      if (result.publishedByServer) {
+        ref.read(listingDraftProvider.notifier).forgetSaved();
+      }
       if (widget.roomSharerMode ||
           result.draft.listingIntent == 'shared_space') {
         await _publishSharedRoom();
@@ -1429,6 +1432,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                   ),
                                   const SizedBox(height: 12),
                                   PropertyPhotoUploadCard(
+                                    photoCount: draft.photos.length,
                                     onTap: () async {
                                       _persist();
                                       await context.push(
@@ -1459,6 +1463,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                   const SizedBox(height: 12),
                                   if (!widget.addressFirst)
                                     PropertyPhotoUploadCard(
+                                      photoCount: draft.photos.length,
                                       onTap: () async {
                                         _persist();
                                         await context.push(

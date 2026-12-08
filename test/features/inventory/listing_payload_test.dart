@@ -57,8 +57,10 @@ void main() {
       photos: draft.photos,
     );
 
-    expect(insert.keys.toSet(), propertyInsertColumns.toSet());
-    expect(update.keys.toSet(), propertyUpdateColumns.toSet());
+    // Payloads may leave out optional columns (bedroom_privacy is only sent
+    // for room posts) but must never send a column that is not granted.
+    expect(propertyInsertColumns.toSet().containsAll(insert.keys), isTrue);
+    expect(propertyUpdateColumns.toSet().containsAll(update.keys), isTrue);
     expect(insert['address_visibility'], 'locality_only');
     expect(insert['maintenance_inr'], 0);
     expect(insert['brokerage_inr'], 0);

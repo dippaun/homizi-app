@@ -526,10 +526,12 @@ class BrokerRulesPage extends StatelessWidget {
     required this.onSuitable,
     required this.onGender,
     required this.onOccupation,
+    this.onBedroomPrivacy,
     super.key,
   });
 
   final ListingDraft draft;
+  final ValueChanged<String>? onBedroomPrivacy;
   final ValueChanged<bool> onPets;
   final ValueChanged<bool> onGuests;
   final ValueChanged<bool> onNonVeg;
@@ -544,6 +546,12 @@ class BrokerRulesPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Room posts must say private or shared; publish refuses without it.
+        if (isRoomPostDraft(draft) && onBedroomPrivacy != null)
+          BedroomPrivacyField(
+            value: draft.bedroomPrivacy,
+            onChanged: onBedroomPrivacy!,
+          ),
         _yesNo(
           context,
           'Pets allowed?',

@@ -140,7 +140,7 @@ class _RegistrationFinishScreenState
     await context.push('${RoutePaths.registerPlan}?role=$role');
   }
 
-  void _home({bool justFinished = false}) {
+  void _home({bool justFinished = false, String? target}) {
     // The name and city were just saved, so the avatar initial re-reads them.
     ref
       ..invalidate(ownPublicNameProvider)
@@ -150,6 +150,10 @@ class _RegistrationFinishScreenState
     final next = ref.read(postResumeProvider.notifier).take();
     if (next != null) {
       context.go(next);
+      return;
+    }
+    if (target != null) {
+      context.go(target);
       return;
     }
     // "Show my matches" opens the swipe deck for a person looking for a
@@ -424,8 +428,15 @@ class _RegistrationFinishScreenState
             HandoffBottomBar(
               child: HandoffCta(
                 buttonKey: const Key('registration-home'),
-                label: homiziText(context, 'Show my matches'),
-                onPressed: () => _home(justFinished: true),
+                label: homiziText(context, switch (wire) {
+                  'host' => 'List my home',
+                  'broker' => 'Open my desk',
+                  _ => 'Show my matches',
+                }),
+                onPressed: () => _home(
+                  justFinished: true,
+                  target: wire == 'host' ? RoutePaths.postProperty : null,
+                ),
               ),
             ),
           ],
