@@ -31,11 +31,17 @@ class IconChoiceChip extends StatelessWidget {
     final wash = post
         ? HomiziColors.homiziLavender
         : HomiziColors.logoOrange.withValues(alpha: 0.10);
-    final avatar = handoffGlyph(
-      icon ?? iconForChoice(_labelText(label)),
-      size: 18,
-      color: color,
-    );
+    final glyph = icon ?? iconForChoice(_labelText(label));
+    // The "Yes" glyph is a filled disc with a tick. Tinted one colour it
+    // becomes a solid purple dot, which reads as "selected" even when the
+    // chip is not. Unselected, show a plain outline circle instead.
+    final avatar = !selected && glyph == RealLifeIcons.yes
+        ? const Icon(
+            Icons.radio_button_unchecked,
+            size: 18,
+            color: HomiziColors.muted,
+          )
+        : handoffGlyph(glyph, size: 18, color: color);
     const labelStyle = TextStyle(color: HomiziColors.ink);
     final side = BorderSide(
       color: selected ? color : HomiziColors.line,
