@@ -29,7 +29,11 @@ jobs:
           flutter-version: "3.44.9"
           cache: true
 
+      # The action's default package list includes 'tools', which current
+      # Android cmdline-tools no longer ship, so sdkmanager failed the job.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK 36
         run: |
