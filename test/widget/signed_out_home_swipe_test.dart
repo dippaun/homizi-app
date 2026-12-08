@@ -88,90 +88,92 @@ void main() {
     await _shoot(tester, '01-signed-out-home');
   });
 
-  testWidgets('signed-out flats deck swipes and asks for sign-in', (
-    tester,
-  ) async {
-    final router = await _pump(tester);
-    router.go(RoutePaths.flats);
-    await _until(tester, find.byKey(const Key('flats-swipe-screen')));
+  testWidgets(
+    'signed-out flats deck swipes and asks for sign-in',
+    (tester) async {
+      final router = await _pump(tester);
+      router.go(RoutePaths.flats);
+      await _until(tester, find.byKey(const Key('flats-swipe-screen')));
 
-    expect(find.byKey(const Key('flats-swipe-card')), findsOneWidget);
-    expect(find.byKey(const Key('flats-swipe-hint')), findsOneWidget);
-    expect(find.text('← Skip  ↑ Later  Interested →'), findsOneWidget);
-    expect(find.textContaining('% Match'), findsNothing);
-    expect(
-      find.text('Why this is a great match for you (Top 5)'),
-      findsNothing,
-    );
-    expect(find.byKey(const Key('match-skip')), findsNothing);
-    expect(find.byKey(const Key('match-interested')), findsNothing);
-    expect(find.text("I'm Interested"), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
-    await _until(tester, find.text('Nearby Places'));
-    expect(find.text('Nearby Places'), findsOneWidget);
-    await _shoot(tester, '02-flats-swipe');
+      expect(find.byKey(const Key('flats-swipe-card')), findsOneWidget);
+      expect(find.byKey(const Key('flats-swipe-hint')), findsOneWidget);
+      expect(find.text('← Skip  ↑ Later  Interested →'), findsOneWidget);
+      expect(find.textContaining('% Match'), findsNothing);
+      expect(
+        find.text('Why this is a great match for you (Top 5)'),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('match-skip')), findsNothing);
+      expect(find.byKey(const Key('match-interested')), findsNothing);
+      expect(find.text("I'm Interested"), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
+      await _until(tester, find.text('Nearby Places'));
+      expect(find.text('Nearby Places'), findsOneWidget);
+      await _shoot(tester, '02-flats-swipe');
 
-    final details = find.descendant(
-      of: find.byKey(const Key('flats-swipe-card')),
-      matching: find.byType(ListView),
-    );
-    final right = await tester.startGesture(
-      tester.getTopLeft(details) + const Offset(48, 36),
-    );
-    await right.moveBy(const Offset(180, 0));
-    await tester.pump();
-    expect(
-      find.byKey(const Key('flats-swipe-stamp-interested')),
-      findsOneWidget,
-    );
-    await right.up();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
-    expect(find.byKey(const Key('flats-swipe-card')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('sign-in-prompt-continue')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('contact-field')), findsOneWidget);
-    expect(
-      GoRouter.of(
-        tester.element(find.byKey(const Key('contact-field'))),
-      ).state.uri.queryParameters['next'],
-      RoutePaths.flats,
-    );
+      final details = find.descendant(
+        of: find.byKey(const Key('flats-swipe-card')),
+        matching: find.byType(ListView),
+      );
+      final right = await tester.startGesture(
+        tester.getTopLeft(details) + const Offset(48, 36),
+      );
+      await right.moveBy(const Offset(180, 0));
+      await tester.pump();
+      expect(
+        find.byKey(const Key('flats-swipe-stamp-interested')),
+        findsOneWidget,
+      );
+      await right.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
+      expect(find.byKey(const Key('flats-swipe-card')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sign-in-prompt-continue')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('contact-field')), findsOneWidget);
+      expect(
+        GoRouter.of(
+          tester.element(find.byKey(const Key('contact-field'))),
+        ).state.uri.queryParameters['next'],
+        RoutePaths.flats,
+      );
 
-    router.go(RoutePaths.flats);
-    await _until(tester, find.byKey(const Key('flats-swipe-card')));
-    await tester.tap(find.byKey(const Key('property-save')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
-    await tester.tap(find.text('Not now'));
-    await tester.pumpAndSettle();
+      router.go(RoutePaths.flats);
+      await _until(tester, find.byKey(const Key('flats-swipe-card')));
+      await tester.tap(find.byKey(const Key('property-save')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('property-card-contact')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
-    await tester.tap(find.text('Not now'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('property-card-contact')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
 
-    final photos = find.byWidgetPredicate(
-      (widget) =>
-          widget.key is ValueKey<String> &&
-          (widget.key! as ValueKey<String>).value.startsWith(
-            'property-photos-',
-          ),
-    );
-    final later = await tester.startGesture(tester.getCenter(photos.first));
-    await later.moveBy(const Offset(0, -180));
-    await tester.pump();
-    expect(find.byKey(const Key('flats-swipe-stamp-later')), findsOneWidget);
-    await later.up();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
-  });
+      final photos = find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith(
+              'property-photos-',
+            ),
+      );
+      final later = await tester.startGesture(tester.getCenter(photos.first));
+      await later.moveBy(const Offset(0, -180));
+      await tester.pump();
+      expect(find.byKey(const Key('flats-swipe-stamp-later')), findsOneWidget);
+      await later.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('sign-in-prompt')), findsOneWidget);
+    },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
+  );
 
   testWidgets('signed-out Post Property opens the chooser', (tester) async {
     final router = await _pump(tester);

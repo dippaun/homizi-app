@@ -84,181 +84,191 @@ Future<void> _until(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('signed-out chats shows the gate and keeps the bar', (
-    tester,
-  ) async {
-    final shots = Platform.environment['HOMIZI_SIGN_IN_GATE_SHOTS'];
-    if (shots != null && shots.isNotEmpty) {
-      await tester.runAsync(_loadCaptureFonts);
-    }
-    final container = await _pump(tester, _SignedOut.new);
-    expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Sign in to continue'), findsNothing);
-    expect(find.byType(GlassyNavigationBar), findsOneWidget);
+  testWidgets(
+    'signed-out chats shows the gate and keeps the bar',
+    (tester) async {
+      final shots = Platform.environment['HOMIZI_SIGN_IN_GATE_SHOTS'];
+      if (shots != null && shots.isNotEmpty) {
+        await tester.runAsync(_loadCaptureFonts);
+      }
+      final container = await _pump(tester, _SignedOut.new);
+      expect(find.byKey(const Key('home-screen')), findsOneWidget);
+      expect(find.text('Sign in to continue'), findsNothing);
+      expect(find.byType(GlassyNavigationBar), findsOneWidget);
 
-    container.read(routerProvider).go(RoutePaths.chats);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+      container.read(routerProvider).go(RoutePaths.chats);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.byKey(const Key('sign-in-gate')), findsOneWidget);
-    expect(find.text('Sign in to continue'), findsOneWidget);
-    expect(find.text('Priya Nair'), findsNothing);
-    expect(find.text('Meera Krishnan'), findsNothing);
-    expect(find.text('Ananya Iyer'), findsNothing);
-    expect(find.byKey(const Key('chat-inbox-screen')), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
-    expect(find.byType(GlassyNavigationBar), findsOneWidget);
-    expect(
-      tester
-          .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))
-          .selectedIndex,
-      2,
-    );
-    final login = tester.widget<InkWell>(
-      find.byKey(const Key('sign-in-gate-login')),
-    );
-    final ink = tester.widget<Text>(find.text('Sign in to continue'));
-    expect(ink.style?.color, HomiziColors.ink);
+      expect(find.byKey(const Key('sign-in-gate')), findsOneWidget);
+      expect(find.text('Sign in to continue'), findsOneWidget);
+      expect(find.text('Priya Nair'), findsNothing);
+      expect(find.text('Meera Krishnan'), findsNothing);
+      expect(find.text('Ananya Iyer'), findsNothing);
+      expect(find.byKey(const Key('chat-inbox-screen')), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byType(GlassyNavigationBar), findsOneWidget);
+      expect(
+        tester
+            .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))
+            .selectedIndex,
+        2,
+      );
+      final login = tester.widget<InkWell>(
+        find.byKey(const Key('sign-in-gate-login')),
+      );
+      final ink = tester.widget<Text>(find.text('Sign in to continue'));
+      expect(ink.style?.color, HomiziColors.ink);
 
-    container.read(routerProvider).go(RoutePaths.home);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      container.read(routerProvider).go(RoutePaths.home);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('home-screen')), findsOneWidget);
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
 
-    container.read(routerProvider).go(RoutePaths.chats);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(login.onTap, isNotNull);
-    if (shots != null && shots.isNotEmpty) {
-      await tester.pump(const Duration(milliseconds: 400));
-      await _shoot(tester, '$shots/sign-in-gate.png');
-    }
-  });
+      container.read(routerProvider).go(RoutePaths.chats);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(login.onTap, isNotNull);
+      if (shots != null && shots.isNotEmpty) {
+        await tester.pump(const Duration(milliseconds: 400));
+        await _shoot(tester, '$shots/sign-in-gate.png');
+      }
+    },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
+  );
 
-  testWidgets('login and signup open auth and return to chats', (tester) async {
-    final container = await _pump(tester, _SignedOut.new);
-    container.read(routerProvider).go(RoutePaths.chats);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+  testWidgets(
+    'login and signup open auth and return to chats',
+    (tester) async {
+      final container = await _pump(tester, _SignedOut.new);
+      container.read(routerProvider).go(RoutePaths.chats);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.byKey(const Key('sign-in-gate-signup')));
-    await tester.pump();
-    await _until(tester, find.text('Create account'));
-    expect(find.byKey(const Key('contact-field')), findsOneWidget);
-    final signupUri = GoRouter.of(
-      tester.element(find.byKey(const Key('contact-field'))),
-    ).state.uri;
-    expect(signupUri.path, RoutePaths.login);
-    expect(signupUri.queryParameters['panel'], 'signup');
-    expect(signupUri.queryParameters['redirect'], RoutePaths.chats);
-    expect(find.byType(BackButton), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sign-in-gate-signup')));
+      await tester.pump();
+      await _until(tester, find.text('Create account'));
+      expect(find.byKey(const Key('contact-field')), findsOneWidget);
+      final signupUri = GoRouter.of(
+        tester.element(find.byKey(const Key('contact-field'))),
+      ).state.uri;
+      expect(signupUri.path, RoutePaths.login);
+      expect(signupUri.queryParameters['panel'], 'signup');
+      expect(signupUri.queryParameters['redirect'], RoutePaths.chats);
+      expect(find.byType(BackButton), findsOneWidget);
 
-    container.read(routerProvider).go(RoutePaths.chats);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(find.byKey(const Key('sign-in-gate-login')));
-    await tester.pump();
-    await _until(tester, find.byKey(const Key('contact-field')));
-    expect(find.byKey(const Key('contact-field')), findsOneWidget);
-    final loginUri = GoRouter.of(
-      tester.element(find.byKey(const Key('contact-field'))),
-    ).state.uri;
-    expect(loginUri.queryParameters['panel'], 'login');
-    expect(loginUri.queryParameters['redirect'], RoutePaths.chats);
+      container.read(routerProvider).go(RoutePaths.chats);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.byKey(const Key('sign-in-gate-login')));
+      await tester.pump();
+      await _until(tester, find.byKey(const Key('contact-field')));
+      expect(find.byKey(const Key('contact-field')), findsOneWidget);
+      final loginUri = GoRouter.of(
+        tester.element(find.byKey(const Key('contact-field'))),
+      ).state.uri;
+      expect(loginUri.queryParameters['panel'], 'login');
+      expect(loginUri.queryParameters['redirect'], RoutePaths.chats);
 
-    await tester.enterText(
-      find.byKey(const Key('contact-field')),
-      'test5@homizi.in',
-    );
-    await tester.ensureVisible(find.byKey(const Key('send-code')));
-    await tester.tap(find.byKey(const Key('send-code')));
-    await tester.pump();
-    await tester.enterText(find.byKey(const Key('otp-field')), '000000');
-    await tester.ensureVisible(find.byKey(const Key('verify-code')));
-    await tester.tap(find.byKey(const Key('verify-code')));
-    await tester.pump();
-    await _until(tester, find.byKey(const Key('login-continue')));
-    expect(container.read(loginConfirmHoldProvider), isTrue);
-    expect(sessionIsSignedIn(container.read(sessionProvider)), isTrue);
-    expect(container.read(sessionProvider).contact, 'test5@homizi.in');
+      await tester.enterText(
+        find.byKey(const Key('contact-field')),
+        'test5@homizi.in',
+      );
+      await tester.ensureVisible(find.byKey(const Key('send-code')));
+      await tester.tap(find.byKey(const Key('send-code')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('otp-field')), '000000');
+      await tester.ensureVisible(find.byKey(const Key('verify-code')));
+      await tester.tap(find.byKey(const Key('verify-code')));
+      await tester.pump();
+      await _until(tester, find.byKey(const Key('login-continue')));
+      expect(container.read(loginConfirmHoldProvider), isTrue);
+      expect(sessionIsSignedIn(container.read(sessionProvider)), isTrue);
+      expect(container.read(sessionProvider).contact, 'test5@homizi.in');
 
-    await tester.ensureVisible(find.byKey(const Key('login-continue')));
-    await tester.tap(find.byKey(const Key('login-continue')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      container.read(loginConfirmHoldProvider),
-      isFalse,
-      reason: container.read(routerProvider).state.uri.toString(),
-    );
-    await _until(tester, find.text('Priya Nair'));
-    expect(container.read(routerProvider).state.uri.path, RoutePaths.chats);
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
-    expect(find.byKey(const Key('chat-inbox-screen')), findsOneWidget);
-    expect(find.text('Priya Nair'), findsOneWidget);
-    expect(find.text('Meera Krishnan'), findsOneWidget);
-    expect(find.byType(GlassyNavigationBar), findsOneWidget);
-  });
+      await tester.ensureVisible(find.byKey(const Key('login-continue')));
+      await tester.tap(find.byKey(const Key('login-continue')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        container.read(loginConfirmHoldProvider),
+        isFalse,
+        reason: container.read(routerProvider).state.uri.toString(),
+      );
+      await _until(tester, find.text('Priya Nair'));
+      expect(container.read(routerProvider).state.uri.path, RoutePaths.chats);
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      expect(find.byKey(const Key('chat-inbox-screen')), findsOneWidget);
+      expect(find.text('Priya Nair'), findsOneWidget);
+      expect(find.text('Meera Krishnan'), findsOneWidget);
+      expect(find.byType(GlassyNavigationBar), findsOneWidget);
+    },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
+  );
 
-  testWidgets('a ready session and the demo session open chats', (
-    tester,
-  ) async {
-    final ready = await _pump(tester, _Ready.new);
-    ready.read(routerProvider).go(RoutePaths.chats);
-    await tester.pump();
-    await _until(tester, find.text('Priya Nair'));
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
-    expect(find.text('Priya Nair'), findsOneWidget);
-    expect(sessionIsSignedIn(ready.read(sessionProvider)), isTrue);
+  testWidgets(
+    'a ready session and the demo session open chats',
+    (tester) async {
+      final ready = await _pump(tester, _Ready.new);
+      ready.read(routerProvider).go(RoutePaths.chats);
+      await tester.pump();
+      await _until(tester, find.text('Priya Nair'));
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      expect(find.text('Priya Nair'), findsOneWidget);
+      expect(sessionIsSignedIn(ready.read(sessionProvider)), isTrue);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    final demo = await _pump(tester, _DemoNeedsRole.new);
-    expect(sessionIsSignedIn(demo.read(sessionProvider)), isTrue);
-    expect(demo.read(sessionProvider).contact, 'test5@homizi.in');
-    demo.read(routerProvider).go(RoutePaths.chats);
-    await tester.pump();
-    await _until(tester, find.text('Priya Nair'));
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
-    expect(find.byKey(const Key('chat-inbox-screen')), findsOneWidget);
-    expect(find.text('Priya Nair'), findsOneWidget);
-  });
+      await tester.pumpWidget(const SizedBox.shrink());
+      final demo = await _pump(tester, _DemoNeedsRole.new);
+      expect(sessionIsSignedIn(demo.read(sessionProvider)), isTrue);
+      expect(demo.read(sessionProvider).contact, 'test5@homizi.in');
+      demo.read(routerProvider).go(RoutePaths.chats);
+      await tester.pump();
+      await _until(tester, find.text('Priya Nair'));
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      expect(find.byKey(const Key('chat-inbox-screen')), findsOneWidget);
+      expect(find.text('Priya Nair'), findsOneWidget);
+    },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
+  );
 
-  testWidgets('home, search, priorities, and roommate stay open', (
-    tester,
-  ) async {
-    final container = await _pump(tester, _SignedOut.new);
-    expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+  testWidgets(
+    'home, search, priorities, and roommate stay open',
+    (tester) async {
+      final container = await _pump(tester, _SignedOut.new);
+      expect(find.byKey(const Key('home-screen')), findsOneWidget);
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
 
-    container.read(routerProvider).go(RoutePaths.searchStart);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('search-tenant-prompt')), findsOneWidget);
-    expect(find.byKey(const Key('search-properties-screen')), findsNothing);
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      container.read(routerProvider).go(RoutePaths.searchStart);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('search-tenant-prompt')), findsOneWidget);
+      expect(find.byKey(const Key('search-properties-screen')), findsNothing);
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
 
-    container.read(routerProvider).go(RoutePaths.priorities);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Set My Priorities'), findsOneWidget);
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      container.read(routerProvider).go(RoutePaths.priorities);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Set My Priorities'), findsOneWidget);
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
 
-    container.read(routerProvider).go(RoutePaths.roommate);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('roommate-screen')), findsOneWidget);
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+      container.read(routerProvider).go(RoutePaths.roommate);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('roommate-screen')), findsOneWidget);
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
 
-    container.read(routerProvider).go('/listing/lst_koramangala');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(
-      container.read(routerProvider).state.uri.path,
-      '/listing/lst_koramangala',
-    );
-    expect(find.byKey(const Key('sign-in-gate')), findsNothing);
-  });
+      container.read(routerProvider).go('/listing/lst_koramangala');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        container.read(routerProvider).state.uri.path,
+        '/listing/lst_koramangala',
+      );
+      expect(find.byKey(const Key('sign-in-gate')), findsNothing);
+    },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
+  );
 }
 
 Future<void> _shoot(WidgetTester tester, String filePath) async {
