@@ -14,6 +14,7 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -151,9 +152,14 @@ class _RegistrationFinishScreenState
       context.go(next);
       return;
     }
-    // Finishing sign-up, or leaving an already finished role page, opens
-    // Home. Nothing else is chosen for the person.
-    context.go(RoutePaths.home);
+    // "Show my matches" opens the swipe deck for a person looking for a
+    // home or a room, so the button does what it says. Hosts and brokers,
+    // and a role page left without finishing, open Home.
+    final seeker = switch (ref.read(currentRoleProvider)) {
+      HomiziRole.tenant || HomiziRole.roommate => true,
+      _ => false,
+    };
+    context.go(justFinished && seeker ? RoutePaths.explore : RoutePaths.home);
   }
 
   @override

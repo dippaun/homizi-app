@@ -7,6 +7,7 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
@@ -585,13 +586,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _bindTyping() {
-    final me = Supabase.instance.client.auth.currentUser?.id;
-    if (me == null || _typingChannel != null) {
+    final client = supabaseClientOrNull();
+    final me = client?.auth.currentUser?.id;
+    if (client == null || me == null || _typingChannel != null) {
       return;
     }
-    final channel = Supabase.instance.client.channel(
-      'chat-typing:${widget.matchId}',
-    );
+    final channel = client.channel('chat-typing:${widget.matchId}');
     channel
         .onBroadcast(
           event: 'typing',
@@ -611,8 +611,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _signalTyping() {
     final channel = _typingChannel;
-    final me = Supabase.instance.client.auth.currentUser?.id;
-    if (channel == null || me == null) {
+    if (channel == null) {
+      return;
+    }
+    final me = supabaseClientOrNull()?.auth.currentUser?.id;
+    if (me == null) {
       return;
     }
     unawaited(

@@ -694,9 +694,14 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
   }
 
   void _show(String? message) {
-    final text = userFacingError(message?.trim() ?? '');
-    if (!mounted || text.isEmpty || text == 'The request failed.') {
+    if (!mounted || message == null || message.trim().isEmpty) {
       return;
+    }
+    // A failed like, skip or save must never look saved. A vague server
+    // error still tells the person it did not save.
+    var text = userFacingError(message.trim());
+    if (text.isEmpty || text == 'The request failed.') {
+      text = 'That did not save. Check your connection and try again.';
     }
     setState(() => _note = text);
   }
@@ -1056,6 +1061,27 @@ class _Done extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              homiziText(
+                context,
+                'New homes in your city show up here. Change your filters to see more now.',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: HomiziColors.muted, fontSize: 14),
+            ),
+            const SizedBox(height: 20),
+            HandoffSecondaryCta(
+              buttonKey: const Key('flats-swipe-done-filters'),
+              label: homiziText(context, 'Change filters'),
+              onPressed: () => context.push(RoutePaths.filters),
+            ),
+            const SizedBox(height: 10),
+            HandoffSecondaryCta(
+              buttonKey: const Key('flats-swipe-done-likes'),
+              label: homiziText(context, 'See homes you liked'),
+              onPressed: () => context.go(RoutePaths.likes),
             ),
           ],
         ),

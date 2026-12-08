@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/storage/user_scope.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -938,7 +939,7 @@ class SessionController extends Notifier<SessionState> {
       return;
     }
     try {
-      if (!Supabase.instance.isInitialized) {
+      if (!supabaseReady()) {
         return;
       }
       await Supabase.instance.client.auth.signOut();

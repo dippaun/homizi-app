@@ -6,6 +6,7 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/storage/storage_key.dart';
 import 'package:homizi/core/storage/user_scope.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
@@ -96,7 +97,7 @@ void resetUserCaches(Ref ref) {
   PaintingBinding.instance.imageCache.clear();
   PaintingBinding.instance.imageCache.clearLiveImages();
   try {
-    if (Supabase.instance.isInitialized) {
+    if (supabaseReady()) {
       unawaited(Supabase.instance.client.removeAllChannels());
     }
   } on Object {

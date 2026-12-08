@@ -7,6 +7,7 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/account/auth_contact.dart';
@@ -1100,7 +1101,7 @@ Future<_ProfileFacts> _readFacts(
   // Started now and awaited below, so photos load alongside the rows.
   final mediaRead =
       store?.load(userId: userId) ?? Future.value(const ProfileMedia());
-  if (!Supabase.instance.isInitialized) {
+  if (!supabaseReady()) {
     final media = await mediaRead;
     return _ProfileFacts(
       role: const _ProfileRole('tenant', 'Tenant'),
