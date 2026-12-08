@@ -1,4 +1,7 @@
--- PENDING. NOT APPLIED. Needs Deep's yes for this exact change.
+-- Paste into the staging SQL editor (loraalfiuklespaldotd). Safe to run more than once.
+-- 1) Bedroom privacy: staging already has the column; this makes sure the rules-engine part is in too.
+
+-- Approved by Deep on 8 Dec 2026. Staging already has the bedroom_privacy column.
 -- Supersedes the idea in 20261213140000_private_room_credits_room_in_flats.sql
 -- (that file stays ON HOLD and must not be applied: shared-room posts are also
 -- stored as room_in_2bhk, so it would credit shared bedrooms).
@@ -88,3 +91,15 @@ begin
   execute def;
 end
 $mig$;
+
+-- 2) Mobile help text: no OTP is sent, so the question no longer says it is verified by OTP.
+
+-- The sign-up mobile question said "Indian mobile, verified by OTP", but
+-- no code is sent: phone OTP is not switched on for this project. The help
+-- text now says what happens. Change it back when SMS OTP is live.
+--
+-- Approved by Deep on 8 Dec 2026. Paste docs/staging_apply_N_1208.sql on staging.
+update public.registration_fields
+   set help_text = 'Your 10-digit Indian mobile number.'
+ where field_key = 'mobile'
+   and help_text = 'Indian mobile, verified by OTP';
