@@ -546,7 +546,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     unawaited(_verify());
   }
 
+  bool _verifyInFlight = false;
+  String _acceptedCode = '';
+
+  /// One sign-in at a time. The sixth digit submits on its own, so a tap on
+  /// Verify right after it must not sign in twice.
   Future<void> _verify() async {
+    final code = _code.text.trim();
+    if (_verifyInFlight || (code.isNotEmpty && code == _acceptedCode)) {
+      return;
+    }
+    _verifyInFlight = true;
+    try {
+      await _verifyOnce();
+      // A code that went through without an error is not sent again.
+      if (mounted && _error == null) {
+        _acceptedCode = code;
+      }
+    } finally {
+      _verifyInFlight = false;
+    }
+  }
+
+  Future<void> _verifyOnce() async {
     if (_demoContact()) {
       if (_code.text.trim() != demoLoginCode) {
         setState(

@@ -466,6 +466,14 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       if (draft.listingIntent.isEmpty) {
         return 'Choose what you want to list.';
       }
+      // City, locality, property type and configuration are answered on
+      // Basic Info. Ask for them here; Property Details has no field for
+      // them, so a gap found there was a dead end.
+      for (final gap in wizardGaps(_draftForGaps(draft))) {
+        if (postStageForGap(gap) == 0) {
+          return gap;
+        }
+      }
       return null;
     }
     if (_stage != 1) {

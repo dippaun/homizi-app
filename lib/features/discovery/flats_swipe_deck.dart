@@ -1072,7 +1072,7 @@ class _Done extends StatelessWidget {
               style: const TextStyle(color: HomiziColors.muted, fontSize: 14),
             ),
             const SizedBox(height: 20),
-            HandoffCta(
+            HandoffSecondaryCta(
               buttonKey: const Key('flats-swipe-done-filters'),
               label: homiziText(context, 'Change filters'),
               onPressed: () => context.push(RoutePaths.filters),
