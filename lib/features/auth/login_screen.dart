@@ -101,6 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.initState();
     _confirmHold = ref.read(loginConfirmHoldProvider.notifier);
     _contact.addListener(_refreshContactMode);
+    _code.addListener(_autoVerify);
     // The role pictures on the next page load while the code is typed, so
     // they are not blank when that page opens.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -170,7 +171,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _contact.dispose();
     _contactFocus.dispose();
     _name.dispose();
-    _code.dispose();
+    _code
+      ..removeListener(_autoVerify)
+      ..dispose();
     _password.dispose();
     super.dispose();
   }
@@ -525,6 +528,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _demoContact() {
     return ref.read(appConfigProvider).demoLogin &&
         isDemoLoginContact(_contact.text);
+  }
+
+  String _autoVerified = '';
+
+  /// Submits once all six digits are in, as other apps do. A changed code
+  /// submits again; the same code does not resubmit on its own.
+  void _autoVerify() {
+    final code = _code.text.trim();
+    if (code.length != 6 || _busy || code == _autoVerified) {
+      return;
+    }
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      return;
+    }
+    _autoVerified = code;
+    unawaited(_verify());
   }
 
   Future<void> _verify() async {
@@ -1259,9 +1278,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: GestureDetector(
                     key: const Key('otp-change-number'),
                     onTap: _onBack,
-                    child: const Text(
-                      'Change number',
-                      style: TextStyle(
+                    child: Text(
+                      phone ? 'Change number' : 'Change email',
+                      style: const TextStyle(
                         color: HomiziColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1299,7 +1318,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Text(
                   homiziText(
                     context,
-                    'We never show your number to other people.',
+                    phone
+                        ? 'We never show your number to other people.'
+                        : 'We never show your email to other people.',
                   ),
                   style: const TextStyle(
                     color: HomiziColors.inkSoft,

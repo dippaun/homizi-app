@@ -6,6 +6,7 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/supabase/live_social.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/likes/like_repository.dart';
@@ -118,13 +119,7 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
     _channel = channel;
   }
 
-  bool get _supabaseReady {
-    try {
-      return Supabase.instance.isInitialized;
-    } on Object {
-      return false;
-    }
-  }
+  bool get _supabaseReady => supabaseReady();
 
   bool get _connected {
     final config = ref.read(appConfigProvider);
@@ -399,7 +394,7 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
 
   Future<Map<String, SocialPerson>> _people(Set<String> ids) async {
     final wanted = uuidIds(ids);
-    if (wanted.isEmpty || !Supabase.instance.isInitialized) {
+    if (wanted.isEmpty || !supabaseReady()) {
       return {};
     }
     final client = Supabase.instance.client;
@@ -486,7 +481,7 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
 
   Future<Map<String, SocialHome>> _homes(Set<String> ids) async {
     final wanted = uuidIds(ids);
-    if (wanted.isEmpty || !Supabase.instance.isInitialized) {
+    if (wanted.isEmpty || !supabaseReady()) {
       return {};
     }
     final client = Supabase.instance.client;

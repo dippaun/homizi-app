@@ -1,4 +1,5 @@
 import 'package:homizi/core/media/photo_source.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// A reference [PersonPhoto] can paint.
@@ -15,7 +16,7 @@ String? displayAvatarRef(String? ref) {
   if (known != null) {
     return avatarObjectUrl(known);
   }
-  if (!Supabase.instance.isInitialized) {
+  if (!supabaseReady()) {
     return null;
   }
   final key = value.split('?').first;
