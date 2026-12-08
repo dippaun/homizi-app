@@ -141,7 +141,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   Future<void> _loadReply() async {
     final listing = ref.read(discoveryProvider).byId(widget.listingId);
     final gateway = ref.read(ownerGatewayProvider);
-    await gateway.recordView(widget.listingId);
+    // The view is recorded once, in _recordView. Recording it here too
+    // counted every open twice in the owner's view stats.
     if (listing == null) {
       return;
     }

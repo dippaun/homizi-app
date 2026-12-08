@@ -18,12 +18,10 @@ final listingDraftProvider =
 class ListingDraftController extends Notifier<ListingDraft> {
   var _seeded = false;
 
-  Timer? _saveTimer;
   var _restored = false;
 
   @override
   ListingDraft build() {
-    ref.onDispose(() => _saveTimer?.cancel());
     unawaited(_restore());
     return const ListingDraft();
   }
@@ -50,24 +48,22 @@ class ListingDraftController extends Notifier<ListingDraft> {
   }
 
   void _saveSoon() {
-    _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 600), () {
-      final draft = state;
-      if (draft.listingIntent.isEmpty) {
-        return;
-      }
-      unawaited(
-        writeDeviceString(
-          listingDraftDeviceKey,
-          jsonEncode(listingDraftToJson(draft)),
-        ),
-      );
-    });
+    final draft = state;
+    if (draft.listingIntent.isEmpty) {
+      return;
+    }
+    // Written straight away: a small string in device storage. No timer, so
+    // nothing is left pending when the screen or the app closes.
+    unawaited(
+      writeDeviceString(
+        listingDraftDeviceKey,
+        jsonEncode(listingDraftToJson(draft)),
+      ).catchError((Object _) => false),
+    );
   }
 
   /// Drops the device copy once the listing is published.
   void forgetSaved() {
-    _saveTimer?.cancel();
     unawaited(removeDeviceString(listingDraftDeviceKey));
   }
 
