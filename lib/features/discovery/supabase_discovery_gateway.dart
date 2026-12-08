@@ -355,10 +355,10 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
     if (filters.areaMaxSqft != null) {
       query = query.lte('area_sqft', filters.areaMaxSqft!);
     }
-    final tenant = filters.preferredTenant;
-    if (tenant != null && tenant != 'any') {
-      query = query.overlaps('preferred_tenants', [tenant, 'any']);
-    }
+    // The tenant preference is not filtered on the server: PostgREST's
+    // overlaps() drops homes whose preferred_tenants is empty (never
+    // answered). applyFilters() below applies it with _acceptsTenant, which
+    // keeps unanswered homes in.
     if (filters.parking == true) {
       query = query.eq('parking', true);
     }

@@ -559,8 +559,10 @@ bool _acceptsTenant(Listing listing, String tenant) {
   if (tenant == 'any') {
     return true;
   }
+  // The home never answered who it is for: leave it in. An unanswered
+  // field is a gap, never a reason to hide a home.
   if (listing.preferredTenants.isEmpty) {
-    return false;
+    return true;
   }
   return listing.preferredTenants.contains(tenant) ||
       listing.preferredTenants.contains('any');

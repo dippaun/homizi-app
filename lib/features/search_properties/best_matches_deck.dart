@@ -493,9 +493,11 @@ class _BestMatchesDeckState extends ConsumerState<BestMatchesDeck>
                 kind: HomiziAiKind.homes,
                 child: total == 0
                     ? EmptyState(
-                        title: 'No homes published yet',
+                        // Homes may exist in the city and simply not fit this
+                        // search, so never claim nothing is published.
+                        title: 'No homes match your search',
                         message:
-                            'When a home is published it shows up here, including a low match.',
+                            'Try a wider budget or change your search to see more homes.',
                         actionLabel: 'Edit search',
                         onAction: () =>
                             context.push('${RoutePaths.searchStart}?edit=1'),
