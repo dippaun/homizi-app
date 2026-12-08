@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
@@ -1371,6 +1372,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                           Expanded(
                             child: ListView(
                               controller: _formScroll,
+                              // Build the whole form, not only what is on
+                              // screen. Tapping a missing-answer note scrolls
+                              // to its field; a field that was never built
+                              // has no position, so the tap did nothing.
+                              scrollCacheExtent: const ScrollCacheExtent.pixels(
+                                100000,
+                              ),
                               padding: EdgeInsets.fromLTRB(
                                 20,
                                 16,
