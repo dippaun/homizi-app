@@ -99,6 +99,8 @@ String publishRefusal(Object? code, {required bool listing}) {
           : 'You can only publish your own requirement.';
     case 'incomplete':
       return 'The server rejected this as incomplete.';
+    case 'rent_too_low':
+      return 'Rent must be at least ₹500';
     case 'photos':
       return 'The server needs at least 3 photos that are not rejected.';
     case 'photo_order':

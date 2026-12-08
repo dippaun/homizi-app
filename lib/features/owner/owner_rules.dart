@@ -72,6 +72,7 @@ String ownerActionError(Object? code) {
     'unauthenticated' => 'Sign in before managing a listing.',
     'not_owner' => 'You can only manage your own listing.',
     'incomplete' => 'Add a title, a city, a locality, and the rent first.',
+    'rent_too_low' => 'Rent must be at least ₹500',
     'photos' => 'The server needs at least 3 photos that are not rejected.',
     'photo_order' => 'Put a room photo first. Exterior shots follow the rooms.',
     'not_draft' => 'Only a draft can be deleted.',
