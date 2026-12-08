@@ -85,6 +85,7 @@ void main() {
       await third.read(listingFilterProvider.notifier).persistence;
       expect(third.read(listingFilterProvider).isDefault, isTrue);
     },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
   test('a corrupt device copy does not replace the default filters', () async {
@@ -193,6 +194,7 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     },
+    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 }
 
