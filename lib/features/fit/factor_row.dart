@@ -13,12 +13,15 @@ class FactorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tone = _tone(factor.state);
+    final gap = isGapFactor(factor);
+    final tone = _tone(gap ? 'gap' : factor.state);
     final fraction = switch (factor.state) {
       'full' => 1.0,
       'partial' => (factor.credit ?? 0.5).clamp(0.0, 1.0),
       _ => 0.0,
     };
+    final mineGap = gap && _notAnswered(factor.mine);
+    final theirsGap = gap && _notAnswered(factor.theirs);
     return Padding(
       key: Key('factor-row-${factor.key}'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -57,14 +60,16 @@ class FactorRow extends StatelessWidget {
                 Text(
                   homiziText(context, 'You want ${factor.mine}'),
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: HomiziColors.inkSoft,
+                    color: mineGap ? HomiziColors.muted : HomiziColors.inkSoft,
+                    fontStyle: mineGap ? FontStyle.italic : null,
                   ),
                 ),
                 Text(
                   homiziText(context, 'They have ${factor.theirs}'),
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w600,
+                    color: theirsGap ? HomiziColors.muted : HomiziColors.ink,
+                    fontWeight: theirsGap ? FontWeight.w500 : FontWeight.w600,
+                    fontStyle: theirsGap ? FontStyle.italic : null,
                   ),
                 ),
                 if (factor.inferred)
@@ -91,7 +96,7 @@ class FactorRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (factor.state != 'gap') ...[
+                if (!gap) ...[
                   const SizedBox(height: 6),
                   AnimatedMatchBar(fraction: fraction, color: tone),
                 ],
@@ -114,7 +119,7 @@ class _StateMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (factor.state == 'gap') {
+    if (isGapFactor(factor)) {
       return Text(
         homiziText(context, 'Not answered'),
         key: Key('factor-state-${factor.key}'),
@@ -177,6 +182,18 @@ class _Pill extends StatelessWidget {
     );
   }
 }
+
+/// The app's marker for a value the person never gave (see fitValueText).
+const String _notAnsweredText = 'Not answered';
+
+bool _notAnswered(String value) => value.trim() == _notAnsweredText;
+
+/// A row is a gap, never a tick, when the server says so or when either
+/// side is shown as "Not answered".
+bool isGapFactor(FitFactor factor) =>
+    factor.state == 'gap' ||
+    _notAnswered(factor.mine) ||
+    _notAnswered(factor.theirs);
 
 Color _tone(String state) {
   return switch (state) {

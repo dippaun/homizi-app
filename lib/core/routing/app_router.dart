@@ -767,6 +767,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             initialIntent: state.uri.queryParameters['kind'] == 'full'
                 ? 'whole_flat'
                 : 'shared_space',
+            initialPrivateRoom: state.uri.queryParameters['kind'] == 'private',
           ),
         ),
       ),

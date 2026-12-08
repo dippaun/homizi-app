@@ -282,8 +282,11 @@ String? suggestedListingTitle({
   required String intent,
   required String city,
   required String locality,
+  bool privateRoom = false,
 }) {
-  final kind = listingIntentShortLabel(intent);
+  final kind = privateRoom && intent == 'shared_space'
+      ? 'Private room'
+      : listingIntentShortLabel(intent);
   if (kind.isEmpty) {
     return null;
   }
@@ -299,7 +302,7 @@ String? suggestedListingTitle({
           'pg' => 'PG home',
           'room' => 'Room for rent',
           'whole_flat' => 'Flat for rent',
-          'shared_space' => 'Shared room',
+          'shared_space' => privateRoom ? 'Private room' : 'Shared room',
           _ => '',
         };
   final trimmed = titled.trim();

@@ -80,7 +80,7 @@ class _RoomShareStartState extends ConsumerState<RoomShareStart> {
           Text(
             homiziText(
               context,
-              'A room in the home you already live in, or the whole house.',
+              'A shared room, a private room of your own in the home you live in, or the whole house.',
             ),
             style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
           ),
@@ -93,6 +93,13 @@ class _RoomShareStartState extends ConsumerState<RoomShareStart> {
                 icon: Icons.groups_outlined,
                 selected: _kind == 'shared',
                 onTap: () => setState(() => _kind = 'shared'),
+              ),
+              OptionTile(
+                key: const Key('room-share-private'),
+                label: 'Private room',
+                icon: Icons.meeting_room_outlined,
+                selected: _kind == 'private',
+                onTap: () => setState(() => _kind = 'private'),
               ),
               OptionTile(
                 key: const Key('room-share-full'),
