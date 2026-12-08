@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/listing_payload.dart'
+    show isRoomPostDraft;
 import 'package:homizi/features/listings/domain/photo_upload.dart';
 import 'package:homizi/features/listings/domain/room_share_plan.dart';
 
@@ -547,6 +549,9 @@ List<String> wizardGaps(ListingDraft draft) {
   }
   if (draft.waterSupply.isEmpty || draft.waterHours.trim().isEmpty) {
     gaps.add('Choose the water supply and the hours.');
+  }
+  if (isRoomPostDraft(draft) && draft.bedroomPrivacy.isEmpty) {
+    gaps.add('Say whether the bedroom is private or shared.');
   }
   if (draft.petsChoice == null) {
     gaps.add('Say whether pets are allowed.');

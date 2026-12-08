@@ -1662,6 +1662,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                 if (_visibleStep(4))
                                   RulesStep(
                                     draft: draft,
+                                    onBedroomPrivacy: (value) => _set(
+                                      (current) => current.copyWith(
+                                        bedroomPrivacy: value,
+                                      ),
+                                    ),
                                     onPets: (value) => _set(
                                       (current) => current.copyWith(
                                         petsChoice: value,

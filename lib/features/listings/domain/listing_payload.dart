@@ -32,6 +32,7 @@ const propertyInsertColumns = <String>[
   'total_floors',
   'listed_by',
   'brokerage_terms',
+  'bedroom_privacy',
 ];
 
 const propertyUpdateColumns = <String>[
@@ -56,6 +57,7 @@ const propertyUpdateColumns = <String>[
   'total_floors',
   'listed_by',
   'brokerage_terms',
+  'bedroom_privacy',
 ];
 
 const featureColumns = <String>['property_id', 'feature_key', 'value'];
@@ -295,7 +297,21 @@ Map<String, dynamic> _exploreColumns(ListingDraft draft) {
     'brokerage_terms': draft.brokerageTerms.trim().isEmpty
         ? null
         : draft.brokerageTerms.trim(),
+    // Only room posts carry this answer; other listings leave it untouched
+    // (a key set to null would still be sent, so it is simply not added).
+    if (isRoomPostDraft(draft))
+      'bedroom_privacy': draft.bedroomPrivacy.isEmpty
+          ? null
+          : draft.bedroomPrivacy,
   };
+}
+
+/// A post of a room (a room in a flat, a shared room, or a private room),
+/// including a tenant's shared-space post. Whole homes and PGs are not asked.
+bool isRoomPostDraft(ListingDraft draft) {
+  return draft.listingIntent == 'room' ||
+      draft.listingIntent == 'shared_space' ||
+      draft.posterKind == 'room_sharer';
 }
 
 List<Map<String, dynamic>> featureRows({
@@ -623,6 +639,7 @@ ListingDraft listingDraftFromRow(
     addressLine: _text(privateDetails?['address_line']),
     landmark: _text(privateDetails?['landmark']),
     flatNo: _text(privateDetails?['flat_no']),
+    bedroomPrivacy: _text(row['bedroom_privacy']),
     photos: [
       for (final photo in ordered)
         PhotoSlot(
