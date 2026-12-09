@@ -74,7 +74,7 @@ void main() {
         displayName: '  ',
         createdAt: DateTime.utc(2026, 10, 20),
       ).nameLabel,
-      'A tenant',
+      'New tenant',
     );
   });
 

@@ -173,3 +173,8 @@ List<DayCount> trailingDays(List<DayCount> days, int count) {
   }
   return days.sublist(days.length - count);
 }
+
+/// Leads the owner has not replied to or closed yet.
+int newLeadCount(Iterable<OwnerLead> leads) {
+  return leads.where((lead) => lead.status == 'new').length;
+}
