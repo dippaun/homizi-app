@@ -37,7 +37,7 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
   final _occupation = TextEditingController();
   final _bio = TextEditingController();
   final _localities = TextEditingController();
-  final _occupancy = TextEditingController(text: '1');
+  final _occupancy = TextEditingController();
   int _budgetMin = InrRangeScale.presetMin;
   int _budgetMax = InrRangeScale.presetMax;
   final _propertyTypes = <String>{};
@@ -100,7 +100,7 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
       _budgetMin = budget.start;
       _budgetMax = budget.end;
       _localities.text = profile.preferences.localities.join(', ');
-      _occupancy.text = profile.preferences.occupancy.toString();
+      _occupancy.text = profile.preferences.occupancy?.toString() ?? '';
       setState(() {
         _status = profile.verification;
         _avatar = profile.avatarUrl;
@@ -136,8 +136,11 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
   }
 
   TenantPreferences? _preferencesFromForm() {
-    final occupancy = _count(_occupancy.text);
-    if (occupancy == null) {
+    // Empty means not answered. It is saved as not answered, not as 1.
+    final occupancy = _occupancy.text.trim().isEmpty
+        ? null
+        : _count(_occupancy.text);
+    if (occupancy == null && _occupancy.text.trim().isNotEmpty) {
       setState(() => _applyFormError('Occupancy must be between 1 and 20.'));
       return null;
     }

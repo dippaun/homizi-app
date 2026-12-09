@@ -43,14 +43,14 @@ class RoommateAsk {
   const RoommateAsk({
     this.order = starterOrder,
     this.must = const {},
-    this.city = 'Ahmedabad',
-    this.localities = 'Satellite',
+    this.city = '',
+    this.localities = '',
     this.pins = const [],
-    this.budgetMin = 8000,
-    this.budgetMax = 15000,
-    this.moveYear = 2026,
-    this.moveMonth = 11,
-    this.moveDay = 20,
+    this.budgetMin = 0,
+    this.budgetMax = 0,
+    this.moveYear = 0,
+    this.moveMonth = 0,
+    this.moveDay = 0,
     this.gender = 'any',
     this.ageMin = 21,
     this.ageMax = 35,
@@ -572,12 +572,19 @@ String roommateAskTitle(RoommateAskId id) {
 String roommateAskValue(RoommateAsk ask, RoommateAskId id) {
   return switch (id) {
     RoommateAskId.city =>
-      ask.localityList.isEmpty
+      ask.city.trim().isEmpty && ask.localityList.isEmpty
+          ? 'Not answered'
+          : ask.localityList.isEmpty
           ? ask.city
           : '${ask.city} · ${ask.localityList.join(', ')}',
-    RoommateAskId.budget => '₹${ask.budgetMin} – ₹${ask.budgetMax}',
+    RoommateAskId.budget =>
+      ask.budgetMin <= 0 && ask.budgetMax <= 0
+          ? 'Not answered'
+          : '₹${ask.budgetMin} – ₹${ask.budgetMax}',
     RoommateAskId.moveIn =>
-      '${ask.moveDay} ${_month(ask.moveMonth)} ${ask.moveYear}',
+      ask.moveYear <= 0
+          ? 'Not answered'
+          : '${ask.moveDay} ${_month(ask.moveMonth)} ${ask.moveYear}',
     RoommateAskId.gender => _label(ask.gender, _gender),
     RoommateAskId.age => '${ask.ageMin}–${ask.ageMax}',
     RoommateAskId.occupation => _label(ask.occupation, _occupation),
