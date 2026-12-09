@@ -343,6 +343,7 @@ class OwnerLead {
   String get nameLabel => tenantNameLabel(displayName);
 
   OwnerLead copyWith({
+    String? displayName,
     String? status,
     DateTime? firstRepliedAt,
     bool keepFirstRepliedAt = true,
@@ -356,7 +357,7 @@ class OwnerLead {
       kind: kind,
       status: status ?? this.status,
       personUserId: personUserId,
-      displayName: displayName,
+      displayName: displayName ?? this.displayName,
       createdAt: createdAt,
       firstRepliedAt: keepFirstRepliedAt
           ? (firstRepliedAt ?? this.firstRepliedAt)

@@ -1,3 +1,5 @@
+import 'package:homizi/features/owner/owner_models.dart';
+
 /// Shown when a tenant has no profile name and no usable email.
 const newTenantLabel = 'New tenant';
 
@@ -22,4 +24,20 @@ String tenantNameLabel(String displayName, {String? email}) {
     return newTenantLabel;
   }
   return '${first[0].toUpperCase()}${first.substring(1).toLowerCase()}';
+}
+
+/// Fills a blank lead name with the tenant's public name from their member
+/// profile. A lead that already has a name keeps it.
+List<OwnerLead> withPublicNames(
+  List<OwnerLead> leads,
+  Map<String, String> publicNames,
+) {
+  return [
+    for (final lead in leads)
+      if (lead.displayName.trim().isEmpty &&
+          (publicNames[lead.personUserId]?.trim() ?? '').isNotEmpty)
+        lead.copyWith(displayName: publicNames[lead.personUserId]!.trim())
+      else
+        lead,
+  ];
 }
