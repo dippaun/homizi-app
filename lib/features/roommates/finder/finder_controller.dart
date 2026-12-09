@@ -351,7 +351,30 @@ class FinderController extends Notifier<FinderSnapshot> {
     }
   }
 
-  Future<void> load({bool silent = false}) async {
+  Future<void>? _inFlight;
+  var _loadAgain = false;
+
+  /// One seekers request at a time. The Likes screen, live changes and app
+  /// resume all ask for a load; overlapping asks share the running one, and
+  /// one more silent load runs afterwards if something asked mid-way.
+  Future<void> load({bool silent = false}) {
+    final running = _inFlight;
+    if (running != null) {
+      _loadAgain = true;
+      return running;
+    }
+    final future = _loadOnce(silent: silent).whenComplete(() {
+      _inFlight = null;
+      if (_loadAgain && ref.mounted) {
+        _loadAgain = false;
+        unawaited(load(silent: true));
+      }
+    });
+    _inFlight = future;
+    return future;
+  }
+
+  Future<void> _loadOnce({bool silent = false}) async {
     if (!ref.read(signedInProvider)) {
       state = state.copyWith(
         loading: false,
