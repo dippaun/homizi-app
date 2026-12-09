@@ -41,17 +41,36 @@ class CityLocalitySelection {
 /// and to score a nearby roommate.
 const catalogCities = <String>[
   'Ahmedabad',
+  'Gandhinagar',
   'Vadodara',
   'Surat',
+  'Rajkot',
   'Mumbai',
+  'Navi Mumbai',
+  'Thane',
   'Pune',
+  'Nagpur',
   'Bengaluru',
   'Hyderabad',
   'Chennai',
+  'Coimbatore',
+  'Kochi',
+  'Thiruvananthapuram',
+  'Visakhapatnam',
   'Kolkata',
+  'Bhubaneswar',
+  'Patna',
+  'Lucknow',
+  'Kanpur',
   'Jaipur',
+  'Indore',
+  'Bhopal',
+  'Chandigarh',
   'Delhi',
   'Delhi NCR',
+  'Gurugram',
+  'Noida',
+  'Ghaziabad',
 ];
 
 const catalogLocalities = <String, List<String>>{
@@ -68,21 +87,115 @@ const catalogLocalities = <String, List<String>>{
     'CG Road',
     'Paldi',
     'Bopal',
+    'South Bopal',
     'Naranpura',
     'Chandkheda',
+    'Ghatlodia',
+    'Sola',
+    'Memnagar',
+    'Ambawadi',
+    'Ellisbridge',
+    'Vejalpur',
+    'Jodhpur',
+    'Shilaj',
+    'Motera',
+    'Ranip',
+    'Naroda',
+    'Nikol',
+    'Vastral',
+    'Isanpur',
+    'Ashram Road',
+    'Science City',
+    'Gota',
+    'Sarkhej',
+    'Iscon',
+    'Makarba',
   ],
-  'Vadodara': ['Alkapuri', 'Akota', 'Fatehgunj'],
-  'Surat': ['Adajan', 'Vesu', 'Piplod', 'Athwa'],
-  'Mumbai': ['Andheri West', 'Bandra West', 'Powai', 'Juhu'],
-  'Pune': ['Kothrud', 'Baner', 'Viman Nagar', 'Kharadi'],
-  'Bengaluru': ['Koramangala', 'Indiranagar', 'HSR Layout', 'Whitefield'],
-  'Hyderabad': ['Gachibowli', 'Madhapur', 'Banjara Hills', 'Kondapur'],
-  'Chennai': ['Adyar', 'T. Nagar', 'Velachery', 'Anna Nagar'],
-  'Kolkata': ['Salt Lake', 'Park Street', 'Ballygunge'],
-  'Jaipur': ['C Scheme', 'Malviya Nagar', 'Vaishali Nagar'],
-  'Delhi': ['Saket', 'Dwarka', 'Hauz Khas', 'Karol Bagh'],
+  'Gandhinagar': ['Sector 21', 'Kudasan', 'Infocity', 'Sargasan'],
+  'Vadodara': ['Alkapuri', 'Akota', 'Fatehgunj', 'Gotri', 'Manjalpur', 'Vasna'],
+  'Surat': ['Adajan', 'Vesu', 'Piplod', 'Athwa', 'Varachha', 'Pal'],
+  'Rajkot': ['Kalawad Road', 'University Road', 'Raiya Road', 'Mavdi'],
+  'Mumbai': [
+    'Andheri West',
+    'Andheri East',
+    'Bandra West',
+    'Powai',
+    'Juhu',
+    'Borivali',
+    'Goregaon',
+    'Malad',
+    'Dadar',
+    'Worli',
+  ],
+  'Navi Mumbai': ['Vashi', 'Nerul', 'Kharghar', 'Airoli'],
+  'Thane': ['Ghodbunder Road', 'Majiwada', 'Vartak Nagar'],
+  'Pune': [
+    'Kothrud',
+    'Baner',
+    'Viman Nagar',
+    'Kharadi',
+    'Hinjewadi',
+    'Wakad',
+    'Aundh',
+    'Hadapsar',
+  ],
+  'Nagpur': ['Dharampeth', 'Sitabuldi', 'Manish Nagar'],
+  'Bengaluru': [
+    'Koramangala',
+    'Indiranagar',
+    'HSR Layout',
+    'Whitefield',
+    'Marathahalli',
+    'Electronic City',
+    'BTM Layout',
+    'Jayanagar',
+    'Malleswaram',
+  ],
+  'Hyderabad': [
+    'Gachibowli',
+    'Madhapur',
+    'Banjara Hills',
+    'Kondapur',
+    'Hitech City',
+    'Jubilee Hills',
+    'Kukatpally',
+  ],
+  'Chennai': ['Adyar', 'T. Nagar', 'Velachery', 'Anna Nagar', 'OMR', 'Guindy'],
+  'Coimbatore': ['RS Puram', 'Peelamedu', 'Saibaba Colony'],
+  'Kochi': ['Edappally', 'Kakkanad', 'Marine Drive'],
+  'Thiruvananthapuram': ['Kowdiar', 'Technopark', 'Pattom'],
+  'Visakhapatnam': ['MVP Colony', 'Madhurawada', 'Gajuwaka'],
+  'Kolkata': ['Salt Lake', 'Park Street', 'Ballygunge', 'New Town', 'Behala'],
+  'Bhubaneswar': ['Patia', 'Saheed Nagar', 'Nayapalli'],
+  'Patna': ['Boring Road', 'Kankarbagh', 'Patliputra'],
+  'Lucknow': ['Gomti Nagar', 'Hazratganj', 'Indira Nagar'],
+  'Kanpur': ['Swaroop Nagar', 'Kakadeo', 'Arya Nagar'],
+  'Jaipur': ['C Scheme', 'Malviya Nagar', 'Vaishali Nagar', 'Mansarovar'],
+  'Indore': ['Vijay Nagar', 'Palasia', 'Bhawarkua'],
+  'Bhopal': ['Arera Colony', 'MP Nagar', 'Kolar Road'],
+  'Chandigarh': ['Sector 17', 'Sector 22', 'Manimajra'],
+  'Delhi': ['Saket', 'Dwarka', 'Hauz Khas', 'Karol Bagh', 'Lajpat Nagar'],
   'Delhi NCR': ['Saket', 'Dwarka', 'Gurugram', 'Noida'],
+  'Gurugram': ['DLF Phase 3', 'Sohna Road', 'Golf Course Road'],
+  'Noida': ['Sector 62', 'Sector 18', 'Greater Noida'],
+  'Ghaziabad': ['Indirapuram', 'Vaishali', 'Raj Nagar'],
 };
+
+/// The catalogue spelling of [raw] ("ahmedabad" becomes "Ahmedabad").
+/// Unknown cities come back trimmed and unchanged.
+String catalogCityName(String raw) {
+  final name = canonicalCityName(raw);
+  final want = name.trim().toLowerCase();
+  if (want.isEmpty) {
+    return name;
+  }
+  for (final city in catalogCities) {
+    if (city.toLowerCase() == want) {
+      return city;
+    }
+  }
+  return name;
+}
 
 /// Places can offer both `Pune` and `Pune City`. Both are the same city, so
 /// a trailing ` City` is dropped and one canonical name is stored.
@@ -145,15 +258,16 @@ List<PlaceSuggestion> catalogCitySuggestions() {
 }
 
 List<PlaceSuggestion> catalogLocalitySuggestions(String city) {
-  final names = catalogLocalities[city] ?? const <String>[];
+  final canonical = catalogCityName(city);
+  final names = catalogLocalities[canonical] ?? const <String>[];
   return [
     for (final name in names)
       PlaceSuggestion(
         label: name,
         locality: name,
-        city: city,
-        latitude: localityCentroids[localityKey(city, name)]?.latitude,
-        longitude: localityCentroids[localityKey(city, name)]?.longitude,
+        city: canonical,
+        latitude: localityCentroids[localityKey(canonical, name)]?.latitude,
+        longitude: localityCentroids[localityKey(canonical, name)]?.longitude,
       ),
   ];
 }
@@ -251,7 +365,7 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
   }
 
   void _chooseCity(PlaceSuggestion place) {
-    final name = pickedCityName(place);
+    final name = catalogCityName(pickedCityName(place));
     if (name.isEmpty) {
       return;
     }
@@ -333,6 +447,7 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
             hintText: 'Search a city',
             stackedLabel: true,
             pickOnly: true,
+            allowTyped: true,
             includedPrimaryTypes: const ['(cities)'],
             nearbyLocalities: catalogCitySuggestions(),
             biasPoint: cityCentreFor(widget.city),
@@ -406,6 +521,7 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
             restrictToCity: widget.city,
             stackedLabel: true,
             pickOnly: true,
+            allowTyped: true,
             includedPrimaryTypes: const ['sublocality', 'neighborhood'],
             nearbyLocalities: catalogLocalitySuggestions(widget.city),
             biasPoint: point,
@@ -429,8 +545,8 @@ class _CityLocalityFieldState extends ConsumerState<CityLocalityField> {
           homiziText(
             context,
             localitiesOnly
-                ? 'Suggestions stay inside ${widget.city}. Typed text is not saved.'
-                : 'Choose a city, then add each locality from the suggestions. Typed text is not saved.',
+                ? 'Pick a suggestion inside ${widget.city}, or tap Use to add what you typed.'
+                : 'Choose a city, then add each locality from the suggestions, or add your own.',
           ),
           style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
         ),

@@ -881,10 +881,12 @@ class _PlanStepperState extends State<PlanStepper> {
       stackedLabel: true,
       // Only cities, never an airport, bus depot or station.
       includedPrimaryTypes: const ['(cities)'],
-      onChanged: (value) => _edit(field, value),
+      nearbyLocalities: catalogCitySuggestions(),
+      // "ahmedabad" is stored as "Ahmedabad" so area search and filters match.
+      onChanged: (value) => _edit(field, catalogCityName(value)),
       onSelected: (place) {
         // "Pune City, Maharashtra" is stored as the canonical city "Pune".
-        final name = pickedCityName(place);
+        final name = catalogCityName(pickedCityName(place));
         controller.text = name;
         _edit(field, name);
       },
@@ -900,7 +902,7 @@ class _PlanStepperState extends State<PlanStepper> {
       }
       final value = _shown(field)?.toString().trim() ?? '';
       if (value.isNotEmpty) {
-        return value;
+        return catalogCityName(value);
       }
     }
     final plan = _plan;
@@ -912,7 +914,7 @@ class _PlanStepperState extends State<PlanStepper> {
           }
           final value = _shown(field)?.toString().trim() ?? '';
           if (value.isNotEmpty) {
-            return value;
+            return catalogCityName(value);
           }
         }
       }
@@ -951,13 +953,16 @@ class _PlanStepperState extends State<PlanStepper> {
             stackedLabel: true,
             helperText: field.help,
             pickOnly: areas,
+            allowTyped: areas,
             commitLabel: false,
             includedPrimaryTypes: areas
                 ? const ['sublocality', 'neighborhood']
                 : const <String>[],
             nearbyLocalities: areas
                 ? catalogLocalitySuggestions(city)
-                : const [],
+                : (field.input == 'city_multi'
+                      ? catalogCitySuggestions()
+                      : const []),
             biasPoint: areas ? cityCentreFor(city) : null,
             restrictToCity: areas ? city : null,
             onSelected: (place) {
