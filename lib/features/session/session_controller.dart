@@ -81,9 +81,15 @@ class SessionController extends Notifier<SessionState> {
     if (state.phase != SessionPhase.booting) {
       return;
     }
-    final restored = await ref
-        .read(accountGatewayProvider)
-        .restore(policyVersion: ref.read(appConfigProvider).policyVersion);
+    AccountSnapshot? restored;
+    try {
+      restored = await ref
+          .read(accountGatewayProvider)
+          .restore(policyVersion: ref.read(appConfigProvider).policyVersion);
+    } on Object {
+      // A stale or broken stored session must never block sign-in.
+      restored = null;
+    }
     if (!UserScope.claimed) {
       final stillBooting = state.phase == SessionPhase.booting;
       await UserScope.noteBoot(stillBooting ? restored?.userId : null);

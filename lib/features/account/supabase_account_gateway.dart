@@ -62,12 +62,20 @@ class SupabaseAccountGateway implements AccountGateway {
     if (user == null) {
       return null;
     }
-    await _ensureOwnAccount(_client);
-    return _snapshotFor(
-      user.id,
-      policyVersion: policyVersion,
-      fallbackEmail: user.email,
-    );
+    try {
+      await _ensureOwnAccount(_client);
+      return await _snapshotFor(
+        user.id,
+        policyVersion: policyVersion,
+        fallbackEmail: user.email,
+      );
+    } on Object {
+      // A stored session for an account that no longer exists (deleted or
+      // reset on the server) still has a valid-looking token. Drop it so
+      // sign-in opens, instead of failing the first screen.
+      await _dropSession();
+      return null;
+    }
   }
 
   @override
@@ -427,7 +435,8 @@ class SupabaseAccountGateway implements AccountGateway {
           return false;
         }
         return true;
-      } on AuthException {
+      } on Object {
+        // Refused refresh token (deleted user) or any other failure.
         await _dropSession();
         return false;
       }
@@ -439,7 +448,7 @@ class SupabaseAccountGateway implements AccountGateway {
   Future<void> _dropSession() async {
     try {
       await _client.auth.signOut();
-    } on AuthException {
+    } on Object {
       // The stored session is already unusable.
     }
   }
