@@ -51,30 +51,30 @@ class RoommateAsk {
     this.moveYear = 0,
     this.moveMonth = 0,
     this.moveDay = 0,
-    this.gender = 'any',
-    this.ageMin = 21,
-    this.ageMax = 35,
-    this.occupation = 'working',
-    this.schedule = 'hybrid',
-    this.food = 'veg',
-    this.cooking = 'sometimes',
-    this.smoking = 'never',
-    this.drinking = 'occasional',
-    this.sleep = 'early',
-    this.cleanliness = 4,
-    this.guests = 'rare',
-    this.noise = 'balanced',
-    this.pets = 'ok',
-    this.faith = 'open',
-    this.languages = const ['English', 'Hindi', 'Gujarati'],
+    this.gender = '',
+    this.ageMin = 0,
+    this.ageMax = 0,
+    this.occupation = '',
+    this.schedule = '',
+    this.food = '',
+    this.cooking = '',
+    this.smoking = '',
+    this.drinking = '',
+    this.sleep = '',
+    this.cleanliness = 0,
+    this.guests = '',
+    this.noise = '',
+    this.pets = '',
+    this.faith = '',
+    this.languages = const [],
     this.hometown = '',
-    this.hobbies = const ['reading'],
-    this.chores = 'share',
-    this.utilities = 'split',
-    this.room = 'own',
-    this.furnishing = 'semi_furnished',
-    this.leaseMonths = 11,
-    this.lookingFor = '2BHK',
+    this.hobbies = const [],
+    this.chores = '',
+    this.utilities = '',
+    this.room = '',
+    this.furnishing = '',
+    this.leaseMonths = 0,
+    this.lookingFor = '',
     this.profilePosted = false,
     this.postAsked = false,
     this.ownGender = '',
@@ -585,30 +585,70 @@ String roommateAskValue(RoommateAsk ask, RoommateAskId id) {
       ask.moveYear <= 0
           ? 'Not answered'
           : '${ask.moveDay} ${_month(ask.moveMonth)} ${ask.moveYear}',
-    RoommateAskId.gender => _label(ask.gender, _gender),
-    RoommateAskId.age => '${ask.ageMin}–${ask.ageMax}',
-    RoommateAskId.occupation => _label(ask.occupation, _occupation),
-    RoommateAskId.schedule => _label(ask.schedule, _schedule),
-    RoommateAskId.food => _label(ask.food, _food),
-    RoommateAskId.cooking => _label(ask.cooking, _cooking),
-    RoommateAskId.smoking => _label(ask.smoking, _smoking),
-    RoommateAskId.drinking => _label(ask.drinking, _drinking),
-    RoommateAskId.sleep => _label(ask.sleep, _sleep),
-    RoommateAskId.cleanliness => _label('${ask.cleanliness}', _clean),
-    RoommateAskId.guests => _label(ask.guests, _guests),
-    RoommateAskId.noise => _label(ask.noise, _noise),
-    RoommateAskId.pets => _label(ask.pets, _pets),
-    RoommateAskId.faith => _label(ask.faith, _faith),
-    RoommateAskId.languages => ask.languages.join(', '),
+    RoommateAskId.gender =>
+      ask.gender.trim().isEmpty ? 'Not answered' : _label(ask.gender, _gender),
+    RoommateAskId.age =>
+      ask.ageMin <= 0 && ask.ageMax <= 0
+          ? 'Not answered'
+          : '${ask.ageMin}–${ask.ageMax}',
+    RoommateAskId.occupation =>
+      ask.occupation.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.occupation, _occupation),
+    RoommateAskId.schedule =>
+      ask.schedule.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.schedule, _schedule),
+    RoommateAskId.food =>
+      ask.food.trim().isEmpty ? 'Not answered' : _label(ask.food, _food),
+    RoommateAskId.cooking =>
+      ask.cooking.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.cooking, _cooking),
+    RoommateAskId.smoking =>
+      ask.smoking.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.smoking, _smoking),
+    RoommateAskId.drinking =>
+      ask.drinking.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.drinking, _drinking),
+    RoommateAskId.sleep =>
+      ask.sleep.trim().isEmpty ? 'Not answered' : _label(ask.sleep, _sleep),
+    RoommateAskId.cleanliness =>
+      ask.cleanliness <= 0
+          ? 'Not answered'
+          : _label('${ask.cleanliness}', _clean),
+    RoommateAskId.guests =>
+      ask.guests.trim().isEmpty ? 'Not answered' : _label(ask.guests, _guests),
+    RoommateAskId.noise =>
+      ask.noise.trim().isEmpty ? 'Not answered' : _label(ask.noise, _noise),
+    RoommateAskId.pets =>
+      ask.pets.trim().isEmpty ? 'Not answered' : _label(ask.pets, _pets),
+    RoommateAskId.faith =>
+      ask.faith.trim().isEmpty ? 'Not answered' : _label(ask.faith, _faith),
+    RoommateAskId.languages =>
+      ask.languages.isEmpty ? 'Not answered' : ask.languages.join(', '),
     RoommateAskId.hometown =>
       ask.hometown.trim().isEmpty ? 'Not set' : ask.hometown.trim(),
-    RoommateAskId.hobbies => ask.hobbies.join(', '),
-    RoommateAskId.chores => _label(ask.chores, _chores),
-    RoommateAskId.utilities => _label(ask.utilities, _utilities),
-    RoommateAskId.room => _label(ask.room, _room),
-    RoommateAskId.furnishing => _label(ask.furnishing, _furnishing),
-    RoommateAskId.lease => '${ask.leaseMonths} months',
-    RoommateAskId.lookingFor => ask.lookingFor,
+    RoommateAskId.hobbies =>
+      ask.hobbies.isEmpty ? 'Not answered' : ask.hobbies.join(', '),
+    RoommateAskId.chores =>
+      ask.chores.trim().isEmpty ? 'Not answered' : _label(ask.chores, _chores),
+    RoommateAskId.utilities =>
+      ask.utilities.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.utilities, _utilities),
+    RoommateAskId.room =>
+      ask.room.trim().isEmpty ? 'Not answered' : _label(ask.room, _room),
+    RoommateAskId.furnishing =>
+      ask.furnishing.trim().isEmpty
+          ? 'Not answered'
+          : _label(ask.furnishing, _furnishing),
+    RoommateAskId.lease =>
+      ask.leaseMonths <= 0 ? 'Not answered' : '${ask.leaseMonths} months',
+    RoommateAskId.lookingFor =>
+      ask.lookingFor.trim().isEmpty ? 'Not answered' : ask.lookingFor,
   };
 }
 
