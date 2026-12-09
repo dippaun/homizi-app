@@ -1,3 +1,4 @@
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/network/offline_failure.dart';
@@ -6,6 +7,7 @@ import 'package:homizi/features/listings/domain/listing_payload.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/owner/tenant_name.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -265,7 +267,22 @@ class SupabaseOwnerGateway implements OwnerGateway {
     if (body['ok'] != true) {
       throw OwnerFailure(ownerActionError(body['error']));
     }
-    return ownerLeadsFromPayload(body);
+    final leads = ownerLeadsFromPayload(body);
+    final unnamed = {
+      for (final lead in leads)
+        if (lead.displayName.trim().isEmpty) lead.personUserId,
+    };
+    if (unnamed.isEmpty) {
+      return leads;
+    }
+    // The lead row only carries profiles.display_name. A tenant who signed
+    // up with a full name has it as the public name on member_profile.
+    final faces = await RegistrationRepository.faces(unnamed);
+    return withPublicNames(leads, {
+      for (final entry in faces.entries)
+        if ((entry.value.name ?? '').trim().isNotEmpty)
+          entry.key: entry.value.name!,
+    });
   }
 
   @override
