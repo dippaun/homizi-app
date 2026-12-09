@@ -215,4 +215,20 @@ void main() {
     expect(off.requireIdentityForContact, isFalse);
     expect(on.requireIdentityForContact, isTrue);
   });
+  test('a placeholder staging password is not usable and a real one is', () {
+    AppConfig staging(String password) => AppConfig.parse(
+      rawEnvironment: 'staging',
+      supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
+      supabaseAnonKey: 'sb_publishable_example',
+      policyVersion: '2026-10-11-draft',
+      stagingPasswordAuth: true,
+      stagingTestPassword: password,
+    );
+    expect(
+      staging('REDACTED_STAGING_PASSWORD').hasUsableStagingPassword,
+      isFalse,
+    );
+    expect(staging('').hasUsableStagingPassword, isFalse);
+    expect(staging('local-only-value').hasUsableStagingPassword, isTrue);
+  });
 }

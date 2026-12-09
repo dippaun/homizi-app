@@ -195,14 +195,18 @@ class AppConfig {
     return null;
   }
 
-  /// The checked-in staging file uses a placeholder password. A real password
-  /// is supplied only as a local define and is never committed.
+  /// The checked-in staging file uses a placeholder password that starts with
+  /// [stagingPlaceholderPrefix]. A real password is supplied only as a local
+  /// define and is never committed. Only the prefix is compared, so the full
+  /// placeholder text never lands in a public web bundle.
   bool get hasUsableStagingPassword {
     final password = stagingTestPassword.trim();
     return allowsStagingTestLogin &&
         password.isNotEmpty &&
-        password != 'REDACTED_STAGING_PASSWORD';
+        !password.startsWith(stagingPlaceholderPrefix);
   }
+
+  static const stagingPlaceholderPrefix = 'REDACTED_';
 
   static const devOtp = '000000';
 
