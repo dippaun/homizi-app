@@ -22,7 +22,7 @@ const browsePlaceStoreKey = 'flutter.homizi.browse_place';
 /// City, locality chips, and a radius the rest of the app filters with.
 class BrowsePlace {
   const BrowsePlace({
-    this.city = 'Ahmedabad',
+    this.city = '',
     this.localities = const [],
     this.radiusKm = 8,
   });
@@ -65,7 +65,7 @@ class BrowsePlace {
     return BrowsePlace(
       city: json['city'] is String && (json['city'] as String).trim().isNotEmpty
           ? (json['city'] as String).trim()
-          : 'Ahmedabad',
+          : '',
       localities: places,
       radiusKm: radius is num ? radius.toDouble().clamp(2, 40) : 8,
     );
