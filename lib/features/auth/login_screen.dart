@@ -125,6 +125,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _codeSent = true;
     }
     if (widget.previewCode.isNotEmpty) {
+      // A preview only shows a filled code. It must not auto-submit, which
+      // would change the session while the first frame is still building.
+      _autoVerified = widget.previewCode;
       _code.text = widget.previewCode;
     }
     if (widget.previewContact.isNotEmpty) {
@@ -1301,14 +1304,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: const Key('otp-change-number'),
                     onTap: _onBack,
                     child: Text(
-<<<<<<< HEAD
-                      phone ? 'Change number' : 'Change email',
-=======
                       homiziText(
                         context,
                         phone ? 'Change number' : 'Change email',
                       ),
->>>>>>> f81d62f (HOM-66: email OTP sign-up starts on Create account, email-aware code screen, clear mailer errors)
                       style: const TextStyle(
                         color: HomiziColors.primary,
                         fontWeight: FontWeight.w700,
