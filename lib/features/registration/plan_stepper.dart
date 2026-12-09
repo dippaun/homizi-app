@@ -303,6 +303,9 @@ class _PlanStepperState extends State<PlanStepper> {
           _plan = plan;
           _saving = false;
           _index = askedAt;
+          // The new question can sit below the screen. Mark it so Continue
+          // scrolls to it instead of looking dead.
+          _errors[asked] = 'Please answer this too.';
         });
         return;
       }
