@@ -17,15 +17,26 @@ const liveSocialTables = <String>[
 /// that is not in the publication yet, or a project that has not been migrated,
 /// produces no events and does not surface an error to the screen.
 Stream<void> openLiveSocialChanges(SupabaseClient client) {
+  return liveTableChanges([
+    for (final table in liveSocialTables)
+      () => client.from(table).stream(primaryKey: ['id']),
+  ]);
+}
+
+/// Merges row streams into one change signal, opened on first listen.
+///
+/// A row stream sends the current rows first. That is not a change, so it is
+/// skipped; otherwise every screen that just loaded would reload once per
+/// table (the Likes tab called list_roommate_seekers three times a visit).
+Stream<void> liveTableChanges(List<Stream<Object?> Function()> tables) {
   final controller = StreamController<void>.broadcast();
-  final subscriptions = <StreamSubscription<List<Map<String, dynamic>>>>[];
+  final subscriptions = <StreamSubscription<Object?>>[];
 
   controller.onListen = () {
-    for (final table in liveSocialTables) {
+    for (final open in tables) {
       try {
-        final subscription = client
-            .from(table)
-            .stream(primaryKey: ['id'])
+        final subscription = open()
+            .skip(1)
             .listen(
               (_) {
                 if (!controller.isClosed) {
