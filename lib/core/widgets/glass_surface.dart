@@ -39,7 +39,13 @@ class GlassSurface extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: corners,
         boxShadow: shadow
-            ? const <BoxShadow>[BoxShadow(color: HomiziColors.glassShadow, blurRadius: 40, offset: Offset(0, 18))]
+            ? const <BoxShadow>[
+                BoxShadow(
+                  color: HomiziColors.glassShadow,
+                  blurRadius: 40,
+                  offset: Offset(0, 18),
+                ),
+              ]
             : null,
       ),
       child: ClipRRect(
@@ -83,14 +89,21 @@ class _GlassEdgePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Rect rect = Offset.zero & size;
-    final RRect outline = RRect.fromRectAndRadius(rect.deflate(0.6), Radius.circular(radius));
+    final RRect outline = RRect.fromRectAndRadius(
+      rect.deflate(0.6),
+      Radius.circular(radius),
+    );
     final Paint edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: <Color>[HomiziColors.glassEdge, HomiziColors.glassEdgeFaint, HomiziColors.glassEdge],
+        colors: <Color>[
+          HomiziColors.glassEdge,
+          HomiziColors.glassEdgeFaint,
+          HomiziColors.glassEdge,
+        ],
         stops: <double>[0, 0.45, 1],
       ).createShader(rect);
     canvas.drawRRect(outline, edge);
@@ -170,8 +183,16 @@ class WarmMeshBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: <Widget>[
-          const Positioned(right: -120, top: -100, child: _Pool(color: HomiziColors.logoOrange, size: 300)),
-          const Positioned(left: -140, top: 360, child: _Pool(color: HomiziColors.homiziPurple, size: 300)),
+          const Positioned(
+            right: -120,
+            top: -100,
+            child: _Pool(color: HomiziColors.logoOrange, size: 300),
+          ),
+          const Positioned(
+            left: -140,
+            top: 360,
+            child: _Pool(color: HomiziColors.homiziPurple, size: 300),
+          ),
           ?child,
         ],
       ),
@@ -193,7 +214,12 @@ class _Pool extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(colors: <Color>[color.withValues(alpha: 0.28), color.withValues(alpha: 0)]),
+          gradient: RadialGradient(
+            colors: <Color>[
+              color.withValues(alpha: 0.28),
+              color.withValues(alpha: 0),
+            ],
+          ),
         ),
       ),
     );
