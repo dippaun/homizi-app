@@ -70,6 +70,15 @@ declare
       -- BHK: whole homes only$n$;
   n int;
 begin
+  -- Already rewritten (staging has it): all three new snippets are present
+  -- and no old one is left. Skip, so the file can be run again safely.
+  if position(new_credit in def) > 0
+     and position(new_theirs in def) > 0
+     and position(new_else in def) > 0
+     and position(old_credit in def) = 0 then
+    raise notice 'flat_fit_as already has the bedroom_privacy rewrite; skipped';
+    return;
+  end if;
   n := (length(def) - length(replace(def, old_credit, ''))) / length(old_credit);
   if n <> 1 then
     raise exception 'flat_fit_as private_room credit found % times (expected 1); migration not applied', n;

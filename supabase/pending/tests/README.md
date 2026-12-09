@@ -14,3 +14,5 @@ into `supabase/tests/` in the same commit.
 
 
 S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8 Dec 2026 (approved).
+
+`20261213170000_mobile_help_text.sql` went back to `pending/` on 9 Dec 2026: Deep chose to leave staging as is.
