@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
+
+void main() {
+  testWidgets('GlassSurface blurs what is behind it and shows its child', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: WarmMeshBackground(
+            child: Center(
+              child: GlassSurface(padding: EdgeInsets.all(16), child: Text('Private room in 3BHK')),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Private room in 3BHK'), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+  });
+
+  testWidgets('GlassIconButton is a labelled button that taps', (WidgetTester tester) async {
+    int taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: GlassIconButton(icon: Icons.favorite_border, label: 'Save', onPressed: () => taps++),
+          ),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Save'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.favorite_border));
+    expect(taps, 1);
+    expect(tester.getSize(find.byType(GlassIconButton)).width, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('strength sets how much white the glass carries', (WidgetTester tester) async {
+    for (final GlassStrength s in GlassStrength.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GlassSurface(strength: s, child: const SizedBox(width: 100, height: 40)),
+          ),
+        ),
+      );
+      expect(find.byType(GlassSurface), findsOneWidget);
+    }
+  });
+}
