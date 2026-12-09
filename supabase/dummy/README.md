@@ -3,7 +3,7 @@
 Realistic Indian demo dataset for staging: 30 people (Ahmedabad 18, Bengaluru 4, Pune 4, Mumbai 4) and 25 published listings with 5-6 photos each.
 
 - Emails: `firstname.lastname.demo@homizi.test` (see `demo_people.json`). Email is confirmed; the shared password is **not** in the repo (kept on the box at `/workspace/homizi-backups/demo-password.txt`).
-- Roles: 8 owners, 3 PG owners, 3 brokers, 4 tenants looking for a flat, 12 flatmate seekers (full roommate profile, lifestyle and flatmate preferences; 2 also share a room).
+- Roles: 8 owners, 3 PG owners, 2 brokers, 5 tenants looking for a flat, 12 flatmate seekers (full roommate profile, lifestyle and flatmate preferences; 2 also share a room).
 - Photos: Unsplash photos (Unsplash License, free commercial use, no attribution needed). Interiors come from `assets/photos` (see docs/DEMO_MEDIA.md) plus `photos/int`; portraits are in `photos/por` (file name = Unsplash photo id). No NoBroker images.
 - Everything is an idempotent upsert keyed on fixed UUIDs (uuid5), so re-running changes nothing.
 
