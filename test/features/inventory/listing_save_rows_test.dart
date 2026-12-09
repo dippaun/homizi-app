@@ -61,9 +61,11 @@ void main() {
           expect(rows.properties.containsKey('flat_no'), isFalse);
           expect(rows.privateDetails!.containsKey('phone'), isFalse);
           expect(rows.privateDetails!.containsKey('latitude'), isFalse);
+          // flat_no is only sent when the owner entered one; never send a
+          // column outside the private-details set.
           expect(
-            rows.privateDetails!.keys.toSet(),
-            privateDetailColumns.toSet(),
+            privateDetailColumns.toSet().containsAll(rows.privateDetails!.keys),
+            isTrue,
           );
         }
       }
