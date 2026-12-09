@@ -13,6 +13,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
+import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/domain/thread_state.dart';
@@ -58,6 +59,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _note;
   ThreadSnapshot _thread = ThreadSnapshot.empty;
   UserBadges _trust = const UserBadges();
+  late String _otherName = widget.otherName;
+  late String? _listingTitle = widget.listingTitle;
+  late String? _otherUserId = widget.otherUserId;
+  late String? _avatarUrl = widget.avatarUrl;
   StreamSubscription<ChatMessage>? _live;
   RealtimeChannel? _typingChannel;
   Timer? _typingIdle;
@@ -99,6 +104,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _note = thread.note;
       });
       _bindLive();
+      unawaited(_fillFromInbox());
       unawaited(_acknowledge());
       _jumpToEnd();
       unawaited(
@@ -114,6 +120,43 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _loading = false;
         _note = error.message;
       });
+    }
+  }
+
+  /// A chat opened from a notification carries only the match id. Take the
+  /// other person's name, listing and photo from the inbox row for that match.
+  Future<void> _fillFromInbox() async {
+    final needsName = _otherName == 'Match' || _otherName.trim().isEmpty;
+    if (!needsName && _listingTitle != null && _otherUserId != null) {
+      return;
+    }
+    try {
+      final repo = ref.read(chatRepositoryProvider);
+      final rows = repo != null
+          ? await repo.listConversations()
+          : await ref.read(threadGatewayProvider).listConversations();
+      for (final row in rows) {
+        if (row.matchId != widget.matchId) {
+          continue;
+        }
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          if (needsName && row.name.trim().isNotEmpty) {
+            _otherName = row.name;
+          }
+          _listingTitle ??= row.listingTitle;
+          _otherUserId ??= row.otherUserId;
+          _avatarUrl ??= row.avatarUrl;
+        });
+        if (widget.trust == null && widget.otherUserId == null) {
+          unawaited(_loadTrust());
+        }
+        return;
+      }
+    } catch (_) {
+      // The header keeps its generic name when the inbox cannot be read.
     }
   }
 
@@ -253,7 +296,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _loadTrust() async {
-    final id = widget.otherUserId;
+    final id = _otherUserId;
     if (id == null || id.isEmpty) {
       return;
     }
@@ -281,10 +324,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final connected = ref.watch(appConfigProvider).connectsToSupabase;
-    final name = containsContactText(widget.otherName)
-        ? 'Match'
-        : widget.otherName;
-    final title = widget.listingTitle;
+    final name = containsContactText(_otherName) ? 'Match' : _otherName;
+    final title = _listingTitle;
     final safeTitle = title != null && !containsContactText(title)
         ? title
         : null;
@@ -297,32 +338,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.otherUserId != null && isUuid(widget.otherUserId!))
+                if (_otherUserId != null && isUuid(_otherUserId!))
                   FlatmateFitBadge(
-                    userId: widget.otherUserId!,
+                    userId: _otherUserId!,
                     badgeKey: const Key('chat-match-badge'),
                   ),
                 InkWell(
                   key: const Key('chat-open-profile'),
                   onTap: () =>
-                      openChatProfile(context, otherUserId: widget.otherUserId),
+                      openChatProfile(context, otherUserId: _otherUserId),
                   customBorder: const CircleBorder(),
                   child: HostAvatar(
                     name: name,
-                    photoRef: widget.avatarUrl,
+                    photoRef: _avatarUrl,
                     radius: 18,
                   ),
                 ),
-                if (widget.otherUserId != null &&
-                    widget.otherUserId!.isNotEmpty)
+                if (_otherUserId != null && _otherUserId!.isNotEmpty)
                   IconButton(
                     key: const Key('report-match'),
                     tooltip: homiziText(context, 'Report'),
                     onPressed: () => context.push(
                       RoutePaths.reportLocation(
                         targetType: 'user',
-                        targetId: widget.otherUserId!,
-                        blockedUserId: widget.otherUserId,
+                        targetId: _otherUserId!,
+                        blockedUserId: _otherUserId,
                       ),
                     ),
                     icon: const Icon(
