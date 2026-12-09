@@ -517,6 +517,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     place: query['place'],
                     suggestGreeting: query['greet'] == '1',
                     profilePath: query['profile'],
+                    offerVisits: query['visits'] == '1',
                   ),
                 ),
               );

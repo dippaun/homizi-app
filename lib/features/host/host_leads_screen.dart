@@ -153,6 +153,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
       listingId: lead.propertyId,
       listingTitle: row.place,
       suggestGreeting: true,
+      offerVisits: true,
     );
   }
 
