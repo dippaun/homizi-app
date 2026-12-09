@@ -10,6 +10,7 @@ import 'package:homizi/core/storage/user_scope.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/auth/demo_login_store.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -63,6 +64,8 @@ final sessionIsolationProvider = Provider<void>((ref) {
     }
     if (previous != null && previous.isNotEmpty) {
       _accountSeenThisRun = true;
+      // A different person or a sign-out: drop the last test profile.
+      unawaited(ref.read(demoLoginStoreProvider).clear());
     }
     bindStorageUser(next);
     RegistrationRepository.bindSession(next);
