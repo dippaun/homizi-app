@@ -169,6 +169,9 @@ class HomeNewLeadsBadge extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      // The InkWell's own semantics are excluded, so the tap is declared
+      // here; screen readers and assistive taps open Leads too.
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: HomiziColors.logoOrange,
