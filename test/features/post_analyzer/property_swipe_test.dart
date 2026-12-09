@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
@@ -149,82 +150,88 @@ void main() {
     expect(data.commuteLabel, isNull);
   });
 
-  testWidgets(
-    'the swipe page shows the card, skip, and interest',
-    (tester) async {
-      tester.view.devicePixelRatio = 2;
-      tester.view.physicalSize = const Size(780, 1688);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('the swipe page shows the card, skip, and interest', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(780, 1688);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            // The deck now uses the shared listing scorer; this seeker wants
-            // the Bandra West room so it leads the deck.
-            sessionProvider.overrideWith(_SignedInTenant.new),
-            activeRequirementProvider.overrideWithValue(
-              const DetailedRequirement(
-                city: 'Mumbai',
-                localities: ['Bandra West'],
-                propertyTypes: ['private_room'],
-                budgetMinInr: 20000,
-                budgetMaxInr: 28000,
-              ),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          // Since #215 (4d907ab) the deck order comes from server flat_fit
+          // rows (sample ids have none) after same-city homes, so a Mumbai
+          // viewer sees the Mumbai homes first.
+          sessionProvider.overrideWith(_SignedInTenant.new),
+          feedCityProvider.overrideWithValue('Mumbai'),
+          activeRequirementProvider.overrideWithValue(
+            const DetailedRequirement(
+              city: 'Mumbai',
+              localities: ['Bandra West'],
+              propertyTypes: ['private_room'],
+              budgetMinInr: 20000,
+              budgetMaxInr: 28000,
             ),
-          ],
-          child: MaterialApp(
-            theme: HomiziTheme.light(),
-            home: const PropertySwipePage(),
           ),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: const PropertySwipePage(),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      expect(find.byKey(const Key('swipe-card')), findsOneWidget);
-      expect(find.text('Private Room in 2BHK'), findsOneWidget);
+    expect(find.byKey(const Key('swipe-card')), findsOneWidget);
+    // Since #191 (37a1a6b) the card has no Skip / Interested buttons: a
+    // left swipe skips and a right swipe sends interest. Drag from the
+    // title, since the photo strip pages its own photos.
+    Future<void> swipe(double dx) async {
       await tester.drag(
-        find.descendant(
-          of: find.byKey(const Key('swipe-card')),
-          matching: find.byType(ListView),
-        ),
-        const Offset(0, -700),
+        find.byKey(const Key('property-card-title')),
+        Offset(dx, 0),
       );
-      await tester.pump();
-      expect(find.text('Nearby Places'), findsOneWidget);
-      expect(find.text('1.2 km'), findsOneWidget);
-      expect(find.textContaining('% Match'), findsWidgets);
-      expect(find.text('92% Match'), findsNothing);
-      expect(find.textContaining('About'), findsNothing);
-      expect(find.byType(BackButton), findsOneWidget);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+    }
 
-      await tester.tap(find.byKey(const Key('match-skip')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Private Room in 2BHK'), findsNothing);
+    for (var i = 0; i < 20; i++) {
+      if (find.text('Private Room in 2BHK').evaluate().isNotEmpty) {
+        break;
+      }
+      await swipe(-300);
+    }
+    expect(find.text('Private Room in 2BHK'), findsOneWidget);
+    expect(find.text('Bandra West, Mumbai'), findsOneWidget);
+    // The percent is the shared badge; a sample home has no server score,
+    // so nothing like the old fixed 92% is invented.
+    expect(find.byKey(const Key('match-badge-percent')), findsOneWidget);
+    expect(find.text('92%'), findsNothing);
+    expect(find.textContaining('92% Match'), findsNothing);
 
-      await tester.drag(
-        find.descendant(
-          of: find.byKey(const Key('swipe-card')),
-          matching: find.byType(ListView),
-        ),
-        const Offset(0, -900),
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('match-interested')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byKey(const Key('property-interest-sent')), findsOneWidget);
-      expect(find.text('Interest sent'), findsWidgets);
-      expect(find.byType(BackButton), findsOneWidget);
+    // A short drag springs back and keeps the card.
+    await swipe(-40);
+    expect(find.text('Private Room in 2BHK'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('property-interest-next')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byKey(const Key('property-swipe-page')), findsOneWidget);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    await swipe(-300);
+    expect(find.text('Private Room in 2BHK'), findsNothing);
+
+    final next = tester
+        .widget<Text>(find.byKey(const Key('property-card-title')))
+        .data;
+    await swipe(300);
+    expect(find.byKey(const Key('property-interest-sent')), findsOneWidget);
+    expect(find.text('Interest sent'), findsWidgets);
+    expect(next, isNotNull);
+
+    await tester.tap(find.byKey(const Key('property-interest-next')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('property-swipe-page')), findsOneWidget);
+  });
 
   testWidgets('compact card keeps the same title, rent, and match badge', (
     tester,

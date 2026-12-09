@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/discovery/demo_discovery_gateway.dart';
@@ -68,6 +69,19 @@ class _SignedOutSupabase implements DiscoveryGateway {
   Future<String> stopSharingOwnContact(String matchId) async => _signIn();
 }
 
+/// A remote that refuses the full feed but answers the filtered search, the
+/// way published-public homes are readable without a session.
+class _PublicSearchOnly extends _SignedOutSupabase {
+  final _published = DemoDiscoveryGateway();
+  var searches = 0;
+
+  @override
+  Future<List<Listing>> searchListings(ListingFilters filters) async {
+    searches++;
+    return _published.searchListings(filters);
+  }
+}
+
 GoRouter _router() => GoRouter(
   initialLocation: '/',
   routes: [
@@ -92,7 +106,10 @@ Future<void> _findHomes(WidgetTester tester, DiscoveryGateway gateway) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final container = ProviderContainer(
-    overrides: [discoveryGatewayProvider.overrideWithValue(gateway)],
+    overrides: [
+      discoveryGatewayProvider.overrideWithValue(gateway),
+      locationServiceProvider.overrideWithValue(WizardPlaces()),
+    ],
   );
   addTearDown(container.dispose);
   final router = _router();
@@ -110,12 +127,17 @@ Future<void> _findHomes(WidgetTester tester, DiscoveryGateway gateway) async {
   await tester.pumpAndSettle();
   await completeSearchWizard(tester);
   await tapSearch(tester, find.byKey(const Key('search-find-matches')));
-  await tester.pumpAndSettle();
+  // The deck's hint animation loops, so pump a bounded time, not settle.
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
+  // #183 (09a512e) stopped mixing bundled sample homes into the guest feed.
+  // A guest load still never surfaces the signed-out error; it is empty.
   test(
-    'a guest load used to fail and now returns the sample homes',
+    'a guest load does not fail and no longer falls back to sample homes',
     () async {
       final remote = _SignedOutSupabase();
       final bare = ProviderContainer(
@@ -138,15 +160,17 @@ void main() {
         overrides: [discoveryGatewayProvider.overrideWithValue(guest)],
       );
       addTearDown(fixed.dispose);
+      final loadsBefore = remote.loads;
       await fixed.read(discoveryProvider.notifier).refresh();
       expect(fixed.read(discoveryProvider).error, isNull);
-      expect(fixed.read(discoveryProvider).listings, isNotEmpty);
+      expect(fixed.read(discoveryProvider).listings, isEmpty);
+      expect(fixed.read(discoveryProvider).sample, isFalse);
+      expect(remote.loads, loadsBefore);
       expect(
         await guest.searchListings(const ListingFilters(city: 'Ahmedabad')),
-        isNotEmpty,
+        isEmpty,
       );
     },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
   test('a signed-in person always reads Supabase', () async {
@@ -160,38 +184,46 @@ void main() {
     expect(remote.loads, 1);
   });
 
+  // #116 (f1f8294) removed the "Homes could not be loaded" banner: Find opens
+  // the matches deck straight away and a failed load ends on the empty state.
   testWidgets(
-    'the old gateway shows "Homes could not be loaded"',
+    'a failing gateway opens matches on the empty state, not an error',
     (tester) async {
       await _findHomes(tester, _SignedOutSupabase());
-      expect(find.byKey(const Key('search-error')), findsOneWidget);
-      expect(find.textContaining('Homes could not be loaded'), findsOneWidget);
-      expect(find.byKey(const Key('search-matches-screen')), findsNothing);
+      // No cards, so nothing loops: let the loading gate finish.
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('search-error')), findsNothing);
+      expect(find.textContaining('Homes could not be loaded'), findsNothing);
+      expect(find.byKey(const Key('search-matches-screen')), findsOneWidget);
+      expect(find.text('No homes match your search'), findsOneWidget);
+      expect(find.byKey(const Key('search-saved-count')), findsNothing);
+      expect(find.byKey(const Key('best-match-hint')), findsNothing);
+      expect(tester.takeException(), isNull);
     },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
-  testWidgets(
-    'a guest finishing the wizard sees matching homes',
-    (tester) async {
-      await _findHomes(
-        tester,
-        GuestBrowseDiscovery(
-          _SignedOutSupabase(),
-          DemoDiscoveryGateway(),
-          signedIn: () => false,
-        ),
-      );
-      expect(find.byKey(const Key('search-error')), findsNothing);
-      expect(find.byKey(const Key('search-matches-screen')), findsOneWidget);
-      expect(find.byKey(const Key('search-saved-count')), findsOneWidget);
-      expect(find.text('No homes in this search'), findsNothing);
-      expect(find.byKey(const Key('search-guest-note')), findsNothing);
-      expect(find.byKey(const Key('best-match-hint')), findsOneWidget);
-      expect(find.byKey(const Key('match-skip')), findsNothing);
-      expect(find.byKey(const Key('match-interested')), findsNothing);
-      expect(find.text('Open matches'), findsNothing);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+  testWidgets('a guest finishing the wizard sees matching homes', (
+    tester,
+  ) async {
+    final remote = _PublicSearchOnly();
+    await _findHomes(
+      tester,
+      GuestBrowseDiscovery(
+        remote,
+        DemoDiscoveryGateway(),
+        signedIn: () => false,
+      ),
+    );
+    expect(remote.searches, greaterThan(0));
+    expect(find.byKey(const Key('search-error')), findsNothing);
+    expect(find.byKey(const Key('search-matches-screen')), findsOneWidget);
+    expect(find.byKey(const Key('search-saved-count')), findsOneWidget);
+    expect(find.text('No homes match your search'), findsNothing);
+    expect(find.byKey(const Key('search-guest-note')), findsNothing);
+    expect(find.byKey(const Key('best-match-hint')), findsOneWidget);
+    expect(find.byKey(const Key('match-skip')), findsNothing);
+    expect(find.byKey(const Key('match-interested')), findsNothing);
+    expect(find.text('Open matches'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

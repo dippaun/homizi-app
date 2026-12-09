@@ -56,6 +56,9 @@ void main() {
           }
           expect(rows.privateDetails?['address_line'], '12 Demo Cross');
           expect(rows.privateDetails?['landmark'], 'Near the park');
+          // Since #141 (e9a33e2) the flat number is a private column too.
+          expect(rows.privateDetails?['flat_no'], 'B-402');
+          expect(rows.properties.containsKey('flat_no'), isFalse);
           expect(rows.privateDetails!.containsKey('phone'), isFalse);
           expect(rows.privateDetails!.containsKey('latitude'), isFalse);
           expect(
@@ -65,7 +68,6 @@ void main() {
         }
       }
     },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
   test('public property writes still reject address_line', () {
@@ -129,6 +131,7 @@ ListingDraft _full({
     brokerageText: '0',
     addressLine: '12 Demo Cross',
     landmark: 'Near the park',
+    flatNo: 'B-402',
     areaText: '980',
     floorText: '2',
     totalFloorsText: '4',

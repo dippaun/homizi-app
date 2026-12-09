@@ -95,111 +95,103 @@ void main() {
     expect(aditi.about.contains('@'), isFalse);
   });
 
-  testWidgets(
-    'finder filters, preview, match, and chat',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('finder filters, preview, match, and chat', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final router = GoRouter(
-        initialLocation: RoutePaths.roomie,
-        routes: [
-          GoRoute(
-            path: RoutePaths.roommate,
-            builder: (context, state) => const RoommateScreen(),
-          ),
-          ...roommateFinderRoutes(),
-          GoRoute(
-            path: '/matches/:matchId/chat',
-            builder: (context, state) => ChatScreen(
-              matchId: state.pathParameters['matchId'] ?? '',
-              otherName: state.uri.queryParameters['name'] ?? 'Match',
-            ),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sessionProvider.overrideWith(_SignedIn.new),
-            finderSourceProvider.overrideWithValue(CatalogFinderSource()),
-            ownVerificationProvider.overrideWith(VerifiedSession.new),
-            roommateGatewayProvider.overrideWithValue(DemoRoommateGateway()),
-            fitClientProvider.overrideWithValue(const _EngineFits(100)),
-          ],
-          child: MaterialApp.router(
-            theme: HomiziTheme.light(),
-            routerConfig: router,
+    final router = GoRouter(
+      initialLocation: RoutePaths.roomie,
+      routes: [
+        GoRoute(
+          path: RoutePaths.roommate,
+          builder: (context, state) => const RoommateScreen(),
+        ),
+        ...roommateFinderRoutes(),
+        GoRoute(
+          path: '/matches/:matchId/chat',
+          builder: (context, state) => ChatScreen(
+            matchId: state.pathParameters['matchId'] ?? '',
+            otherName: state.uri.queryParameters['name'] ?? 'Match',
           ),
         ),
-      );
-      await _show(tester);
+      ],
+    );
+    addTearDown(router.dispose);
 
-      expect(router.state.uri.path, RoutePaths.roommate);
-      expect(find.byKey(const Key('roommate-screen')), findsOneWidget);
-      expect(find.text('Aditi Mehta'), findsWidgets);
-      expect(find.text('Aarav Modi'), findsWidgets);
-      expect(find.byKey(const Key('roommate-tab-find')), findsNothing);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(_SignedIn.new),
+          finderSourceProvider.overrideWithValue(CatalogFinderSource()),
+          ownVerificationProvider.overrideWith(VerifiedSession.new),
+          roommateGatewayProvider.overrideWithValue(DemoRoommateGateway()),
+          fitClientProvider.overrideWithValue(const _EngineFits(100)),
+        ],
+        child: MaterialApp.router(
+          theme: HomiziTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await _show(tester);
 
-      final aditi = finderPeople.firstWhere(
-        (person) => person.name == 'Aditi Mehta',
-      );
-      expect(find.byKey(const Key('roommate-percent')), findsNothing);
-      expect(find.byKey(Key('roommate-percent-${aditi.id}')), findsWidgets);
-      expect(find.text('100%'), findsWidgets);
+    expect(router.state.uri.path, RoutePaths.roommate);
+    expect(find.byKey(const Key('roommate-screen')), findsOneWidget);
+    expect(find.text('Aditi Mehta'), findsWidgets);
+    expect(find.text('Aarav Modi'), findsWidgets);
+    expect(find.byKey(const Key('roommate-tab-find')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('roommate-preferences')));
-      await _show(tester);
-      await tester.tap(find.byKey(const Key('roommate-filters')));
-      await _show(tester);
-      expect(find.text('Filter Roommates'), findsOneWidget);
-      Navigator.of(
-        tester.element(find.byKey(const Key('roommate-filter-sheet'))),
-      ).pop();
-      await _show(tester);
-      await tester.tap(find.byKey(const Key('roommate-preferences')));
-      await _show(tester);
+    final aditi = finderPeople.firstWhere(
+      (person) => person.name == 'Aditi Mehta',
+    );
+    expect(find.byKey(const Key('roommate-percent')), findsNothing);
+    expect(find.byKey(Key('roommate-percent-${aditi.id}')), findsWidgets);
+    expect(find.text('100%'), findsWidgets);
 
-      final aditiOpen = find.byKey(Key('roommate-open-${aditi.id}'));
-      for (var step = 0; step < 6; step++) {
-        if (aditiOpen.hitTestable().evaluate().isNotEmpty) {
-          break;
-        }
-        await tester.tap(find.byKey(const Key('roommate-skip')).hitTestable());
-        await _show(tester);
+    await tester.tap(find.byKey(const Key('roommate-preferences')));
+    await _show(tester);
+    await tester.tap(find.byKey(const Key('roommate-filters')));
+    await _show(tester);
+    expect(find.text('Filter Roommates'), findsOneWidget);
+    Navigator.of(
+      tester.element(find.byKey(const Key('roommate-filter-sheet'))),
+    ).pop();
+    await _show(tester);
+    await tester.tap(find.byKey(const Key('roommate-preferences')));
+    await _show(tester);
+
+    final aditiOpen = find.byKey(Key('roommate-open-${aditi.id}'));
+    for (var step = 0; step < 6; step++) {
+      if (aditiOpen.hitTestable().evaluate().isNotEmpty) {
+        break;
       }
-      await tester.tap(aditiOpen.hitTestable());
+      await tester.tap(find.byKey(const Key('roommate-skip')).hitTestable());
       await _show(tester);
-      expect(find.byKey(const Key('roommate-preview')), findsOneWidget);
-      expect(find.text('About Aditi'), findsOneWidget);
-      final fit = find.text('How they fit what you want');
-      if (fit.evaluate().isNotEmpty) {
-        expect(find.byKey(const Key('roommate-fit-icons')), findsWidgets);
-      }
-      expect(find.textContaining('@'), findsNothing);
-      expect(find.byType(BackButton), findsOneWidget);
+    }
+    // Since #229 (bcfc974) a card opens the shared visitor profile page
+    // instead of the old roommate preview (and its share sheet).
+    await tester.tap(aditiOpen.hitTestable());
+    await _show(tester);
+    expect(router.state.uri.path, '/roommate/person/${aditi.id}');
+    expect(find.byKey(const Key('profile-visitor')), findsOneWidget);
+    expect(find.byKey(const Key('profile-message')), findsOneWidget);
+    expect(find.byKey(const Key('profile-like')), findsOneWidget);
+    expect(find.textContaining('@'), findsNothing);
+    expect(find.textContaining('+91'), findsNothing);
+    await tester.tap(find.byKey(const Key('profile-back')));
+    await _show(tester);
+    expect(router.state.uri.path, RoutePaths.roommate);
 
-      await tester.tap(find.byKey(const Key('roommate-share')));
-      await _show(tester);
-      expect(find.byKey(const Key('roommate-share-dialog')), findsOneWidget);
-      expect(
-        find.textContaining('Phone and email are not included'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Close'));
-      await _show(tester);
-
-      await tester.tap(find.byKey(const Key('roommate-preview-interested')));
-      await _show(tester);
-      expect(find.byKey(const Key('roommate-match')), findsOneWidget);
-      expect(find.text("It's a match"), findsOneWidget);
-      expect(find.textContaining('Contact stays hidden'), findsOneWidget);
-      expect(find.byKey(const Key('roommate-open-chat')), findsOneWidget);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    // Interested on the deck card: Aditi likes back, so it is a match.
+    await tester.tap(
+      find.byKey(const Key('roommate-interested')).hitTestable().first,
+    );
+    await _show(tester);
+    expect(find.byKey(const Key('roommate-match')), findsOneWidget);
+    expect(find.text("It's a match"), findsOneWidget);
+    expect(find.textContaining('Contact stays hidden'), findsOneWidget);
+    expect(find.byKey(const Key('roommate-open-chat')), findsOneWidget);
+  });
 
   testWidgets('the deck shows a loading state until people arrive', (
     tester,
@@ -227,46 +219,50 @@ void main() {
     expect(sameRoommateCity('', 'Ahmedabad'), isFalse);
   });
 
-  testWidgets(
-    'a profile with no preferences still sees same-city posts',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sessionProvider.overrideWith(_SignedIn.new),
-            finderSourceProvider.overrideWithValue(_SameCitySource()),
-            viewerRoommateAnswersLoaderProvider.overrideWith(
-              (ref) =>
-                  () async => const ViewerRoommateAnswers(
-                    ready: true,
-                    userId: '11111111-1111-4111-8111-111111111111',
-                    city: 'Ahmedabad',
-                    traits: RoommateTraits(city: 'Ahmedabad'),
-                  ),
-            ),
-          ],
-          child: MaterialApp(
-            theme: HomiziTheme.light(),
-            home: const RoommateFinderScreen(),
+  testWidgets('a profile with no preferences still sees same-city posts', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(_SignedIn.new),
+          finderSourceProvider.overrideWithValue(_SameCitySource()),
+          viewerRoommateAnswersLoaderProvider.overrideWith(
+            (ref) =>
+                () async => const ViewerRoommateAnswers(
+                  ready: true,
+                  userId: '11111111-1111-4111-8111-111111111111',
+                  city: 'Ahmedabad',
+                  traits: RoommateTraits(city: 'Ahmedabad'),
+                ),
           ),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: const RoommateFinderScreen(),
         ),
-      );
-      await _show(tester);
+      ),
+    );
+    await _show(tester);
 
-      final snapshot = ProviderScope.containerOf(
-        tester.element(find.byKey(const Key('roommate-screen'))),
-      ).read(finderProvider);
-      final names = snapshot.listed.map((person) => person.name).toList();
-      expect(names, contains('Jay Mehta'));
-      expect(names, contains('Pooja Desai'));
-      expect(names, isNot(contains('Mira Shah')));
-      expect(find.text('No roommate posts in your city yet'), findsNothing);
-      expect(find.text('0%'), findsNothing);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    final snapshot = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('roommate-screen'))),
+    ).read(finderProvider);
+    final names = snapshot.listed.map((person) => person.name).toList();
+    expect(names, contains('Jay Mehta'));
+    expect(names, contains('Pooja Desai'));
+    expect(names, isNot(contains('Mira Shah')));
+    expect(find.text('No roommate posts in your city yet'), findsNothing);
+    // No preferences invent no score. Since #229 (bcfc974) a card without
+    // a server flatmate_fit shows the 0% placeholder badge, never more.
+    final percents = tester
+        .widgetList<Text>(find.byKey(const Key('match-badge-percent')))
+        .map((text) => text.data)
+        .toSet();
+    expect(percents, {'0%'});
+  });
 
   testWidgets('another city with nobody on the deck is empty', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));

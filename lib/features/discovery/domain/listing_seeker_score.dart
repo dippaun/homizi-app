@@ -84,7 +84,8 @@ SeekerMatchInput _withSmoking(
   );
 }
 
-/// Sum of the factor points. Equals [ListingMatch.score] for every match
-/// [scoreListingForSeeker] returns.
+/// Sum of the factor points. Unanswered factors carry no points and stay
+/// out of the percent, so this equals [ListingMatch.score] only when every
+/// factor was answered.
 int listingMatchPointTotal(ListingMatch match) =>
     match.factors.fold<int>(0, (sum, factor) => sum + factor.points);

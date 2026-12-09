@@ -1131,7 +1131,10 @@ class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
     super.initState();
     if (ref.read(rankedHomesProvider).isEmpty) {
       _preparing = true;
-      unawaited(_prepare());
+      // Not inline: with a search already shown, _prepare writes the filter
+      // provider before its first await, and that must not happen while the
+      // tree is building.
+      unawaited(Future<void>.microtask(_prepare));
     }
   }
 
@@ -1141,7 +1144,7 @@ class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
   /// filtered search, not a full catalog reload, runs behind the skeleton.
   Future<void> _prepare() async {
     try {
-      if (ref.read(rankedHomesProvider).isNotEmpty) {
+      if (!mounted || ref.read(rankedHomesProvider).isNotEmpty) {
         return;
       }
       final shown = ref.read(shownPropertySearchProvider);

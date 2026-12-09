@@ -183,33 +183,34 @@ void main() {
     expect(rejected.topReasons.length, lessThanOrEqualTo(5));
   });
 
-  test(
-    'scoreRoommate returns the existing compatibility score',
-    () {
-      final mira = demoRoommateSeekers.firstWhere(
-        (seeker) => seeker.name == 'Mira Shah',
-      );
-      final rohan = demoRoommateSeekers.firstWhere(
-        (seeker) => seeker.name == 'Rohan Mehta',
-      );
-      final high = scoreRoommate(demoViewerTraits, mira.traits);
-      final low = scoreRoommate(demoViewerTraits, rohan.traits);
-      final directHigh = roommateCompatibility(demoViewerTraits, mira.traits);
+  test('scoreRoommate returns the existing compatibility score', () {
+    final mira = demoRoommateSeekers.firstWhere(
+      (seeker) => seeker.name == 'Mira Shah',
+    );
+    final rohan = demoRoommateSeekers.firstWhere(
+      (seeker) => seeker.name == 'Rohan Mehta',
+    );
+    final high = scoreRoommate(demoViewerTraits, mira.traits);
+    final low = scoreRoommate(demoViewerTraits, rohan.traits);
+    final directHigh = roommateCompatibility(demoViewerTraits, mira.traits);
 
-      expect(directHigh.score, 95);
-      expect(high.percent, inInclusiveRange(70, 100));
-      expect(high.topReasons, isNotEmpty);
-      expect(high.topReasons.length, lessThanOrEqualTo(5));
-      expect(low.missing, contains('Different cities.'));
-      expect(low.percent, lessThan(high.percent));
-      expect(low.topReasons.length, lessThanOrEqualTo(5));
-      expect(
-        scoreRoommate(mira.traits, demoViewerTraits).percent,
-        high.percent,
-      );
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    // Since #171 (88f9536) unanswered rows score 0 of 0, so the percent
+    // is earned / possible over answered rows: 95 became 98.
+    final possible = directHigh.rows.fold<int>(
+      0,
+      (sum, row) => sum + row.maxPoints,
+    );
+    final earned = directHigh.rows.fold<int>(0, (sum, row) => sum + row.points);
+    expect(directHigh.score, (earned * 100 / possible).round());
+    expect(directHigh.score, 98);
+    expect(high.percent, inInclusiveRange(70, 100));
+    expect(high.topReasons, isNotEmpty);
+    expect(high.topReasons.length, lessThanOrEqualTo(5));
+    expect(low.missing, contains('Different cities.'));
+    expect(low.percent, lessThan(high.percent));
+    expect(low.topReasons.length, lessThanOrEqualTo(5));
+    expect(scoreRoommate(mira.traits, demoViewerTraits).percent, high.percent);
+  });
 
   test('top reasons stay at five when many lines match', () {
     final perfect = scoreRoommate(demoViewerTraits, demoViewerTraits);
