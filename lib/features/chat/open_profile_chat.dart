@@ -23,6 +23,7 @@ String directChatLocation({
   String? place,
   String? profilePath,
   bool suggestGreeting = false,
+  bool offerVisits = false,
 }) {
   return Uri(
     path: RoutePaths.directChat,
@@ -36,6 +37,7 @@ String directChatLocation({
         'title': listingTitle.trim(),
       if (place != null && place.trim().isNotEmpty) 'place': place.trim(),
       if (suggestGreeting) 'greet': '1',
+      if (offerVisits) 'visits': '1',
       if (profilePath != null && profilePath.trim().isNotEmpty)
         'profile': profilePath.trim(),
     },
@@ -60,6 +62,7 @@ Future<void> openProfileChat(
   String? place,
   String? profilePath,
   bool suggestGreeting = false,
+  bool offerVisits = false,
 }) async {
   final id = otherUserId.trim();
   if (id.isEmpty) {
@@ -74,6 +77,7 @@ Future<void> openProfileChat(
     place: place,
     suggestGreeting: suggestGreeting,
     profilePath: profilePath,
+    offerVisits: offerVisits,
   );
   if (!ref.read(signedInProvider)) {
     await openAccountPath(context, ref.read(sessionProvider), location);
@@ -106,6 +110,7 @@ Future<void> openProfileChat(
           place: place,
           suggestGreeting: suggestGreeting,
           profilePath: profilePath,
+          offerVisits: offerVisits,
         );
       },
     );
@@ -133,6 +138,7 @@ Future<void> openProfileChat(
     place: place,
     suggestGreeting: suggestGreeting,
     profilePath: profilePath,
+    offerVisits: offerVisits,
   );
 }
 
@@ -166,6 +172,7 @@ Future<void> _pushThread(
   String? place,
   String? profilePath,
   bool suggestGreeting = false,
+  bool offerVisits = false,
 }) async {
   final router = GoRouter.maybeOf(context);
   if (router != null) {
@@ -183,6 +190,7 @@ Future<void> _pushThread(
         place: place,
         suggestGreeting: suggestGreeting,
         profilePath: profilePath,
+        offerVisits: offerVisits,
       ),
     ),
   );

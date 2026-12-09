@@ -16,6 +16,8 @@ import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/domain/thread_state.dart';
 import 'package:homizi/features/chat/host_greeting.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
+import 'package:homizi/features/chat/thread_providers.dart';
+import 'package:homizi/features/chat/visit_from_direct_chat.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -32,6 +34,7 @@ class DirectChatScreen extends ConsumerStatefulWidget {
     this.place,
     this.suggestGreeting = false,
     this.profilePath,
+    this.offerVisits = false,
     super.key,
   });
 
@@ -43,6 +46,9 @@ class DirectChatScreen extends ConsumerStatefulWidget {
   final String? place;
   final bool suggestGreeting;
   final String? profilePath;
+
+  /// Shows Offer visit times. Set when an owner opens the chat from a lead.
+  final bool offerVisits;
 
   @override
   ConsumerState<DirectChatScreen> createState() => _DirectChatScreenState();
@@ -273,6 +279,52 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
     }
   }
 
+  /// Opens the match with this tenant, offers the default visit times and
+  /// shows them in the match chat, where the tenant accepts or proposes.
+  Future<void> _offerVisitTimes() async {
+    if (_busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final match = await ref.read(visitMatchOpenerProvider)(
+        widget.otherUserId,
+      );
+      final matchId = match.matchId;
+      if (matchId == null) {
+        if (mounted) {
+          setState(() => _note = match.message);
+        }
+        return;
+      }
+      await ref
+          .read(threadGatewayProvider)
+          .requestVisit(matchId, defaultVisitSlots(DateTime.now()));
+      if (!mounted) {
+        return;
+      }
+      unawaited(
+        context.push(
+          RoutePaths.chat(
+            matchId,
+            name: widget.otherName,
+            title: widget.listingTitle,
+            otherUserId: widget.otherUserId,
+            avatar: widget.avatarUrl,
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _note = visitOfferError(error));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = containsContactText(widget.otherName)
@@ -396,6 +448,23 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                             children: _bubbles(context),
                           ),
                   ),
+                  if (widget.offerVisits &&
+                      !_demoPerson &&
+                      (widget.listingId ?? '').trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          key: const Key('offer-visit-times'),
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(_offerVisitTimes()),
+                          icon: const Icon(Icons.event_available_outlined),
+                          label: Text(homiziText(context, 'Offer visit times')),
+                        ),
+                      ),
+                    ),
                   if (widget.suggestGreeting &&
                       (widget.listingId ?? '').trim().isNotEmpty)
                     Padding(
