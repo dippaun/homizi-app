@@ -81,77 +81,69 @@ void main() {
     );
   });
 
-  test(
-    'every search sheet option matches a published demo home',
-    () {
-      PropertySearch wide({
-        OccupancyChoice? occupancy,
-        PropertyKindChoice? propertyKind,
-        FlatmateGender? gender,
-        FoodChoice? food,
-        FurnishingChoice? furnishing,
-        Set<String>? rules,
-        int budgetMinInr = searchBudgetFloor,
-        int budgetMaxInr = searchBudgetCeiling,
-      }) {
-        return PropertySearch(
-          occupancy: occupancy ?? OccupancyChoice.anyBudget,
-          propertyKind: propertyKind ?? PropertyKindChoice.anyBudget,
-          gender: gender ?? FlatmateGender.male,
-          food: food ?? FoodChoice.noPreference,
-          furnishing: furnishing ?? FurnishingChoice.anyBudget,
-          rules: rules ?? const {},
-          budgetMinInr: budgetMinInr,
-          budgetMaxInr: budgetMaxInr,
-        );
-      }
-
-      bool hit(PropertySearch search) =>
-          homes.any((listing) => homeMatchesSearch(listing, search));
-
-      for (final occupancy in OccupancyChoice.values) {
-        expect(
-          hit(wide(occupancy: occupancy)),
-          isTrue,
-          reason: occupancy.label,
-        );
-      }
-      for (final kind in PropertyKindChoice.values) {
-        expect(hit(wide(propertyKind: kind)), isTrue, reason: kind.label);
-      }
-      for (final gender in FlatmateGender.values) {
-        expect(hit(wide(gender: gender)), isTrue, reason: gender.label);
-      }
-      for (final food in FoodChoice.values) {
-        expect(hit(wide(food: food)), isTrue, reason: food.label);
-      }
-      for (final furnishing in FurnishingChoice.values) {
-        expect(
-          hit(wide(furnishing: furnishing)),
-          isTrue,
-          reason: furnishing.label,
-        );
-      }
-      expect(
-        hit(wide(rules: const {'Pets allowed'})),
-        isTrue,
-        reason: 'Pets allowed',
+  test('every search sheet option matches a published demo home', () {
+    PropertySearch wide({
+      OccupancyChoice? occupancy,
+      PropertyKindChoice? propertyKind,
+      FlatmateGender? gender,
+      FoodChoice? food,
+      FurnishingChoice? furnishing,
+      Set<String>? rules,
+      int budgetMinInr = searchBudgetFloor,
+      int budgetMaxInr = searchBudgetCeiling,
+    }) {
+      return PropertySearch(
+        occupancy: occupancy ?? OccupancyChoice.anyBudget,
+        propertyKind: propertyKind ?? PropertyKindChoice.anyBudget,
+        gender: gender ?? FlatmateGender.male,
+        food: food ?? FoodChoice.noPreference,
+        furnishing: furnishing ?? FurnishingChoice.anyBudget,
+        rules: rules ?? const {},
+        budgetMinInr: budgetMinInr,
+        budgetMaxInr: budgetMaxInr,
       );
-      for (final band in budgetBands) {
-        expect(
-          hit(
-            wide(
-              budgetMinInr: band.minInr ?? searchBudgetFloor,
-              budgetMaxInr: band.maxInr ?? searchBudgetCeiling,
-            ),
+    }
+
+    bool hit(PropertySearch search) =>
+        homes.any((listing) => homeMatchesSearch(listing, search));
+
+    for (final occupancy in OccupancyChoice.values) {
+      expect(hit(wide(occupancy: occupancy)), isTrue, reason: occupancy.label);
+    }
+    for (final kind in PropertyKindChoice.values) {
+      expect(hit(wide(propertyKind: kind)), isTrue, reason: kind.label);
+    }
+    for (final gender in FlatmateGender.values) {
+      expect(hit(wide(gender: gender)), isTrue, reason: gender.label);
+    }
+    for (final food in FoodChoice.values) {
+      expect(hit(wide(food: food)), isTrue, reason: food.label);
+    }
+    for (final furnishing in FurnishingChoice.values) {
+      expect(
+        hit(wide(furnishing: furnishing)),
+        isTrue,
+        reason: furnishing.label,
+      );
+    }
+    expect(
+      hit(wide(rules: const {'Pets allowed'})),
+      isTrue,
+      reason: 'Pets allowed',
+    );
+    for (final band in budgetBands) {
+      expect(
+        hit(
+          wide(
+            budgetMinInr: band.minInr ?? searchBudgetFloor,
+            budgetMaxInr: band.maxInr ?? searchBudgetCeiling,
           ),
-          isTrue,
-          reason: band.label,
-        );
-      }
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+        ),
+        isTrue,
+        reason: band.label,
+      );
+    }
+  });
 
   test('every demo home has room-first photos, a pin, and an avatar', () {
     const ahmedabad = [
