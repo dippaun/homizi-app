@@ -147,6 +147,8 @@ void main() {
     expect(find.byKey(const Key('roommate-percent')), findsNothing);
     expect(find.byKey(Key('roommate-percent-${aditi.id}')), findsWidgets);
     expect(find.text('100%'), findsWidgets);
+    // The person's details sit on a frosted glass card over the photo.
+    expect(find.byKey(Key('roommate-glass-${aditi.id}')), findsWidgets);
 
     await tester.tap(find.byKey(const Key('roommate-preferences')));
     await _show(tester);

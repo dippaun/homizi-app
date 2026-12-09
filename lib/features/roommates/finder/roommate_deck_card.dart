@@ -3,6 +3,7 @@ import 'package:homizi/core/format/occupation_label.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
@@ -137,9 +138,9 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0x00000000),
-                    Color(0x00000000),
-                    Color(0xF0172033),
+                    HomiziColors.clear,
+                    HomiziColors.clear,
+                    HomiziColors.inkPressed,
                   ],
                   stops: [0.28, 0.48, 1],
                 ),
@@ -165,75 +166,79 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                   ),
             ),
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: widget.quiet ? 18 : 96,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    person.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      color: HomiziColors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 30,
-                    ),
-                  ),
-                  if (who.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+              left: 12,
+              right: 12,
+              bottom: widget.quiet ? 12 : 92,
+              child: GlassSurface(
+                key: Key('roommate-glass-${person.id}'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      who,
+                      person.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: HomiziColors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
+                        fontFamily: 'PlusJakartaSans',
+                        color: HomiziColors.ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 28,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (otherCity != null)
-                        _EnterChip(
-                          motion: _enter,
-                          index: 0,
-                          child: KeyedSubtree(
-                            key: Key('different-city-${person.id}'),
-                            child: _FactChip(
-                              icon: Icons.location_city_outlined,
-                              label: otherCity,
+                    if (who.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        who,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: HomiziColors.inkSoft,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (otherCity != null)
+                          _EnterChip(
+                            motion: _enter,
+                            index: 0,
+                            child: KeyedSubtree(
+                              key: Key('different-city-${person.id}'),
+                              child: _FactChip(
+                                icon: Icons.location_city_outlined,
+                                label: otherCity,
+                              ),
                             ),
                           ),
-                        ),
-                      for (var i = 0; i < facts.length; i++)
-                        _EnterChip(
-                          motion: _enter,
-                          index: i,
-                          child: _FactChip(
-                            icon: facts[i].$1,
-                            label: facts[i].$2,
+                        for (var i = 0; i < facts.length; i++)
+                          _EnterChip(
+                            motion: _enter,
+                            index: i,
+                            child: _FactChip(
+                              icon: facts[i].$1,
+                              label: facts[i].$2,
+                            ),
                           ),
-                        ),
-                      for (var i = 0; i < life.length; i++)
-                        _EnterChip(
-                          motion: _enter,
-                          index: facts.length + i,
-                          child: _LifeChip(label: life[i]),
-                        ),
+                        for (var i = 0; i < life.length; i++)
+                          _EnterChip(
+                            motion: _enter,
+                            index: facts.length + i,
+                            child: _LifeChip(label: life[i]),
+                          ),
+                      ],
+                    ),
+                    if (!widget.quiet) ...[
+                      const SizedBox(height: 10),
+                      _Reasons(reasons: widget.reasons, motion: _enter),
                     ],
-                  ),
-                  if (!widget.quiet) ...[
-                    const SizedBox(height: 10),
-                    _Reasons(reasons: widget.reasons, motion: _enter),
                   ],
-                ],
+                ),
               ),
             ),
             if (!widget.quiet)
@@ -248,9 +253,9 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                       actionKey: const Key('roommate-skip'),
                       tooltip: 'Skip',
                       icon: Icons.close,
-                      fill: HomiziColors.white,
-                      border: HomiziColors.line,
-                      iconColor: HomiziColors.error,
+                      fill: HomiziColors.glassStrong,
+                      border: HomiziColors.glassEdge,
+                      iconColor: HomiziColors.ink,
                       onPressed: widget.onSkip,
                     ),
                     const SizedBox(width: 28),
