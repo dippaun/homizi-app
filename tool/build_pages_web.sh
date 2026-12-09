@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Builds the GitHub Pages web app. Does not publish.
-# Command-line --dart-define overrides config/staging.json, so a password in
-# the environment replaces the placeholder. The password is not printed.
+# No password is ever compiled in. Every --dart-define value ends up as plain
+# text in main.dart.js, which anyone can download from a public site, so the
+# staging tester password must never be passed here. STAGING_TEST_PASSWORD is
+# forced to empty below, which turns the test<N>@homizi.in shortcut off in
+# this build; testers use the real email code instead.
 #
 # The Maps key comes from HOMIZI_MAPS_API_KEY (or the older box secret file)
 # and is compiled as MAPS_API_KEY, the define the app reads. It is written
@@ -31,6 +34,8 @@ config = json.load(open('config/staging.json'))
 key = os.environ.get('MAPS_KEY_VALUE', '')
 if key:
     config['MAPS_API_KEY'] = key
+# Never ship a password in a public bundle, not even the placeholder.
+config['STAGING_TEST_PASSWORD'] = ''
 json.dump(config, open(sys.argv[1], 'w'))
 PY
 
@@ -40,8 +45,5 @@ args=(
   --dart-define-from-file="${defines}"
   --dart-define=DEMO_LOGIN=true
 )
-if [[ -n "${STAGING_TEST_PASSWORD:-}" ]]; then
-  args+=(--dart-define="STAGING_TEST_PASSWORD=${STAGING_TEST_PASSWORD}")
-fi
 flutter "${args[@]}"
 python3 tool/install_web_sw.py build/web >/dev/null

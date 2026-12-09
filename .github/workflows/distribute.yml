@@ -1,4 +1,6 @@
-# Release APK and AAB on main and on version tags.
+# Release APK and AAB. Runs only by hand (Actions > Release artifacts >
+# Run workflow). A push to main or a tag no longer builds or publishes, so a
+# merge never deploys anything without Deep's yes.
 # Firebase App Distribution runs only when FIREBASE_APP_ID and FIREBASE_TOKEN
 # are set. Netlify runs only when NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID are
 # set. Missing secrets skip that publish. Secret values are never printed.
@@ -8,9 +10,6 @@ name: Release artifacts
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    tags: ["v*"]
 
 jobs:
   android:
