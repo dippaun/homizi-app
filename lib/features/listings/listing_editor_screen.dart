@@ -206,6 +206,15 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   }
 
   Future<void> _load() async {
+    if (widget.fresh && await _resumeSavedDraft()) {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
     if (widget.fresh) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {
@@ -287,6 +296,36 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     if (mounted) {
       setState(() => _loading = false);
     }
+  }
+
+  /// Starting "Post Your Property" again opens the owner's unfinished
+  /// listing from this wizard instead of creating another draft row.
+  Future<bool> _resumeSavedDraft() async {
+    if (demoModeOn(ref)) {
+      return false;
+    }
+    ListingDraft? loaded;
+    try {
+      loaded = await ref.read(inventoryGatewayProvider).loadListingDraft();
+    } on Object {
+      return false;
+    }
+    if (!mounted || loaded == null || loaded.id == null) {
+      return false;
+    }
+    if (!resumesInWizard(
+      loaded,
+      pgMode: widget.pgMode,
+      broker: _brokerPoster,
+      roomSharer: widget.roomSharerMode,
+      initialIntent: widget.initialIntent,
+    )) {
+      return false;
+    }
+    _furnishingPicked = true;
+    ref.read(listingDraftProvider.notifier).update(loaded);
+    _applyControllers(ref.read(listingDraftProvider));
+    return true;
   }
 
   /// A signed-in broker lists as a broker on any listing route, so whole

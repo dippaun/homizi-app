@@ -4,6 +4,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_payload.dart'
     show isRoomPostDraft;
 import 'package:homizi/features/listings/domain/photo_upload.dart';
+import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/listings/domain/room_share_plan.dart';
 
 /// Eight sections of the property listing wizard.
@@ -199,6 +200,29 @@ bool floorApplies(String buildingKind) {
 }
 
 /// A paying-guest listing. Sharing prices stand in for monthly rent.
+/// True when a saved draft belongs to the wizard being opened: PG with PG,
+/// broker with broker, room sharer with room sharer, and the same kind of
+/// home when the entry point fixed one.
+bool resumesInWizard(
+  ListingDraft draft, {
+  required bool pgMode,
+  required bool broker,
+  required bool roomSharer,
+  String initialIntent = '',
+}) {
+  if (isPgDraft(draft) != pgMode) {
+    return false;
+  }
+  if ((draft.listedBy == 'broker') != broker) {
+    return false;
+  }
+  if ((draft.posterKind == posterRoomSharer) != roomSharer) {
+    return false;
+  }
+  final intent = initialIntent.trim();
+  return intent.isEmpty || draft.listingIntent == intent;
+}
+
 bool isPgDraft(ListingDraft draft) {
   return draft.listingIntent == 'pg' || draft.posterKind == 'pg';
 }
