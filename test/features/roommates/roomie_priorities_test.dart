@@ -11,6 +11,7 @@ import 'package:homizi/features/roommates/roomie/roomie_logic.dart';
 import 'package:homizi/features/roommates/roomie/roomie_models.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/features/shell/glassy_nav_bar.dart';
 
 Listing _home({
   required String id,
@@ -228,31 +229,44 @@ void main() {
     );
   });
 
-  testWidgets(
-    'search offers Set Your Priorities',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(900, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [sessionProvider.overrideWith(_ReadySession.new)],
-          child: const HomiziApp(),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      GoRouter.of(
-        tester.element(find.byKey(const Key('home-screen'))),
-      ).go(RoutePaths.explore);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+  testWidgets('search offers Set Your Priorities', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWith(_ReadySession.new)],
+        child: const HomiziApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    GoRouter.of(
+      tester.element(find.byKey(const Key('home-screen'))),
+    ).go(RoutePaths.explore);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.byKey(const Key('explore-set-priorities')), findsOneWidget);
-      expect(find.text('100% Match'), findsWidgets);
-      expect(find.text('Matches your top 5 priorities'), findsWidgets);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    // Since #193 (541161e) Search is the swipe deck, and Priorities is a
+    // tab on the seeker bar beside it instead of a button in the list.
+    final router = GoRouter.of(
+      tester.element(find.byKey(const Key('search-deck-screen'))),
+    );
+    expect(router.state.uri.path, RoutePaths.explore);
+    final prioritiesTab = find.descendant(
+      of: find.byType(GlassyNavigationBar),
+      matching: find.text('Priorities'),
+    );
+    expect(prioritiesTab, findsOneWidget);
+    // The card reads its match from the shared badge, with no saved
+    // answers it does not claim a strong match.
+    expect(find.byKey(const Key('match-badge-percent')), findsWidgets);
+    expect(find.text('Most of your saved preferences match'), findsNothing);
+
+    await tester.tap(prioritiesTab);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(router.state.uri.path, RoutePaths.priorities);
+  });
 }
 
 class _ReadySession extends SessionController {

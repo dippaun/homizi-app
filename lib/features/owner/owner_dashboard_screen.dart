@@ -27,6 +27,20 @@ final ownerListingsProvider = FutureProvider.autoDispose<List<OwnerListing>>((
   return ref.watch(ownerGatewayProvider).myListings();
 });
 
+/// New leads across the owner's listings, for the Home badge.
+final ownerNewLeadCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  final listings = await ref.watch(ownerListingsProvider.future);
+  final gateway = ref.watch(ownerGatewayProvider);
+  final perListing = await Future.wait([
+    for (final listing in listings)
+      gateway
+          .leads(listing.id)
+          .then(newLeadCount)
+          .catchError((Object _) => 0, test: (error) => error is OwnerFailure),
+  ]);
+  return perListing.fold<int>(0, (sum, count) => sum + count);
+});
+
 class OwnerDashboardScreen extends ConsumerWidget {
   const OwnerDashboardScreen({super.key});
 

@@ -39,6 +39,11 @@ void main() {
         budgetMaxInr: 25000,
         city: 'Bengaluru',
         locality: 'Koramangala',
+        // Since #171 (88f9536) these have no defaults; a requirement must
+        // answer them.
+        occupancy: 1,
+        leaseMonths: 11,
+        cleanliness: 3,
         propertyType: 'castle',
         furnishings: ['gold'],
         lifestyle: ['caste'],
@@ -56,7 +61,6 @@ void main() {
       expect(edited.errors(today: today), isEmpty);
       expect(edited.lifestyle, ['wfh', 'non_smoker']);
     },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
   test('an exclusive choice clears the other chips, and the reverse', () {
@@ -157,20 +161,35 @@ void main() {
     expect(payload['occupancy_preference'], 'shared');
   });
 
-  test(
-    'a complete requirement has no errors',
-    () {
-      final draft = RequirementDraft(
-        budgetMinInr: 15000,
-        budgetMaxInr: 25000,
-        city: 'Bengaluru',
-        locality: 'Koramangala',
-        moveInDate: DateTime(2026, 11),
-      );
-      expect(draft.errors(today: today), isEmpty);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+  test('a complete requirement has no errors', () {
+    final draft = RequirementDraft(
+      budgetMinInr: 15000,
+      budgetMaxInr: 25000,
+      city: 'Bengaluru',
+      locality: 'Koramangala',
+      moveInDate: DateTime(2026, 11),
+      occupancy: 1,
+      propertyType: 'apartment',
+      leaseMonths: 11,
+      cleanliness: 3,
+    );
+    expect(draft.errors(today: today), isEmpty);
+    // Since #171 (88f9536) nothing is pre-answered: each of these is
+    // required and reported on its own when left blank.
+    final blank = RequirementDraft(
+      budgetMinInr: 15000,
+      budgetMaxInr: 25000,
+      city: 'Bengaluru',
+      locality: 'Koramangala',
+      moveInDate: DateTime(2026, 11),
+    );
+    expect(blank.errors(today: today), [
+      'Occupancy must be between 1 and 20.',
+      'Choose a property type.',
+      'Choose a lease length.',
+      'Cleanliness is from 1 to 5.',
+    ]);
+  });
 
   test('publish stays blocked until three photos and a rent exist', () {
     const draft = ListingDraft(

@@ -35,6 +35,10 @@ const userScopedBases = <String>[
   'flutter.homizi.shared_home_details',
   'homizi.roommate.ask',
   'homizi.roommate.hidden',
+  // Device copies of one person's draft or choice. Without this they were
+  // shared by everyone who used the same browser.
+  'homizi.listing_draft.v1',
+  'roommate_finder_post',
 ];
 
 bool isUserScopedKey(String key) {

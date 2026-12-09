@@ -1,52 +1,54 @@
-# Test debt (8 Dec 2026)
+# Test debt (8 Dec 2026, logic tests resolved 9 Dec)
 
-On `main` at `482bcc6`, **201 of 981** Flutter tests failed, so CI was red on every merge. This branch fixes the app bugs that showed up and skips the remaining **194** tests with `skip: true, // TEST_DEBT`. Each one needs rewriting against the current screens, or deleting if the screen is gone.
+On `main` at `482bcc6`, **201 of 981** Flutter tests failed, so CI was red on every merge. This branch fixes the app bugs that showed up and skipped the remaining **194** tests with `skip: true, // TEST_DEBT`. Each one needs rewriting against the current screens, or deleting if the screen is gone.
 
 Search for `TEST_DEBT` to find them. Remove the skip when a test is fixed.
 
-## Review first: logic tests that may hide real behaviour changes (37)
+On 9 Dec the 37 logic tests below were resolved (HOM-69). 155 widget tests are still skipped with `// TEST_DEBT`.
 
-These check scoring, search, drafts and sessions, not layout. Each one is either an intended change, so the expectation needs updating, or a regression.
+## Logic tests: reviewed 9 Dec 2026 (HOM-69), 37 of 37 resolved
 
-| File | Test | What failed |
-|---|---|---|
-| `features/session/session_controller_test.dart` | dev OTP signs in only after consent |   The test description was: listing detail stays hidden until the server returns contact |
-| `features/session/session_controller_test.dart` | a mobile number is passed to the gateway as a private phone | EXP 'Accept the terms and privacy notice before signing in.' / ACT <null> |
-| `features/session/session_controller_test.dart` | a magic-link session is adopted after consent |   The test description was: demo share and stop do not reveal contact details |
-| `features/search_properties/search_load_test.dart` | a guest load used to fail and now returns the sample homes | EXP <1> / ACT <2> |
-| `features/matching/match_engine_test.dart` | preference lines name every factor, including ones left unset | EXP non-empty / ACT [] |
-| `features/matching/match_engine_test.dart` | budget, a short commute, and a non-smoker add their weights | EXP MatchMark:<MatchMark.full> / ACT MatchMark:<MatchMark.gap> |
-| `features/matching/match_engine_test.dart` | the demo requirement scores Koramangala through the engine | EXP contains '4.2 km' / ACT '5.5 km from your office (Prahlad Nagar)' |
-| `features/search_properties/search_load_test.dart` | the old gateway shows "Homes could not be loaded" | StateError: Bad state: No element |
-| `features/search_properties/search_load_test.dart` | a guest finishing the wizard sees matching homes | StateError: Bad state: No element |
-| `features/requirements/requirement_draft_test.dart` | property type, furnishing, and lifestyle are part of a requirement |   The test description was: host adds shared home details and sees join requests |
-| `features/requirements/requirement_draft_test.dart` | a complete requirement has no errors | EXP empty / ACT [ |
-| `features/search_properties/search_once_test.dart` | the first search is the wizard and the next opens matches | EXP at least one matching candidate / ACT _TextWidgetFinder:<Found 0 widgets with text "Search homes": []> |
-| `features/matching/listing_seeker_score_test.dart` | scoreListingForSeeker (listing → seeker) requirement breakdown adds up to the headline % f |   The test description was: owner tenant sheet filters people with the budget range |
-| `features/matching/listing_seeker_score_test.dart` | scoreListingForSeeker (listing → seeker) blank preferences score full points and say so | EXP <100> / ACT <75> |
-| `features/listings/listing_wizard_test.dart` | photo sequence keeps the room first and the exterior last | EXP true / ACT <false> |
-| `features/listings/listing_wizard_test.dart` | an older draft keeps the original publish checks | EXP contains 'Keep photos in sequence: Room, Kitchen, WC, Hall, Balcony, then the building ext / ACT [ |
-| `features/search_properties/search_once_test.dart` | host, broker, roommate, and signed-out users do not see Search | EXP empty / ACT ['Add at least 3 photos.'] |
-| `features/inventory/demo_inventory_gateway_test.dart` | demo publish keeps the listing on the device |   The test description was: host, broker, roommate, and signed-out users do not see Search |
-| `features/inventory/demo_inventory_gateway_test.dart` | demo publish does not claim the requirement is live | EXP 'Draft kept on this device. The server did not publish this listing.' / ACT 'Draft kept on this device. Photo files stay on this device, |
-| `features/roommates/roommate_finder_test.dart` | finder filters, preview, match, and chat | EXP exactly one matching candidate / ACT _KeyWidgetFinder:<Found 0 widgets with key [<'roommate-preview'>]: []> |
-| `features/discovery/filter_persistence_test.dart` | a search query survives a new process and a blank query clears it |   The test description was: finder filters, preview, match, and chat |
-| `features/roommates/roommate_finder_test.dart` | a profile with no preferences still sees same-city posts | EXP 'Baner' / ACT '' |
-| `features/matching/match_flow_test.dart` | priorities, colour feed, swipe, and a booked visit | EXP exactly one matching candidate / ACT _TextWidgetFinder:<Found 0 widgets with text "Set My Priorities": []> |
-| `features/matching/match_flow_test.dart` | commute modes, a second office, and contact consent | EXP exactly one matching candidate / ACT _TextWidgetFinder:<Found 0 widgets with text "Share Contact": []> |
-| `features/discovery/filter_persistence_test.dart` | applied filters survive leaving the screen and a new process, and clear wipes them | StateError: Bad state: No element |
-| `features/search_properties/search_steps_test.dart` | steps unlock one at a time and Find is only on Confirm | EXP exactly one matching candidate / ACT _KeyWidgetFinder:<Found 0 widgets with key [<'search-card-error-2'>]: []> |
-| `features/profile_create/owner_registration_fix_test.dart` | registration ends on the confirmation, then opens search | EXP exactly one matching candidate / ACT _KeyWidgetFinder:<Found 0 widgets with key [<'search-stub'>]: []> |
-| `features/roommates/roomie_priorities_test.dart` | search offers Set Your Priorities | EXP exactly one matching candidate / ACT _KeyWidgetFinder:<Found 0 widgets with key [<'explore-set-priorities'>]: []> |
-| `features/matching/match_scorers_test.dart` | roommate → roommate: the card and the preview share one scorer |   The test description was: search offers Set Your Priorities |
-| `features/post_analyzer/property_swipe_test.dart` | the swipe page shows the card, skip, and interest | EXP <100> / ACT <null> |
-| `features/matching/match_api_test.dart` | scoreRoommate returns the existing compatibility score |   The test description was: the swipe page shows the card, skip, and interest |
-| `features/matching/intelligent_match_test.dart` | colour bands are 70, 40, and red below that | EXP <95> / ACT <98> |
-| `features/inventory/listing_save_rows_test.dart` | a full listing with an address saves without the address_line error | EXP 'Matches your top 5 priorities' / ACT 'Most of your saved preferences match' |
-| `features/inventory/listing_payload_test.dart` | requirement payloads omit status and contact fields |   The test description was: broker mode on the shared wizard adds authorisation and badge |
-| `features/discovery/filter_coverage_test.dart` | every search sheet option matches a published demo home |   test/features/inventory/listing_payload_test.dart 180:5  main.<fn> |
-| `features/explore/explore_logic_test.dart` | Clear all removes only the homes on Recently viewed | EXP true / ACT <false> |
-| `features/tenant_flow/tenant_flow_test.dart` | tenant flow walks explainers, match, chat, and visit booked | pumpAndSettle timed out |
+None of these tests is skipped any more. Each one was run alone and checked against the app code and git history. **1 hid a real bug**, which is now fixed. **36 checked behaviour that a later PR changed on purpose**, so their expectations were updated and still test the same logic. No test was deleted.
+
+| File | Test | Outcome | Reason |
+|---|---|---|---|
+| `features/session/session_controller_test.dart` | dev OTP signs in only after consent | Updated, renamed "dev OTP sign-in records consent itself and only accepts the dev code" | #135 (539b832): sign-in records the policy itself instead of returning to a consent screen. |
+| `features/session/session_controller_test.dart` | a mobile number is passed to the gateway as a private phone | Updated | #119 (d2b0845): a mobile is verified by real Supabase phone OTP. The dev code is refused for phones, and hosted auth gets the number as E.164. |
+| `features/session/session_controller_test.dart` | a magic-link session is adopted after consent | Updated | a83e83f: a repeat adoption asks the gateway again so a link for another account replaces a stale one. |
+| `features/search_properties/search_load_test.dart` | a guest load used to fail and now returns the sample homes | Updated, renamed "a guest load does not fail and no longer falls back to sample homes" | #183 (09a512e) stopped mixing bundled sample homes into the guest feed. |
+| `features/matching/match_engine_test.dart` | preference lines name every factor, including ones left unset | Updated | #151 (d54ff5c): an unset factor is a gap, not free full points. |
+| `features/matching/match_engine_test.dart` | budget, a short commute, and a non-smoker add their weights | Updated | #138 (d75285c): the label shows the road estimate (straight line × officeRoadFactor). |
+| `features/matching/match_engine_test.dart` | the demo requirement scores Koramangala through the engine | Updated | #151 (d54ff5c): the percent counts only the factors the seeker answered. |
+| `features/search_properties/search_load_test.dart` | the old gateway shows "Homes could not be loaded" | Updated, renamed "a failing gateway opens matches on the empty state, not an error" | #116 (f1f8294) removed the banner. Find opens the deck, and a failed load ends on the empty state. |
+| `features/search_properties/search_load_test.dart` | a guest finishing the wizard sees matching homes | Updated | #120/#129 wizard changes (a place must be a picked suggestion; "Any" gender removed). The deck animation loops, so the test pumps a bounded time. |
+| `features/requirements/requirement_draft_test.dart` | property type, furnishing, and lifestyle are part of a requirement | Updated | #171 (88f9536): these fields have no defaults and must be answered. |
+| `features/requirements/requirement_draft_test.dart` | a complete requirement has no errors | Updated | #171 (88f9536): nothing is pre-answered, and each blank field is reported on its own. |
+| `features/search_properties/search_once_test.dart` | the first search is the wizard and the next opens matches | **Real bug fixed** + updated | `SearchMatchesScreen` wrote the filter provider inside `initState` (Riverpod "modified a provider while building"). `_prepare` now runs in a microtask with a `mounted` check. #124/#120/#129 wizard changes are reflected. |
+| `features/matching/listing_seeker_score_test.dart` | scoreListingForSeeker (listing → seeker) requirement breakdown adds up to the headline % f | Updated, renamed "requirement breakdown is the headline % of the answered factors" | #171 (88f9536): unanswered factors stay out of the percent. The `listingMatchPointTotal` doc was corrected to match. |
+| `features/matching/listing_seeker_score_test.dart` | scoreListingForSeeker (listing → seeker) blank preferences score full points and say so | Updated, renamed "blank preferences score nothing and ask for the detail" | #151 (d54ff5c) and #171 (88f9536). |
+| `features/listings/listing_wizard_test.dart` | photo sequence keeps the room first and the exterior last | Updated | #251 (1976b8d): an empty `.slot` placeholder is not a photo. |
+| `features/listings/listing_wizard_test.dart` | an older draft keeps the original publish checks | Updated | #251 (1976b8d): only slots that hold an image count as photos. |
+| `features/search_properties/search_once_test.dart` | host, broker, roommate, and signed-out users do not see Search | Updated, renamed "host, broker, and signed-out users do not see Search; roommates do" | #217 (d9ef7e9) made the host and broker tab Seekers. #253 (ce43eba) gave roommates Search. |
+| `features/inventory/demo_inventory_gateway_test.dart` | demo publish keeps the listing on the device | Updated | #251 (1976b8d): each slot holds a stored image. |
+| `features/inventory/demo_inventory_gateway_test.dart` | demo publish does not claim the requirement is live | Updated | #171 (88f9536): required answers have no defaults. |
+| `features/roommates/roommate_finder_test.dart` | finder filters, preview, match, and chat | Updated | #229 (bcfc974): a card opens the shared visitor profile page instead of the old preview sheet. |
+| `features/discovery/filter_persistence_test.dart` | a search query survives a new process and a blank query clears it | Updated | #191 (37a1a6b): the device store returns nothing under a test binding, so the test uses an in-memory store with the same key. |
+| `features/roommates/roommate_finder_test.dart` | a profile with no preferences still sees same-city posts | Updated | #229 (bcfc974): a card without a server flatmate_fit shows the 0% placeholder. |
+| `features/matching/match_flow_test.dart` | priorities, colour feed, swipe, and a booked visit | Updated | #186 (b0389de) retitled the screens. #217 (d9ef7e9): a new person starts with no rows. |
+| `features/matching/match_flow_test.dart` | commute modes, a second office, and contact consent | Updated | #136 (aff7b54): Start Chat opens the account chat. |
+| `features/discovery/filter_persistence_test.dart` | applied filters survive leaving the screen and a new process, and clear wipes them | Updated | #149 (2f67434): a saved search opens results, and Filters opens the wizard with ?edit=1. |
+| `features/search_properties/search_steps_test.dart` | steps unlock one at a time and Find is only on Confirm | Updated | #146 (81a6f15) added the optional shared-space card, so Property Type is card 3. #120 and #129 also apply. |
+| `features/profile_create/owner_registration_fix_test.dart` | registration ends on the confirmation, then opens search | Updated | The session role (tenant) wins over older device answers, so the CTA is "Show my matches" and it opens Explore. |
+| `features/roommates/roomie_priorities_test.dart` | search offers Set Your Priorities | Updated | #193 (541161e): Search is the swipe deck, and Priorities is a tab beside it. |
+| `features/matching/match_scorers_test.dart` | roommate → roommate: the card and the preview share one scorer | Updated | #131 (731d2a7): only saved requirements show a percent. |
+| `features/post_analyzer/property_swipe_test.dart` | the swipe page shows the card, skip, and interest | Updated | #191 (37a1a6b): swipe left to skip, swipe right for interest. #215 (4d907ab) changed the deck order, and no fixed 92% is shown. |
+| `features/matching/match_api_test.dart` | scoreRoommate returns the existing compatibility score | Updated | #171 (88f9536): unanswered rows score 0 of 0, so 95 became 98. |
+| `features/matching/intelligent_match_test.dart` | colour bands are 70, 40, and red below that | Updated | #110 (858dde4): a percent alone no longer claims "top 5 priorities". |
+| `features/inventory/listing_save_rows_test.dart` | a full listing with an address saves without the address_line error | Updated | #141 (e9a33e2): the flat number is a private column too. |
+| `features/inventory/listing_payload_test.dart` | requirement payloads omit status and contact fields | Updated | #171 (88f9536): work_from_home is sent only once answered. |
+| `features/discovery/filter_coverage_test.dart` | every search sheet option matches a published demo home | Updated | The demo catalog and sheet options changed since the skip; each option still has to match at least one published home. |
+| `features/explore/explore_logic_test.dart` | Clear all removes only the homes on Recently viewed | Updated | #186 (b0389de) relabelled the action "Clear" and changed the row text. |
+| `features/tenant_flow/tenant_flow_test.dart` | tenant flow walks explainers, match, chat, and visit booked | Updated | #136 (aff7b54): Start Chat opens the real profile chat, so contact and visit are now tested from the match page. The browse card is centred before the tap because it sat under the 844 px fold. |
 
 ## Review of the logic tests (9 Dec 2026)
 

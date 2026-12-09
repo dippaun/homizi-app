@@ -62,12 +62,20 @@ class SupabaseAccountGateway implements AccountGateway {
     if (user == null) {
       return null;
     }
-    await _ensureOwnAccount(_client);
-    return _snapshotFor(
-      user.id,
-      policyVersion: policyVersion,
-      fallbackEmail: user.email,
-    );
+    try {
+      await _ensureOwnAccount(_client);
+      return await _snapshotFor(
+        user.id,
+        policyVersion: policyVersion,
+        fallbackEmail: user.email,
+      );
+    } on Object {
+      // A stored session for an account that no longer exists (deleted or
+      // reset on the server) still has a valid-looking token. Drop it so
+      // sign-in opens, instead of failing the first screen.
+      await _dropSession();
+      return null;
+    }
   }
 
   @override
@@ -427,7 +435,8 @@ class SupabaseAccountGateway implements AccountGateway {
           return false;
         }
         return true;
-      } on AuthException {
+      } on Object {
+        // Refused refresh token (deleted user) or any other failure.
         await _dropSession();
         return false;
       }
@@ -439,7 +448,7 @@ class SupabaseAccountGateway implements AccountGateway {
   Future<void> _dropSession() async {
     try {
       await _client.auth.signOut();
-    } on AuthException {
+    } on Object {
       // The stored session is already unusable.
     }
   }
@@ -1170,7 +1179,11 @@ class SupabaseAccountGateway implements AccountGateway {
       phoneConfirmedAt: _client.auth.currentUser?.phoneConfirmedAt,
     );
     final authPhone = (_client.auth.currentUser?.phone ?? '').trim();
-    final storedPhone = ((contactRow?['mobile'] as String?) ?? '').trim();
+    // A stored mobile counts only when this person verified it. A number
+    // that came from a test, a seed or another sign-in is never shown.
+    final storedPhone = contactRow?['mobile_verified'] == true
+        ? ((contactRow?['mobile'] as String?) ?? '').trim()
+        : '';
     final phoneOnFile = authPhone.isNotEmpty ? authPhone : storedPhone;
     final stagingTestPhone =
         phoneOnFile.isNotEmpty && isStagingTestPhone(phoneOnFile);
@@ -1178,7 +1191,7 @@ class SupabaseAccountGateway implements AccountGateway {
       userId: userId,
       contact: displayContactFor(
         email: contactRow?['email'] as String? ?? fallbackEmail,
-        phone: contactRow?['mobile'] as String?,
+        phone: storedPhone.isEmpty ? null : storedPhone,
       ),
       role: role,
       homiziWire: homiziWire,

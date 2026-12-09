@@ -157,58 +157,66 @@ void main() {
     expect(privateRow.containsKey('email'), isFalse);
   });
 
-  test(
-    'requirement payloads omit status and contact fields',
-    () {
-      final draft = requirementDraftFromRow({
-        'id': 'req-1',
-        'city': 'Pune',
-        'localities': ['Baner'],
-        'budget_min_inr': 10000,
-        'budget_max_inr': 20000,
-        'occupancy': 2,
-        'move_in_date': '2026-11-01',
-        'status': 'published',
-        'phone': '+919876543210',
-        'email': 'hidden@example.test',
-      });
-      final insert = requirementInsertPayload(
-        id: draft.id!,
-        userId: 'user-1',
-        draft: draft,
-      );
-      final update = requirementUpdatePayload(draft);
+  test('requirement payloads omit status and contact fields', () {
+    final draft = requirementDraftFromRow({
+      'id': 'req-1',
+      'city': 'Pune',
+      'localities': ['Baner'],
+      'budget_min_inr': 10000,
+      'budget_max_inr': 20000,
+      'occupancy': 2,
+      'move_in_date': '2026-11-01',
+      'status': 'published',
+      'phone': '+919876543210',
+      'email': 'hidden@example.test',
+    });
+    final insert = requirementInsertPayload(
+      id: draft.id!,
+      userId: 'user-1',
+      draft: draft,
+    );
+    final update = requirementUpdatePayload(draft);
 
-      expect(insert['localities'], ['Baner']);
-      expect(insert['move_in_date'], '2026-11-01');
-      expect(insert.keys.toSet(), {
-        ...requirementInsertColumns,
-        'move_in_date',
-      });
-      expect(update.keys.toSet(), requirementUpdateColumns.toSet());
-      expect(update['move_in_date'], '2026-11-01');
-      expect(
-        insert.keys.toSet().intersection(forbiddenClientWriteColumns),
-        isEmpty,
-      );
-      expect(
-        update.keys.toSet().intersection(forbiddenClientWriteColumns),
-        isEmpty,
-      );
+    expect(insert['localities'], ['Baner']);
+    expect(insert['move_in_date'], '2026-11-01');
+    // Since #171 (88f9536) work_from_home is sent only once answered.
+    expect(insert.keys.toSet(), {
+      ...requirementInsertColumns.where((key) => key != 'work_from_home'),
+      'move_in_date',
+    });
+    expect(
+      update.keys.toSet(),
+      requirementUpdateColumns.where((key) => key != 'work_from_home').toSet(),
+    );
+    final answered = requirementUpdatePayload(
+      draft.copyWith(workFromHome: false, workFromHomeChosen: true),
+    );
+    expect(answered.keys.toSet(), requirementUpdateColumns.toSet());
+    expect(answered['work_from_home'], isFalse);
+    expect(update['move_in_date'], '2026-11-01');
+    expect(
+      insert.keys.toSet().intersection(forbiddenClientWriteColumns),
+      isEmpty,
+    );
+    expect(
+      update.keys.toSet().intersection(forbiddenClientWriteColumns),
+      isEmpty,
+    );
 
-      final withoutDate = requirementInsertPayload(
-        id: 'req-2',
-        userId: 'user-1',
-        draft: const RequirementDraft(
-          budgetMinInr: 10000,
-          budgetMaxInr: 20000,
-          city: 'Pune',
-          locality: 'Baner',
-        ),
-      );
-      expect(withoutDate.keys.toSet(), requirementInsertColumns.toSet());
-      expect(withoutDate.containsKey('move_in_date'), isFalse);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    final withoutDate = requirementInsertPayload(
+      id: 'req-2',
+      userId: 'user-1',
+      draft: const RequirementDraft(
+        budgetMinInr: 10000,
+        budgetMaxInr: 20000,
+        city: 'Pune',
+        locality: 'Baner',
+      ),
+    );
+    expect(
+      withoutDate.keys.toSet(),
+      requirementInsertColumns.where((key) => key != 'work_from_home').toSet(),
+    );
+    expect(withoutDate.containsKey('move_in_date'), isFalse);
+  });
 }

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/city_locality_field.dart'
+    show catalogCitySuggestions, catalogLocalitySuggestions;
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/location_service.dart';
@@ -95,6 +97,7 @@ class PlaceAutocompleteField extends ConsumerStatefulWidget {
     this.commitLabel = true,
     this.stackedLabel = false,
     this.pickOnly = false,
+    this.allowTyped = false,
     this.biasRadiusMeters,
     this.restrictToCity,
     super.key,
@@ -140,12 +143,30 @@ class PlaceAutocompleteField extends ConsumerStatefulWidget {
   /// back to the last picked label when the field loses focus.
   final bool pickOnly;
 
+  /// With [pickOnly], a "Use typed text" row (and leaving the field) still
+  /// accepts what the person typed when no suggestion matches. Nobody is
+  /// blocked when Maps is off or the place is not in the catalogue.
+  final bool allowTyped;
+
   /// Override the autocomplete bias circle. City search uses a wide one.
   final double? biasRadiusMeters;
 
   /// When set, only places in this city are suggested. Places only biases
   /// by distance, so other cities are dropped here.
   final String? restrictToCity;
+
+  /// The built-in list used when the caller passes none: Indian cities for a
+  /// city search, localities of [restrictToCity] for an area search.
+  List<PlaceSuggestion> get fallbackPlaces {
+    if (nearbyLocalities.isNotEmpty) {
+      return nearbyLocalities;
+    }
+    if (includedPrimaryTypes.contains('(cities)')) {
+      return catalogCitySuggestions();
+    }
+    final city = restrictToCity?.trim() ?? '';
+    return city.isEmpty ? const [] : catalogLocalitySuggestions(city);
+  }
 
   @override
   ConsumerState<PlaceAutocompleteField> createState() =>
@@ -163,6 +184,10 @@ class _PlaceAutocompleteFieldState
   late String _committed;
   final _focus = FocusNode();
   var _picking = false;
+
+  /// True right after a suggestion was chosen and until the text changes, so
+  /// the list closes instead of offering the chosen place again.
+  var _justPicked = false;
 
   @override
   void initState() {
@@ -198,6 +223,7 @@ class _PlaceAutocompleteFieldState
   }
 
   void _onChanged(String value) {
+    _justPicked = false;
     widget.onChanged?.call(value);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 280), () {
@@ -276,12 +302,16 @@ class _PlaceAutocompleteFieldState
       return;
     }
     final local = _localMatches(typed);
-    final catalog = closestCatalogPlace(typed, widget.nearbyLocalities);
+    final catalog = closestCatalogPlace(typed, widget.fallbackPlaces);
     final best = _suggestions.isNotEmpty
         ? _suggestions.first
         : (local.isNotEmpty ? local.first : catalog);
     if (best != null) {
       await _choose(best);
+      return;
+    }
+    if (widget.allowTyped) {
+      await _choose(PlaceSuggestion(label: typed, manual: true));
       return;
     }
     widget.controller.value = TextEditingValue(
@@ -322,6 +352,7 @@ class _PlaceAutocompleteFieldState
     });
     widget.onSelected(resolved);
     _committed = widget.controller.text;
+    _justPicked = true;
     _picking = false;
   }
 
@@ -334,7 +365,14 @@ class _PlaceAutocompleteFieldState
       for (final place in _suggestions) place.label.trim().toLowerCase(),
     };
     final matches = <PlaceSuggestion>[];
-    for (final place in widget.nearbyLocalities) {
+    final all = widget.fallbackPlaces;
+    bool startsWithQuery(PlaceSuggestion place) =>
+        place.label.trim().toLowerCase().startsWith(query);
+    final ordered = [
+      ...all.where(startsWithQuery),
+      ...all.where((place) => !startsWithQuery(place)),
+    ];
+    for (final place in ordered) {
       final label = place.label.trim();
       if (label.isEmpty) {
         continue;
@@ -348,11 +386,19 @@ class _PlaceAutocompleteFieldState
         continue;
       }
       matches.add(place);
-      if (matches.length == 6) {
+      if (matches.length == 8) {
         break;
       }
     }
     return matches;
+  }
+
+  bool _hasExact(String text, List<PlaceSuggestion> local) {
+    final want = text.trim().toLowerCase();
+    return [
+      ..._suggestions,
+      ...local,
+    ].any((place) => place.label.trim().toLowerCase() == want);
   }
 
   bool get _textIsSelected {
@@ -370,7 +416,9 @@ class _PlaceAutocompleteFieldState
     final text = widget.controller.text.trim();
     final spinning = _searching || widget.busy;
     final settled =
-        widget.pickOnly && text.isNotEmpty && text == _committed.trim();
+        (widget.pickOnly || _justPicked) &&
+        text.isNotEmpty &&
+        text == _committed.trim();
     final local = settled ? const <PlaceSuggestion>[] : _localMatches(text);
     final stacked = widget.stackedLabel;
     final label = widget.labelText;
@@ -497,12 +545,14 @@ class _PlaceAutocompleteFieldState
                     ),
                   ),
                 if (!_failed &&
-                    !widget.pickOnly &&
-                    _suggestions.isEmpty &&
-                    local.isEmpty &&
-                    widget.manualOption &&
+                    (widget.allowTyped || !widget.pickOnly) &&
+                    (widget.allowTyped
+                        ? !_hasExact(text, local)
+                        : (_suggestions.isEmpty && local.isEmpty)) &&
+                    (widget.manualOption || widget.allowTyped) &&
                     text.length >= 2 &&
                     !spinning &&
+                    !(widget.pickOnly && settled) &&
                     !_textIsSelected)
                   Material(
                     color: HomiziColors.white,
@@ -513,13 +563,24 @@ class _PlaceAutocompleteFieldState
                       title: Text('Use "$text"'),
                       subtitle: Text(
                         widget.manualSubtitle ??
-                            (mapsEnabled
+                            (widget.allowTyped
+                                ? 'Not in the list? Add it as typed.'
+                                : mapsEnabled
                                 ? 'No place match. This address is saved as typed.'
                                 : 'Saved as typed. Distance unavailable.'),
                       ),
-                      onTap: () => widget.onSelected(
-                        PlaceSuggestion(label: text, manual: true),
-                      ),
+                      onTap: () {
+                        if (widget.allowTyped) {
+                          _picking = true;
+                          unawaited(
+                            _choose(PlaceSuggestion(label: text, manual: true)),
+                          );
+                          return;
+                        }
+                        widget.onSelected(
+                          PlaceSuggestion(label: text, manual: true),
+                        );
+                      },
                     ),
                   ),
               ],

@@ -265,6 +265,21 @@ final finderSourceProvider = Provider<FinderSource>((ref) {
   }
 });
 
+/// Live social changes that reload the deck. Null in demo or signed out.
+final finderLiveChangesProvider = Provider<Stream<void>?>((ref) {
+  final config = ref.watch(appConfigProvider);
+  final demo = ref.watch(forceDemoModeProvider);
+  final session = ref.watch(sessionProvider);
+  final signedIn =
+      session.phase == SessionPhase.ready &&
+      session.userId != null &&
+      session.userId!.isNotEmpty;
+  if (!config.connectsToSupabase || demo || !signedIn) {
+    return null;
+  }
+  return openLiveSocialChanges(Supabase.instance.client);
+});
+
 final finderProvider = NotifierProvider<FinderController, FinderSnapshot>(
   FinderController.new,
 );
@@ -327,18 +342,8 @@ class FinderController extends Notifier<FinderSnapshot> {
   void _bindLive() {
     unawaited(_live?.cancel());
     _live = null;
-    final config = ref.read(appConfigProvider);
-    final forceDemo = ref.read(forceDemoModeProvider);
-    final session = ref.read(sessionProvider);
-    final signedIn =
-        session.phase == SessionPhase.ready &&
-        session.userId != null &&
-        session.userId!.isNotEmpty;
-    if (!config.connectsToSupabase || forceDemo || !signedIn) {
-      return;
-    }
     try {
-      _live = openLiveSocialChanges(Supabase.instance.client).listen((_) {
+      _live = ref.read(finderLiveChangesProvider)?.listen((_) {
         _liveRefresh?.cancel();
         _liveRefresh = Timer(const Duration(milliseconds: 400), () {
           if (ref.mounted) {
@@ -402,7 +407,12 @@ class FinderController extends Notifier<FinderSnapshot> {
           answers.userId.isNotEmpty &&
           answers.userId == sessionId;
       final source = ref.read(finderSourceProvider);
-      final people = await source.load();
+      final loaded = await source.load();
+      // Never show the signed-in person in their own deck.
+      final people = [
+        for (final person in loaded)
+          if (person.id != sessionId) person,
+      ];
       if (!ref.mounted ||
           (ref.read(sessionProvider).userId ?? '') != sessionId) {
         return;

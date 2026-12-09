@@ -221,6 +221,29 @@ const sharerDestinations = <ShellDestination>[
   ),
 ];
 
+/// Looking for a flatmate. People only: the Roommate page and Likes, no flats.
+const flatmateDestinations = <ShellDestination>[
+  ShellDestination(
+    label: 'Roommate',
+    icon: Icons.groups_outlined,
+    selectedIcon: Icons.groups,
+    path: RoutePaths.roommate,
+  ),
+  ShellDestination(
+    label: 'Likes',
+    icon: Icons.favorite_border,
+    selectedIcon: Icons.favorite,
+    path: RoutePaths.likes,
+  ),
+  ShellDestination(
+    label: 'Profile',
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+    path: RoutePaths.profile,
+    signedOutPath: RoutePaths.more,
+  ),
+];
+
 /// PG owner. Home, chats, and the main profile. No search or matches tab.
 const pgOwnerDestinations = <ShellDestination>[
   ShellDestination(
@@ -306,9 +329,13 @@ List<ShellDestination> destinationsFor(
   HomiziRole? role, {
   required bool signedIn,
   bool showPriorities = true,
+  bool flatmate = false,
 }) {
   if (!signedIn) {
     return guestDestinations;
+  }
+  if (flatmate) {
+    return flatmateDestinations;
   }
   final destinations = switch (role) {
     // A signed-in account whose role has not loaded yet is a seeker, the

@@ -14,6 +14,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -155,7 +156,40 @@ class _PlanStepperState extends State<PlanStepper> {
     return created;
   }
 
+  /// One GlobalKey per question, so a question that failed can be scrolled
+  /// into view. Without it the message sat under a field below the screen
+  /// and Continue looked dead.
+  final _fieldAnchors = <String, GlobalKey>{};
+
+  GlobalKey _anchor(String key) =>
+      _fieldAnchors.putIfAbsent(key, GlobalKey.new);
+
   Future<void> _continue() async {
+    await _continueStep();
+    if (!mounted) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _errors.isEmpty) {
+        return;
+      }
+      for (final key in _errors.keys) {
+        final context = _fieldAnchors[key]?.currentContext;
+        if (context != null) {
+          unawaited(
+            Scrollable.ensureVisible(
+              context,
+              duration: const Duration(milliseconds: 250),
+              alignment: 0.2,
+            ),
+          );
+          return;
+        }
+      }
+    });
+  }
+
+  Future<void> _continueStep() async {
     final current = _plan;
     if (current == null || _saving) {
       return;
@@ -269,6 +303,9 @@ class _PlanStepperState extends State<PlanStepper> {
           _plan = plan;
           _saving = false;
           _index = askedAt;
+          // The new question can sit below the screen. Mark it so Continue
+          // scrolls to it instead of looking dead.
+          _errors[asked] = 'Please answer this too.';
         });
         return;
       }
@@ -616,6 +653,10 @@ class _PlanStepperState extends State<PlanStepper> {
   }
 
   Widget _field(RegistrationField field) {
+    return KeyedSubtree(key: _anchor(field.key), child: _fieldBody(field));
+  }
+
+  Widget _fieldBody(RegistrationField field) {
     return Column(
       key: Key('plan-field-${field.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -881,10 +922,12 @@ class _PlanStepperState extends State<PlanStepper> {
       stackedLabel: true,
       // Only cities, never an airport, bus depot or station.
       includedPrimaryTypes: const ['(cities)'],
-      onChanged: (value) => _edit(field, value),
+      nearbyLocalities: catalogCitySuggestions(),
+      // "ahmedabad" is stored as "Ahmedabad" so area search and filters match.
+      onChanged: (value) => _edit(field, catalogCityName(value)),
       onSelected: (place) {
         // "Pune City, Maharashtra" is stored as the canonical city "Pune".
-        final name = pickedCityName(place);
+        final name = catalogCityName(pickedCityName(place));
         controller.text = name;
         _edit(field, name);
       },
@@ -900,7 +943,7 @@ class _PlanStepperState extends State<PlanStepper> {
       }
       final value = _shown(field)?.toString().trim() ?? '';
       if (value.isNotEmpty) {
-        return value;
+        return catalogCityName(value);
       }
     }
     final plan = _plan;
@@ -912,7 +955,7 @@ class _PlanStepperState extends State<PlanStepper> {
           }
           final value = _shown(field)?.toString().trim() ?? '';
           if (value.isNotEmpty) {
-            return value;
+            return catalogCityName(value);
           }
         }
       }
@@ -951,13 +994,16 @@ class _PlanStepperState extends State<PlanStepper> {
             stackedLabel: true,
             helperText: field.help,
             pickOnly: areas,
+            allowTyped: areas,
             commitLabel: false,
             includedPrimaryTypes: areas
                 ? const ['sublocality', 'neighborhood']
                 : const <String>[],
             nearbyLocalities: areas
                 ? catalogLocalitySuggestions(city)
-                : const [],
+                : (field.input == 'city_multi'
+                      ? catalogCitySuggestions()
+                      : const []),
             biasPoint: areas ? cityCentreFor(city) : null,
             restrictToCity: areas ? city : null,
             onSelected: (place) {
@@ -1115,6 +1161,7 @@ class RegistrationPlanScreen extends ConsumerWidget {
         // account is registered. Drop the gate's earlier "needs finish".
         ref.read(registrationBypassProvider.notifier).markDone();
         ref.invalidate(registrationGateProvider);
+        ref.invalidate(flatmateSearchAnswerProvider);
         // The bypass above skips the gate, and the gate is what loads the
         // saved role. Without this a new owner, broker or PG owner landed
         // on the seeker Home and footer until Profile was opened.

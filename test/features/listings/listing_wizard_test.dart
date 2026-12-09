@@ -55,66 +55,97 @@ void main() {
     );
   });
 
-  test(
-    'photo sequence keeps the room first and the exterior last',
-    () {
-      expect(photoSequenceGaps(wizardSamplePhotos), isEmpty);
-      expect(
-        draftPhotosVerified(const ListingDraft(photos: wizardSamplePhotos)),
-        isTrue,
-      );
-      expect(photoTypeForLabel('Room'), 'bedroom');
-      expect(photoTypeForLabel('WC'), 'bathroom');
-      expect(photoTypeForLabel('Hall'), 'living');
-      expect(photoTypeForLabel('Balcony'), 'other');
-      expect(photoTypeForLabel('Building exterior'), 'exterior');
+  test('photo sequence keeps the room first and the exterior last', () {
+    expect(photoSequenceGaps(wizardSamplePhotos), isEmpty);
+    expect(
+      draftPhotosVerified(const ListingDraft(photos: wizardSamplePhotos)),
+      isTrue,
+    );
+    expect(photoTypeForLabel('Room'), 'bedroom');
+    expect(photoTypeForLabel('WC'), 'bathroom');
+    expect(photoTypeForLabel('Hall'), 'living');
+    expect(photoTypeForLabel('Balcony'), 'other');
+    expect(photoTypeForLabel('Building exterior'), 'exterior');
 
-      final ordered = orderedPhotoSlots(wizardSamplePhotos);
-      expect(ordered.first.label, 'Room');
-      expect(ordered.first.isPrimary, isTrue);
-      expect(ordered.last.label, 'Building exterior');
-      expect(ordered.last.isRoom, isFalse);
+    final ordered = orderedPhotoSlots(wizardSamplePhotos);
+    expect(ordered.first.label, 'Room');
+    expect(ordered.first.isPrimary, isTrue);
+    expect(ordered.last.label, 'Building exterior');
+    expect(ordered.last.isRoom, isFalse);
 
-      final swapped = photoSequenceGaps(const [
-        PhotoSlot(label: 'Kitchen', isPrimary: true),
-        PhotoSlot(label: 'Room', isPrimary: false),
-        PhotoSlot(label: 'WC', isPrimary: false),
-      ]);
-      expect(
-        swapped,
-        contains(
-          'Keep photos in sequence: Room, Kitchen, WC, Hall, Balcony, then the building exterior.',
+    // Since #251 (1976b8d) an empty `.slot` placeholder is not a photo, so
+    // the order check needs slots that hold an image.
+    final swapped = photoSequenceGaps(const [
+      PhotoSlot(
+        label: 'Kitchen',
+        isPrimary: true,
+        storagePath: 'owner-1/kitchen.jpg',
+      ),
+      PhotoSlot(
+        label: 'Room',
+        isPrimary: false,
+        storagePath: 'owner-1/room.jpg',
+      ),
+      PhotoSlot(label: 'WC', isPrimary: false, storagePath: 'owner-1/wc.jpg'),
+    ]);
+    expect(
+      swapped,
+      contains(
+        'Keep photos in sequence: Room, Kitchen, WC, Hall, Balcony, then the building exterior.',
+      ),
+    );
+    expect(swapped, isNot(contains('Add at least 3 photos.')));
+
+    final placeholders = photoSequenceGaps(const [
+      PhotoSlot(label: 'Room', isPrimary: true, storagePath: 'x/room.slot'),
+      PhotoSlot(label: 'Kitchen', isPrimary: false),
+      PhotoSlot(label: 'WC', isPrimary: false),
+    ]);
+    expect(placeholders, contains('Add at least 3 photos.'));
+  });
+
+  test('an older draft keeps the original publish checks', () {
+    const ready = ListingDraft(
+      title: 'Baner room',
+      city: 'Pune',
+      locality: 'Baner',
+      rentText: '18000',
+      // Since #251 (1976b8d) only slots holding an image count as photos.
+      photos: [
+        PhotoSlot(
+          label: 'Living room',
+          isPrimary: true,
+          storagePath: 'owner-1/living.jpg',
         ),
-      );
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+        PhotoSlot(
+          label: 'Bedroom',
+          isPrimary: false,
+          storagePath: 'owner-1/bedroom.jpg',
+        ),
+        PhotoSlot(
+          label: 'Kitchen',
+          isPrimary: false,
+          storagePath: 'owner-1/kitchen.jpg',
+        ),
+      ],
+    );
+    expect(releaseGaps(ready), isEmpty);
+    expect(ready.publishBlockers(), isEmpty);
+    final empty = ready.copyWith(
+      photos: const [
+        PhotoSlot(label: 'Living room', isPrimary: true),
+        PhotoSlot(label: 'Bedroom', isPrimary: false),
+        PhotoSlot(label: 'Kitchen', isPrimary: false),
+      ],
+    );
+    expect(empty.publishBlockers(), contains('Add at least 3 photos.'));
 
-  test(
-    'an older draft keeps the original publish checks',
-    () {
-      const ready = ListingDraft(
-        title: 'Baner room',
-        city: 'Pune',
-        locality: 'Baner',
-        rentText: '18000',
-        photos: [
-          PhotoSlot(label: 'Living room', isPrimary: true),
-          PhotoSlot(label: 'Bedroom', isPrimary: false),
-          PhotoSlot(label: 'Kitchen', isPrimary: false),
-        ],
-      );
-      expect(releaseGaps(ready), isEmpty);
-      expect(ready.publishBlockers(), isEmpty);
-
-      const started = ListingDraft(title: 'Sea View', listingIntent: 'room');
-      final gaps = wizardGaps(started);
-      expect(gaps, contains('Choose a city.'));
-      expect(gaps, contains('Add at least 3 photos.'));
-      expect(gaps, contains('The first photo must be the room.'));
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    const started = ListingDraft(title: 'Sea View', listingIntent: 'room');
+    final gaps = wizardGaps(started);
+    expect(gaps, contains('Choose a city.'));
+    expect(gaps, contains('Add at least 3 photos.'));
+    expect(gaps, contains('The first photo must be the room.'));
+  });
 
   test(
     'a PG listing uses the lowest sharing price and skips area and date',

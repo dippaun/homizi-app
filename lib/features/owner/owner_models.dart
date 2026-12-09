@@ -1,3 +1,5 @@
+import 'package:homizi/features/owner/tenant_name.dart';
+
 /// One owned listing row for the dashboard. Counts come from the server.
 class OwnerListing {
   const OwnerListing({
@@ -337,15 +339,11 @@ class OwnerLead {
   final int? responseMinutes;
   final List<OwnerLeadAudit> audit;
 
-  String get nameLabel {
-    final trimmed = displayName.trim();
-    if (trimmed.isEmpty) {
-      return 'A tenant';
-    }
-    return trimmed;
-  }
+  /// The lead payload carries no email, so a blank name reads "New tenant".
+  String get nameLabel => tenantNameLabel(displayName);
 
   OwnerLead copyWith({
+    String? displayName,
     String? status,
     DateTime? firstRepliedAt,
     bool keepFirstRepliedAt = true,
@@ -359,7 +357,7 @@ class OwnerLead {
       kind: kind,
       status: status ?? this.status,
       personUserId: personUserId,
-      displayName: displayName,
+      displayName: displayName ?? this.displayName,
       createdAt: createdAt,
       firstRepliedAt: keepFirstRepliedAt
           ? (firstRepliedAt ?? this.firstRepliedAt)

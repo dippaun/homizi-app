@@ -10,6 +10,7 @@ import 'package:homizi/core/storage/user_scope.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/auth/demo_login_store.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -38,6 +39,7 @@ import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/publish/published_activity.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_setup.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
@@ -60,6 +62,11 @@ final sessionIsolationProvider = Provider<void>((ref) {
     if (previous == next) {
       return;
     }
+    if (previous != null && previous.isNotEmpty) {
+      _accountSeenThisRun = true;
+      // A different person or a sign-out: drop the last test profile.
+      unawaited(ref.read(demoLoginStoreProvider).clear());
+    }
     bindStorageUser(next);
     RegistrationRepository.bindSession(next);
     ref.read(demoAccountGatewayProvider).bindUser(next);
@@ -77,8 +84,15 @@ final sessionIsolationProvider = Provider<void>((ref) {
   ref.read(demoAccountGatewayProvider).bindUser(current);
 });
 
+/// True once any account was signed in during this run. From then on, copies
+/// saved while signed out can belong to that account, so they are dropped and
+/// never carried onto the next person.
+bool _accountSeenThisRun = false;
+
 Future<void> _settleScope(Ref ref, String? uid) async {
-  if (uid != null && uid.isNotEmpty) {
+  if (_accountSeenThisRun) {
+    await UserScope.clearGuest();
+  } else if (uid != null && uid.isNotEmpty) {
     await UserScope.migrateGuestIfEmpty(
       uid: uid,
       accountHasSaves: () => accountHasSavedData(uid),
@@ -153,6 +167,9 @@ void resetUserCaches(Ref ref) {
     ..invalidate(postContactProvider)
     ..invalidate(pgOwnerModeProvider)
     ..invalidate(ownerDocsProvider)
+    ..invalidate(flatmateSearchAnswerProvider)
+    ..invalidate(ownPublicNameProvider)
+    ..invalidate(ownCityProvider)
     ..invalidate(finderProvider);
 }
 

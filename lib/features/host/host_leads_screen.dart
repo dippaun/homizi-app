@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
@@ -121,6 +122,41 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     }
   }
 
+  /// Reply marks the lead replied and opens the chat with the tenant, so the
+  /// owner can actually write back. A failed status save keeps the owner here.
+  Future<void> _reply(HostLeadRow row) async {
+    final lead = row.lead;
+    if (demoModeOn(ref)) {
+      await _setStatus(lead, 'replied');
+      return;
+    }
+    if (lead.status != 'replied') {
+      await _setStatus(lead, 'replied');
+      if (!mounted) {
+        return;
+      }
+      final saved = _rows.any(
+        (r) => r.lead.id == lead.id && r.lead.status == 'replied',
+      );
+      if (!saved) {
+        return;
+      }
+    }
+    if (!mounted || lead.personUserId.trim().isEmpty) {
+      return;
+    }
+    await openProfileChat(
+      context,
+      ref,
+      otherUserId: lead.personUserId,
+      name: lead.nameLabel,
+      listingId: lead.propertyId,
+      listingTitle: row.place,
+      suggestGreeting: true,
+      offerVisits: true,
+    );
+  }
+
   List<HostLeadRow> _visible() {
     return [
       for (final row in _rows)
@@ -203,6 +239,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                       busy: _busyId == row.lead.id,
                       onStatus: (status) =>
                           unawaited(_setStatus(row.lead, status)),
+                      onReply: () => unawaited(_reply(row)),
                     ),
                   ],
               ],
@@ -216,11 +253,15 @@ class _LeadTile extends StatelessWidget {
     required this.row,
     required this.busy,
     required this.onStatus,
+    required this.onReply,
   });
 
   final HostLeadRow row;
   final bool busy;
   final ValueChanged<String> onStatus;
+
+  /// Marks the lead replied and opens the chat with the tenant.
+  final VoidCallback onReply;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +333,7 @@ class _LeadTile extends StatelessWidget {
                   buttonKey: Key('host-lead-${lead.id}-replied'),
                   label: 'Reply',
                   busy: busy,
-                  onPressed: busy ? null : () => onStatus('replied'),
+                  onPressed: busy ? null : onReply,
                 ),
               ),
             ],

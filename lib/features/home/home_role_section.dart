@@ -24,7 +24,10 @@ class HomeRoleSection extends ConsumerWidget {
     final role = ref.watch(currentRoleProvider);
     final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
     if (pgOwner || role == HomiziRole.host || role == HomiziRole.broker) {
-      return HomeMyListings(broker: role == HomiziRole.broker);
+      return HomeMyListings(
+        broker: role == HomiziRole.broker,
+        showLeads: role == HomiziRole.host || role == HomiziRole.broker,
+      );
     }
     return const SizedBox.shrink();
   }
@@ -32,9 +35,16 @@ class HomeRoleSection extends ConsumerWidget {
 
 /// Up to three of the person's listings with a link to manage all of them.
 class HomeMyListings extends ConsumerWidget {
-  const HomeMyListings({required this.broker, super.key});
+  const HomeMyListings({
+    required this.broker,
+    this.showLeads = false,
+    super.key,
+  });
 
   final bool broker;
+
+  /// Shows the new-lead badge. Only hosts and brokers can open Leads.
+  final bool showLeads;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,6 +53,9 @@ class HomeMyListings extends ConsumerWidget {
         ? RoutePaths.postPartnerListings
         : RoutePaths.ownerDashboard;
     final rows = listings.value ?? const <OwnerListing>[];
+    final newLeads = showLeads
+        ? ref.watch(ownerNewLeadCountProvider).value ?? 0
+        : 0;
     return Padding(
       key: const Key('home-my-listings'),
       padding: const EdgeInsets.only(bottom: 12),
@@ -61,6 +74,17 @@ class HomeMyListings extends ConsumerWidget {
                       style: handoffSectionTitle,
                     ),
                   ),
+                  if (newLeads > 0)
+                    HomeNewLeadsBadge(
+                      count: newLeads,
+                      onTap: () async {
+                        await context.push(RoutePaths.hostLeads);
+                        // Replies made in Leads lower the count on return.
+                        if (context.mounted) {
+                          ref.invalidate(ownerNewLeadCountProvider);
+                        }
+                      },
+                    ),
                   TextButton(
                     key: const Key('home-manage-listings'),
                     onPressed: () => context.push(manage),
@@ -126,6 +150,70 @@ class HomeMyListings extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Count of leads not yet replied to. Opens the Leads inbox.
+///
+/// Brand orange with ink text: white on this orange fails contrast.
+class HomeNewLeadsBadge extends StatelessWidget {
+  const HomeNewLeadsBadge({
+    required this.count,
+    required this.onTap,
+    super.key,
+  });
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = homiziText(
+      context,
+      count == 1 ? '1 new lead' : '$count new leads',
+    );
+    return Semantics(
+      button: true,
+      label: label,
+      // The InkWell's own semantics are excluded, so the tap is declared
+      // here; screen readers and assistive taps open Leads too.
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: HomiziColors.logoOrange,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          key: const Key('home-new-leads'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.mark_email_unread_outlined,
+                    size: 16,
+                    color: HomiziColors.ink,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: HomiziColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

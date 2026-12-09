@@ -286,6 +286,8 @@ Listing listingFromPropertyRow(
     ),
     nearbyPlaces: listingNearbyFromFeatures(features),
     pg: parseListingPg(_featureValue(features, 'wizard:pg')),
+    // The wizard's washroom answer (separate or shared) fills Baths.
+    bathroom: _featureValue(features, 'wizard:wc') ?? '',
   );
 }
 

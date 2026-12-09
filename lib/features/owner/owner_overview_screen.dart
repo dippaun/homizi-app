@@ -126,7 +126,7 @@ class _OwnerOverviewScreenState extends ConsumerState<OwnerOverviewScreen> {
                   for (final lead in _leads.take(5))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(homiziText(context, lead.displayName)),
+                      title: Text(homiziText(context, lead.nameLabel)),
                       subtitle: Text(
                         homiziText(
                           context,
@@ -156,7 +156,7 @@ class _OwnerOverviewScreenState extends ConsumerState<OwnerOverviewScreen> {
                         Icons.event_outlined,
                         color: HomiziColors.accent,
                       ),
-                      title: Text(homiziText(context, lead.displayName)),
+                      title: Text(homiziText(context, lead.nameLabel)),
                       subtitle: Text(
                         homiziText(context, ownerLeadStatusLabel(lead.status)),
                       ),

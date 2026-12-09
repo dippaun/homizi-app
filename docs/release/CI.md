@@ -5,7 +5,7 @@ The workflows under `.github/workflows/` are GitHub Actions files.
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
 | `ci.yml` | Pull requests, pushes to `main`, tags `v*` | `dart format`, `flutter analyze`, `flutter test`, secret scan, dependency scan, and the local Supabase policy tests. |
-| `distribute.yml` | Pushes to `main`, tags `v*`, and manual `workflow_dispatch` | Release APK and AAB artifacts. Firebase App Distribution only if `FIREBASE_APP_ID` and `FIREBASE_TOKEN` exist. Netlify only if `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` exist. |
+| `distribute.yml` | Manual `workflow_dispatch` only. A push or tag never publishes. | Release APK and AAB artifacts. Firebase App Distribution only if `FIREBASE_APP_ID` and `FIREBASE_TOKEN` exist. Netlify only if `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` exist. |
 | `ios.yml` | Manual | `flutter build ios --no-codesign` on macOS. Linux runners cannot build iOS. |
 
 Flutter is pinned to **3.44.9** in each of those workflows.
@@ -35,8 +35,9 @@ Origin stores `.github/workflows`. A push to Origin `main` does not start GitHub
 | `HOMIZI_UPLOAD_KEY_ALIAS` | With the keystore | Same. |
 | `HOMIZI_UPLOAD_KEY_PASSWORD` | With the keystore | Same. |
 
-4. Pull requests on the GitHub mirror run `ci.yml`. Pushes to GitHub `main`, and tags such as `v1.0.0`, run `ci.yml` and `distribute.yml`.
-5. You can also open the GitHub Actions tab and run **Release artifacts** with `workflow_dispatch`.
+4. Pull requests on the GitHub mirror run `ci.yml`. Pushes to GitHub `main`, and tags such as `v1.0.0`, run only `ci.yml`. Nothing is published on merge.
+5. To publish (Netlify web, Firebase App Distribution APK), open the GitHub Actions tab and run **Release artifacts** by hand. Do this only with Deep's yes.
+6. `pages.yml` (GitHub Pages) is also manual. It never compiles a password: anything passed with `--dart-define` is readable in the public `main.dart.js`, so `tool/build_pages_web.sh` blanks `STAGING_TEST_PASSWORD`. The `test<N>@homizi.in` code shortcut is off on public web builds.
 
 The workflows pass secrets only as environment variables. The scripts use `set +x` and do not echo those variables. A missing publish secret is a skip, not a stack trace that contains the value.
 
