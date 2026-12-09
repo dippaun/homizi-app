@@ -43,6 +43,8 @@ String friendlyAuthFailure(Object error) {
 /// A provider name, a raw code, or a transport failure is replaced.
 const _passthrough = <String>{
   emailSendRateLimitMessage,
+  emailNotAuthorizedMessage,
+  emailSendFailedMessage,
   smsRateLimitMessage,
   expiredOtpMessage,
   incorrectOtpMessage,
@@ -97,6 +99,12 @@ String friendlyAuthCopy(String raw) {
           !lower.contains('phone'))) {
     return emailSendRateLimitMessage;
   }
+  if (_isEmailNotAuthorized(lower, '')) {
+    return emailNotAuthorizedMessage;
+  }
+  if (_isEmailSendFailure(lower)) {
+    return emailSendFailedMessage;
+  }
   if (lower.contains('otp_expired') ||
       lower.contains('token has expired') ||
       lower.contains('otp has expired') ||
@@ -142,6 +150,12 @@ String? _knownAuthFailure({
   }
   if (code == 'over_email_send_rate_limit') {
     return emailSendRateLimitMessage;
+  }
+  if (_isEmailNotAuthorized(lower, code)) {
+    return emailNotAuthorizedMessage;
+  }
+  if (_isEmailSendFailure(lower)) {
+    return emailSendFailedMessage;
   }
   if (status == '429' ||
       code.contains('rate_limit') ||
@@ -231,6 +245,24 @@ String? _knownAuthFailure({
     return 'This number is not verified on a Homizi account yet. Sign in with email, then verify your mobile.';
   }
   return null;
+}
+
+/// `email_address_not_authorized`: the built-in mailer only emails team
+/// members until custom SMTP is connected.
+bool _isEmailNotAuthorized(String lower, String code) {
+  if (code == 'email_address_not_authorized') {
+    return true;
+  }
+  return lower.contains('email_address_not_authorized') ||
+      (lower.contains('not authorized') && lower.contains('email'));
+}
+
+/// The mail server refused or dropped the code email.
+bool _isEmailSendFailure(String lower) {
+  return lower.contains('error sending confirmation email') ||
+      lower.contains('error sending magic link email') ||
+      lower.contains('error sending email') ||
+      lower.contains('error sending invite email');
 }
 
 /// Twilio trial error 21608, and the "unverified number" sentence.

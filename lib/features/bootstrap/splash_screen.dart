@@ -68,6 +68,9 @@ final splashDestinationProvider = NotifierProvider<SplashChoice, String?>(
   SplashChoice.new,
 );
 
+/// Login opened on the Create account panel. Get started uses this.
+const signupEntryPath = '${RoutePaths.login}?panel=signup';
+
 /// Welcome splash. Guests stay until they tap. A signed-in session still
 /// leaves from the router once boot finishes.
 class SplashScreen extends ConsumerStatefulWidget {
@@ -115,9 +118,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
   }
 
-  /// Get started and an existing account both open the login screen.
-  void _openLogin() {
-    ref.read(splashDestinationProvider.notifier).choose(RoutePaths.login);
+  /// Get started opens the login screen on Create account. A new person
+  /// lands on the sign-up form, not on Sign in.
+  void _openSignup() => _openAuth(signupEntryPath);
+
+  /// I already have an account opens the login screen on Sign in.
+  void _openLogin() => _openAuth(RoutePaths.login);
+
+  void _openAuth(String path) {
+    ref.read(splashDestinationProvider.notifier).choose(path);
     if (ref.read(sessionProvider).phase == SessionPhase.booting) {
       _boot();
     }
@@ -196,7 +205,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   HandoffCta(
                     buttonKey: const Key('splash-sign-in'),
                     label: 'Get started',
-                    onPressed: _openLogin,
+                    onPressed: _openSignup,
                   ),
                   const SizedBox(height: 10),
                   PressScale(

@@ -31,6 +31,17 @@ const emailSendRateLimitMessage =
 
 const emailRateLimitMessage = emailSendRateLimitMessage;
 
+/// Shown for `email_address_not_authorized`. Hosted Auth answers this when
+/// the project still uses the built-in mailer, which only emails team
+/// members. No code was sent, so the person should not wait for one.
+const emailNotAuthorizedMessage =
+    'We could not email a code to this address yet. No code was sent. Please try again later.';
+
+/// Shown when Auth could not hand the code email to the mail server
+/// ("Error sending confirmation email" or "Error sending magic link email").
+const emailSendFailedMessage =
+    'The code email could not be sent right now. No code was sent. Please try again in a few minutes.';
+
 const googleOpeningMessage = 'Opening Google…';
 
 const googleRetryMessage = 'Google did not open. Try again.';
