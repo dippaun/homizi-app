@@ -384,7 +384,12 @@ class FinderController extends Notifier<FinderSnapshot> {
           answers.userId.isNotEmpty &&
           answers.userId == sessionId;
       final source = ref.read(finderSourceProvider);
-      final people = await source.load();
+      final loaded = await source.load();
+      // Never show the signed-in person in their own deck.
+      final people = [
+        for (final person in loaded)
+          if (person.id != sessionId) person,
+      ];
       if (!ref.mounted ||
           (ref.read(sessionProvider).userId ?? '') != sessionId) {
         return;

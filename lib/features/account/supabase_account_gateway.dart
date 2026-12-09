@@ -1170,7 +1170,11 @@ class SupabaseAccountGateway implements AccountGateway {
       phoneConfirmedAt: _client.auth.currentUser?.phoneConfirmedAt,
     );
     final authPhone = (_client.auth.currentUser?.phone ?? '').trim();
-    final storedPhone = ((contactRow?['mobile'] as String?) ?? '').trim();
+    // A stored mobile counts only when this person verified it. A number
+    // that came from a test, a seed or another sign-in is never shown.
+    final storedPhone = contactRow?['mobile_verified'] == true
+        ? ((contactRow?['mobile'] as String?) ?? '').trim()
+        : '';
     final phoneOnFile = authPhone.isNotEmpty ? authPhone : storedPhone;
     final stagingTestPhone =
         phoneOnFile.isNotEmpty && isStagingTestPhone(phoneOnFile);
@@ -1178,7 +1182,7 @@ class SupabaseAccountGateway implements AccountGateway {
       userId: userId,
       contact: displayContactFor(
         email: contactRow?['email'] as String? ?? fallbackEmail,
-        phone: contactRow?['mobile'] as String?,
+        phone: storedPhone.isEmpty ? null : storedPhone,
       ),
       role: role,
       homiziWire: homiziWire,

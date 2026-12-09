@@ -82,6 +82,7 @@ import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/profile/tenant_profile_screen.dart';
 import 'package:homizi/features/registration/plan_stepper.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_flow.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -138,6 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(signOutHomeProvider, (previous, next) => refresh.ping());
   ref.listen(hostIntentProvider, (previous, next) => refresh.ping());
   ref.listen(tenantIntentProvider, (previous, next) => refresh.ping());
+  ref.listen(flatmateModeProvider, (previous, next) => refresh.ping());
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
@@ -148,6 +150,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
       final path = state.uri.path;
+      // Looking for a flatmate: pages that list flats open the Roommate page.
+      final toRoommate =
+          session.phase == SessionPhase.ready &&
+              ref.read(flatmateModeProvider) &&
+              isFlatBrowsePath(path)
+          ? RoutePaths.roommate
+          : null;
       if (ref.read(signOutHomeProvider)) {
         if (path != RoutePaths.home && path != RoutePaths.splash) {
           return RoutePaths.home;
@@ -159,7 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (ref.read(registrationHomePassProvider)) {
         if (path == RoutePaths.home) {
           ref.read(registrationHomePassProvider.notifier).consume();
-          return null;
+          return toRoommate;
         }
         return RoutePaths.home;
       }
@@ -277,6 +286,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               query: state.uri.queryParameters,
             );
       final target = (landing ?? state.uri.path).split('?').first;
+      if (toRoommate != null && landing == null) {
+        return toRoommate;
+      }
       if (target == RoutePaths.login &&
           state.uri.path != RoutePaths.login &&
           state.uri.path != RoutePaths.loginPhone &&

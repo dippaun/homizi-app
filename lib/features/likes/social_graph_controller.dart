@@ -72,6 +72,7 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
       call: (name, params) =>
           Supabase.instance.client.rpc<dynamic>(name, params: params),
       onError: debugLikeFailure,
+      viewerId: Supabase.instance.client.auth.currentUser?.id,
     );
     final result = action == 'pass'
         ? await likes.passUser(userId)
