@@ -185,6 +185,10 @@ class _PlaceAutocompleteFieldState
   final _focus = FocusNode();
   var _picking = false;
 
+  /// True right after a suggestion was chosen and until the text changes, so
+  /// the list closes instead of offering the chosen place again.
+  var _justPicked = false;
+
   @override
   void initState() {
     super.initState();
@@ -219,6 +223,7 @@ class _PlaceAutocompleteFieldState
   }
 
   void _onChanged(String value) {
+    _justPicked = false;
     widget.onChanged?.call(value);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 280), () {
@@ -347,6 +352,7 @@ class _PlaceAutocompleteFieldState
     });
     widget.onSelected(resolved);
     _committed = widget.controller.text;
+    _justPicked = true;
     _picking = false;
   }
 
@@ -410,7 +416,9 @@ class _PlaceAutocompleteFieldState
     final text = widget.controller.text.trim();
     final spinning = _searching || widget.busy;
     final settled =
-        widget.pickOnly && text.isNotEmpty && text == _committed.trim();
+        (widget.pickOnly || _justPicked) &&
+        text.isNotEmpty &&
+        text == _committed.trim();
     final local = settled ? const <PlaceSuggestion>[] : _localMatches(text);
     final stacked = widget.stackedLabel;
     final label = widget.labelText;
@@ -555,7 +563,9 @@ class _PlaceAutocompleteFieldState
                       title: Text('Use "$text"'),
                       subtitle: Text(
                         widget.manualSubtitle ??
-                            (mapsEnabled
+                            (widget.allowTyped
+                                ? 'Not in the list? Add it as typed.'
+                                : mapsEnabled
                                 ? 'No place match. This address is saved as typed.'
                                 : 'Saved as typed. Distance unavailable.'),
                       ),

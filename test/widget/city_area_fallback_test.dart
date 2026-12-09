@@ -150,4 +150,23 @@ void main() {
     expect(picked?.label, 'Zzyx Society');
     expect(picked?.manual, isTrue);
   });
+
+  testWidgets('the list closes after a city is picked', (tester) async {
+    final controller = TextEditingController();
+    await _pump(
+      tester,
+      PlaceAutocompleteField(
+        controller: controller,
+        fieldKey: const Key('city'),
+        includedPrimaryTypes: const ['(cities)'],
+        onSelected: (place) => controller.text = place.label,
+      ),
+    );
+    await tester.enterText(find.byKey(const Key('city')), 'ahmed');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Ahmedabad').first);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(controller.text, 'Ahmedabad');
+    expect(find.text('Nearby locality'), findsNothing);
+  });
 }
