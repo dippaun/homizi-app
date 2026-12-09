@@ -8,6 +8,7 @@ import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -71,6 +72,7 @@ class HomiziBottomNav extends ConsumerWidget {
             ref.watch(currentRoleProvider),
             signedIn: signedIn,
             showPriorities: !ref.watch(searchPrioritiesProvider).saved,
+            flatmate: ref.watch(flatmateModeProvider),
           );
     final selected = selectedNavIndex(destinations, path);
     // The bar paints its own surface into the bottom inset. An outer

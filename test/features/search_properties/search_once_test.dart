@@ -341,7 +341,7 @@ void main() {
   // #217 (d9ef7e9) the host and broker tab is Seekers, and since #253
   // (ce43eba) the roommate footer has Search too.
   testWidgets(
-    'host, broker, and signed-out users do not see Search; roommates do',
+    'host, broker, roommate, and signed-out users do not see Search',
     (tester) async {
       if ((Platform.environment['HOMIZI_CAPTURE_DIR'] ?? '').isNotEmpty) {
         await tester.runAsync(_loadCaptureFonts);
@@ -385,9 +385,11 @@ void main() {
       expect(searchTab(), findsNothing);
       expect(find.text('Seekers'), findsWidgets);
 
+      // Looking for a flatmate shows people only: no Search (flats) tab.
       await pumpRole('roommate');
-      expect(searchTab(), findsOneWidget);
+      expect(searchTab(), findsNothing);
       expect(find.text('Roommate'), findsWidgets);
+      expect(find.text('Likes'), findsWidgets);
 
       await pumpRole(null);
       expect(find.byKey(const Key('home-screen')), findsOneWidget);

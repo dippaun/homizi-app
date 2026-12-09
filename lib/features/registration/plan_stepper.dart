@@ -14,6 +14,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -1120,6 +1121,7 @@ class RegistrationPlanScreen extends ConsumerWidget {
         // account is registered. Drop the gate's earlier "needs finish".
         ref.read(registrationBypassProvider.notifier).markDone();
         ref.invalidate(registrationGateProvider);
+        ref.invalidate(flatmateSearchAnswerProvider);
         // The bypass above skips the gate, and the gate is what loads the
         // saved role. Without this a new owner, broker or PG owner landed
         // on the seeker Home and footer until Profile was opened.

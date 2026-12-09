@@ -39,12 +39,20 @@ class LikeResult {
 /// `user`. The server function is idempotent and creates the match when both
 /// directions exist.
 class LikeRepository {
-  LikeRepository({required this.call, this.onError});
+  LikeRepository({required this.call, this.onError, this.viewerId});
+
+  /// The signed-in person. A like or pass aimed at this id is refused.
+  final String? viewerId;
 
   final LikeRpc call;
 
   /// Debug-only. Release builds pass [debugLikeFailure], which no-ops.
   final void Function(Object error)? onError;
+
+  bool _isSelf(String userId) {
+    final me = viewerId?.trim() ?? '';
+    return me.isNotEmpty && me == userId.trim();
+  }
 
   Future<LikeResult> likeProperty({
     required String listingId,
@@ -59,6 +67,12 @@ class LikeRepository {
   }
 
   Future<LikeResult> likeUser(String userId) async {
+    if (_isSelf(userId)) {
+      return const LikeResult(
+        ok: false,
+        message: "You can't like your own profile.",
+      );
+    }
     final result = await _like(
       targetId: userId,
       targetType: 'user',
@@ -77,6 +91,9 @@ class LikeRepository {
   }
 
   Future<LikeResult> passUser(String userId) async {
+    if (_isSelf(userId)) {
+      return const LikeResult(ok: false, message: 'That is your own profile.');
+    }
     final result = await _pass(
       targetId: userId,
       targetType: 'user',

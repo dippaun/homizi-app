@@ -25,6 +25,7 @@ import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
@@ -492,6 +493,7 @@ class _LiveLikedPane extends ConsumerWidget {
     final matched = graph.activeMatches(city).length;
     // A home owner, PG owner or broker likes tenants, not flatmates.
     final role = ref.watch(currentRoleProvider);
+    final flatmateMode = ref.watch(flatmateModeProvider);
     final asLister =
         role == HomiziRole.host ||
         role == HomiziRole.broker ||
@@ -610,31 +612,32 @@ class _LiveLikedPane extends ConsumerWidget {
               ),
           ],
         ),
-        SplitSection(
-          sectionKey: const Key('likes-section-flats'),
-          icon: Icons.apartment_outlined,
-          title: 'Flats',
-          count: homes.length,
-          tint: HomiziColors.accentWash,
-          accent: HomiziColors.logoOrange,
-          emptyLine: 'No flat likes yet. Homes you swipe right show up here.',
-          children: [
-            if (homes.isNotEmpty)
-              _PhotoGrid(
-                children: [
-                  for (final home in homes)
-                    HandoffPhotoCard(
-                      title: home.title,
-                      subtitle: [
-                        home.place,
-                        if (home.rentInr != null) formatInr(home.rentInr!),
-                      ].where((part) => part.isNotEmpty).join(' · '),
-                      onTap: () => context.push(RoutePaths.listing(home.id)),
-                    ),
-                ],
-              ),
-          ],
-        ),
+        if (!flatmateMode)
+          SplitSection(
+            sectionKey: const Key('likes-section-flats'),
+            icon: Icons.apartment_outlined,
+            title: 'Flats',
+            count: homes.length,
+            tint: HomiziColors.accentWash,
+            accent: HomiziColors.logoOrange,
+            emptyLine: 'No flat likes yet. Homes you swipe right show up here.',
+            children: [
+              if (homes.isNotEmpty)
+                _PhotoGrid(
+                  children: [
+                    for (final home in homes)
+                      HandoffPhotoCard(
+                        title: home.title,
+                        subtitle: [
+                          home.place,
+                          if (home.rentInr != null) formatInr(home.rentInr!),
+                        ].where((part) => part.isNotEmpty).join(' · '),
+                        onTap: () => context.push(RoutePaths.listing(home.id)),
+                      ),
+                  ],
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -696,40 +699,41 @@ class _LiveMatchesPane extends ConsumerWidget {
               ),
           ],
         ),
-        SplitSection(
-          sectionKey: const Key('match-section-flats'),
-          icon: Icons.apartment_outlined,
-          title: 'Flats',
-          count: homes.length,
-          tint: HomiziColors.accentWash,
-          accent: HomiziColors.logoOrange,
-          emptyLine:
-              'No flat matches yet. A match appears when you and the host are both interested.',
-          children: [
-            if (homes.isNotEmpty)
-              _PhotoGrid(
-                children: [
-                  for (final pair in homes)
-                    HandoffPhotoCard(
-                      title: pair.name,
-                      subtitle: pair.home?.title ?? pair.city,
-                      image: _fillPhoto(pair.photoRef),
-                      onTap: () => unawaited(
-                        openProfileChat(
-                          context,
-                          ref,
-                          otherUserId: pair.otherUserId,
-                          name: pair.name,
-                          avatarUrl: pair.photoRef,
-                          listingId: pair.home?.id,
-                          listingTitle: pair.home?.title,
+        if (!ref.watch(flatmateModeProvider))
+          SplitSection(
+            sectionKey: const Key('match-section-flats'),
+            icon: Icons.apartment_outlined,
+            title: 'Flats',
+            count: homes.length,
+            tint: HomiziColors.accentWash,
+            accent: HomiziColors.logoOrange,
+            emptyLine:
+                'No flat matches yet. A match appears when you and the host are both interested.',
+            children: [
+              if (homes.isNotEmpty)
+                _PhotoGrid(
+                  children: [
+                    for (final pair in homes)
+                      HandoffPhotoCard(
+                        title: pair.name,
+                        subtitle: pair.home?.title ?? pair.city,
+                        image: _fillPhoto(pair.photoRef),
+                        onTap: () => unawaited(
+                          openProfileChat(
+                            context,
+                            ref,
+                            otherUserId: pair.otherUserId,
+                            name: pair.name,
+                            avatarUrl: pair.photoRef,
+                            listingId: pair.home?.id,
+                            listingTitle: pair.home?.title,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-          ],
-        ),
+                  ],
+                ),
+            ],
+          ),
       ],
     );
   }
