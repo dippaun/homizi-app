@@ -3,9 +3,12 @@
 # gh-pages as one orphan commit with .nojekyll and 404.html, then checks the
 # live main.dart.js md5 against the build.
 #
-# Needs the repository secret STAGING_TEST_PASSWORD (the staging tester
-# password; without it test<N>@homizi.in sign-in breaks, so the job stops).
-# HOMIZI_MAPS_API_KEY is optional. Secret values are never printed.
+# No password goes into this build. Anything passed with --dart-define is
+# readable in the public main.dart.js, so STAGING_TEST_PASSWORD is not read
+# here and tool/build_pages_web.sh blanks it. The test<N>@homizi.in code
+# shortcut is therefore off on Pages; testers use the emailed code.
+# HOMIZI_MAPS_API_KEY is optional (a browser key restricted by referrer).
+# Secret values are never printed.
 name: Deploy GitHub Pages
 
 on:
@@ -26,15 +29,6 @@ jobs:
         with:
           ref: main
 
-      - name: Require the tester password secret
-        env:
-          STAGING_TEST_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
-        run: |
-          if [ -z "${STAGING_TEST_PASSWORD}" ]; then
-            echo "STAGING_TEST_PASSWORD is not set. Nothing was deployed." >&2
-            exit 1
-          fi
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -45,9 +39,14 @@ jobs:
 
       - name: Build
         env:
-          STAGING_TEST_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
           HOMIZI_MAPS_API_KEY: ${{ secrets.HOMIZI_MAPS_API_KEY }}
-        run: bash tool/build_pages_web.sh
+        run: |
+          set -euo pipefail
+          bash tool/build_pages_web.sh
+          if grep -q "REDACTED_STAGING_PASSWORD" build/web/main.dart.js; then
+            echo "A password placeholder reached main.dart.js. Nothing was deployed." >&2
+            exit 1
+          fi
 
       - name: Publish gh-pages as one orphan commit
         id: publish
