@@ -10,6 +10,7 @@ import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/admin/admin_preview.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/home/home_glass_feed.dart';
 import 'package:homizi/features/home/home_role_section.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -96,8 +97,23 @@ class _HomeBody extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: _page),
           child: _ActionGrid(),
         ),
+        _HomeFeedSlot(),
       ],
     );
+  }
+}
+
+/// Seekers get the full-photo glass feed under the hub; hosts do not.
+class _HomeFeedSlot extends ConsumerWidget {
+  const _HomeFeedSlot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final host = _hostHome(
+      ref.watch(currentRoleProvider),
+      pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
+    );
+    return host ? const SizedBox.shrink() : const HomeGlassFeed();
   }
 }
 
