@@ -48,6 +48,19 @@ These check scoring, search, drafts and sessions, not layout. Each one is either
 | `features/explore/explore_logic_test.dart` | Clear all removes only the homes on Recently viewed | EXP true / ACT <false> |
 | `features/tenant_flow/tenant_flow_test.dart` | tenant flow walks explainers, match, chat, and visit booked | pumpAndSettle timed out |
 
+## Review of the logic tests (9 Dec 2026)
+
+Each skipped logic test was run on its own against `main`. **None is a real regression.** Each one checks behaviour that a later PR changed on purpose, or it cannot work in a test. Rewrite them against the current behaviour; don't revert the app.
+
+| Area | What the test expects | Why it fails now |
+|---|---|---|
+| Session consent (3 tests) | Sign-in refuses until terms are accepted | Since #255 sign-in records consent itself ("By continuing you agree…" on the login screen). |
+| Match scoring: match engine, listing → seeker, intelligent match, match API, scorers | Unanswered factors score full points; points add up to the headline %; old summary copy | #261/#262 made an unanswered question a neutral gap that is left out of the %. The breakdown sheet shows each row as points/max, so the UI stays consistent; the copy changed to "Add your … to get accurate matches". |
+| Filter persistence (2 tests) | A saved search query survives a restart | `device_string_store` is switched off inside tests (it checks for a test binding), so the mocked plugin channel is never called. The app does save the query. |
+| Listing save rows | `flat_no` is always in private details | `flat_no` is only sent when the owner enters one. **Fixed and un-skipped on 9 Dec** (checks a subset now). |
+| Listing wizard (2 tests), demo inventory (2 tests) | Old photo-order message; old demo publish text; demo requirement without occupancy | Copy and demo validation changed with the listing redesigns. |
+| Search load, search once, search steps, owner registration, tenant flow, roommate finder, roomie priorities, explore, property swipe, filter coverage, match flow | Old screens, keys and wording ("Set My Priorities", "Search homes", `search-stub`) and demo sample homes for guests | The screens were redesigned; #254/#266 changed the search empty states, and guests no longer see sample homes. |
+
 ## Widget tests (157)
 
 ### Screen or wording changed (widget or text not found) (85)

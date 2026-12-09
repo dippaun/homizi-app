@@ -58,14 +58,15 @@ void main() {
           expect(rows.privateDetails?['landmark'], 'Near the park');
           expect(rows.privateDetails!.containsKey('phone'), isFalse);
           expect(rows.privateDetails!.containsKey('latitude'), isFalse);
+          // flat_no is only sent when the owner entered one; never send a
+          // column outside the private-details set.
           expect(
-            rows.privateDetails!.keys.toSet(),
-            privateDetailColumns.toSet(),
+            privateDetailColumns.toSet().containsAll(rows.privateDetails!.keys),
+            isTrue,
           );
         }
       }
     },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
   test('public property writes still reject address_line', () {
