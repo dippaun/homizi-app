@@ -156,7 +156,40 @@ class _PlanStepperState extends State<PlanStepper> {
     return created;
   }
 
+  /// One GlobalKey per question, so a question that failed can be scrolled
+  /// into view. Without it the message sat under a field below the screen
+  /// and Continue looked dead.
+  final _fieldAnchors = <String, GlobalKey>{};
+
+  GlobalKey _anchor(String key) =>
+      _fieldAnchors.putIfAbsent(key, GlobalKey.new);
+
   Future<void> _continue() async {
+    await _continueStep();
+    if (!mounted) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _errors.isEmpty) {
+        return;
+      }
+      for (final key in _errors.keys) {
+        final context = _fieldAnchors[key]?.currentContext;
+        if (context != null) {
+          unawaited(
+            Scrollable.ensureVisible(
+              context,
+              duration: const Duration(milliseconds: 250),
+              alignment: 0.2,
+            ),
+          );
+          return;
+        }
+      }
+    });
+  }
+
+  Future<void> _continueStep() async {
     final current = _plan;
     if (current == null || _saving) {
       return;
@@ -617,6 +650,10 @@ class _PlanStepperState extends State<PlanStepper> {
   }
 
   Widget _field(RegistrationField field) {
+    return KeyedSubtree(key: _anchor(field.key), child: _fieldBody(field));
+  }
+
+  Widget _fieldBody(RegistrationField field) {
     return Column(
       key: Key('plan-field-${field.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,

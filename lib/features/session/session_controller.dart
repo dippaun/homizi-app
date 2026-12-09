@@ -1116,6 +1116,9 @@ class SessionController extends Notifier<SessionState> {
   Future<void> signOut() async {
     ref.read(demoLoginActiveProvider.notifier).off();
     await ref.read(demoSessionStoreProvider).clear();
+    // The last test profile (typed contact, name) belongs to the person who
+    // just left. The next person on this device must not see it.
+    await ref.read(demoLoginStoreProvider).clear();
     final demo = ref.read(forceDemoModeProvider);
     await ref.read(accountGatewayProvider).signOut();
     if (demo) {
