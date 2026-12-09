@@ -162,6 +162,15 @@ String? _whyLine(MatchFactor factor, Listing listing) {
   }
 }
 
+/// Heading over the spec row: a room for room, shared and PG listings,
+/// a home for whole flats and houses.
+String listingAboutTitle(Listing listing) {
+  const rooms = {'private_room', 'shared_room', 'pg'};
+  return rooms.contains(listing.propertyType.trim()) || listing.pg != null
+      ? 'About this room'
+      : 'About this home';
+}
+
 String listingBathsValue(Listing listing) {
   final bath = listing.bathroom.trim().toLowerCase();
   switch (bath) {
@@ -171,6 +180,8 @@ String listingBathsValue(Listing listing) {
       return 'Private';
     case 'shared':
       return 'Shared';
+    case 'separate':
+      return 'Separate';
     case '':
       break;
     default:

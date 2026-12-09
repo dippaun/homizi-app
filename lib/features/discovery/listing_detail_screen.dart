@@ -472,7 +472,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          homiziText(context, 'About this room'),
+                          homiziText(context, listingAboutTitle(listing)),
                           style: handoffSectionTitle,
                         ),
                         const SizedBox(height: 10),
