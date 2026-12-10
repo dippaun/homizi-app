@@ -12,6 +12,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -19,12 +20,20 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Search tab. The city, magnifier, and Filters sit in the app bar.
-/// The swipe card fills everything between that bar and the bottom nav.
-class SearchDeckScreen extends ConsumerWidget {
+/// Results show as a list of kit cards (B2); a List / Swipe switch opens
+/// the swipe deck for one home at a time.
+class SearchDeckScreen extends ConsumerStatefulWidget {
   const SearchDeckScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SearchDeckScreen> createState() => _SearchDeckScreenState();
+}
+
+class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
+  bool _swipe = false;
+
+  @override
+  Widget build(BuildContext context) {
     final signedIn = ref.watch(signedInProvider);
     final located = ref.watch(locatedListingsProvider);
     final listings = homeSwipeListings(
@@ -71,18 +80,60 @@ class SearchDeckScreen extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
               max: 1,
             ),
-            Expanded(
-              child: FlatsSwipeDeck(
-                listings: listings,
-                returnPath: RoutePaths.explore,
-                padding: EdgeInsets.zero,
-                showHint: false,
-                empty: empty,
-                cardKey: const Key('search-deck-card'),
-                surfaceKey: const Key('search-deck-surface'),
-                hintKey: const Key('search-deck-hint'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      homiziText(
+                        context,
+                        listings.isEmpty
+                            ? 'No homes yet'
+                            : '${listings.length} homes for you',
+                      ),
+                      key: const Key('search-count'),
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: HomiziColors.ink,
+                      ),
+                    ),
+                  ),
+                  _ModeSwitch(
+                    swipe: _swipe,
+                    onChanged: (v) => setState(() => _swipe = v),
+                  ),
+                ],
               ),
             ),
+            if (!_swipe)
+              Expanded(
+                child: listings.isEmpty
+                    ? empty
+                    : ListView.separated(
+                        key: const Key('search-list'),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                        itemCount: listings.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 14),
+                        itemBuilder: (context, i) =>
+                            KitListingCard(listing: listings[i]),
+                      ),
+              )
+            else
+              Expanded(
+                child: FlatsSwipeDeck(
+                  listings: listings,
+                  returnPath: RoutePaths.explore,
+                  padding: EdgeInsets.zero,
+                  showHint: false,
+                  empty: empty,
+                  cardKey: const Key('search-deck-card'),
+                  surfaceKey: const Key('search-deck-surface'),
+                  hintKey: const Key('search-deck-hint'),
+                ),
+              ),
           ],
         ),
       ),
@@ -145,6 +196,70 @@ class _SearchHeader extends ConsumerWidget {
           onTap: () => context.push(RoutePaths.searchStart),
         ),
       ],
+    );
+  }
+}
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.swipe, required this.onChanged});
+
+  final bool swipe;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(String label, bool value, Key key) {
+      final on = swipe == value;
+      return Semantics(
+        button: true,
+        selected: on,
+        child: GestureDetector(
+          key: key,
+          onTap: () => onChanged(value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? HomiziColors.white : null,
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: on
+                  ? const [
+                      BoxShadow(
+                        color: HomiziColors.glassShadowSoft,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Text(
+              homiziText(context, label),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                color: on ? HomiziColors.ink : HomiziColors.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: HomiziColors.field,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          item('List', false, const Key('search-mode-list')),
+          item('Swipe', true, const Key('search-mode-swipe')),
+        ],
+      ),
     );
   }
 }

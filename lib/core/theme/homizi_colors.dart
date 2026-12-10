@@ -62,7 +62,7 @@ abstract final class HomiziColors {
   static const Color mist = soft;
 
   /// Pale yellow for selected chips. Ink on this stays well above 4.5:1.
-  static const Color accentWash = Color(0xFFFFF6D0);
+  static const Color accentWash = primaryTint;
 
   static const Color success = Color(0xFF14632F);
   static const Color onSuccess = white;
@@ -70,7 +70,7 @@ abstract final class HomiziColors {
 
   /// Roommates and privacy notes.
   static const Color roommate = Color(0xFF5B3CC4);
-  static const Color roommateWash = Color(0xFFF1EDFD);
+  static const Color roommateWash = field;
 
   /// Caution notes.
   static const Color caution = Color(0xFF9A3412);
@@ -78,7 +78,7 @@ abstract final class HomiziColors {
 
   static const Color warning = Color(0xFF9A6700);
   static const Color onWarning = white;
-  static const Color warningWash = Color(0xFFFFF6D6);
+  static const Color warningWash = Color(0xFFFFF3E6);
 
   static const Color error = Color(0xFFB42318);
   static const Color onError = white;
@@ -98,7 +98,7 @@ abstract final class HomiziColors {
   static const Color accentHover = Color(0x14F47B0B);
   static const Color inkPressed = Color(0x24172033);
   static const Color inkHover = Color(0x14172033);
-  static const Color accentWashHover = Color(0x66FFF6D0);
+  static const Color accentWashHover = Color(0x66FFF0EA);
 
   static const Color whiteVeil = Color(0xF7FFFFFF);
   static const Color whiteClear = Color(0x00FFFFFF);
