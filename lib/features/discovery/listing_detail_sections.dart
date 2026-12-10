@@ -1573,18 +1573,21 @@ class ListingActionBar extends StatelessWidget {
                         ],
                       ),
                     ),
-                  _BarButton(
+                  // Save lives on the photo; the bar keeps text buttons
+                  // only (UI kit, Dec 2026).
+                  OutlinedButton(
                     key: const Key('listing-skip'),
-                    icon: Icons.close,
-                    label: 'Skip',
                     onPressed: busy ? null : onSkip,
-                  ),
-                  const SizedBox(width: 6),
-                  _BarButton(
-                    key: const Key('listing-save'),
-                    icon: saved ? Icons.bookmark : Icons.bookmark_border,
-                    label: 'Save',
-                    onPressed: busy ? null : onSave,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 50),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      foregroundColor: HomiziColors.ink,
+                      side: const BorderSide(color: HomiziColors.hairline),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(homiziText(context, 'Skip')),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -1601,35 +1604,6 @@ class ListingActionBar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _BarButton extends StatelessWidget {
-  const _BarButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: homiziText(context, label),
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: HomiziColors.glassMid,
-        foregroundColor: HomiziColors.ink,
-        side: const BorderSide(color: HomiziColors.glassEdge),
-        fixedSize: const Size(48, 48),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      icon: Icon(icon, size: 22, color: HomiziColors.ink),
     );
   }
 }

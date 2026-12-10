@@ -409,15 +409,22 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: ListingLookAround(
+              assets: listing.photoAssets,
+              labels: labels,
+              compact: true,
+            ),
+          ),
           FadeUp(
-            child: Transform.translate(
+            child: Padding(
               key: const Key('listing-glass-sheet'),
-              offset: const Offset(0, -34),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: SizedBox(
                 width: double.infinity,
-                child: GlassSurface(
-                  radius: 30,
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+                child: Padding(
+                  padding: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -475,12 +482,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _FitCard(listing: listing),
-                  const SizedBox(height: 18),
-                  ListingLookAround(
-                    assets: listing.photoAssets,
-                    labels: labels,
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

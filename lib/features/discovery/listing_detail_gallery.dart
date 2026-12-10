@@ -84,7 +84,7 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
   Widget build(BuildContext context) {
     final photos = _photos;
     final height = MediaQuery.sizeOf(context).height;
-    final heroHeight = (height * 0.6).clamp(320, 560).toDouble();
+    final heroHeight = (height * 0.42).clamp(280, 400).toDouble();
     final route = ModalRoute.of(context);
     final current = route == null || route.isCurrent;
     final hero = SizedBox(
@@ -174,9 +174,9 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
               const _RoundBack(),
               const Spacer(),
               _RoundIconButton(
-                key: const Key('listing-hero-save'),
+                key: const Key('listing-save'),
                 tooltip: widget.saved ? 'Remove save' : 'Save',
-                icon: widget.saved ? Icons.favorite : Icons.favorite_border,
+                icon: widget.saved ? Icons.bookmark : Icons.bookmark_border,
                 color: HomiziColors.logoOrange,
                 onPressed: widget.onSave,
               ),
@@ -488,11 +488,15 @@ class ListingLookAround extends StatelessWidget {
   const ListingLookAround({
     required this.assets,
     required this.labels,
+    this.compact = false,
     super.key,
   });
 
   final List<String> assets;
   final List<String> labels;
+
+  /// Small square thumbnails with no heading, for the strip under the photo.
+  final bool compact;
 
   String _label(int i) => i < labels.length && labels[i].trim().isNotEmpty
       ? labels[i].trim()
@@ -502,6 +506,42 @@ class ListingLookAround extends StatelessWidget {
   Widget build(BuildContext context) {
     if (assets.length < 2) {
       return const SizedBox.shrink();
+    }
+    if (compact) {
+      return SizedBox(
+        key: const Key('listing-look-around'),
+        height: 68,
+        child: ListView.separated(
+          key: const Key('listing-thumb-strip'),
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: assets.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 10),
+          itemBuilder: (context, index) => Semantics(
+            button: true,
+            label: homiziText(context, _label(index)),
+            child: GestureDetector(
+              key: Key('listing-thumb-$index'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => ListingPhotoGalleryPage(
+                    assets: assets,
+                    labels: [for (var i = 0; i < assets.length; i++) _label(i)],
+                    initialIndex: index,
+                  ),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox.square(
+                  dimension: 68,
+                  child: ListingPhoto(asset: assets[index]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
     }
     return Column(
       key: const Key('listing-look-around'),
