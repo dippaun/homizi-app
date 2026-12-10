@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 
-/// Full-bleed hero, thumbnail strip, and the full-screen gallery it opens.
+/// Tall full-bleed hero with glass controls, and the full-screen gallery.
 class ListingDetailGallery extends StatefulWidget {
   const ListingDetailGallery({
     required this.assets,
@@ -65,16 +65,6 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
     return 'Photo';
   }
 
-  void _go(int index) {
-    if (index < 0 || index >= _photos.length) {
-      return;
-    }
-    if (!_page.hasClients) {
-      return;
-    }
-    _page.jumpToPage(index);
-  }
-
   void _open() {
     if (_photos.isEmpty) {
       return;
@@ -94,7 +84,7 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
   Widget build(BuildContext context) {
     final photos = _photos;
     final height = MediaQuery.sizeOf(context).height;
-    final heroHeight = (height * 0.42).clamp(280, 460).toDouble();
+    final heroHeight = (height * 0.6).clamp(320, 560).toDouble();
     final route = ModalRoute.of(context);
     final current = route == null || route.isCurrent;
     final hero = SizedBox(
@@ -129,20 +119,34 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
               bottom: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _overlay(context),
-                  if (widget.verified) ...[
-                    const SizedBox(height: 10),
-                    const _VerifiedPropertyBadge(),
-                  ],
-                ],
+                children: [_overlay(context)],
               ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 96,
+            bottom: 46,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.verified) ...[
+                  const _VerifiedPropertyBadge(),
+                  const SizedBox(height: 8),
+                ],
+                if (photos.isNotEmpty)
+                  _GlassPillText(
+                    key: Key('listing-gallery-caption-$_index'),
+                    text: homiziText(context, _labelAt(_index)),
+                  ),
+              ],
             ),
           ),
           if (photos.isNotEmpty)
             Positioned(
               right: 16,
-              bottom: 16,
+              bottom: 46,
               child: _Counter(index: _index, total: photos.length),
             ),
         ],
@@ -155,54 +159,6 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
           enabled: current && TickerMode.valuesOf(context).enabled,
           child: Hero(tag: widget.heroTag, child: hero),
         ),
-        if (photos.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 72,
-            child: ListView.separated(
-              key: const Key('listing-thumb-strip'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: photos.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final selected = index == _index;
-                return GestureDetector(
-                  key: Key('listing-thumb-$index'),
-                  onTap: () => _go(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 72,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected
-                            ? HomiziColors.logoOrange
-                            : HomiziColors.line,
-                        width: selected ? 2.5 : 1,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: ListingPhoto(asset: photos[index]),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Text(
-              homiziText(context, _labelAt(_index)),
-              key: Key('listing-gallery-caption-$_index'),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -213,7 +169,6 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const IgnorePointer(child: _LogoChip()),
           Row(
             children: [
               const _RoundBack(),
@@ -237,24 +192,6 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LogoChip extends StatelessWidget {
-  const _LogoChip();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(4),
-        child: HomiziLogo(size: 28),
       ),
     );
   }
@@ -297,18 +234,12 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: homiziText(context, tooltip),
+    return GlassIconButton(
+      icon: icon,
+      label: homiziText(context, tooltip),
+      color: color,
+      size: 44,
       onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: HomiziColors.white,
-        foregroundColor: color,
-        fixedSize: const Size(40, 40),
-        minimumSize: const Size(40, 40),
-        padding: EdgeInsets.zero,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      icon: Icon(icon, size: 20, color: color),
     );
   }
 }
@@ -321,8 +252,10 @@ class _ReportMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: HomiziColors.white,
-      shape: const CircleBorder(),
+      color: HomiziColors.glassStrong,
+      shape: const CircleBorder(
+        side: BorderSide(color: HomiziColors.glassEdge),
+      ),
       clipBehavior: Clip.antiAlias,
       child: PopupMenuButton<String>(
         key: const Key('listing-more'),
@@ -345,8 +278,8 @@ class _ReportMenu extends StatelessWidget {
           ),
         ],
         child: const SizedBox(
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           child: Icon(Icons.more_horiz, color: HomiziColors.ink, size: 22),
         ),
       ),
@@ -363,18 +296,19 @@ class _VerifiedPropertyBadge extends StatelessWidget {
       key: const Key('listing-verified-property'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: HomiziColors.success,
+        color: HomiziColors.glassStrong,
+        border: Border.all(color: HomiziColors.glassEdge),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.verified, size: 16, color: HomiziColors.onSuccess),
+          const Icon(Icons.verified, size: 16, color: HomiziColors.success),
           const SizedBox(width: 6),
           Text(
             homiziText(context, 'Verified Property'),
             style: const TextStyle(
-              color: HomiziColors.onSuccess,
+              color: HomiziColors.ink,
               fontWeight: FontWeight.w800,
               fontSize: 12,
             ),
@@ -397,13 +331,14 @@ class _Counter extends StatelessWidget {
       key: const Key('listing-photo-counter'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: HomiziColors.night,
-        borderRadius: BorderRadius.circular(12),
+        color: HomiziColors.glassStrong,
+        border: Border.all(color: HomiziColors.glassEdge),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
         '${index + 1}/$total',
         style: const TextStyle(
-          color: HomiziColors.white,
+          color: HomiziColors.ink,
           fontWeight: FontWeight.w800,
           fontSize: 13,
         ),
@@ -517,6 +452,107 @@ class _ListingPhotoGalleryPageState extends State<ListingPhotoGalleryPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _GlassPillText extends StatelessWidget {
+  const _GlassPillText({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: HomiziColors.glassStrong,
+        border: Border.all(color: HomiziColors.glassEdge),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: HomiziColors.ink,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}
+
+/// "Look around": a strip of the home's photos that opens the full gallery.
+class ListingLookAround extends StatelessWidget {
+  const ListingLookAround({
+    required this.assets,
+    required this.labels,
+    super.key,
+  });
+
+  final List<String> assets;
+  final List<String> labels;
+
+  String _label(int i) => i < labels.length && labels[i].trim().isNotEmpty
+      ? labels[i].trim()
+      : photoSemanticsLabel(roomLabel: roomLabelForAsset(assets[i]));
+
+  @override
+  Widget build(BuildContext context) {
+    if (assets.length < 2) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      key: const Key('listing-look-around'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          homiziText(context, 'Look around'),
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: HomiziColors.ink,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 120,
+          child: ListView.separated(
+            key: const Key('listing-thumb-strip'),
+            scrollDirection: Axis.horizontal,
+            itemCount: assets.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 10),
+            itemBuilder: (context, index) => Semantics(
+              button: true,
+              label: homiziText(context, _label(index)),
+              child: GestureDetector(
+                key: Key('listing-thumb-$index'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => ListingPhotoGalleryPage(
+                      assets: assets,
+                      labels: [
+                        for (var i = 0; i < assets.length; i++) _label(i),
+                      ],
+                      initialIndex: index,
+                    ),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: SizedBox(
+                    width: 150,
+                    child: ListingPhoto(asset: assets[index]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

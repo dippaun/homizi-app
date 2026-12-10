@@ -371,6 +371,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               onSave: () => unawaited(_toggleSave(listing.id)),
               onInterested: () => unawaited(_like(listing)),
               price: formatInr(listing.rentInr),
+              deposit: listing.depositInr > 0
+                  ? 'Deposit ${formatInr(listing.depositInr)}'
+                  : null,
             ),
       body: ListView(
         padding: EdgeInsets.zero,
@@ -409,11 +412,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           FadeUp(
             child: Transform.translate(
               key: const Key('listing-glass-sheet'),
-              offset: const Offset(0, -28),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+              offset: const Offset(0, -34),
+              child: SizedBox(
+                width: double.infinity,
                 child: GlassSurface(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                  radius: 30,
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -466,12 +470,17 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           FadeUp(
             delay: const Duration(milliseconds: 60),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _FitCard(listing: listing),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 18),
+                  ListingLookAround(
+                    assets: listing.photoAssets,
+                    labels: labels,
+                  ),
+                  const SizedBox(height: 18),
                   _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -727,29 +736,19 @@ class _FitCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              ListingFitBadge(listingId: listing.id, compact: false),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, 'Homizi Fit'),
-                      style: handoffSectionTitle,
-                    ),
-                    Text(
-                      homiziText(
-                        context,
-                        'The same number as the card that opened this home.',
-                      ),
-                      style: handoffLabel,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            homiziText(context, 'How well it fits you'),
+            style: handoffSectionTitle,
+          ),
+          const SizedBox(height: 10),
+          ListingFitBadge(listingId: listing.id, compact: false),
+          const SizedBox(height: 8),
+          Text(
+            homiziText(
+              context,
+              'The same number as the card that opened this home.',
+            ),
+            style: handoffLabel,
           ),
         ],
       ),

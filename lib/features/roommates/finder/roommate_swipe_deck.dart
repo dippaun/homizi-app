@@ -328,6 +328,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
                     onOpen: () => widget.onOpen(person),
                     onSkip: () => unawaited(_commit(_Move.skip)),
                     onInterested: () => unawaited(_commit(_Move.interested)),
+                    onSave: () => unawaited(_commit(_Move.later)),
                   ),
                   if (stamp != null)
                     Positioned.fill(child: IgnorePointer(child: stamp)),
