@@ -372,355 +372,345 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               onInterested: () => unawaited(_like(listing)),
               price: formatInr(listing.rentInr),
             ),
-      body: WarmMeshBackground(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            ListingDetailGallery(
-              assets: listing.photoAssets,
-              labels: labels,
-              heroTag: listing.heroTag,
-              verified: badges.verifiedListing,
-              saved: saved,
-              onSave: discovery.busy
-                  ? null
-                  : () => unawaited(_toggleSave(listing.id)),
-              onShare: () => _share(listing),
-              onReport: () => context.push(
-                RoutePaths.reportLocation(
-                  targetType: 'property',
-                  targetId: listing.id,
-                  blockedUserId: listing.hostUserId,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          ListingDetailGallery(
+            assets: listing.photoAssets,
+            labels: labels,
+            heroTag: listing.heroTag,
+            verified: badges.verifiedListing,
+            saved: saved,
+            onSave: discovery.busy
+                ? null
+                : () => unawaited(_toggleSave(listing.id)),
+            onShare: () => _share(listing),
+            onReport: () => context.push(
+              RoutePaths.reportLocation(
+                targetType: 'property',
+                targetId: listing.id,
+                blockedUserId: listing.hostUserId,
+              ),
+            ),
+          ),
+          if (listing.photoCount < 3)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  key: const Key('request-photos'),
+                  onPressed: () => unawaited(_requestPhotos()),
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(homiziText(context, 'Request photos')),
                 ),
               ),
             ),
-            if (listing.photoCount < 3)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    key: const Key('request-photos'),
-                    onPressed: () => unawaited(_requestPhotos()),
-                    icon: const Icon(Icons.add_a_photo_outlined),
-                    label: Text(homiziText(context, 'Request photos')),
+          FadeUp(
+            child: Transform.translate(
+              key: const Key('listing-glass-sheet'),
+              offset: const Offset(0, -28),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: GlassSurface(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (badges.verified)
+                            VerifiedBadge(
+                              label: homiziText(context, 'Verified'),
+                              showCheck: true,
+                            ),
+                          if (badges.verifiedListing)
+                            const VerifiedBadge(
+                              label: 'Verified listing',
+                              showCheck: true,
+                            ),
+                          VerifiedBadge(
+                            label: badges.photosVerified
+                                ? 'Photos verified'
+                                : 'Photos declared',
+                            showCheck: badges.photosVerified,
+                          ),
+                          VerifiedBadge(label: listing.hostKind),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ListingTitleBlock(listing: listing),
+                      const SizedBox(height: 8),
+                      ListingPlaceRow(listing: listing),
+                      const SizedBox(height: 8),
+                      ListingPriceBlock(listing: listing),
+                      if (listing.depositInr > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            homiziText(
+                              context,
+                              'Deposit ${formatInr(listing.depositInr)}',
+                            ),
+                            style: handoffLabel,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            FadeUp(
-              child: Transform.translate(
-                key: const Key('listing-glass-sheet'),
-                offset: const Offset(0, -28),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: GlassSurface(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            ),
+          ),
+          FadeUp(
+            delay: const Duration(milliseconds: 60),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _FitCard(listing: listing),
+                  const SizedBox(height: 14),
+                  _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            if (badges.verified)
-                              VerifiedBadge(
-                                label: homiziText(context, 'Verified'),
-                                showCheck: true,
-                              ),
-                            if (badges.verifiedListing)
-                              const VerifiedBadge(
-                                label: 'Verified listing',
-                                showCheck: true,
-                              ),
-                            VerifiedBadge(
-                              label: badges.photosVerified
-                                  ? 'Photos verified'
-                                  : 'Photos declared',
-                              showCheck: badges.photosVerified,
-                            ),
-                            VerifiedBadge(label: listing.hostKind),
-                          ],
+                        Text(
+                          homiziText(context, listingAboutTitle(listing)),
+                          style: handoffSectionTitle,
                         ),
-                        const SizedBox(height: 8),
-                        ListingTitleBlock(listing: listing),
-                        const SizedBox(height: 8),
-                        ListingPlaceRow(listing: listing),
-                        const SizedBox(height: 8),
-                        ListingPriceBlock(listing: listing),
-                        if (listing.depositInr > 0)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              homiziText(
-                                context,
-                                'Deposit ${formatInr(listing.depositInr)}',
-                              ),
-                              style: handoffLabel,
-                            ),
-                          ),
+                        const SizedBox(height: 10),
+                        ListingSpecRow(listing: listing),
                       ],
                     ),
                   ),
-                ),
-              ),
-            ),
-            FadeUp(
-              delay: const Duration(milliseconds: 60),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _FitCard(listing: listing),
+                  if (listing.pg != null) ...[
                     const SizedBox(height: 14),
-                    _GlassSection(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            homiziText(context, listingAboutTitle(listing)),
-                            style: handoffSectionTitle,
-                          ),
-                          const SizedBox(height: 10),
-                          ListingSpecRow(listing: listing),
-                        ],
-                      ),
-                    ),
-                    if (listing.pg != null) ...[
-                      const SizedBox(height: 14),
-                      ListingPgDetails(pg: listing.pg!),
-                    ],
-                    if (listing.photoAssets.length > 1) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        homiziText(context, 'Photos by room'),
-                        style: handoffSectionTitle,
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 118,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: listing.photoAssets.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(width: 10),
-                          itemBuilder: (context, index) {
-                            final label = index < labels.length
-                                ? labels[index]
-                                : '';
-                            return SizedBox(
-                              width: 118,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: SizedBox(
-                                      width: 118,
-                                      height: 88,
-                                      child: ListingPhoto(
-                                        asset: listing.photoAssets[index],
-                                        heroTag: index == 0
-                                            ? 'listing-photo-${listing.id}'
-                                            : null,
-                                        semanticLabel: label,
-                                      ),
-                                    ),
-                                  ),
-                                  if (label.trim().isNotEmpty) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      homiziText(context, label),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: handoffBody.copyWith(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                    ListingPgDetails(pg: listing.pg!),
+                  ],
+                  if (listing.photoAssets.length > 1) ...[
                     const SizedBox(height: 14),
                     Text(
-                      homiziText(context, 'Where it is'),
+                      homiziText(context, 'Photos by room'),
                       style: handoffSectionTitle,
                     ),
                     const SizedBox(height: 10),
-                    ListingPlaceCards(
-                      listing: listing,
-                      point: areaPoint,
-                      onCommute: _onCommute,
+                    SizedBox(
+                      height: 118,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: listing.photoAssets.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final label = index < labels.length
+                              ? labels[index]
+                              : '';
+                          return SizedBox(
+                            width: 118,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: SizedBox(
+                                    width: 118,
+                                    height: 88,
+                                    child: ListingPhoto(
+                                      asset: listing.photoAssets[index],
+                                      heroTag: index == 0
+                                          ? 'listing-photo-${listing.id}'
+                                          : null,
+                                      semanticLabel: label,
+                                    ),
+                                  ),
+                                ),
+                                if (label.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    homiziText(context, label),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: handoffBody.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: 14),
+                  Text(
+                    homiziText(context, 'Where it is'),
+                    style: handoffSectionTitle,
+                  ),
+                  const SizedBox(height: 10),
+                  ListingPlaceCards(
+                    listing: listing,
+                    point: areaPoint,
+                    onCommute: _onCommute,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(
+                      context,
+                      'The circle is the locality, not the building. The exact point stays hidden until a visit is agreed.',
+                    ),
+                    style: handoffLabel.copyWith(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 14),
+                  _GlassSection(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, "What's included"),
+                          style: handoffSectionTitle,
+                        ),
+                        const SizedBox(height: 10),
+                        ListingAmenityGrid(listing: listing),
+                      ],
+                    ),
+                  ),
+                  if (listing.restrictions.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    _GlassSection(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                            child: Text(
+                              homiziText(context, 'House rules'),
+                              style: handoffSectionTitle,
+                            ),
+                          ),
+                          for (var i = 0; i < listing.restrictions.length; i++)
+                            HandoffRow(
+                              title: homiziText(
+                                context,
+                                listing.restrictions[i],
+                              ),
+                              divider: i < listing.restrictions.length - 1,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  ListingHostRow(
+                    listing: listing,
+                    verifiedHost: badges.hostVerified || badges.verified,
+                    replyLabel: replyLine,
+                  ),
+                  const SizedBox(height: 12),
+                  FadeUp(
+                    delay: const Duration(milliseconds: 120),
+                    child: HomiziMapView(
+                      mapsEnabled: ref
+                          .watch(locationServiceProvider)
+                          .mapsEnabled,
+                      apiKey: ref.watch(appConfigProvider).mapsApiKey,
+                      latitude: listing.approxLatitude,
+                      longitude: listing.approxLongitude,
+                      label: listing.locality.trim().isEmpty
+                          ? listing.city
+                          : listing.locality,
+                    ),
+                  ),
+                  if (listing.trust.any) ...[
+                    const SizedBox(height: 8),
+                    TrustBadgeRow(badges: listing.trust),
+                  ],
+                  if (!listing.trust.anyIdentity) ...[
                     const SizedBox(height: 8),
                     Text(
                       homiziText(
                         context,
-                        'The circle is the locality, not the building. The exact point stays hidden until a visit is agreed.',
+                        'Aadhaar and face badges appear only after Digio confirms them.',
                       ),
-                      style: handoffLabel.copyWith(fontSize: 12.5),
-                    ),
-                    const SizedBox(height: 14),
-                    _GlassSection(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            homiziText(context, "What's included"),
-                            style: handoffSectionTitle,
-                          ),
-                          const SizedBox(height: 10),
-                          ListingAmenityGrid(listing: listing),
-                        ],
-                      ),
-                    ),
-                    if (listing.restrictions.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      _GlassSection(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                              child: Text(
-                                homiziText(context, 'House rules'),
-                                style: handoffSectionTitle,
-                              ),
-                            ),
-                            for (
-                              var i = 0;
-                              i < listing.restrictions.length;
-                              i++
-                            )
-                              HandoffRow(
-                                title: homiziText(
-                                  context,
-                                  listing.restrictions[i],
-                                ),
-                                divider: i < listing.restrictions.length - 1,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    ListingHostRow(
-                      listing: listing,
-                      verifiedHost: badges.hostVerified || badges.verified,
-                      replyLabel: replyLine,
-                    ),
-                    const SizedBox(height: 12),
-                    FadeUp(
-                      delay: const Duration(milliseconds: 120),
-                      child: HomiziMapView(
-                        mapsEnabled: ref
-                            .watch(locationServiceProvider)
-                            .mapsEnabled,
-                        apiKey: ref.watch(appConfigProvider).mapsApiKey,
-                        latitude: listing.approxLatitude,
-                        longitude: listing.approxLongitude,
-                        label: listing.locality.trim().isEmpty
-                            ? listing.city
-                            : listing.locality,
-                      ),
-                    ),
-                    if (listing.trust.any) ...[
-                      const SizedBox(height: 8),
-                      TrustBadgeRow(badges: listing.trust),
-                    ],
-                    if (!listing.trust.anyIdentity) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        homiziText(
-                          context,
-                          'Aadhaar and face badges appear only after Digio confirms them.',
-                        ),
-                        key: const Key('listing-identity-note'),
-                        style: handoffLabel,
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    ListingWhyMatch(listing: listing),
-                    const SizedBox(height: 8),
-                    if (!_summaryIsBoilerplate(listing.summary)) ...[
-                      Text(
-                        homiziText(context, listing.summary),
-                        style: handoffBody,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (listing.friendlyTags.isNotEmpty) ...[
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final tag in listing.friendlyTags)
-                            Chip(
-                              key: Key('detail-tag-$tag'),
-                              label: Text(
-                                homiziText(
-                                  context,
-                                  listingFriendlyTagLabel(tag),
-                                ),
-                              ),
-                              side: BorderSide.none,
-                              backgroundColor: HomiziColors.accentWash,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    ListingLowerSection(
-                      listing: listing,
-                      cost: cost,
-                      detailed: publishedHome != null,
-                      addressShown: _address.showsLine,
-                      addressLine: _address.line,
-                      landmark: _address.landmark,
-                      gate: gate,
-                      matchId: match?.matchId,
-                      onMessage: () => unawaited(
-                        openProfileChat(
-                          context,
-                          ref,
-                          otherUserId: listing.hostUserId,
-                          name:
-                              match?.otherDisplayName ??
-                              listing.hostDisplayName,
-                          avatarUrl: listing.hostAvatarUrl,
-                          listingId: listing.id,
-                          listingTitle: listing.title,
-                        ),
-                      ),
-                    ),
-                    if (match != null)
-                      OwnContactShare(
-                        match: match,
-                        onDeviceOnly:
-                            !ref.watch(appConfigProvider).connectsToSupabase ||
-                            ref.watch(forceDemoModeProvider),
-                      ),
-                    const SizedBox(height: 14),
-                    HandoffBanner(
-                      text: homiziText(
-                        context,
-                        'Your phone number stays private until you both agree to share.',
-                      ),
-                      tone: HandoffTone.roommate,
-                      icon: Icons.lock_outline,
+                      key: const Key('listing-identity-note'),
+                      style: handoffLabel,
                     ),
                   ],
-                ),
+                  const SizedBox(height: 14),
+                  ListingWhyMatch(listing: listing),
+                  const SizedBox(height: 8),
+                  if (!_summaryIsBoilerplate(listing.summary)) ...[
+                    Text(
+                      homiziText(context, listing.summary),
+                      style: handoffBody,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (listing.friendlyTags.isNotEmpty) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final tag in listing.friendlyTags)
+                          Chip(
+                            key: Key('detail-tag-$tag'),
+                            label: Text(
+                              homiziText(context, listingFriendlyTagLabel(tag)),
+                            ),
+                            side: BorderSide.none,
+                            backgroundColor: HomiziColors.accentWash,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  ListingLowerSection(
+                    listing: listing,
+                    cost: cost,
+                    detailed: publishedHome != null,
+                    addressShown: _address.showsLine,
+                    addressLine: _address.line,
+                    landmark: _address.landmark,
+                    gate: gate,
+                    matchId: match?.matchId,
+                    onMessage: () => unawaited(
+                      openProfileChat(
+                        context,
+                        ref,
+                        otherUserId: listing.hostUserId,
+                        name:
+                            match?.otherDisplayName ?? listing.hostDisplayName,
+                        avatarUrl: listing.hostAvatarUrl,
+                        listingId: listing.id,
+                        listingTitle: listing.title,
+                      ),
+                    ),
+                  ),
+                  if (match != null)
+                    OwnContactShare(
+                      match: match,
+                      onDeviceOnly:
+                          !ref.watch(appConfigProvider).connectsToSupabase ||
+                          ref.watch(forceDemoModeProvider),
+                    ),
+                  const SizedBox(height: 14),
+                  HandoffBanner(
+                    text: homiziText(
+                      context,
+                      'Your phone number stays private until you both agree to share.',
+                    ),
+                    tone: HandoffTone.roommate,
+                    icon: Icons.lock_outline,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -112,6 +112,7 @@ abstract final class HomiziColors {
   static const Color glassEdge = Color(0xF2FFFFFF);
   static const Color glassEdgeFaint = Color(0x26FFFFFF);
   static const Color glassShadow = Color(0x38141018);
+  static const Color glassShadowSoft = Color(0x14783C1E);
 
   /// Warm mesh behind glass when there is no photo: peach, blush, lilac.
   static const Color meshPeach = Color(0xFFFFF1E6);

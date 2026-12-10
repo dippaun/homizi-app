@@ -55,7 +55,16 @@ void main() {
     expect(light.colorScheme.primary, HomiziColors.accent);
     expect(light.colorScheme.onPrimary, HomiziColors.ink);
     expect(light.colorScheme.surface, HomiziColors.white);
-    expect(light.scaffoldBackgroundColor, HomiziColors.soft);
+    expect(light.scaffoldBackgroundColor, HomiziColors.meshPeach);
+    // Body and muted text stay readable on the warm glass background.
+    for (final ground in [
+      HomiziColors.meshPeach,
+      HomiziColors.meshBlush,
+      HomiziColors.meshLilac,
+    ]) {
+      expect(_contrast(HomiziColors.ink, ground), greaterThan(4.5));
+      expect(_contrast(HomiziColors.inkSoft, ground), greaterThan(4.5));
+    }
   });
 
   test('dark pairs stay readable and the accent label stays near-black', () {

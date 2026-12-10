@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/kit/handoff_icons.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
@@ -71,13 +72,14 @@ class HandoffScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final warm = backgroundColor == HomiziColors.soft;
     return Scaffold(
       key: scaffoldKey,
-      backgroundColor: backgroundColor,
+      backgroundColor: warm ? HomiziColors.meshPeach : backgroundColor,
       body: Column(
         children: [
           ?bar,
-          Expanded(child: body),
+          Expanded(child: warm ? WarmMeshBackground(child: body) : body),
           ?bottom,
         ],
       ),
@@ -94,7 +96,7 @@ class HandoffBar extends StatelessWidget {
     this.backKey,
     this.trailing,
     this.leading,
-    this.backgroundColor = HomiziColors.white,
+    this.backgroundColor = HomiziColors.glassStrong,
     this.showDivider = true,
     this.titleSize = 17,
     super.key,
@@ -117,7 +119,7 @@ class HandoffBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         border: showDivider
-            ? const Border(bottom: BorderSide(color: HomiziColors.line))
+            ? const Border(bottom: BorderSide(color: HomiziColors.glassEdge))
             : null,
       ),
       child: Padding(
@@ -300,20 +302,9 @@ class HandoffSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(20);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: radius,
-        border: Border.all(color: HomiziColors.line),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A171A21),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
+      decoration: glassCardDecoration(),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
