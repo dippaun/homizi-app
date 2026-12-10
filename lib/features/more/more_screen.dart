@@ -144,7 +144,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           const SizedBox(height: 12),
           _BannerCard(
             cardKey: const Key('more-post'),
-            color: HomiziColors.white,
+            color: HomiziColors.glassStrong,
             ink: HomiziColors.ink,
             icon: Icons.home_work_outlined,
             title: 'Post Your Property',
@@ -426,8 +426,8 @@ class _BannerCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: color == HomiziColors.white
-                ? Border.all(color: HomiziColors.line)
+            border: color == HomiziColors.glassStrong
+                ? Border.all(color: HomiziColors.glassEdge)
                 : null,
           ),
           padding: const EdgeInsets.all(16),

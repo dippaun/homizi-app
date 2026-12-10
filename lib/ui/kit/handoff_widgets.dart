@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
 
 /// Meaning of a 40×40 gradient icon tile.
@@ -256,11 +257,7 @@ class StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -109,7 +109,7 @@ void main() {
     expect(HomiziColors.logoOrange, const Color(0xFFF75620));
     expect(HomiziColors.brandYellow, const Color(0xFFFFD20A));
     expect(HomiziColors.ink, const Color(0xFF171A21));
-    expect(HomiziColors.soft, const Color(0xFFF6F5F3));
+    expect(HomiziColors.soft, const Color(0xFFFFF4EC));
     expect(HomiziColors.success, const Color(0xFF14632F));
     expect(HomiziColors.warning, const Color(0xFF9A6700));
     expect(HomiziColors.error, const Color(0xFFB42318));

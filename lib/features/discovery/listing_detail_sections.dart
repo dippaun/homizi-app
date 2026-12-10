@@ -12,6 +12,7 @@ import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/commute_route_map.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -827,11 +828,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
     return Container(
       key: const Key('listing-office-commute'),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

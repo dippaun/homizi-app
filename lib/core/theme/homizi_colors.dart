@@ -36,8 +36,8 @@ abstract final class HomiziColors {
   static const Color white = Color(0xFFFFFFFF);
   static const Color surface = white;
 
-  /// Page background from the design handoff.
-  static const Color soft = Color(0xFFF6F5F3);
+  /// Page background: warm cream, matching the glass design (Dec 2026).
+  static const Color soft = Color(0xFFFFF4EC);
 
   /// Main text. Handoff ink. About 16:1 on white.
   static const Color ink = Color(0xFF171A21);

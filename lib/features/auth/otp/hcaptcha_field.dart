@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/features/auth/otp/hcaptcha_mount_stub.dart'
     if (dart.library.html) 'hcaptcha_mount_web.dart';
 
@@ -96,11 +97,7 @@ class _HcaptchaFieldState extends State<HcaptchaField> {
       key: _anchor,
       height: 74,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 12),
       child: const Row(
         children: [
           _CaptchaBox(),
