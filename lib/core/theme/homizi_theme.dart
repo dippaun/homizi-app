@@ -57,7 +57,7 @@ abstract final class HomiziTheme {
         );
   }
 
-  static const _radius = BorderRadius.all(Radius.circular(14));
+  static const _radius = BorderRadius.all(Radius.circular(16));
 
   static final ButtonStyle _filled =
       FilledButton.styleFrom(
@@ -65,8 +65,8 @@ abstract final class HomiziTheme {
         foregroundColor: HomiziColors.onPrimary,
         disabledBackgroundColor: HomiziColors.accentDisabled,
         disabledForegroundColor: HomiziColors.onPrimary,
-        minimumSize: const Size(44, 52),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        minimumSize: const Size(44, 54),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: _radius),
         textStyle: const TextStyle(
@@ -186,7 +186,7 @@ abstract final class HomiziTheme {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: HomiziColors.meshPeach,
+      scaffoldBackgroundColor: HomiziColors.soft,
       canvasColor: HomiziColors.white,
       // The off track used surfaceContainerHighest (= soft), the same colour
       // as the page, and had no outline, so an off switch was invisible.
@@ -214,9 +214,9 @@ abstract final class HomiziTheme {
       textTheme: text,
       primaryTextTheme: _type(base.primaryTextTheme),
       appBarTheme: AppBarTheme(
-        backgroundColor: HomiziColors.meshPeach,
+        backgroundColor: HomiziColors.soft,
         foregroundColor: HomiziColors.ink,
-        surfaceTintColor: HomiziColors.meshPeach,
+        surfaceTintColor: HomiziColors.soft,
         elevation: 0,
         scrolledUnderElevation: 3,
         centerTitle: false,
@@ -244,14 +244,14 @@ abstract final class HomiziTheme {
       splashFactory: InkRipple.splashFactory,
       hoverColor: HomiziColors.accentHover,
       cardTheme: const CardThemeData(
-        color: HomiziColors.glassStrong,
+        color: HomiziColors.white,
         surfaceTintColor: Colors.transparent,
         shadowColor: HomiziColors.glassShadowSoft,
         clipBehavior: Clip.antiAlias,
         elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
-          side: BorderSide(color: HomiziColors.glassEdge),
+          borderRadius: BorderRadius.all(Radius.circular(22)),
+          side: BorderSide(color: HomiziColors.hairline),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(style: _filled),
@@ -261,7 +261,7 @@ abstract final class HomiziTheme {
       iconButtonTheme: IconButtonThemeData(style: _icon),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
-        fillColor: HomiziColors.mist,
+        fillColor: HomiziColors.white,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         hintStyle: TextStyle(
           fontFamily: 'Inter',
@@ -279,38 +279,49 @@ abstract final class HomiziTheme {
           fontWeight: FontWeight.w700,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: HomiziColors.hairline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: HomiziColors.hairline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
           borderSide: BorderSide(color: HomiziColors.accent, width: 2),
         ),
       ),
-      chipTheme: const ChipThemeData(
-        backgroundColor: HomiziColors.mist,
-        selectedColor: HomiziColors.accentWash,
-        disabledColor: HomiziColors.mist,
-        labelStyle: TextStyle(
-          fontFamily: 'Inter',
-          color: HomiziColors.ink,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
+      chipTheme: ChipThemeData(
+        backgroundColor: HomiziColors.white,
+        selectedColor: HomiziColors.primary,
+        disabledColor: HomiziColors.field,
+        checkmarkColor: HomiziColors.onPrimary,
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Inter',
+            color: states.contains(WidgetState.selected)
+                ? HomiziColors.onPrimary
+                : HomiziColors.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        secondaryLabelStyle: TextStyle(
+        secondaryLabelStyle: const TextStyle(
           fontFamily: 'Inter',
-          color: HomiziColors.ink,
+          color: HomiziColors.onPrimary,
           fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? HomiziColors.primary
+                : HomiziColors.hairline,
+          ),
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ),
       listTileTheme: const ListTileThemeData(

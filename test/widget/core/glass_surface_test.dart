@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 
 void main() {
-  testWidgets('GlassSurface blurs what is behind it and shows its child', (
+  testWidgets('GlassSurface is a white kit card that shows its child', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -21,7 +21,16 @@ void main() {
       ),
     );
     expect(find.text('Private room in 3BHK'), findsOneWidget);
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
+    final box = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(GlassSurface),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect((box.decoration as BoxDecoration).color, const Color(0xFFFFFFFF));
   });
 
   testWidgets('GlassIconButton is a labelled button that taps', (

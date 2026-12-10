@@ -62,7 +62,7 @@ void _expectHome(WidgetTester tester) {
   // Tenants land on the full-screen feed; other roles keep the hub.
   expect(
     find.text('Find a place.').evaluate().length +
-        find.byKey(const Key('home-full-feed')).evaluate().length,
+        find.byKey(const Key('home-kit')).evaluate().length,
     1,
   );
   expect(find.text('Create Your Profile'), findsNothing);
@@ -137,7 +137,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     _expectHome(tester);
     expect(find.byKey(const Key('home-card-profile')), findsNothing);
-    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit')), findsOneWidget);
   });
 
   testWidgets('a signed-out guest waits on the welcome screen', (tester) async {
