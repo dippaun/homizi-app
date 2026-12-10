@@ -44,22 +44,6 @@ Future<void> _pumpHome(WidgetTester tester, {Size? size}) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-Future<void> _tapCard(WidgetTester tester, Key key) async {
-  final finder = find.byKey(key);
-  await tester.ensureVisible(finder);
-  await tester.pump();
-  final bar = find.byType(GlassyNavigationBar);
-  if (bar.evaluate().isNotEmpty) {
-    final barTop = tester.getTopLeft(bar).dy;
-    final rect = tester.getRect(finder);
-    if (rect.bottom < barTop - 4 && rect.top > 0) {
-      await tester.tap(finder);
-      return;
-    }
-  }
-  tester.widget<InkWell>(finder).onTap?.call();
-}
-
 Finder _nav(String label) {
   return find.descendant(
     of: find.byType(GlassyNavigationBar),
@@ -70,8 +54,7 @@ Finder _nav(String label) {
 void main() {
   testWidgets('home and other pages share the tenant bar', (tester) async {
     await _pumpHome(tester);
-    expect(find.text('Find a place.'), findsOneWidget);
-    expect(find.text('Find your people.'), findsOneWidget);
+    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.byKey(const Key('home-notifications')), findsOneWidget);
     expect(find.byKey(const Key('home-menu')), findsNothing);
@@ -85,10 +68,8 @@ void main() {
       [for (final destination in homeBar.destinations) destination.label],
       ['Home', 'Search', 'Priorities', 'Roommate', 'Likes', 'Profile'],
     );
-    expect(find.text('Everything for your next home'), findsNothing);
-    expect(find.text('Why Homizi'), findsNothing);
 
-    await _tapCard(tester, const Key('home-card-search'));
+    await tester.tap(_nav('Search'));
     for (
       var i = 0;
       i < 30 && find.byType(SearchPropertiesScreen).evaluate().isEmpty;
@@ -99,30 +80,13 @@ void main() {
     final bar = tester.widget<GlassyNavigationBar>(
       find.byType(GlassyNavigationBar),
     );
-    expect(
-      find.byType(SearchPropertiesScreen).evaluate().isNotEmpty ||
-          bar.selectedIndex == 1,
-      isTrue,
-    );
     expect(bar.selectedIndex, 1);
-    expect(
-      [for (final destination in bar.destinations) destination.label],
-      ['Home', 'Search', 'Priorities', 'Roommate', 'Likes', 'Profile'],
-    );
     expect(_nav('Payments'), findsNothing);
 
     await tester.tap(_nav('Home'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    final hero = find.text('Find a place.');
-    if (hero.evaluate().isEmpty) {
-      await tester.drag(
-        find.byKey(const Key('home-scroll')),
-        const Offset(0, 800),
-      );
-      await tester.pump();
-    }
-    expect(hero, findsOneWidget);
+    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
     expect(
       tester
           .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))
@@ -142,26 +106,9 @@ void main() {
     for (final width in [320.0, 360.0, 390.0, 430.0]) {
       await _pumpHome(tester, size: Size(width, 700));
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('home-card-profile')), findsNothing);
-      expect(find.byKey(const Key('home-custom-section')), findsOneWidget);
-      expect(find.byKey(const Key('home-card-search')), findsOneWidget);
-      expect(find.byKey(const Key('home-card-roomie')), findsOneWidget);
-
-      expect(find.byKey(const Key('home-rentals')), findsNothing);
-      expect(find.text('Explore rentals'), findsNothing);
-      final search = find.byKey(const Key('home-card-search'));
-      for (var step = 0; step < 8; step++) {
-        if (search.hitTestable().evaluate().isNotEmpty) {
-          break;
-        }
-        await tester.drag(
-          find.byKey(const Key('home-scroll')),
-          const Offset(0, -280),
-        );
-        await tester.pump();
-      }
-      expect(search.hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
+      expect(find.byKey(const Key('home-full-kind-rooms')), findsOneWidget);
+      expect(find.byKey(const Key('home-full-feed-search')), findsOneWidget);
       expect(find.byType(GlassyNavigationBar), findsOneWidget);
     }
   });
@@ -210,6 +157,6 @@ void main() {
       return;
     }
     await _pumpHome(tester, size: const Size(390, 844));
-    expect(find.text('Find a place.'), findsOneWidget);
+    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
   });
 }

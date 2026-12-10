@@ -143,7 +143,7 @@ void main() {
       0,
     );
 
-    await _tapCard(tester, const Key('home-card-search'));
+    await tester.tap(find.byKey(const Key('home-full-feed-search')));
     await _until(tester, find.byType(SearchPropertiesScreen));
     expect(find.byType(SearchPropertiesScreen), findsOneWidget);
     final bar = tester.widget<GlassyNavigationBar>(
