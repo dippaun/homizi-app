@@ -274,46 +274,34 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
             ),
             if (!widget.quiet)
               Positioned(
-                left: 0,
-                right: 0,
-                bottom: 18,
+                left: 12,
+                right: 12,
+                bottom: 14,
+                // Text buttons only (UI kit, Dec 2026): no round icons on
+                // cards. Swipe up still saves for later.
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _DeckButton(
-                      actionKey: const Key('roommate-skip'),
-                      tooltip: 'Skip',
-                      icon: Icons.close,
-                      size: 60,
-                      fill: HomiziColors.glassStrong,
-                      border: HomiziColors.glassEdge,
-                      iconColor: HomiziColors.ink,
-                      onPressed: widget.onSkip,
-                    ),
-                    const SizedBox(width: 18),
-                    _DeckButton(
-                      actionKey: const Key('roommate-interested'),
-                      tooltip: "I'm Interested",
-                      icon: Icons.favorite,
-                      size: 76,
-                      fill: HomiziColors.logoOrange,
-                      border: HomiziColors.logoOrange,
-                      iconColor: HomiziColors.white,
-                      onPressed: widget.onInterested,
-                    ),
-                    if (widget.onSave != null) ...[
-                      const SizedBox(width: 18),
-                      _DeckButton(
-                        actionKey: const Key('roommate-save'),
-                        tooltip: 'Save for later',
-                        icon: Icons.bookmark_border,
-                        size: 60,
-                        fill: HomiziColors.glassStrong,
-                        border: HomiziColors.glassEdge,
-                        iconColor: HomiziColors.ink,
-                        onPressed: widget.onSave!,
+                    Expanded(
+                      flex: 2,
+                      child: _DeckButton(
+                        actionKey: const Key('roommate-skip'),
+                        label: 'Skip',
+                        fill: HomiziColors.white,
+                        text: HomiziColors.ink,
+                        onPressed: widget.onSkip,
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 3,
+                      child: _DeckButton(
+                        actionKey: const Key('roommate-interested'),
+                        label: "I'm Interested",
+                        fill: HomiziColors.primary,
+                        text: HomiziColors.onPrimary,
+                        onPressed: widget.onInterested,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -519,38 +507,32 @@ class _LifeChip extends StatelessWidget {
 class _DeckButton extends StatelessWidget {
   const _DeckButton({
     required this.actionKey,
-    required this.tooltip,
-    required this.icon,
+    required this.label,
     required this.fill,
-    required this.border,
-    required this.iconColor,
+    required this.text,
     required this.onPressed,
-    this.size = 64,
   });
 
-  final double size;
-
   final Key actionKey;
-  final String tooltip;
-  final IconData icon;
+  final String label;
   final Color fill;
-  final Color border;
-  final Color iconColor;
+  final Color text;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return FilledButton(
       key: actionKey,
-      tooltip: tooltip,
       onPressed: onPressed,
-      style: IconButton.styleFrom(
+      style: FilledButton.styleFrom(
         backgroundColor: fill,
-        foregroundColor: iconColor,
-        fixedSize: Size(size, size),
-        side: BorderSide(color: border, width: 1.5),
+        foregroundColor: text,
+        minimumSize: const Size.fromHeight(54),
+        elevation: 4,
+        shadowColor: HomiziColors.glassShadow,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      icon: Icon(icon, size: size * 0.42),
+      child: Text(homiziText(context, label)),
     );
   }
 }

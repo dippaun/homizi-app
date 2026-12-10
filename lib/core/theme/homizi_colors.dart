@@ -36,8 +36,17 @@ abstract final class HomiziColors {
   static const Color white = Color(0xFFFFFFFF);
   static const Color surface = white;
 
-  /// Page background: warm cream, matching the glass design (Dec 2026).
-  static const Color soft = Color(0xFFFFF4EC);
+  /// Page background: warm off-white from the UI kit (Dec 2026).
+  static const Color soft = Color(0xFFFAF8F6);
+
+  /// Search fields and quiet fills on the page.
+  static const Color field = Color(0xFFF4F2EF);
+
+  /// Light orange wash behind the active tab icon.
+  static const Color primaryTint = Color(0xFFFFF0EA);
+
+  /// Hairline edge on white cards: ink at 7%.
+  static const Color hairline = Color(0x12172033);
 
   /// Main text. Handoff ink. About 16:1 on white.
   static const Color ink = Color(0xFF171A21);
@@ -104,21 +113,23 @@ abstract final class HomiziColors {
   static const Color nightLine = Color(0xFF3A3A3A);
   static const Color nightAccentContainer = brandDarkRed;
 
-  /// Glass surfaces from the approved full-screen design (Dec 2026).
-  /// Text on [glassStrong] stays ink; it is about 80% white over a photo.
-  static const Color glassStrong = Color(0xB8FFFFFF);
-  static const Color glassMid = Color(0x8CFFFFFF);
-  static const Color glassSoft = Color(0x3DFFFFFF);
-  static const Color glassEdge = Color(0xF2FFFFFF);
-  static const Color glassEdgeFaint = Color(0x26FFFFFF);
-  static const Color glassShadow = Color(0x38141018);
-  static const Color glassShadowSoft = Color(0x14783C1E);
+  /// Card surfaces from the UI kit (Dec 2026). The names stay from the
+  /// earlier glass design; they are now solid white cards with a hairline
+  /// edge and a soft layered shadow.
+  static const Color glassStrong = white;
+  static const Color glassMid = white;
+  static const Color glassSoft = Color(0x00FFFFFF);
+  static const Color glassEdge = hairline;
+  static const Color glassEdgeFaint = hairline;
+  static const Color glassShadow = Color(0x1F172033);
+  static const Color glassShadowSoft = Color(0x14172033);
 
-  /// Warm mesh behind glass when there is no photo: peach, blush, lilac.
-  static const Color meshPeach = Color(0xFFFFF1E6);
-  static const Color meshApricot = Color(0xFFFCE3D8);
-  static const Color meshBlush = Color(0xFFF7DDEA);
-  static const Color meshLilac = Color(0xFFE7DEFA);
+  /// The page behind cards. One flat colour now; kept as four names so
+  /// older callers still compile.
+  static const Color meshPeach = soft;
+  static const Color meshApricot = soft;
+  static const Color meshBlush = soft;
+  static const Color meshLilac = soft;
 }
 
 /// Spacing and radii shared by buttons, cards, and the search flow.
@@ -130,5 +141,5 @@ abstract final class HomiziSpace {
   static const double lg = 20;
   static const double xl = 24;
   static const double radius = 14;
-  static const double cardRadius = 20;
+  static const double cardRadius = 22;
 }

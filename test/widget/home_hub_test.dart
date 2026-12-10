@@ -54,7 +54,7 @@ Finder _nav(String label) {
 void main() {
   testWidgets('home and other pages share the tenant bar', (tester) async {
     await _pumpHome(tester);
-    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit')), findsOneWidget);
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.byKey(const Key('home-notifications')), findsOneWidget);
     expect(find.byKey(const Key('home-menu')), findsNothing);
@@ -86,7 +86,7 @@ void main() {
     await tester.tap(_nav('Home'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit')), findsOneWidget);
     expect(
       tester
           .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))
@@ -106,9 +106,9 @@ void main() {
     for (final width in [320.0, 360.0, 390.0, 430.0]) {
       await _pumpHome(tester, size: Size(width, 700));
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
-      expect(find.byKey(const Key('home-full-kind-rooms')), findsOneWidget);
-      expect(find.byKey(const Key('home-full-feed-search')), findsOneWidget);
+      expect(find.byKey(const Key('home-kit')), findsOneWidget);
+      expect(find.byKey(const Key('home-kit-kind-rooms')), findsOneWidget);
+      expect(find.byKey(const Key('home-kit-search')), findsOneWidget);
       expect(find.byType(GlassyNavigationBar), findsOneWidget);
     }
   });
@@ -157,6 +157,6 @@ void main() {
       return;
     }
     await _pumpHome(tester, size: const Size(390, 844));
-    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit')), findsOneWidget);
   });
 }

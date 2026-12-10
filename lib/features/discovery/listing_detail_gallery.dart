@@ -238,7 +238,6 @@ class _RoundIconButton extends StatelessWidget {
       icon: icon,
       label: homiziText(context, tooltip),
       color: color,
-      size: 44,
       onPressed: onPressed,
     );
   }

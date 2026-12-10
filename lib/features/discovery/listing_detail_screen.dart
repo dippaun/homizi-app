@@ -792,7 +792,6 @@ class _GlassSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
-      radius: 22,
       blur: 22,
       padding: padding,
       child: SizedBox(width: double.infinity, child: child),

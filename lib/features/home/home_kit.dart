@@ -1,0 +1,787 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/format/place_label.dart';
+import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/media/avatar_ref.dart';
+import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/shared/widgets/homizi_match_card.dart';
+
+/// What the round category buttons on Home filter to.
+enum KitHomeKind { rooms, flats, pgs, flatmates }
+
+/// How the Top matches row is ordered.
+enum KitHomeSort { fit, newest, price }
+
+bool _isPg(Listing l) => l.pg != null || l.propertyType == 'pg';
+
+bool _isRoom(Listing l) =>
+    !_isPg(l) &&
+    (l.propertyType.contains('room') || l.title.toLowerCase().contains('room'));
+
+/// Seeker Home from the UI kit (Dec 2026): greeting, search with a filter
+/// button, category buttons, the post-for-free banner, a sort switch, a Top
+/// matches carousel and a list of more homes. Listing cards carry no icon
+/// buttons; a tap opens the home.
+class KitHome extends ConsumerStatefulWidget {
+  const KitHome({super.key, this.onNotifications});
+
+  final VoidCallback? onNotifications;
+
+  @override
+  ConsumerState<KitHome> createState() => _KitHomeState();
+}
+
+class _KitHomeState extends ConsumerState<KitHome> {
+  KitHomeKind _kind = KitHomeKind.rooms;
+  KitHomeSort _sort = KitHomeSort.fit;
+
+  void _pick(KitHomeKind kind) {
+    if (kind == KitHomeKind.flatmates) {
+      unawaited(context.push(RoutePaths.roommate));
+      return;
+    }
+    setState(() => _kind = kind);
+  }
+
+  List<Listing> _ordered(List<Listing> all) {
+    final shown = [
+      for (final l in all)
+        if (switch (_kind) {
+          KitHomeKind.rooms => _isRoom(l),
+          KitHomeKind.flats => !_isRoom(l) && !_isPg(l),
+          KitHomeKind.pgs => _isPg(l),
+          KitHomeKind.flatmates => false,
+        })
+          l,
+    ];
+    final list = shown.isEmpty && _kind == KitHomeKind.rooms ? [...all] : shown;
+    switch (_sort) {
+      case KitHomeSort.fit:
+        break;
+      case KitHomeSort.newest:
+        final reversed = list.reversed.toList();
+        list
+          ..clear()
+          ..addAll(reversed);
+      case KitHomeSort.price:
+        list.sort((a, b) => a.rentInr.compareTo(b.rentInr));
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _ordered(ref.watch(locatedListingsProvider));
+    final top = list.take(6).toList();
+    final more = list.skip(6).take(6).toList();
+    return ListView(
+      key: const Key('home-kit'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      children: [
+        _Greeting(onNotifications: widget.onNotifications),
+        const SizedBox(height: 18),
+        const _SearchRow(),
+        const SizedBox(height: 20),
+        _Categories(kind: _kind, onPick: _pick),
+        const SizedBox(height: 20),
+        const _PostBanner(),
+        const SizedBox(height: 20),
+        _SortRow(sort: _sort, onSort: (s) => setState(() => _sort = s)),
+        const SizedBox(height: 18),
+        _SectionHead(
+          title: 'Top matches for you',
+          onSeeAll: () => context.go(RoutePaths.explore),
+        ),
+        const SizedBox(height: 12),
+        if (top.isEmpty)
+          const _Empty()
+        else
+          SizedBox(
+            height: 318,
+            child: ListView.separated(
+              key: const Key('home-kit-top'),
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: top.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) =>
+                  SizedBox(width: 262, child: KitListingCard(listing: top[i])),
+            ),
+          ),
+        if (more.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          _SectionHead(
+            title: 'More homes',
+            onSeeAll: () => context.go(RoutePaths.explore),
+          ),
+          const SizedBox(height: 10),
+          DecoratedBox(
+            decoration: kitCardDecoration(),
+            child: Column(
+              children: [
+                for (var i = 0; i < more.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      indent: 14,
+                      endIndent: 14,
+                      color: HomiziColors.hairline,
+                    ),
+                  KitListingRow(listing: more[i]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Greeting extends ConsumerWidget {
+  const _Greeting({this.onNotifications});
+
+  final VoidCallback? onNotifications;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final name = currentUserName(ref, session.contact);
+    final portrait = ref.watch(currentUserPhotoProvider).asData?.value;
+    return Row(
+      children: [
+        PersonPhoto(
+          name: name,
+          bytes: portrait?.bytes,
+          photoRef: displayAvatarRef(portrait?.url),
+          diameter: 46,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${homiziText(context, 'Hello')} 👋',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: HomiziColors.muted,
+                ),
+              ),
+              Text(
+                name,
+                key: const Key('home-kit-name'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: HomiziColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onNotifications != null)
+          GlassIconButton(
+            key: const Key('home-notifications'),
+            icon: Icons.notifications_none,
+            label: homiziText(context, 'Notifications'),
+            onPressed: onNotifications,
+          ),
+      ],
+    );
+  }
+}
+
+class _SearchRow extends StatelessWidget {
+  const _SearchRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Material(
+            color: HomiziColors.field,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: const Key('home-kit-search'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => unawaited(context.push(RoutePaths.searchStart)),
+              child: SizedBox(
+                height: 52,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 14),
+                    const Icon(
+                      Icons.search,
+                      size: 20,
+                      color: HomiziColors.muted,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        homiziText(context, 'Search area, society, office'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: HomiziColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Tooltip(
+          message: homiziText(context, 'Filters'),
+          child: Material(
+            color: HomiziColors.primary,
+            borderRadius: BorderRadius.circular(14),
+            elevation: 3,
+            shadowColor: HomiziColors.primary.withValues(alpha: 0.5),
+            child: InkWell(
+              key: const Key('home-kit-filters'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => unawaited(context.push(RoutePaths.filters)),
+              child: const SizedBox.square(
+                dimension: 52,
+                child: Icon(Icons.tune, color: HomiziColors.onPrimary),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Categories extends StatelessWidget {
+  const _Categories({required this.kind, required this.onPick});
+
+  final KitHomeKind kind;
+  final ValueChanged<KitHomeKind> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (KitHomeKind.rooms, Icons.bed_outlined, 'Rooms'),
+      (KitHomeKind.flats, Icons.apartment_outlined, 'Flats'),
+      (KitHomeKind.pgs, Icons.night_shelter_outlined, 'PGs'),
+      (KitHomeKind.flatmates, Icons.people_outline, 'Flatmates'),
+    ];
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (final (k, icon, label) in items)
+          Semantics(
+            button: true,
+            selected: k == kind,
+            child: InkWell(
+              key: Key('home-kit-kind-${k.name}'),
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => onPick(k),
+              child: SizedBox(
+                width: 72,
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: k == kind
+                            ? HomiziColors.primary
+                            : HomiziColors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: k == kind
+                              ? HomiziColors.primary
+                              : HomiziColors.hairline,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: k == kind
+                                ? HomiziColors.primary.withValues(alpha: 0.35)
+                                : HomiziColors.glassShadowSoft,
+                            blurRadius: 18,
+                            spreadRadius: -6,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        icon,
+                        color: k == kind
+                            ? HomiziColors.onPrimary
+                            : HomiziColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      homiziText(context, label),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: k == kind
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: k == kind
+                            ? HomiziColors.ink
+                            : HomiziColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PostBanner extends StatelessWidget {
+  const _PostBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: HomiziColors.clear,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('home-kit-post'),
+        onTap: () => unawaited(context.push(RoutePaths.postProperty)),
+        child: Ink(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.topRight,
+              radius: 1.6,
+              colors: [
+                HomiziColors.logoOrange,
+                HomiziColors.primary,
+                HomiziColors.brandRedOrange,
+              ],
+              stops: [0, 0.45, 1],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          text: homiziText(context, 'Post your property for '),
+                          children: [
+                            TextSpan(
+                              text: homiziText(context, 'Free'),
+                              style: const TextStyle(
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 19,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: HomiziColors.onPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        homiziText(
+                          context,
+                          'No brokerage. Verified tenants matched to your rules.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: HomiziColors.onPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: HomiziColors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          child: Text(
+                            homiziText(context, 'Post your property'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: HomiziColors.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: HomiziColors.white.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.home_work_outlined,
+                    size: 38,
+                    color: HomiziColors.onPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SortRow extends StatelessWidget {
+  const _SortRow({required this.sort, required this.onSort});
+
+  final KitHomeSort sort;
+  final ValueChanged<KitHomeSort> onSort;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (KitHomeSort.fit, 'Best fit'),
+      (KitHomeSort.newest, 'Newest'),
+      (KitHomeSort.price, 'Price'),
+    ];
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: HomiziColors.field,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (s, label) in items)
+              Semantics(
+                button: true,
+                selected: s == sort,
+                child: GestureDetector(
+                  key: Key('home-kit-sort-${s.name}'),
+                  onTap: () => onSort(s),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: s == sort ? HomiziColors.white : null,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: s == sort
+                          ? const [
+                              BoxShadow(
+                                color: HomiziColors.glassShadowSoft,
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      homiziText(context, label),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: s == sort
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: s == sort
+                            ? HomiziColors.ink
+                            : HomiziColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHead extends StatelessWidget {
+  const _SectionHead({required this.title, required this.onSeeAll});
+
+  final String title;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            homiziText(context, title),
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: HomiziColors.ink,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: onSeeAll,
+          child: Text(
+            homiziText(context, 'See all'),
+            style: const TextStyle(
+              color: HomiziColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('home-kit-empty'),
+      padding: const EdgeInsets.all(20),
+      decoration: kitCardDecoration(),
+      child: Text(
+        homiziText(context, 'No homes of this kind here yet.'),
+        style: const TextStyle(color: HomiziColors.muted),
+      ),
+    );
+  }
+}
+
+String _priceOf(Listing l) =>
+    l.pg?.lowest != null ? formatInr(l.pg!.lowest!) : formatInr(l.rentInr);
+
+String _perOf(Listing l) => l.pg?.lowest != null ? ' /bed' : ' /month';
+
+/// Listing card from the UI kit: photo on top, details on white below, a
+/// match label on the photo. No icon buttons; the whole card opens the home.
+class KitListingCard extends StatelessWidget {
+  const KitListingCard({required this.listing, super.key});
+
+  final Listing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    final frames = homiziCardPhotos(listing.photoAssets, seed: listing.id);
+    return DecoratedBox(
+      decoration: kitCardDecoration(radius: 24),
+      child: Material(
+        color: HomiziColors.clear,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('home-kit-card-${listing.id}'),
+          onTap: () => unawaited(context.push(RoutePaths.listing(listing.id))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 180,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ListingPhoto(
+                      asset: frames.isEmpty ? null : frames.first,
+                      fallbackAsset: homiziFallbackPhoto(
+                        '${listing.id}-stand-in',
+                      ),
+                      semanticLabel: listing.title,
+                    ),
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: ListingFitBadge(
+                        listingId: listing.id,
+                        hideWithoutScore: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        text: _priceOf(listing),
+                        children: [
+                          TextSpan(
+                            text: homiziText(context, _perOf(listing)),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: HomiziColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: HomiziColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      listing.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: HomiziColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: HomiziColors.logoOrange,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            listingPlaceLine(listing.locality, listing.city),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: HomiziColors.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact row: small photo, title, place and price.
+class KitListingRow extends StatelessWidget {
+  const KitListingRow({required this.listing, super.key});
+
+  final Listing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    final frames = homiziCardPhotos(listing.photoAssets, seed: listing.id);
+    return InkWell(
+      key: Key('home-kit-row-${listing.id}'),
+      onTap: () => unawaited(context.push(RoutePaths.listing(listing.id))),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox.square(
+                dimension: 72,
+                child: ListingPhoto(
+                  asset: frames.isEmpty ? null : frames.first,
+                  fallbackAsset: homiziFallbackPhoto('${listing.id}-stand-in'),
+                  semanticLabel: listing.title,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    listing.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    listingPlaceLine(listing.locality, listing.city),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: HomiziColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${_priceOf(listing)}${_perOf(listing)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: HomiziColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}

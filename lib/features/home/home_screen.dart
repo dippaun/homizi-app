@@ -5,13 +5,12 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/admin/admin_preview.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
-import 'package:homizi/features/home/home_full_feed.dart';
+import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_role_section.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -51,7 +50,7 @@ class HomeScreen extends ConsumerWidget {
       role,
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
-    // Signed-in seekers get the full-screen feed from the approved design.
+    // Signed-in seekers get the UI kit Home (Dec 2026).
     // Visitors keep the landing hub (sign-in, Post property), hosts keep
     // their dashboard hub.
     if (signedIn && !host && (role == HomiziRole.tenant || role == null)) {
@@ -61,15 +60,17 @@ class HomeScreen extends ConsumerWidget {
           constraints: const BoxConstraints(maxWidth: homeHubMaxWidth),
           child: Scaffold(
             key: const Key('home-screen'),
-            backgroundColor: HomiziColors.ink,
+            backgroundColor: HomiziColors.soft,
             body: HomiziErrorBoundary(
-              child: HomeFullFeed(
-                topActions: [
-                  if (signedIn) ...[
-                    const SizedBox(width: 8),
-                    const _NotifyGlass(),
-                  ],
-                ],
+              child: SafeArea(
+                bottom: false,
+                child: KitHome(
+                  onNotifications: () => openAccountPath(
+                    context,
+                    ref.read(sessionProvider),
+                    RoutePaths.notifications,
+                  ),
+                ),
               ),
             ),
           ),
@@ -86,25 +87,6 @@ class HomeScreen extends ConsumerWidget {
           appBar: HomiziHomeBar(actions: [if (signedIn) const _NotifyButton()]),
           body: const HomiziErrorBoundary(child: _HomeBody()),
         ),
-      ),
-    );
-  }
-}
-
-class _NotifyGlass extends ConsumerWidget {
-  const _NotifyGlass();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return GlassIconButton(
-      key: const Key('home-notifications'),
-      icon: Icons.notifications_none,
-      label: homiziText(context, 'Notifications'),
-      size: 44,
-      onPressed: () => openAccountPath(
-        context,
-        ref.read(sessionProvider),
-        RoutePaths.notifications,
       ),
     );
   }

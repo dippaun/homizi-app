@@ -48,6 +48,6 @@ void main() {
     expect(find.text('Explore rentals'), findsNothing);
     expect(find.text('Why Homizi'), findsNothing);
     expect(find.byKey(const Key('home-rentals')), findsNothing);
-    expect(find.byKey(const Key('home-full-feed')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit')), findsOneWidget);
   });
 }
