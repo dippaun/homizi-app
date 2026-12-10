@@ -23,21 +23,32 @@ Future<void> _pump(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('listing details sit on glass over the warm background', (
+  testWidgets('listing follows the UI kit: thumbnails, plain header, cards', (
     tester,
   ) async {
     await _pump(tester);
     expect(tester.takeException(), isNull);
     expect(find.byType(WarmMeshBackground), findsOneWidget);
+    expect(find.byKey(const Key('listing-thumb-strip')), findsOneWidget);
     expect(find.byKey(const Key('listing-glass-sheet')), findsOneWidget);
+    // The title sits on the page, not in a card.
     expect(
       find.descendant(
         of: find.byKey(const Key('listing-glass-sheet')),
         matching: find.byType(GlassSurface),
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.byType(GlassSurface), findsWidgets);
+    // Save is on the photo; the bar keeps a Skip text button.
+    expect(find.byKey(const Key('listing-save')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('listing-skip')),
+        matching: find.text('Skip'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the glass sheet keeps the title and price readable', (
