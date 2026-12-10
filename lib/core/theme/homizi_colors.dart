@@ -103,6 +103,21 @@ abstract final class HomiziColors {
   static const Color nightMuted = Color(0xFFC8C8C8);
   static const Color nightLine = Color(0xFF3A3A3A);
   static const Color nightAccentContainer = brandDarkRed;
+
+  /// Glass surfaces from the approved full-screen design (Dec 2026).
+  /// Text on [glassStrong] stays ink; it is about 80% white over a photo.
+  static const Color glassStrong = Color(0xB8FFFFFF);
+  static const Color glassMid = Color(0x8CFFFFFF);
+  static const Color glassSoft = Color(0x3DFFFFFF);
+  static const Color glassEdge = Color(0xF2FFFFFF);
+  static const Color glassEdgeFaint = Color(0x26FFFFFF);
+  static const Color glassShadow = Color(0x38141018);
+
+  /// Warm mesh behind glass when there is no photo: peach, blush, lilac.
+  static const Color meshPeach = Color(0xFFFFF1E6);
+  static const Color meshApricot = Color(0xFFFCE3D8);
+  static const Color meshBlush = Color(0xFFF7DDEA);
+  static const Color meshLilac = Color(0xFFE7DEFA);
 }
 
 /// Spacing and radii shared by buttons, cards, and the search flow.

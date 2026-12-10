@@ -1,0 +1,53 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
+import 'package:homizi/features/discovery/listing_detail_screen.dart';
+
+Future<void> _pump(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    ProviderScope(
+      child: MaterialApp(
+        theme: HomiziTheme.light(),
+        home: const ListingDetailScreen(listingId: 'lst_koramangala'),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+void main() {
+  testWidgets('listing details sit on glass over the warm background', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WarmMeshBackground), findsOneWidget);
+    expect(find.byKey(const Key('listing-glass-sheet')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('listing-glass-sheet')),
+        matching: find.byType(GlassSurface),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(GlassSurface), findsWidgets);
+  });
+
+  testWidgets('the glass sheet keeps the title and price readable', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final sheet = find.byKey(const Key('listing-glass-sheet'));
+    expect(
+      find.descendant(of: sheet, matching: find.textContaining('₹')),
+      findsWidgets,
+    );
+  });
+}
