@@ -225,3 +225,29 @@ class _Pool extends StatelessWidget {
     );
   }
 }
+
+/// Light glass for cards that sit on [WarmMeshBackground] across the app.
+/// No backdrop blur (the background is still), so long lists stay smooth.
+BoxDecoration glassCardDecoration({double radius = 20}) {
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: <Color>[
+        HomiziColors.glassEdge,
+        HomiziColors.glassStrong,
+        HomiziColors.glassMid,
+      ],
+      stops: <double>[0, 0.4, 1],
+    ),
+    border: Border.all(color: HomiziColors.glassEdge),
+    boxShadow: const <BoxShadow>[
+      BoxShadow(
+        color: HomiziColors.glassShadowSoft,
+        blurRadius: 24,
+        offset: Offset(0, 10),
+      ),
+    ],
+  );
+}

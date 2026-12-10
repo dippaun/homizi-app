@@ -1507,9 +1507,10 @@ class ListingActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: HomiziColors.white,
+      color: HomiziColors.glassStrong,
       elevation: 8,
-      shadowColor: HomiziColors.shadow,
+      shadowColor: HomiziColors.glassShadowSoft,
+      shape: const Border(top: BorderSide(color: HomiziColors.glassEdge)),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),

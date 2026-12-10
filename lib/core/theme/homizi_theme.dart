@@ -186,7 +186,7 @@ abstract final class HomiziTheme {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: HomiziColors.soft,
+      scaffoldBackgroundColor: HomiziColors.meshPeach,
       canvasColor: HomiziColors.white,
       // The off track used surfaceContainerHighest (= soft), the same colour
       // as the page, and had no outline, so an off switch was invisible.
@@ -214,9 +214,9 @@ abstract final class HomiziTheme {
       textTheme: text,
       primaryTextTheme: _type(base.primaryTextTheme),
       appBarTheme: AppBarTheme(
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.meshPeach,
         foregroundColor: HomiziColors.ink,
-        surfaceTintColor: HomiziColors.white,
+        surfaceTintColor: HomiziColors.meshPeach,
         elevation: 0,
         scrolledUnderElevation: 3,
         centerTitle: false,
@@ -244,13 +244,14 @@ abstract final class HomiziTheme {
       splashFactory: InkRipple.splashFactory,
       hoverColor: HomiziColors.accentHover,
       cardTheme: const CardThemeData(
-        color: HomiziColors.white,
+        color: HomiziColors.glassStrong,
         surfaceTintColor: Colors.transparent,
-        shadowColor: HomiziColors.shadowStrong,
+        shadowColor: HomiziColors.glassShadowSoft,
         clipBehavior: Clip.antiAlias,
         elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(20)),
+          side: BorderSide(color: HomiziColors.glassEdge),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(style: _filled),
