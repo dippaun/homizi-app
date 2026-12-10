@@ -308,7 +308,7 @@ class _LikedPane extends ConsumerWidget {
           icon: Icons.groups_outlined,
           title: 'Roommates',
           count: people.length,
-          tint: HomiziColors.homiziLavender,
+          tint: HomiziColors.field,
           accent: HomiziColors.homiziPurple,
           emptyLine:
               'No roommate likes yet. People you mark Interested show up here.',
@@ -397,7 +397,7 @@ class _MatchesPane extends ConsumerWidget {
           icon: Icons.groups_outlined,
           title: 'Roommates',
           count: people.length,
-          tint: HomiziColors.homiziLavender,
+          tint: HomiziColors.field,
           accent: HomiziColors.homiziPurple,
           emptyLine:
               'No roommate matches yet. A match appears when you are both interested.',
@@ -591,7 +591,7 @@ class _LiveLikedPane extends ConsumerWidget {
           icon: asLister ? Icons.person_search_outlined : Icons.groups_outlined,
           title: asLister ? 'Tenants' : 'Roommates',
           count: people.length,
-          tint: HomiziColors.homiziLavender,
+          tint: HomiziColors.field,
           accent: HomiziColors.homiziPurple,
           emptyLine: asLister
               ? 'No tenant likes yet. Tenants you like show up here.'
@@ -669,7 +669,7 @@ class _LiveMatchesPane extends ConsumerWidget {
           icon: Icons.groups_outlined,
           title: 'Roommates',
           count: people.length,
-          tint: HomiziColors.homiziLavender,
+          tint: HomiziColors.field,
           accent: HomiziColors.homiziPurple,
           emptyLine:
               'No roommate matches yet. A match appears when you are both interested.',
