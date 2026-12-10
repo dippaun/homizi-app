@@ -1487,6 +1487,7 @@ class ListingActionBar extends StatelessWidget {
     required this.onSave,
     required this.onInterested,
     this.price,
+    this.deposit,
     this.interestSent = false,
     super.key,
   });
@@ -1497,20 +1498,21 @@ class ListingActionBar extends StatelessWidget {
   final bool busy;
   final String? note;
   final String? price;
+  final String? deposit;
   final VoidCallback? onSkip;
   final VoidCallback? onSave;
   final VoidCallback? onInterested;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.glassStrong,
-      elevation: 8,
-      shadowColor: HomiziColors.glassShadowSoft,
-      shape: const Border(top: BorderSide(color: HomiziColors.glassEdge)),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+    final hasPrice = (price ?? '').trim().isNotEmpty;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        child: GlassSurface(
+          key: const Key('listing-action-bar'),
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1522,27 +1524,62 @@ class ListingActionBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
-              if ((price ?? '').trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    price!,
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
               Row(
                 children: [
+                  if (hasPrice)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text.rich(
+                              TextSpan(
+                                text: price,
+                                children: [
+                                  TextSpan(
+                                    text: homiziText(context, ' /month'),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: HomiziColors.inkSoft,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              style: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: HomiziColors.ink,
+                              ),
+                            ),
+                          ),
+                          if ((deposit ?? '').isNotEmpty)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                homiziText(context, deposit!),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: HomiziColors.inkSoft,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   _BarButton(
                     key: const Key('listing-skip'),
                     icon: Icons.close,
                     label: 'Skip',
                     onPressed: busy ? null : onSkip,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   _BarButton(
                     key: const Key('listing-save'),
                     icon: saved ? Icons.bookmark : Icons.bookmark_border,
@@ -1550,7 +1587,8 @@ class ListingActionBar extends StatelessWidget {
                     onPressed: busy ? null : onSave,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
+                  Flexible(
+                    flex: hasPrice ? 0 : 1,
                     child: _InterestButton(
                       busy: busy,
                       sent: interestSent,
@@ -1581,29 +1619,17 @@ class _BarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
+    return IconButton(
+      tooltip: homiziText(context, label),
       onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
+      style: IconButton.styleFrom(
+        backgroundColor: HomiziColors.glassMid,
         foregroundColor: HomiziColors.ink,
-        side: const BorderSide(color: HomiziColors.line),
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        side: const BorderSide(color: HomiziColors.glassEdge),
+        fixedSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: HomiziColors.ink),
-          const SizedBox(width: 4),
-          Text(
-            homiziText(context, label),
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
+      icon: Icon(icon, size: 22, color: HomiziColors.ink),
     );
   }
 }
@@ -1630,7 +1656,7 @@ class _InterestButton extends StatelessWidget {
       opacity: onPressed == null && !sent ? 0.5 : 1,
       child: Material(
         color: HomiziColors.clear,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const Key('interested-button'),
@@ -1645,7 +1671,7 @@ class _InterestButton extends StatelessWidget {
               height: 48,
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(
