@@ -634,7 +634,12 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             constraints: const BoxConstraints(maxWidth: 320),
             decoration: BoxDecoration(
-              color: message.mine ? HomiziColors.accentWash : HomiziColors.mist,
+              // UI kit: my messages are ink with white text; theirs are
+              // white cards.
+              color: message.mine ? HomiziColors.ink : HomiziColors.white,
+              border: message.mine
+                  ? null
+                  : Border.all(color: HomiziColors.hairline),
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(18),
                 topRight: const Radius.circular(18),
@@ -650,7 +655,11 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                   child: Text(
                     homiziText(context, message.body),
                     key: Key('chat-message-${message.id}'),
-                    style: const TextStyle(color: HomiziColors.ink),
+                    style: TextStyle(
+                      color: message.mine
+                          ? HomiziColors.white
+                          : HomiziColors.ink,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -660,7 +669,9 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                     Text(
                       formatChatClock(message.createdAt),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: HomiziColors.muted,
+                        color: message.mine
+                            ? HomiziColors.white.withValues(alpha: 0.75)
+                            : HomiziColors.muted,
                       ),
                     ),
                     if (message.mine) ...[
@@ -669,7 +680,9 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                         read ? Icons.done_all : Icons.done,
                         key: Key('chat-tick-${message.id}'),
                         size: 14,
-                        color: read ? HomiziColors.accent : HomiziColors.muted,
+                        color: read
+                            ? HomiziColors.logoOrange
+                            : HomiziColors.white.withValues(alpha: 0.75),
                       ),
                     ],
                   ],

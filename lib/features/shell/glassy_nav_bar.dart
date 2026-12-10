@@ -274,15 +274,30 @@ class _NavItemState extends State<_NavItem> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Center(
-                            child: SizedBox(
-                              width: GlassyNavigationBar.iconSize,
-                              height: GlassyNavigationBar.iconSize,
-                              child: IconTheme(
-                                data: IconThemeData(
-                                  color: color,
-                                  size: GlassyNavigationBar.iconSize,
+                            // UI kit: a light orange pill behind the
+                            // active tab's icon.
+                            child: AnimatedContainer(
+                              duration: hoverDuration,
+                              curve: Curves.easeOutCubic,
+                              width: 52,
+                              height: GlassyNavigationBar.iconSize + 6,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: widget.selected
+                                    ? HomiziColors.primaryTint
+                                    : HomiziColors.clear,
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: SizedBox(
+                                width: GlassyNavigationBar.iconSize,
+                                height: GlassyNavigationBar.iconSize,
+                                child: IconTheme(
+                                  data: IconThemeData(
+                                    color: color,
+                                    size: GlassyNavigationBar.iconSize,
+                                  ),
+                                  child: iconWidget,
                                 ),
-                                child: iconWidget,
                               ),
                             ),
                           ),

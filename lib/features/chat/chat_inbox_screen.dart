@@ -242,7 +242,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
           icon: Icons.groups_outlined,
           title: 'Roommates',
           count: roommates.length,
-          tint: HomiziColors.homiziLavender,
+          tint: HomiziColors.field,
           accent: HomiziColors.homiziPurple,
           emptyLine: searching
               ? 'No roommate chats match this search.'
