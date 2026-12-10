@@ -9,6 +9,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -265,11 +266,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 12),
         child: Row(
           children: [
             _tab('Edit', _edit, const Key('profile-tab-edit'), () {
@@ -468,11 +465,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -614,11 +607,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         children: [
           for (var i = 0; i < visible.length; i++)
@@ -860,11 +849,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -894,11 +879,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -950,11 +931,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           for (final label in labels)
             if (label.trim().isNotEmpty)
               DecoratedBox(
-                decoration: BoxDecoration(
-                  color: HomiziColors.white,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: HomiziColors.line),
-                ),
+                decoration: glassCardDecoration(radius: 999),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -1004,11 +981,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1059,11 +1032,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
 
   Widget _sharings(List<(String, String, String)> rows) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         children: [
           for (final row in rows)

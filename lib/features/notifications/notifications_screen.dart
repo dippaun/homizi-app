@@ -377,11 +377,11 @@ class _LiveTile extends StatelessWidget {
     return FadeUp(
       child: Card.filled(
         key: Key('live-notice-${notice.id}'),
-        color: HomiziColors.white,
+        color: HomiziColors.glassStrong,
         margin: const EdgeInsets.only(bottom: 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: HomiziColors.line),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HomiziColors.glassEdge),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
