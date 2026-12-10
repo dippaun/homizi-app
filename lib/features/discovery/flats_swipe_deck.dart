@@ -13,7 +13,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
-import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
@@ -714,30 +713,6 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     );
   }
 
-  Future<void> _heart(Listing listing) async {
-    if (!_signedIn) {
-      await _askToSignIn();
-      return;
-    }
-    final notice = await ref
-        .read(discoveryProvider.notifier)
-        .toggleSave(listing.id);
-    _show(notice.ok ? null : notice.message);
-  }
-
-  Future<void> _contact(Listing listing) async {
-    final match = ref.read(discoveryProvider).matchForHost(listing.hostUserId);
-    await openProfileChat(
-      context,
-      ref,
-      otherUserId: listing.hostUserId,
-      name: match?.otherDisplayName ?? listing.hostDisplayName,
-      avatarUrl: listing.hostAvatarUrl,
-      listingId: listing.id,
-      listingTitle: listing.title,
-    );
-  }
-
   void _openNearby(Listing listing) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -816,115 +791,144 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     final behind = 0.95 + 0.05 * (_dx.abs() / 160).clamp(0.0, 1.0);
     return Padding(
       padding: widget.padding,
-      child: Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.expand,
+      child: Column(
         children: [
-          if (_index + 1 < widget.listings.length)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Transform.scale(
-                scale: behind,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: HomiziColors.white,
-                    borderRadius: BorderRadius.all(Radius.circular(24)),
-                    border: Border.fromBorderSide(
-                      BorderSide(color: HomiziColors.line),
+          Expanded(child: _deckStack(listing, data, signedIn, stamp, behind)),
+          // Text buttons under the card (UI kit, Dec 2026): no round icon
+          // buttons on cards. Swiping still works.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton(
+                    key: const Key('search-deck-skip'),
+                    onPressed: _dismissing
+                        ? null
+                        : () => unawaited(_commit(BestMatchSwipe.skip)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      foregroundColor: HomiziColors.ink,
+                      backgroundColor: HomiziColors.white,
+                      side: const BorderSide(color: HomiziColors.hairline),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
+                    child: Text(homiziText(context, 'Skip')),
                   ),
                 ),
-              ),
-            ),
-          Listener(
-            key: widget.surfaceKey,
-            onPointerDown: _pointerDown,
-            onPointerUp: _pointerUp,
-            onPointerCancel: _pointerCancel,
-            child: KeyedSubtree(
-              key: ValueKey<String>(listing.id),
-              child: Transform.scale(
-                key: ValueKey<String>('flats-swipe-scale-${listing.id}'),
-                scale: _pose.scale,
-                child: Transform.translate(
-                  key: ValueKey<String>('flats-swipe-offset-${listing.id}'),
-                  offset: Offset(_pose.dx, _pose.dy),
-                  child: Transform.rotate(
-                    key: ValueKey<String>('flats-swipe-angle-${listing.id}'),
-                    angle: _pose.angle,
-                    child: Stack(
-                      key: widget.cardKey,
-                      fit: StackFit.expand,
-                      children: [
-                        HomiziPropertyCard(
-                          data: data,
-                          busy: _busy,
-                          scrollController: _scroll,
-                          onTap: () {
-                            _noteInteraction();
-                            context.push(RoutePaths.listing(listing.id));
-                          },
-                          onSave: () {
-                            _noteInteraction();
-                            unawaited(_heart(listing));
-                          },
-                          matchBadge: signedIn
-                              ? ListingFitBadge(
-                                  listingId: listing.id,
-                                  badgeKey: Key('flats-match-${listing.id}'),
-                                )
-                              : null,
-                          onContact: () {
-                            _noteInteraction();
-                            unawaited(_contact(listing));
-                          },
-                          onNearby: () {
-                            _noteInteraction();
-                            _openNearby(listing);
-                          },
-                        ),
-                        if (stamp != null)
-                          Positioned.fill(child: IgnorePointer(child: stamp)),
-                        if (_liked)
-                          const Positioned(
-                            top: 28,
-                            left: 0,
-                            right: 0,
-                            child: _LikedBanner(),
-                          ),
-                      ],
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: FilledButton(
+                    key: const Key('search-deck-like'),
+                    onPressed: _dismissing
+                        ? null
+                        : () => unawaited(_commit(BestMatchSwipe.interested)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
+                    child: Text(homiziText(context, "I'm Interested")),
                   ),
                 ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 112,
-            right: 8,
-            child: _RoundAction(
-              buttonKey: const Key('search-deck-skip'),
-              tooltip: 'Skip',
-              icon: Icons.close,
-              onPressed: _dismissing
-                  ? null
-                  : () => unawaited(_commit(BestMatchSwipe.skip)),
-            ),
-          ),
-          Positioned(
-            top: 168,
-            right: 8,
-            child: _RoundAction(
-              buttonKey: const Key('search-deck-like'),
-              tooltip: 'Like',
-              icon: Icons.favorite_border,
-              onPressed: _dismissing
-                  ? null
-                  : () => unawaited(_commit(BestMatchSwipe.interested)),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _deckStack(
+    Listing listing,
+    HomiziPropertyCardData data,
+    bool signedIn,
+    Widget? stamp,
+    double behind,
+  ) {
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        if (_index + 1 < widget.listings.length)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Transform.scale(
+              scale: behind,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: HomiziColors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(24)),
+                  border: Border.fromBorderSide(
+                    BorderSide(color: HomiziColors.line),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Listener(
+          key: widget.surfaceKey,
+          onPointerDown: _pointerDown,
+          onPointerUp: _pointerUp,
+          onPointerCancel: _pointerCancel,
+          child: KeyedSubtree(
+            key: ValueKey<String>(listing.id),
+            child: Transform.scale(
+              key: ValueKey<String>('flats-swipe-scale-${listing.id}'),
+              scale: _pose.scale,
+              child: Transform.translate(
+                key: ValueKey<String>('flats-swipe-offset-${listing.id}'),
+                offset: Offset(_pose.dx, _pose.dy),
+                child: Transform.rotate(
+                  key: ValueKey<String>('flats-swipe-angle-${listing.id}'),
+                  angle: _pose.angle,
+                  child: Stack(
+                    key: widget.cardKey,
+                    fit: StackFit.expand,
+                    children: [
+                      HomiziPropertyCard(
+                        data: data,
+                        busy: _busy,
+                        scrollController: _scroll,
+                        onTap: () {
+                          _noteInteraction();
+                          context.push(RoutePaths.listing(listing.id));
+                        },
+
+                        matchBadge: signedIn
+                            ? ListingFitBadge(
+                                listingId: listing.id,
+                                badgeKey: Key('flats-match-${listing.id}'),
+                              )
+                            : null,
+
+                        onNearby: () {
+                          _noteInteraction();
+                          _openNearby(listing);
+                        },
+                      ),
+                      if (stamp != null)
+                        Positioned.fill(child: IgnorePointer(child: stamp)),
+                      if (_liked)
+                        const Positioned(
+                          top: 28,
+                          left: 0,
+                          right: 0,
+                          child: _LikedBanner(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -982,34 +986,6 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
     return (mix(-18, 0, u), mix(-2, 0, u));
   }
   return (0, 0);
-}
-
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({
-    required this.buttonKey,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final Key buttonKey;
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.white,
-      shape: const CircleBorder(),
-      child: IconButton(
-        key: buttonKey,
-        tooltip: homiziText(context, tooltip),
-        onPressed: onPressed,
-        icon: Icon(icon, color: HomiziColors.ink),
-      ),
-    );
-  }
 }
 
 class _Hint extends StatelessWidget {

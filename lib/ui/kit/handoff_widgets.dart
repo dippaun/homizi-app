@@ -36,16 +36,8 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = switch (meaning) {
-      IconTileMeaning.home => const [Color(0xFFFFA061), Color(0xFFE8531B)],
-      IconTileMeaning.chat => const [Color(0xFF62A8FF), Color(0xFF2F6BEA)],
-      IconTileMeaning.safety => const [Color(0xFF4ED688), Color(0xFF15A04A)],
-      IconTileMeaning.people => const [Color(0xFFB39BFF), Color(0xFF7146EC)],
-      IconTileMeaning.likes => const [Color(0xFFFF85B0), Color(0xFFE0336E)],
-      IconTileMeaning.alerts => const [Color(0xFFFFD25E), Color(0xFFF29A0B)],
-      IconTileMeaning.money => const [Color(0xFF45DCC8), Color(0xFF0D9488)],
-      IconTileMeaning.location => const [Color(0xFFFF8A80), Color(0xFFE5402F)],
-    };
+    // UI kit (Dec 2026): one calm look for every meaning, an orange
+    // glyph on a light orange tile. [meaning] stays for callers.
     return Semantics(
       label: label,
       child: Container(
@@ -53,41 +45,10 @@ class IconTile extends StatelessWidget {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
+          color: HomiziColors.primaryTint,
           borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(
-            // CSS linear-gradient(145deg, ...).
-            begin: const Alignment(-0.7, -1),
-            end: const Alignment(0.7, 1),
-            colors: colors,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x47171A21),
-              blurRadius: 10,
-              spreadRadius: -3,
-              offset: Offset(0, 4),
-            ),
-          ],
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.all(Radius.circular(12)),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x47FFFFFF), Color(0x00FFFFFF)],
-                    stops: [0, 0.55],
-                  ),
-                ),
-              ),
-            ),
-            glyph ?? handoffGlyph(icon, color: HomiziColors.white),
-          ],
-        ),
+        child: glyph ?? handoffGlyph(icon, color: HomiziColors.primary),
       ),
     );
   }
