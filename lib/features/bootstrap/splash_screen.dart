@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
+import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
@@ -134,107 +134,145 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // UI kit welcome (A2): photos on top, a calm off-white page below with
+    // the title, the two choices and the legal line.
+    final photoHeight = MediaQuery.sizeOf(context).height * 0.5;
     return Scaffold(
       key: const Key('splash-search'),
-      backgroundColor: HomiziColors.ink,
-      body: Stack(
-        fit: StackFit.expand,
+      backgroundColor: HomiziColors.soft,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const WelcomeSlideshow(),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x66171A21), HomiziColors.heroScrim],
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          SizedBox(
+            height: photoHeight,
+            child: const ClipRRect(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  const Spacer(),
-                  const Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: HomiziColors.logoOrange,
-                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                  WelcomeSlideshow(),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x59171A21), Color(0x00171A21)],
+                        stops: [0, 0.4],
                       ),
-                      child: SizedBox(
-                        width: 64,
-                        height: 64,
-                        child: Center(
-                          child: HomiziSquareMark(
-                            size: 36,
+                    ),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(20, 12, 16, 0),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Text.rich(
+                          TextSpan(
+                            text: 'homizi',
+                            children: [
+                              TextSpan(
+                                text: '.',
+                                style: TextStyle(
+                                  color: HomiziColors.logoOrange,
+                                ),
+                              ),
+                            ],
+                          ),
+                          key: Key('splash-wordmark'),
+                          semanticsLabel: 'Homizi',
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
                             color: HomiziColors.white,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  const FadeUp(
-                    child: Text(
-                      'Homizi',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 36,
-                        fontWeight: FontWeight.w800,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const FadeUp(
-                    delay: Duration(milliseconds: 60),
-                    child: Text(
-                      'Find a home. Find your people.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 16,
-                        height: 1.4,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  HandoffCta(
-                    buttonKey: const Key('splash-sign-in'),
-                    label: 'Get started',
-                    onPressed: _openSignup,
-                  ),
-                  const SizedBox(height: 10),
-                  PressScale(
-                    child: OutlinedButton(
-                      key: const Key('splash-has-account'),
-                      onPressed: _openLogin,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        foregroundColor: HomiziColors.ink,
-                        side: const BorderSide(
-                          color: Color(0xFFD9D6D0),
-                          width: 1.5,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text('I already have an account'),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: HomiziColors.error),
-                    ),
-                  ],
                 ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FadeUp(
+                      child: Text.rich(
+                        TextSpan(
+                          text: homiziText(context, 'Rent smarter. '),
+                          children: [
+                            TextSpan(
+                              text: homiziText(context, 'Live better.'),
+                              style: const TextStyle(
+                                color: HomiziColors.primary,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 32,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FadeUp(
+                      delay: const Duration(milliseconds: 60),
+                      child: Text(
+                        homiziText(context, 'Find a home. Find your people.'),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.45,
+                          color: HomiziColors.muted,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    HandoffCta(
+                      buttonKey: const Key('splash-sign-in'),
+                      label: 'Get started',
+                      onPressed: _openSignup,
+                    ),
+                    const SizedBox(height: 10),
+                    PressScale(
+                      child: OutlinedButton(
+                        key: const Key('splash-has-account'),
+                        onPressed: _openLogin,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(54),
+                          foregroundColor: HomiziColors.ink,
+                          backgroundColor: HomiziColors.white,
+                          side: const BorderSide(color: HomiziColors.hairline),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text('I already have an account'),
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: HomiziColors.error),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

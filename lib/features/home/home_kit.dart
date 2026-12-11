@@ -7,6 +7,7 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/format/place_label.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/avatar_ref.dart';
+import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
@@ -35,9 +36,12 @@ bool _isRoom(Listing l) =>
 /// matches carousel and a list of more homes. Listing cards carry no icon
 /// buttons; a tap opens the home.
 class KitHome extends ConsumerStatefulWidget {
-  const KitHome({super.key, this.onNotifications});
+  const KitHome({super.key, this.onNotifications, this.signedIn = true});
 
   final VoidCallback? onNotifications;
+
+  /// Visitors see a welcome line and a Sign in button instead of their name.
+  final bool signedIn;
 
   @override
   ConsumerState<KitHome> createState() => _KitHomeState();
@@ -90,7 +94,10 @@ class _KitHomeState extends ConsumerState<KitHome> {
       key: const Key('home-kit'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       children: [
-        _Greeting(onNotifications: widget.onNotifications),
+        if (widget.signedIn)
+          _Greeting(onNotifications: widget.onNotifications)
+        else
+          const _GuestGreeting(),
         const SizedBox(height: 18),
         const _SearchRow(),
         const SizedBox(height: 20),
@@ -202,6 +209,55 @@ class _Greeting extends ConsumerWidget {
             label: homiziText(context, 'Notifications'),
             onPressed: onNotifications,
           ),
+      ],
+    );
+  }
+}
+
+class _GuestGreeting extends StatelessWidget {
+  const _GuestGreeting();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${homiziText(context, 'Hello')} 👋',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: HomiziColors.muted,
+                ),
+              ),
+              Text(
+                homiziText(context, 'Welcome to Homizi'),
+                key: const Key('home-kit-guest'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: HomiziColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        FilledButton(
+          key: const Key('home-kit-sign-in'),
+          onPressed: () =>
+              unawaited(context.push(signInReturn(RoutePaths.home))),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 42),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(homiziText(context, 'Sign in')),
+        ),
       ],
     );
   }
