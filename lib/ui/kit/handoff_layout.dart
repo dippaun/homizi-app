@@ -491,38 +491,44 @@ class HandoffStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (tone) {
-      HandoffTone.success => (HomiziColors.successWash, HomiziColors.success),
-      HandoffTone.roommate => (
-        HomiziColors.roommateWash,
-        HomiziColors.roommate,
-      ),
-      HandoffTone.caution => (
-        HomiziColors.cautionWash,
-        const Color(0xFFC2410C),
-      ),
-      _ => (HomiziColors.cautionWash, const Color(0xFFC2410C)),
-    };
+    // UI kit (Dec 2026): a white card with an orange icon tile, a big ink
+    // number and a muted label. [tone] stays for callers.
     return FadeUp(
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(14),
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: HomiziColors.hairline),
+          boxShadow: const [
+            BoxShadow(
+              color: HomiziColors.glassShadowSoft,
+              blurRadius: 18,
+              spreadRadius: -6,
+              offset: Offset(0, 8),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             IconTile(icon: icon, meaning: meaning, label: label),
-            const SizedBox(height: 8),
-            Text(value, style: handoffTitle.copyWith(fontSize: 22, color: fg)),
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: handoffTitle.copyWith(
+                fontSize: 26,
+                letterSpacing: -0.6,
+                color: HomiziColors.ink,
+              ),
+            ),
             Text(
               label,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: fg,
+                color: HomiziColors.muted,
               ),
             ),
           ],
