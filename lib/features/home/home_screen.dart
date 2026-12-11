@@ -5,6 +5,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
@@ -13,6 +14,7 @@ import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_role_section.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
@@ -201,6 +203,9 @@ class _Hero extends ConsumerWidget {
       ref.watch(currentRoleProvider),
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
+    if (host) {
+      return const _HostHeader();
+    }
     // UI kit (Dec 2026): big title on the page, then a rounded photo card.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -376,6 +381,174 @@ const _lookingForPlace = _HubAction(
   image: 'assets/images/real/exterior.webp',
 );
 
+/// Owner and PG owner shortcuts under Post your property (J5, L2).
+const _ownerActions = <_HubAction>[
+  _HubAction(
+    cardKey: Key('home-card-top-tenants'),
+    icon: Icons.people_outline,
+    title: 'Top matching tenants',
+    subtitle: 'People who fit your rules, best first',
+    color: HomiziColors.white,
+    path: RoutePaths.hostTopMatches,
+  ),
+  _HubAction(
+    cardKey: Key('home-card-leads'),
+    icon: Icons.chat_bubble_outline,
+    title: 'Leads',
+    subtitle: 'People who asked about your homes',
+    color: HomiziColors.white,
+    path: RoutePaths.hostLeads,
+  ),
+  _HubAction(
+    cardKey: Key('home-card-visits'),
+    icon: Icons.calendar_today_outlined,
+    title: 'Visits',
+    subtitle: 'Requested and booked viewings',
+    color: HomiziColors.white,
+    path: RoutePaths.hostVisits,
+  ),
+  _HubAction(
+    cardKey: Key('home-card-host-priorities'),
+    icon: Icons.tune,
+    title: 'Preferred tenant profile',
+    subtitle: 'Set who ranks first for your homes',
+    color: HomiziColors.white,
+    path: RoutePaths.hostPriorities,
+  ),
+];
+
+/// Property partner shortcuts (K5).
+const _brokerActions = <_HubAction>[
+  _HubAction(
+    cardKey: Key('home-card-briefs'),
+    icon: Icons.description_outlined,
+    title: 'Tenant briefs',
+    subtitle: 'People looking in your areas',
+    color: HomiziColors.white,
+    path: RoutePaths.brokerBriefs,
+  ),
+  _HubAction(
+    cardKey: Key('home-card-broker-listings'),
+    icon: Icons.apartment_outlined,
+    title: 'My listings',
+    subtitle: 'Homes you posted for owners',
+    color: HomiziColors.white,
+    path: RoutePaths.brokerListings,
+  ),
+  _HubAction(
+    cardKey: Key('home-card-leads'),
+    icon: Icons.chat_bubble_outline,
+    title: 'Leads',
+    subtitle: 'People who asked about a listing',
+    color: HomiziColors.white,
+    path: RoutePaths.brokerLeads,
+  ),
+  _HubAction(
+    cardKey: Key('home-card-visits'),
+    icon: Icons.calendar_today_outlined,
+    title: 'Visits',
+    subtitle: 'Requested and booked viewings',
+    color: HomiziColors.white,
+    path: RoutePaths.brokerVisits,
+  ),
+];
+
+/// Host, partner and PG owner header (J5, K5, L2): greeting, role and the
+/// listing numbers in kit stat tiles.
+class _HostHeader extends ConsumerWidget {
+  const _HostHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(currentRoleProvider);
+    final pg = pgOwnerActive(ref.watch(pgOwnerModeProvider));
+    final session = ref.watch(sessionProvider);
+    final name = currentUserName(ref, session.contact).split(' ').first;
+    final label = pg
+        ? 'PG owner'
+        : role == HomiziRole.broker
+        ? 'Property partner'
+        : 'Owner';
+    final rows = ref.watch(ownerListingsProvider).asData?.value;
+    final views = rows?.fold<int>(0, (sum, row) => sum + row.views) ?? 0;
+    final interested =
+        rows?.fold<int>(0, (sum, row) => sum + row.interests) ?? 0;
+    final visits =
+        rows?.fold<int>(0, (sum, row) => sum + row.visitRequests) ?? 0;
+    return Padding(
+      key: const Key('home-host-header'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              text: '${homiziText(context, 'Hi')}, ',
+              children: [
+                TextSpan(
+                  text: name.isEmpty ? homiziText(context, 'there') : name,
+                  style: const TextStyle(
+                    color: HomiziColors.primary,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+            ),
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 30,
+              height: 1.1,
+              letterSpacing: -1,
+              fontWeight: FontWeight.w800,
+              color: HomiziColors.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            homiziText(
+              context,
+              '$label · ${rows == null ? 'loading your homes' : '${rows.length} ${rows.length == 1 ? 'listing' : 'listings'}'}',
+            ),
+            key: const Key('home-host-role'),
+            style: const TextStyle(fontSize: 14, color: HomiziColors.muted),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: HandoffStat(
+                  value: '$views',
+                  label: 'Views',
+                  meaning: IconTileMeaning.chat,
+                  icon: Icons.visibility_outlined,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HandoffStat(
+                  value: '$interested',
+                  label: 'Interested',
+                  meaning: IconTileMeaning.likes,
+                  icon: Icons.favorite_border,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HandoffStat(
+                  value: '$visits',
+                  label: 'Visits',
+                  meaning: IconTileMeaning.safety,
+                  icon: Icons.calendar_today_outlined,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 bool _hostHome(HomiziRole? role, {required bool pgOwner}) {
   return pgOwner || role == HomiziRole.host || role == HomiziRole.broker;
 }
@@ -414,6 +587,7 @@ class _ActionGrid extends ConsumerWidget {
         ? [
             for (final action in _actions)
               if (action.path == RoutePaths.postProperty) action,
+            ...(role == HomiziRole.broker ? _brokerActions : _ownerActions),
           ]
         : [
             for (final action in _actions)
