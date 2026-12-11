@@ -5,6 +5,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/admin/admin_preview.dart';
@@ -25,7 +26,6 @@ const homeHubMaxWidth = 480.0;
 
 const _gap = 12.0;
 const _page = 16.0;
-const _tileRadius = 20.0;
 
 /// Landing home. Role homes stay on their own routes and in the menu.
 class HomeScreen extends ConsumerWidget {
@@ -50,9 +50,8 @@ class HomeScreen extends ConsumerWidget {
       role,
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
-    // Signed-in seekers get the UI kit Home (Dec 2026).
-    // Visitors keep the landing hub (sign-in, Post property), hosts keep
-    // their dashboard hub.
+    // Signed-in seekers get the UI kit Home (Dec 2026). Visitors and hosts
+    // keep the hub, drawn in the kit style below.
     if (signedIn && !host && (role == HomiziRole.tenant || role == null)) {
       return Align(
         alignment: Alignment.topCenter,
@@ -65,6 +64,7 @@ class HomeScreen extends ConsumerWidget {
               child: SafeArea(
                 bottom: false,
                 child: KitHome(
+                  signedIn: signedIn,
                   onNotifications: () => openAccountPath(
                     context,
                     ref.read(sessionProvider),
@@ -201,52 +201,20 @@ class _Hero extends ConsumerWidget {
       ref.watch(currentRoleProvider),
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final photoWidth = width * 0.58;
-        final heading = width >= 400
-            ? 28.0
-            : width >= 360
-            ? 26.0
-            : 22.0;
-        return ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 132),
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                right: 0,
-                bottom: 0,
-                width: photoWidth,
-                child: const _HeroPhoto(),
-              ),
-              Positioned(
-                top: 0,
-                right: 0,
-                bottom: 0,
-                width: photoWidth,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        HomiziColors.white,
-                        HomiziColors.whiteVeil,
-                        HomiziColors.whiteClear,
-                      ],
-                      stops: [0, 0.14, 0.58],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, width * 0.28, 8),
-                child: _HeroCopy(headingSize: heading, host: host),
-              ),
-            ],
+    // UI kit (Dec 2026): big title on the page, then a rounded photo card.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _HeroCopy(headingSize: 30, host: host),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: const SizedBox(height: 170, child: _HeroPhoto()),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
@@ -279,7 +247,8 @@ class _HeroCopy extends StatelessWidget {
     final heading = TextStyle(
       fontFamily: 'PlusJakartaSans',
       fontSize: headingSize,
-      height: 1.05,
+      height: 1.08,
+      letterSpacing: -1,
       fontWeight: FontWeight.w800,
       color: HomiziColors.ink,
     );
@@ -302,7 +271,10 @@ class _HeroCopy extends StatelessWidget {
             context,
             host ? 'Reach verified tenants.' : 'Find your people.',
           ),
-          style: heading.copyWith(color: HomiziColors.accent),
+          style: heading.copyWith(
+            color: HomiziColors.primary,
+            fontStyle: FontStyle.italic,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -460,26 +432,11 @@ class _ActionGrid extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (signedIn) const HomeCustomSection(),
-        if (actions.length == 1)
-          _ActionCard(action: actions.first)
-        else
-          for (var index = 0; index < actions.length; index += 2) ...[
-            if (index > 0) const SizedBox(height: _gap),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: _ActionCard(action: actions[index])),
-                  const SizedBox(width: _gap),
-                  Expanded(
-                    child: index + 1 < actions.length
-                        ? _ActionCard(action: actions[index + 1])
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        // UI kit: one full-width card per action.
+        for (var index = 0; index < actions.length; index++) ...[
+          if (index > 0) const SizedBox(height: _gap),
+          _ActionCard(action: actions[index]),
+        ],
       ],
     );
   }
@@ -492,34 +449,41 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = HomiziColors.ink;
     final spoken = [
       homiziText(context, action.title),
       homiziText(context, action.subtitle),
     ].join('. ');
-    const titleStyle = TextStyle(
-      fontFamily: 'PlusJakartaSans',
-      fontSize: 15,
-      height: 1.15,
-      fontWeight: FontWeight.w800,
-      color: ink,
-    );
+    // Posting is the orange banner from the kit; other actions are white
+    // cards with an orange icon tile.
+    final banner = action.path == RoutePaths.postProperty;
+    final fg = banner ? HomiziColors.onPrimary : HomiziColors.ink;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_tileRadius),
-        boxShadow: const [
-          BoxShadow(
-            color: HomiziColors.shadow,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
+      decoration: banner
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const RadialGradient(
+                center: Alignment.topRight,
+                radius: 1.8,
+                colors: [
+                  HomiziColors.logoOrange,
+                  HomiziColors.primary,
+                  HomiziColors.brandRedOrange,
+                ],
+                stops: [0, 0.45, 1],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: HomiziColors.primary.withValues(alpha: 0.35),
+                  blurRadius: 24,
+                  spreadRadius: -8,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            )
+          : kitCardDecoration(),
       child: Material(
-        color: action.color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_tileRadius),
-        ),
+        color: HomiziColors.clear,
+        borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: action.cardKey,
@@ -527,154 +491,73 @@ class _ActionCard extends StatelessWidget {
           child: Semantics(
             button: true,
             label: spoken,
-            child: SizedBox(
-              width: double.infinity,
-              height: 176,
-              child: Stack(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+              child: Row(
                 children: [
-                  if (action.image != null) _TilePhoto(action: action),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 44, 14),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: banner
+                          ? HomiziColors.white.withValues(alpha: 0.2)
+                          : HomiziColors.primaryTint,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      action.icon,
+                      size: 24,
+                      color: banner
+                          ? HomiziColors.onPrimary
+                          : HomiziColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        DecoratedBox(
-                          decoration: const BoxDecoration(
-                            color: HomiziColors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(
-                              action.icon,
-                              size: 20,
-                              color: HomiziColors.accent,
-                            ),
+                        Text(
+                          homiziText(context, action.title),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 16,
+                            height: 1.2,
+                            fontWeight: FontWeight.w800,
+                            color: fg,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Stack(
-                          children: [
-                            Text(
-                              ' \n ',
-                              maxLines: 2,
-                              style: titleStyle.copyWith(
-                                color: HomiziColors.clear,
-                              ),
-                            ),
-                            Text(
-                              homiziText(context, action.title),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: titleStyle,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           homiziText(context, action.subtitle),
-                          maxLines: 3,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                            height: 1.3,
-                            fontWeight: FontWeight.w500,
-                            color: HomiziColors.inkSoft,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: banner
+                                ? HomiziColors.onPrimary
+                                : HomiziColors.muted,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const Positioned(
-                    right: 10,
-                    bottom: 10,
-                    child: ExcludeSemantics(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: HomiziColors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: HomiziColors.shadow,
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: Icon(
-                            Icons.chevron_right,
-                            size: 20,
-                            color: HomiziColors.ink,
-                          ),
-                        ),
-                      ),
+                  const SizedBox(width: 8),
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.chevron_right,
+                      color: banner
+                          ? HomiziColors.onPrimary
+                          : HomiziColors.muted,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TilePhoto extends StatelessWidget {
-  const _TilePhoto({required this.action});
-
-  final _HubAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    final asset = action.image;
-    if (asset == null) {
-      return const SizedBox.shrink();
-    }
-    return _EdgePhoto(asset: asset, fade: action.color);
-  }
-}
-
-class _EdgePhoto extends StatelessWidget {
-  const _EdgePhoto({required this.asset, required this.fade});
-
-  final String asset;
-  final Color fade;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _CoverPhoto(
-              asset: asset,
-              alignment: asset.endsWith('people.webp')
-                  ? Alignment.center
-                  : const Alignment(0, -0.15),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    fade,
-                    fade,
-                    fade.withValues(alpha: 0.82),
-                    fade.withValues(alpha: 0.28),
-                    fade.withValues(alpha: 0),
-                  ],
-                  stops: const [0, 0.32, 0.52, 0.74, 1],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

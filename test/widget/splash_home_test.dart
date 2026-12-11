@@ -78,7 +78,7 @@ void _expectHome(WidgetTester tester) {
 
 void _expectWelcome(WidgetTester tester) {
   expect(find.byKey(const Key('splash-search')), findsOneWidget);
-  expect(find.text('Homizi'), findsOneWidget);
+  expect(find.byKey(const Key('splash-wordmark')), findsOneWidget);
   expect(find.text('Find a home. Find your people.'), findsOneWidget);
   expect(find.text('Get started'), findsOneWidget);
   expect(find.text('I already have an account'), findsOneWidget);
