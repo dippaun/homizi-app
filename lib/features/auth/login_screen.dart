@@ -1233,28 +1233,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (phone)
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: HomiziColors.cautionWash,
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
-                  child: Icon(
-                    Icons.phone_iphone,
-                    color: HomiziColors.primary,
-                    size: 28,
-                  ),
-                ),
-              ),
-            )
-          else
-            const Center(child: OtpHeroBadge(size: 72)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Text(
             homiziText(
               context,
@@ -1263,10 +1242,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontWeight: FontWeight.w800,
-              fontSize: 24,
+              fontSize: 32,
+              height: 1.1,
+              letterSpacing: -1,
               color: HomiziColors.ink,
             ),
           ),
+          const SizedBox(height: 6),
           const SizedBox(height: 4),
           Text.rich(
             TextSpan(
@@ -1569,20 +1551,10 @@ class _AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: HomiziColors.line),
-        boxShadow: const [
-          BoxShadow(
-            color: HomiziColors.shadow,
-            blurRadius: 24,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
+    // UI kit (A3, A4): fields and buttons sit on the page, not in a card.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: child,
     );
   }
 }
