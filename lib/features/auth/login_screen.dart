@@ -285,6 +285,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   bool _isStagingTestMailbox(AppConfig config, String email) {
+    // A qa+ mailbox signs in with the test code through the edge function,
+    // so no email is sent. Other addresses still get the emailed code.
+    if (config.allowsQaServerSignIn && isStagingQaEmail(email)) {
+      return true;
+    }
     if (config.environment != AppEnvironment.staging ||
         !config.allowsStagingTestLogin) {
       return false;
