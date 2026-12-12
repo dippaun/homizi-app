@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/kit/handoff_icons.dart';
@@ -423,7 +424,10 @@ class HandoffPill extends StatelessWidget {
   final Key? pillKey;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      onTap == null ? _pill(context) : PressScale(child: _pill(context));
+
+  Widget _pill(BuildContext context) {
     final (bg, fg) = switch (tone) {
       HandoffTone.neutral => (HomiziColors.soft, const Color(0xFF3D444D)),
       HandoffTone.success => (HomiziColors.successWash, HomiziColors.success),
@@ -456,16 +460,23 @@ class HandoffPill extends StatelessWidget {
         ),
       ],
     );
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        key: pillKey,
-        onTap: onTap,
+    return AnimatedContainer(
+      duration: HomiziMotion.of(context, HomiziMotion.select),
+      curve: HomiziMotion.ease,
+      decoration: BoxDecoration(
+        color: bg,
         borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: child,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: pillKey,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: child,
+          ),
         ),
       ),
     );

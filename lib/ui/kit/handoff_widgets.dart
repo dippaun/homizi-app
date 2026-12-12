@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
 
@@ -684,8 +685,9 @@ class _PressScaleState extends State<PressScale> {
       onPointerUp: still ? null : (_) => setState(() => _down = false),
       onPointerCancel: still ? null : (_) => setState(() => _down = false),
       child: AnimatedScale(
-        scale: still || !_down ? 1 : 0.97,
-        duration: still ? Duration.zero : const Duration(milliseconds: 80),
+        scale: still || !_down ? 1 : HomiziMotion.pressScale,
+        duration: still ? Duration.zero : HomiziMotion.press,
+        curve: HomiziMotion.ease,
         child: widget.child,
       ),
     );

@@ -4,9 +4,10 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/fit/factor_row.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 Future<void> showWhyThisMatch(BuildContext context, FitResult fit) {
-  return showModalBottomSheet<void>(
+  return showHomiziSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: HomiziColors.white,

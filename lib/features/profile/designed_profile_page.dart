@@ -22,6 +22,7 @@ import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One profile page for every role.
@@ -754,7 +755,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       ('pg', 'PG owner', Icons.apartment_outlined),
       ('broker', 'Broker', Icons.badge_outlined),
     ];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showHomiziSheet<String>(
       context: context,
       useRootNavigator: true,
       backgroundColor: HomiziColors.white,
