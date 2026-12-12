@@ -40,12 +40,12 @@ final flatmateModeProvider = Provider<bool>((ref) {
 });
 
 /// Pages that list flats. Flatmate mode sends these to the Roommate page.
+/// Priorities stays open: flatmates set their match % there after sign-up.
 bool isFlatBrowsePath(String path) {
   const flatPaths = {
     '/home',
     '/explore',
     '/flats',
-    '/priorities',
     '/search',
     '/search/start',
     '/search/matches',
