@@ -167,6 +167,7 @@ void resetUserCaches(Ref ref) {
     ..invalidate(postContactProvider)
     ..invalidate(pgOwnerModeProvider)
     ..invalidate(ownerDocsProvider)
+    ..invalidate(ownLookingForProvider)
     ..invalidate(flatmateSearchAnswerProvider)
     ..invalidate(ownPublicNameProvider)
     ..invalidate(ownCityProvider)

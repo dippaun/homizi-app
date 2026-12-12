@@ -501,11 +501,15 @@ class _PlanStepperState extends State<PlanStepper> {
       return;
     }
     final after = GoRouterState.of(context).uri.queryParameters['after'];
-    if (after == 'post' || after == 'profile') {
+    if (after == 'post' || after == 'profile' || after == 'flats') {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(after == 'profile' ? RoutePaths.profile : RoutePaths.home);
+        context.go(switch (after) {
+          'profile' => RoutePaths.profile,
+          'flats' => RoutePaths.roommate,
+          _ => RoutePaths.home,
+        });
       }
       return;
     }
@@ -1195,7 +1199,9 @@ class RegistrationPlanScreen extends ConsumerWidget {
         // account is registered. Drop the gate's earlier "needs finish".
         ref.read(registrationBypassProvider.notifier).markDone();
         ref.invalidate(registrationGateProvider);
-        ref.invalidate(flatmateSearchAnswerProvider);
+        ref
+          ..invalidate(ownLookingForProvider)
+          ..invalidate(flatmateSearchAnswerProvider);
         // The bypass above skips the gate, and the gate is what loads the
         // saved role. Without this a new owner, broker or PG owner landed
         // on the seeker Home and footer until Profile was opened.
