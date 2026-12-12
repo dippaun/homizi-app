@@ -155,9 +155,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               );
         }
       }
-      if (ref.read(finderProvider).people.isEmpty) {
-        await ref.read(finderProvider.notifier).load();
+      if (!mounted) {
+        return;
       }
+      await ref.read(finderProvider.notifier).ensureLoaded();
     });
   }
 
