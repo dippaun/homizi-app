@@ -36,60 +36,45 @@ class SplitSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: tint,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Row(
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: HomiziColors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: accent.withValues(alpha: 0.35)),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(icon, color: accent, size: 20),
+          // UI kit: a quiet label and count above the block, no tinted
+          // pill. [icon], [tint] and [accent] stay for callers.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    homiziText(context, title),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: HomiziColors.field,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
                     child: Text(
-                      homiziText(context, title),
+                      '$count',
                       style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
                         color: HomiziColors.ink,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
                       ),
                     ),
                   ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: accent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        '$count',
-                        style: const TextStyle(
-                          color: HomiziColors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           if (children.isEmpty)
@@ -97,10 +82,7 @@ class SplitSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
               child: Text(
                 homiziText(context, emptyLine),
-                style: const TextStyle(
-                  color: HomiziColors.inkSoft,
-                  height: 1.35,
-                ),
+                style: const TextStyle(color: HomiziColors.muted, height: 1.4),
               ),
             )
           else

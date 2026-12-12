@@ -126,8 +126,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         children: [
           _BannerCard(
             cardKey: const Key('more-login'),
-            color: HomiziColors.ink,
-            ink: HomiziColors.white,
+            color: HomiziColors.glassStrong,
+            ink: HomiziColors.ink,
             icon: Icons.person_outline,
             title: signedIn ? 'Your account' : 'Login / Sign Up',
             subtitle: signedIn
@@ -154,7 +154,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ),
           const SizedBox(height: 12),
           Material(
-            color: HomiziColors.accentWash,
+            color: HomiziColors.field,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
               key: const Key('more-banner'),
