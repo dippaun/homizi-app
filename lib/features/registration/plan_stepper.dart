@@ -17,6 +17,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/registration/location_gate.dart';
+import 'package:homizi/features/registration/mobile_otp_field.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -683,7 +684,8 @@ class _PlanStepperState extends State<PlanStepper> {
           'city_multi' || 'locality_multi' => _places(field),
           'textarea' => _text(field, lines: 4),
           'time' => _time(field),
-          'phone' || 'email' || 'place' => _text(field, lines: 1),
+          'phone' => _phone(field),
+          'email' || 'place' => _text(field, lines: 1),
           'kyc' => _later(field, 'Verify later'),
           'photo' => _later(field, 'Add a photo later'),
           _ => _text(field, lines: 1),
@@ -1069,6 +1071,18 @@ class _PlanStepperState extends State<PlanStepper> {
       onChanged: (value) => _edit(field, value),
       keyboardType: lines > 1 ? TextInputType.multiline : TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
+    );
+  }
+
+  /// "Your mobile": the typed number plus real OTP by SMS or WhatsApp.
+  Widget _phone(RegistrationField field) {
+    final typed = _shown(field)?.toString() ?? '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _text(field, lines: 1),
+        RegistrationMobileOtp(typed: typed),
+      ],
     );
   }
 
