@@ -366,10 +366,10 @@ void main() {
       nextStep: 'tenant_search',
       nextKey: 'preferred_localities',
       steps: [
-        RegistrationStep(
+        const RegistrationStep(
           key: 'tenant_search',
           title: 'What are you looking for?',
-          fields: const [
+          fields: [
             RegistrationField(
               key: 'preferred_localities',
               label: 'Preferred areas',
