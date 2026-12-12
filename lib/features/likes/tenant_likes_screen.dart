@@ -65,9 +65,7 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
       if (!mounted) {
         return;
       }
-      if (ref.read(finderProvider).people.isEmpty) {
-        unawaited(ref.read(finderProvider.notifier).load());
-      }
+      unawaited(ref.read(finderProvider.notifier).ensureLoaded());
     });
   }
 

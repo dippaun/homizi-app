@@ -23,7 +23,7 @@ bool listingSharesHome(Listing listing) {
       kind.contains('roommate');
 }
 
-/// One seeker per host. The card uses the home's city, locality, and rent.
+/// One seeker per host, keyed by the host's account id. The card uses the home's city, locality, and rent.
 List<FinderPerson> seekersFromSharedHomes(
   List<Listing> listings, {
   String selfUserId = '',
@@ -59,7 +59,9 @@ FinderPerson _person(Listing listing) {
   final gallery = listing.photoAssets;
   return FinderPerson(
     seeker: RoommateSeeker(
-      id: 'share-${listing.hostUserId}',
+      // The host's real account id: likes, passes and the profile page all
+      // address a person by it. A made-up id sent nothing to the server.
+      id: listing.hostUserId.trim(),
       name: listing.hostDisplayName.trim(),
       age: 0,
       profession: listing.hostOccupation.trim().isEmpty
