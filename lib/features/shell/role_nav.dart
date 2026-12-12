@@ -330,6 +330,7 @@ List<ShellDestination> destinationsFor(
   required bool signedIn,
   bool showPriorities = true,
   bool flatmate = false,
+  bool flatsAlso = false,
 }) {
   if (!signedIn) {
     return guestDestinations;
@@ -342,6 +343,8 @@ List<ShellDestination> destinationsFor(
     // same as after sign-up, so the bar does not change between sessions.
     HomiziRole.tenant || null => seekerDestinations,
     HomiziRole.host || HomiziRole.broker => listerDestinations,
+    // Looking for a flatmate and for flats: the seeker bar, which has both.
+    HomiziRole.roommate when flatsAlso => seekerDestinations,
     HomiziRole.roommate => sharerDestinations,
   };
   if (showPriorities) {

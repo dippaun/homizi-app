@@ -186,6 +186,50 @@ abstract final class RegistrationRepository {
     _plans.clear();
   }
 
+  /// Saves the home types a flatmate-only person also searches for, next to
+  /// 'flatmate'. Every other answer stays stored. The row is the person's own
+  /// (`role_tenant` allows it), because the question "I am looking for" is
+  /// hidden from the question list for a flatmate-only person.
+  /// Throws [RegistrationSaveException] when it could not be saved.
+  static Future<void> saveFlatSearch(List<String> homeTypes) async {
+    final client = _client;
+    final id = userId;
+    if (client == null || id == null) {
+      throw const RegistrationSaveException('Sign in to save this.');
+    }
+    const homes = ['entire_home', 'private_room', 'shared_room', 'pg'];
+    final picked = [
+      for (final type in homes)
+        if (homeTypes.contains(type)) type,
+    ];
+    if (picked.isEmpty) {
+      throw const RegistrationSaveException('Pick at least one kind of home.');
+    }
+    try {
+      final rows = await client
+          .from('role_tenant')
+          .update({
+            'looking_for': ['flatmate', ...picked],
+          })
+          .eq('user_id', id)
+          .select('user_id');
+      if (rows.isEmpty) {
+        throw const RegistrationSaveException(
+          'Finish your sign-up first, then try again.',
+        );
+      }
+    } on RegistrationSaveException {
+      rethrow;
+    } on Object catch (error) {
+      debugPrint('role_tenant looking_for: $error');
+      throw const RegistrationSaveException(
+        'This could not be saved. Try again.',
+      );
+    }
+    // The question list changes with this answer.
+    _plans.clear();
+  }
+
   static Future<void> startRole(String role) async {
     final client = _client;
     final id = userId;

@@ -79,6 +79,7 @@ class HomiziBottomNav extends ConsumerWidget {
             signedIn: signedIn,
             showPriorities: !ref.watch(searchPrioritiesProvider).saved,
             flatmate: ref.watch(flatmateModeProvider),
+            flatsAlso: ref.watch(flatsAlsoProvider),
           );
     final selected = selectedNavIndex(destinations, path);
     // The bar paints its own surface into the bottom inset. An outer

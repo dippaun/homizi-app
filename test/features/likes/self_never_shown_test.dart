@@ -70,4 +70,14 @@ void main() {
     final flats = destinationsFor(HomiziRole.tenant, signedIn: true);
     expect(flats.any((d) => d.label == 'Search'), isTrue);
   });
+
+  test('a flatmate who also searches flats gets Home, Search and Roommate', () {
+    final bar = destinationsFor(
+      HomiziRole.roommate,
+      signedIn: true,
+      flatsAlso: true,
+    );
+    final labels = [for (final d in bar) d.label];
+    expect(labels, containsAll(['Home', 'Search', 'Roommate', 'Likes']));
+  });
 }
