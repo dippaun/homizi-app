@@ -19,6 +19,12 @@ class LearnedWeightsPanel extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final learned = ref.watch(learnedWeightsProvider);
+    // UI kit (C1): the panel shows only once likes and passes taught
+    // something, so a new account sees the ranked list first.
+    final rows = learned.asData?.value;
+    if (rows == null || rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: DecoratedBox(

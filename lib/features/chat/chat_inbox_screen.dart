@@ -205,9 +205,12 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: _FilterChips(
-                      selected: _filter,
-                      onSelected: (value) => setState(() => _filter = value),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _FilterChips(
+                        selected: _filter,
+                        onSelected: (value) => setState(() => _filter = value),
+                      ),
                     ),
                   ),
                   Expanded(child: _sections(context, visible, now)),
@@ -473,9 +476,10 @@ class _FilterChips extends StatelessWidget {
               onTap: () => onSelected(i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 9,
+                ),
                 decoration: BoxDecoration(
                   color: i == selected
                       ? HomiziColors.primary
