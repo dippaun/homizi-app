@@ -145,6 +145,47 @@ abstract final class RegistrationRepository {
     }
   }
 
+  /// Cities read from the device location this session, per account id.
+  /// Only the city name is kept. The point it came from never is.
+  static final _locationCities = <String, String>{};
+
+  /// The city this account saved from its location in this session, or null.
+  static String? get locationCityThisSession {
+    final id = userId;
+    return id == null ? null : _locationCities[id];
+  }
+
+  /// Saves the city read from the device location for the signed-in account
+  /// ([save_my_location_city]). It sets the city they live in and, for a
+  /// tenant with no search city yet, the city they search in. No coordinates
+  /// are sent. Throws [RegistrationSaveException] when it could not be saved.
+  static Future<void> saveLocationCity(String city, String role) async {
+    final client = _client;
+    final id = userId;
+    if (client == null || id == null) {
+      throw const RegistrationSaveException('Sign in to save your city.');
+    }
+    final name = city.trim();
+    if (name.isEmpty) {
+      throw const RegistrationSaveException('A city name is needed.');
+    }
+    final wire = RegistrationCodec.registrationRole(role);
+    try {
+      await client.rpc<void>(
+        'save_my_location_city',
+        params: {'p_city': name, 'p_role': ?wire},
+      );
+    } on Object catch (error) {
+      debugPrint('save_my_location_city: $error');
+      throw const RegistrationSaveException(
+        'Your city could not be saved. Try again.',
+      );
+    }
+    _locationCities[id] = name;
+    // The plan was read before the city existed.
+    _plans.clear();
+  }
+
   static Future<void> startRole(String role) async {
     final client = _client;
     final id = userId;
