@@ -4,7 +4,7 @@ On `main` at `482bcc6`, **201 of 981** Flutter tests failed, so CI was red on ev
 
 Search for `TEST_DEBT` to find them. Remove the skip when a test is fixed.
 
-On 9 Dec the 37 logic tests below were resolved (HOM-69). 155 widget tests are still skipped with `// TEST_DEBT`.
+On 9 Dec the 37 logic tests below were resolved (HOM-69). 154 widget tests are still skipped with `// TEST_DEBT`.
 
 ## Logic tests: reviewed 9 Dec 2026 (HOM-69), 37 of 37 resolved
 
@@ -115,14 +115,13 @@ Each skipped logic test was run on its own against `main`. **None is a real regr
 - `widget/slice_c_screens_test.dart`: profile hub shows the meter, activity, and role; deposit refund updates after a deduction and a reminder; notifications filter by category and dismiss on swipe; help search and a support ticket stay free of contact details
 - `widget/smart_tools_test.dart`: Smart Move shows disclaimer, maths, and interest confirm
 
-### Other assertion (42)
+### Other assertion (41)
 
 - `core/location/maps_location_fix_test.dart`: search distance filter a picked place filters by distanceKm
 - `core/security/secret_rules_test.dart`: brand reading colors meet contrast
 - `docs/staging_apply_next_test.dart`: staging_apply_next covers every migration after staging_apply
 - `widget/accessibility_scale_test.dart`: an empty locality error is tied to the locality field; home status stays usable at text scale 1.6
 - `widget/auth_entry_screen_test.dart`: signup confirms after the code
-- `widget/broker_flow_test.dart`: broker mode on the shared wizard adds authorisation and badge
 - `widget/discovery_contact_test.dart`: demo share and stop do not reveal contact details
 - `widget/hardening_screen_test.dart`: help and settings stay usable with larger text
 - `widget/listing_detail_redesign_test.dart`: report stays in the overflow menu and office can be added; nearby card opens the shared nearby page; a saved office shows the measured drive; a phone-verified member messages the poster without a sheet
