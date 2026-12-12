@@ -12,6 +12,7 @@ import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/discovery/listing_detail_screen.dart';
 import 'package:homizi/features/discovery/listing_detail_sections.dart';
+import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
@@ -322,6 +323,50 @@ void main() {
     },
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
+
+  testWidgets('the office commute shows time, distance and travel mode', (
+    tester,
+  ) async {
+    final repo = OfficeRepository(
+      local: MemoryOfficeStore([
+        const OfficeLocation(
+          id: 'office-1',
+          label: 'Manyata Tech Park',
+          transport: TransportMode.twoWheeler,
+          maxCommuteMinutes: 30,
+          latitude: 13.048,
+          longitude: 77.621,
+          primary: true,
+        ),
+      ]),
+      remote: const SkippingOfficeRemote(),
+    );
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          officeRepositoryProvider.overrideWithValue(repo),
+          locationServiceProvider.overrideWithValue(_MeasuredLocation()),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: Scaffold(
+            body: ListingOfficeCommute(
+              point: const GeoPoint(12.935, 77.624),
+              place: 'Koramangala, Bengaluru',
+              onMeasured: (minutes, max) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('18 min (5.8 km) · Two Wheeler'), findsOneWidget);
+  });
 
   testWidgets(
     'a phone-verified member messages the poster without a sheet',

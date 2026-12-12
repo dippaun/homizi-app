@@ -790,7 +790,8 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
             latitude: point.latitude,
             longitude: point.longitude,
           ),
-          mode: TransportMode.car,
+          // The way they said they travel at sign-up.
+          mode: office.transport,
         );
     if (!mounted) {
       return;
@@ -850,6 +851,8 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
                 fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(height: 4),
+            _measuredLine(context, office.transport),
             const SizedBox(height: 8),
             CommuteRouteMap(
               mapsApiKey: ref.watch(appConfigProvider).mapsApiKey,
@@ -877,6 +880,47 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
             ),
         ],
       ),
+    );
+  }
+
+  /// "18 min (5.8 km) by Two Wheeler" from the office to this home.
+  Widget _measuredLine(BuildContext context, TransportMode mode) {
+    if (_waiting) {
+      return const SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    final line = _line;
+    final measured = line != null && line != distanceUnavailableLabel;
+    return Row(
+      children: [
+        Icon(
+          switch (mode) {
+            TransportMode.twoWheeler => Icons.two_wheeler,
+            TransportMode.publicTransport => Icons.directions_transit_outlined,
+            TransportMode.walk => Icons.directions_walk,
+            TransportMode.car => Icons.directions_car_outlined,
+          },
+          color: HomiziColors.logoOrange,
+          size: 18,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            measured
+                ? '${homiziText(context, line)} · ${homiziText(context, mode.label)}'
+                : homiziText(context, line ?? distanceUnavailableLabel),
+            key: const Key('listing-office-minutes'),
+            style: const TextStyle(
+              color: HomiziColors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
