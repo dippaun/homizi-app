@@ -48,7 +48,7 @@ reset role;
 select tests.authenticate_as('s26_tenant');
 set local role authenticated;
 select public.start_role_registration('tenant');
-select public.save_registration_answer('tenant', 'search_city', to_jsonb('Ahmedabad'::text), false::boolean);
+select public.save_my_location_city('Ahmedabad', 'tenant');
 
 select is(
   public.save_my_requirement(null, tests.s26_post() - 'lease_months') ->> 'error',
@@ -242,12 +242,12 @@ begin
   perform public.save_linked_registration_answer('tenant', 'consent_privacy', 'true'::jsonb);
   perform public.save_linked_registration_answer('tenant', 'consent_contact', 'true'::jsonb);
   perform public.save_registration_answer('tenant', 'public_name', to_jsonb('S26 Tenant'::text), false::boolean);
-  perform public.save_registration_answer('tenant', 'current_city', to_jsonb('Ahmedabad'::text), false::boolean);
+  perform public.save_my_location_city('Ahmedabad', 'tenant');
   perform public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'looking_for', p_looking, false::boolean);
   perform public.save_registration_answer('tenant', 'preferred_localities', '["Navrangpura"]'::jsonb, false::boolean);
-  perform public.save_registration_answer('tenant', 'search_city', to_jsonb('Ahmedabad'::text), false::boolean);
+  perform public.save_my_location_city('Ahmedabad', 'tenant');
   perform public.save_registration_answer('tenant', 'bhk_preference', '["2bhk"]'::jsonb, false::boolean);
   perform public.save_registration_answer('tenant', 'budget_max', to_jsonb(15000), false::boolean);
   perform public.save_registration_answer('tenant', 'move_in_date', to_jsonb('2027-01-15'::text), false::boolean);

@@ -1959,6 +1959,30 @@ abstract final class RegistrationRepository {
   /// Saves the tenant's own yes or no to "find me as a flatmate". It writes
   /// that one flag only. What the tenant is looking for stays exactly as they
   /// answered it, because the finder lists every opted-in tenant.
+  /// True when this build talks to Supabase. Tests and demo builds run
+  /// without it, and then nothing is read or saved.
+  static bool get isLive => _client != null;
+
+  /// Saves the city read from the phone's location (`save_my_location_city`).
+  /// [role] starts that role first so a tenant's search city is set too.
+  /// Returns false when the save fails.
+  static Future<bool> saveLocationCity(String city, {String? role}) async {
+    final client = _client;
+    if (client == null || userId == null) {
+      return false;
+    }
+    try {
+      await client.rpc<void>(
+        'save_my_location_city',
+        params: {'p_city': city, 'p_role': ?role},
+      );
+      return true;
+    } on Object catch (error) {
+      debugPrint('save_my_location_city: $error');
+      return false;
+    }
+  }
+
   static Future<void> setRoommateSeeker(bool posted) async {
     final id = userId;
     final client = _client;
