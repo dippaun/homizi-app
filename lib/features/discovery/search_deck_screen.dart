@@ -95,7 +95,8 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
                       key: const Key('search-count'),
                       style: const TextStyle(
                         fontFamily: 'PlusJakartaSans',
-                        fontSize: 19,
+                        fontSize: 26,
+                        letterSpacing: -0.6,
                         fontWeight: FontWeight.w800,
                         color: HomiziColors.ink,
                       ),

@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
@@ -145,8 +144,6 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          const HomiziMark(size: 36),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,17 +152,19 @@ class _Header extends StatelessWidget {
                   homiziText(context, title),
                   key: const Key('priority-title'),
                   style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
                     color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 26,
+                    letterSpacing: -0.6,
                   ),
                 ),
                 Text(
                   homiziText(context, roleLine),
                   key: const Key('priority-role'),
                   style: const TextStyle(
-                    color: HomiziColors.inkSoft,
-                    fontWeight: FontWeight.w600,
+                    color: HomiziColors.muted,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -184,16 +183,10 @@ class _DragHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const Key('priority-drag-hint'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: HomiziColors.accentWash,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Row(
         children: [
-          const Icon(Icons.touch_app_outlined, color: HomiziColors.logoOrange),
-          const SizedBox(width: 8),
           Expanded(
             child: Text(
               homiziText(
@@ -201,9 +194,9 @@ class _DragHint extends StatelessWidget {
                 'Drag and drop ≡ to set the priority order (P1 = highest). Tap a row to change it, tap the chip to make it a must-have.',
               ),
               style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+                color: HomiziColors.muted,
+                fontSize: 12.5,
+                height: 1.4,
               ),
             ),
           ),
@@ -483,13 +476,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
           title: 'What matters most to you?',
           roleLine: 'Tenant / Flatmate',
         ),
-        Text(
-          homiziText(
-            context,
-            'Your answers are already filled in from sign-up. Put the most important at the top and mark anything you will not compromise on.',
-          ),
-          style: handoffLabel.copyWith(fontSize: 14, height: 1.4),
-        ),
+
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -501,7 +488,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         PriorityTabs(
           index: _tab,
           labels: const [
-            ('Priorities & preferences', Icons.gps_fixed, 'priority-tab-ranks'),
+            ('Priorities', Icons.gps_fixed, 'priority-tab-ranks'),
             (
               'Lifestyle & habits',
               Icons.eco_outlined,

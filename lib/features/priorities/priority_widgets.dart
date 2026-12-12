@@ -298,66 +298,57 @@ class PriorityTabs extends StatelessWidget {
   final List<(String, IconData, String)> labels;
   final ValueChanged<int> onChanged;
 
+  // UI kit (C1): grey track, the picked part is ink with white text.
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: Material(
-              color: i == index ? null : HomiziColors.soft,
-              borderRadius: BorderRadius.circular(14),
-              child: Ink(
-                decoration: i == index
-                    ? BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [HomiziColors.accent, HomiziColors.accent],
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                      )
-                    : null,
-                child: InkWell(
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: HomiziColors.field,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == index,
+                child: GestureDetector(
                   key: Key(labels[i].$3),
-                  borderRadius: BorderRadius.circular(14),
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(i),
-                  child: Padding(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    constraints: const BoxConstraints(minHeight: 42),
+                    alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 12,
+                      horizontal: 8,
+                      vertical: 8,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          labels[i].$2,
-                          size: 18,
-                          color: i == index
-                              ? HomiziColors.white
-                              : HomiziColors.success,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            homiziText(context, labels[i].$1),
-                            style: TextStyle(
-                              color: i == index
-                                  ? HomiziColors.white
-                                  : HomiziColors.ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
+                    decoration: BoxDecoration(
+                      color: i == index ? HomiziColors.ink : null,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Text(
+                      homiziText(context, labels[i].$1),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: i == index
+                            ? HomiziColors.white
+                            : HomiziColors.muted,
+                        fontWeight: i == index
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
-      ],
+      ),
     );
   }
 }
