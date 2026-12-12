@@ -72,6 +72,7 @@ class SavedScreen extends ConsumerWidget {
               status: status,
               loadingMessage: 'Loading saved homes…',
               emptyTitle: 'No saved homes',
+              emptyAnimation: HomiziAnim.emptyListings,
               emptyMessage:
                   'Bookmark a listing from Explore. In demo mode the bookmark stays on this device. A server save cannot be deleted from this build.',
               errorTitle: 'Saved homes did not load',

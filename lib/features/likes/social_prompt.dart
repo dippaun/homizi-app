@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 /// In-app notice for a new interest or a new match.
 class SocialPrompt {
@@ -114,6 +117,9 @@ Future<void> showSocialPrompt(
   WidgetRef ref,
   SocialPrompt prompt,
 ) {
+  if (prompt.match) {
+    unawaited(playHomiziAnimation(context, HomiziAnim.itsAMatch, size: 280));
+  }
   final listingId = prompt.listingId?.trim() ?? '';
   final listing = prompt.listingTitle?.trim() ?? '';
   final title = prompt.match

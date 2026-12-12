@@ -6,6 +6,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 import 'package:homizi/ui/kit/real_life_icons.dart';
 
 enum ViewStatus { ready, loading, empty, error }
@@ -93,10 +94,16 @@ class LoadingState extends StatelessWidget {
             children: [
               const HomiziMark(size: 56),
               const SizedBox(height: 20),
-              const SizedBox(
-                width: 48,
-                height: 48,
-                child: CircularProgressIndicator(strokeWidth: 4),
+              const HomiziAnimation(
+                HomiziAnim.searchingLoader,
+                repeat: true,
+                width: 120,
+                height: 120,
+                fallback: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: CircularProgressIndicator(strokeWidth: 4),
+                ),
               ),
               const SizedBox(height: 16),
               Text(homiziText(context, message), textAlign: TextAlign.center),
@@ -115,8 +122,12 @@ class EmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.pictureOnly = false,
+    this.animation,
     super.key,
   });
+
+  /// A file in \`assets/animations/\` that replaces the picture when present.
+  final String? animation;
 
   final String title;
   final String message;
@@ -138,36 +149,7 @@ class EmptyState extends StatelessWidget {
             children: [
               if (HomiziMotionHooks.emptyIllustration case final hook?)
                 hook(context),
-              if (!pictureOnly) ...[
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: HomiziColors.logoOrange.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Icon(
-                    RealLifeIcons.house,
-                    color: HomiziColors.logoOrange,
-                    size: 30,
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  'assets/photos/living_04.webp',
-                  height: pictureOnly ? 180 : 96,
-                  width: pictureOnly ? 260 : 160,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              if (!pictureOnly) ...[
-                const SizedBox(height: 16),
-                const HomiziMark(),
-              ],
+              _picture(context),
               const SizedBox(height: 12),
               Text(
                 homiziText(context, title),
@@ -187,6 +169,52 @@ class EmptyState extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _picture(BuildContext context) {
+    final picture = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!pictureOnly) ...[
+          Container(
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: HomiziColors.logoOrange.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              RealLifeIcons.house,
+              color: HomiziColors.logoOrange,
+              size: 30,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.asset(
+            'assets/photos/living_04.webp',
+            height: pictureOnly ? 180 : 96,
+            width: pictureOnly ? 260 : 160,
+            fit: BoxFit.cover,
+          ),
+        ),
+        if (!pictureOnly) ...[const SizedBox(height: 16), const HomiziMark()],
+      ],
+    );
+    final name = animation;
+    if (name == null) {
+      return picture;
+    }
+    return HomiziAnimation(
+      name,
+      repeat: true,
+      width: 200,
+      height: 200,
+      fallback: picture,
     );
   }
 }
@@ -278,10 +306,14 @@ class AsyncStateBody extends StatelessWidget {
     this.emptyActionLabel,
     this.onEmptyAction,
     this.skeleton,
+    this.emptyAnimation,
     super.key,
   });
 
   final ViewStatus status;
+
+  /// Animation file shown in the empty state when it exists.
+  final String? emptyAnimation;
 
   /// Shown instead of the spinner while loading: an empty placeholder in the
   /// shape of the content, never demo data.
@@ -322,6 +354,7 @@ class AsyncStateBody extends StatelessWidget {
             LoadingState(message: loadingMessage),
       ViewStatus.empty => EmptyState(
         title: emptyTitle,
+        animation: emptyAnimation,
         message: emptyMessage,
         actionLabel: emptyActionLabel,
         onAction: onEmptyAction,
