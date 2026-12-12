@@ -52,7 +52,7 @@ class ShellDestination {
             path == RoutePaths.searchMatches ||
             path == RoutePaths.filters,
       'Homes' => path == RoutePaths.flats || path == RoutePaths.explore,
-      'Roommate' =>
+      'Roommate' || 'Roommates' =>
         path == RoutePaths.roommates ||
             path == RoutePaths.roommate ||
             path.startsWith('${RoutePaths.roomie}/') ||
@@ -65,16 +65,25 @@ class ShellDestination {
         path == RoutePaths.seekers ||
             path == RoutePaths.matches ||
             path.startsWith('${RoutePaths.seekers}/'),
+      'My Listings' =>
+        path == RoutePaths.ownerDashboard ||
+            path.startsWith('${RoutePaths.ownerDashboard}/'),
       'Matches' =>
-        path == RoutePaths.matches ||
+        path == RoutePaths.hostTopMatches ||
+            path.startsWith('${RoutePaths.hostTopMatches}/') ||
+            path == RoutePaths.matches ||
             path == RoutePaths.seekers ||
             path.startsWith('${RoutePaths.seekers}/'),
-      'Chat' =>
-        path == RoutePaths.chats || path.startsWith('${RoutePaths.chats}/'),
-      'Likes' =>
-        path == RoutePaths.likes ||
-            path == RoutePaths.chats ||
-            path.startsWith('${RoutePaths.chats}/'),
+      'Listings' =>
+        path == RoutePaths.brokerListings ||
+            path.startsWith('${RoutePaths.brokerListings}/'),
+      'Leads' =>
+        path == RoutePaths.brokerLeads ||
+            path.startsWith('${RoutePaths.brokerLeads}/'),
+      'My PG' => path == RoutePaths.postPg,
+      'Enquiries' => path == RoutePaths.pgEnquiries,
+      'Chat' || 'Chats' => isChatPath(path),
+      'Likes' => path == RoutePaths.likes,
       'Profile' =>
         path == RoutePaths.profile ||
             path == RoutePaths.profileMe ||
@@ -85,7 +94,19 @@ class ShellDestination {
   }
 }
 
-/// Tenant and home-seeker. Search Properties lives only on this bar.
+/// The chat inbox and any chat page under it.
+bool isChatPath(String location) {
+  final path = location.split('?').first;
+  return path == RoutePaths.chats || path.startsWith('${RoutePaths.chats}/');
+}
+
+/// The chats section of a seeker: the inbox, a chat page, or Likes.
+bool isChatSectionPath(String location) {
+  final path = location.split('?').first;
+  return isChatPath(path) || path == RoutePaths.likes;
+}
+
+/// Tenant looking for a home only. Priorities goes once it is saved.
 const seekerDestinations = <ShellDestination>[
   ShellDestination(
     label: 'Home',
@@ -100,22 +121,16 @@ const seekerDestinations = <ShellDestination>[
     path: RoutePaths.explore,
   ),
   ShellDestination(
+    label: 'Chats',
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
+    path: RoutePaths.chats,
+  ),
+  ShellDestination(
     label: 'Priorities',
     icon: Icons.low_priority_outlined,
     selectedIcon: Icons.low_priority,
     path: RoutePaths.priorities,
-  ),
-  ShellDestination(
-    label: 'Roommate',
-    icon: Icons.groups_outlined,
-    selectedIcon: Icons.groups,
-    path: RoutePaths.roommate,
-  ),
-  ShellDestination(
-    label: 'Likes',
-    icon: Icons.favorite_border,
-    selectedIcon: Icons.favorite,
-    path: RoutePaths.likes,
   ),
   ShellDestination(
     label: 'Profile',
@@ -126,8 +141,8 @@ const seekerDestinations = <ShellDestination>[
   ),
 ];
 
-/// Property partner after they have posted a property. Home, Chat, Profile.
-const partnerLiveDestinations = <ShellDestination>[
+/// Looking for a flatmate only. People, no flats.
+const flatmateDestinations = <ShellDestination>[
   ShellDestination(
     label: 'Home',
     icon: Icons.home_outlined,
@@ -135,7 +150,181 @@ const partnerLiveDestinations = <ShellDestination>[
     path: RoutePaths.home,
   ),
   ShellDestination(
-    label: 'Chat',
+    label: 'Roommate',
+    icon: Icons.groups_outlined,
+    selectedIcon: Icons.groups,
+    path: RoutePaths.roommate,
+  ),
+  ShellDestination(
+    label: 'Chats',
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
+    path: RoutePaths.chats,
+  ),
+  ShellDestination(
+    label: 'Profile',
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+    path: RoutePaths.profile,
+    signedOutPath: RoutePaths.more,
+  ),
+];
+
+/// Tenant who is also looking for a flatmate. Priorities goes once saved.
+const tenantFlatmateDestinations = <ShellDestination>[
+  ShellDestination(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+    path: RoutePaths.home,
+  ),
+  ShellDestination(
+    label: 'Search',
+    icon: Icons.search,
+    selectedIcon: Icons.search,
+    path: RoutePaths.explore,
+  ),
+  ShellDestination(
+    label: 'Chats',
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
+    path: RoutePaths.chats,
+  ),
+  ShellDestination(
+    label: 'Roommates',
+    icon: Icons.groups_outlined,
+    selectedIcon: Icons.groups,
+    path: RoutePaths.roommate,
+  ),
+  ShellDestination(
+    label: 'Priorities',
+    icon: Icons.low_priority_outlined,
+    selectedIcon: Icons.low_priority,
+    path: RoutePaths.priorities,
+  ),
+  ShellDestination(
+    label: 'Profile',
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+    path: RoutePaths.profile,
+    signedOutPath: RoutePaths.more,
+  ),
+];
+
+/// Seekers on the chats section: the inbox, a chat, or Likes.
+const chatSectionDestinations = <ShellDestination>[
+  ShellDestination(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+    path: RoutePaths.home,
+  ),
+  ShellDestination(
+    label: 'Chats',
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
+    path: RoutePaths.chats,
+  ),
+  ShellDestination(
+    label: 'Likes',
+    icon: Icons.favorite_border,
+    selectedIcon: Icons.favorite,
+    path: RoutePaths.likes,
+  ),
+];
+
+/// Owner (host). Their listings, matching seekers, and chats.
+const ownerDestinations = <ShellDestination>[
+  ShellDestination(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+    path: RoutePaths.home,
+  ),
+  ShellDestination(
+    label: 'My Listings',
+    icon: Icons.home_work_outlined,
+    selectedIcon: Icons.home_work,
+    path: RoutePaths.ownerDashboard,
+  ),
+  ShellDestination(
+    label: 'Matches',
+    icon: Icons.people_outline,
+    selectedIcon: Icons.people,
+    path: RoutePaths.hostTopMatches,
+  ),
+  ShellDestination(
+    label: 'Chats',
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
+    path: RoutePaths.chats,
+  ),
+  ShellDestination(
+    label: 'Profile',
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+    path: RoutePaths.profile,
+    signedOutPath: RoutePaths.more,
+  ),
+];
+
+/// Broker, on the desk and after posting. Listings, leads, and chats.
+const brokerDestinations = <ShellDestination>[
+  ShellDestination(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+    path: RoutePaths.home,
+  ),
+  ShellDestination(
+    label: 'Listings',
+    icon: Icons.home_work_outlined,
+    selectedIcon: Icons.home_work,
+    path: RoutePaths.brokerListings,
+  ),
+  ShellDestination(
+    label: 'Leads',
+    icon: Icons.inbox_outlined,
+    selectedIcon: Icons.inbox,
+    path: RoutePaths.brokerLeads,
+  ),
+  ShellDestination(
+    label: 'Chats',
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
+    path: RoutePaths.chats,
+  ),
+  ShellDestination(
+    label: 'Profile',
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+    path: RoutePaths.profile,
+    signedOutPath: RoutePaths.more,
+  ),
+];
+
+/// PG owner. Their PG, its join enquiries, and chats.
+const pgOwnerDestinations = <ShellDestination>[
+  ShellDestination(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+    path: RoutePaths.home,
+  ),
+  ShellDestination(
+    label: 'My PG',
+    icon: Icons.meeting_room_outlined,
+    selectedIcon: Icons.meeting_room,
+    path: RoutePaths.postPg,
+  ),
+  ShellDestination(
+    label: 'Enquiries',
+    icon: Icons.inbox_outlined,
+    selectedIcon: Icons.inbox,
+    path: RoutePaths.pgEnquiries,
+  ),
+  ShellDestination(
+    label: 'Chats',
     icon: Icons.chat_bubble_outline,
     selectedIcon: Icons.chat_bubble,
     path: RoutePaths.chats,
@@ -145,35 +334,6 @@ const partnerLiveDestinations = <ShellDestination>[
     icon: Icons.person_outline,
     selectedIcon: Icons.person,
     path: RoutePaths.profileMe,
-    signedOutPath: RoutePaths.more,
-  ),
-];
-
-/// Property partner desk. Home, listings, enquiries, and profile.
-const partnerDestinations = <ShellDestination>[
-  ShellDestination(
-    label: 'Home',
-    icon: Icons.home_outlined,
-    selectedIcon: Icons.home,
-    path: RoutePaths.postPartnerHome,
-  ),
-  ShellDestination(
-    label: 'Listings',
-    icon: Icons.home_work_outlined,
-    selectedIcon: Icons.home_work,
-    path: RoutePaths.postPartnerListings,
-  ),
-  ShellDestination(
-    label: 'Enquiries',
-    icon: Icons.inbox_outlined,
-    selectedIcon: Icons.inbox,
-    path: RoutePaths.postPartnerEnquiries,
-  ),
-  ShellDestination(
-    label: 'Profile',
-    icon: Icons.person_outline,
-    selectedIcon: Icons.person,
-    path: RoutePaths.profile,
     signedOutPath: RoutePaths.more,
   ),
 ];
@@ -221,81 +381,6 @@ const sharerDestinations = <ShellDestination>[
   ),
 ];
 
-/// Looking for a flatmate. People only: the Roommate page and Likes, no flats.
-const flatmateDestinations = <ShellDestination>[
-  ShellDestination(
-    label: 'Roommate',
-    icon: Icons.groups_outlined,
-    selectedIcon: Icons.groups,
-    path: RoutePaths.roommate,
-  ),
-  ShellDestination(
-    label: 'Likes',
-    icon: Icons.favorite_border,
-    selectedIcon: Icons.favorite,
-    path: RoutePaths.likes,
-  ),
-  ShellDestination(
-    label: 'Profile',
-    icon: Icons.person_outline,
-    selectedIcon: Icons.person,
-    path: RoutePaths.profile,
-    signedOutPath: RoutePaths.more,
-  ),
-];
-
-/// PG owner. Home, chats, and the main profile. No search or matches tab.
-const pgOwnerDestinations = <ShellDestination>[
-  ShellDestination(
-    label: 'Home',
-    icon: Icons.home_outlined,
-    selectedIcon: Icons.home,
-    path: RoutePaths.home,
-  ),
-  ShellDestination(
-    label: 'Chat',
-    icon: Icons.chat_bubble_outline,
-    selectedIcon: Icons.chat_bubble,
-    path: RoutePaths.chats,
-  ),
-  ShellDestination(
-    label: 'Profile',
-    icon: Icons.person_outline,
-    selectedIcon: Icons.person,
-    path: RoutePaths.profileMe,
-    signedOutPath: RoutePaths.more,
-  ),
-];
-
-/// Host, owner, and property partner. Seekers and Liked only — no tenant tabs.
-const listerDestinations = <ShellDestination>[
-  ShellDestination(
-    label: 'Home',
-    icon: Icons.home_outlined,
-    selectedIcon: Icons.home,
-    path: RoutePaths.home,
-  ),
-  ShellDestination(
-    label: 'Seekers',
-    icon: Icons.groups_outlined,
-    selectedIcon: Icons.groups,
-    path: RoutePaths.seekers,
-  ),
-  ShellDestination(
-    label: 'Liked',
-    icon: Icons.favorite_border,
-    selectedIcon: Icons.favorite,
-    path: RoutePaths.likes,
-  ),
-  ShellDestination(
-    label: 'Profile',
-    icon: Icons.person_outline,
-    selectedIcon: Icons.person,
-    path: RoutePaths.profile,
-    signedOutPath: RoutePaths.more,
-  ),
-];
-
 /// Signed-out chrome. Homes is the flats swipe deck. No Search, no Priorities.
 const guestDestinations = <ShellDestination>[
   ShellDestination(
@@ -325,14 +410,26 @@ const guestDestinations = <ShellDestination>[
   ),
 ];
 
+/// The bar for a signed-in or signed-out person.
+///
+/// [flatmate] is a flatmate-only search. [tenantFlatmate] is a tenant who
+/// searches homes and flatmates both. [chatSection] is true on the chats
+/// pages and Likes: seekers get Home, Chats and Likes there, and every other
+/// role keeps its own bar.
 List<ShellDestination> destinationsFor(
   HomiziRole? role, {
   required bool signedIn,
   bool showPriorities = true,
   bool flatmate = false,
+  bool tenantFlatmate = false,
+  bool chatSection = false,
 }) {
   if (!signedIn) {
     return guestDestinations;
+  }
+  final seeker = flatmate || role == HomiziRole.tenant || role == null;
+  if (seeker && chatSection) {
+    return chatSectionDestinations;
   }
   if (flatmate) {
     return flatmateDestinations;
@@ -340,8 +437,10 @@ List<ShellDestination> destinationsFor(
   final destinations = switch (role) {
     // A signed-in account whose role has not loaded yet is a seeker, the
     // same as after sign-up, so the bar does not change between sessions.
-    HomiziRole.tenant || null => seekerDestinations,
-    HomiziRole.host || HomiziRole.broker => listerDestinations,
+    HomiziRole.tenant ||
+    null => tenantFlatmate ? tenantFlatmateDestinations : seekerDestinations,
+    HomiziRole.host => ownerDestinations,
+    HomiziRole.broker => brokerDestinations,
     HomiziRole.roommate => sharerDestinations,
   };
   if (showPriorities) {

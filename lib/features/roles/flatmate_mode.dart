@@ -23,6 +23,53 @@ final flatmateSearchAnswerProvider = FutureProvider<bool>((ref) async {
   return ref.read(personalizationProvider).lookingFor == 'flatmate';
 });
 
+/// True when the signed-in tenant searches homes and also a flatmate: their
+/// own saved "looking for" has a flatmate plus a home type, or they chose to
+/// be discoverable as a flatmate. Only saved answers count.
+final tenantFlatmateAnswerProvider = FutureProvider<bool>((ref) async {
+  final uid = ref.watch(sessionProvider.select((session) => session.userId));
+  if (uid == null || uid.isEmpty) {
+    return false;
+  }
+  final tenant = await RegistrationRepository.ownTenant();
+  return tenantSearchesHomesAndFlatmates(
+    lookingFor: tenant?['looking_for'],
+    discoverable: tenant?['discoverable_as_flatmate'],
+  );
+});
+
+/// Pure rule behind [tenantFlatmateAnswerProvider].
+bool tenantSearchesHomesAndFlatmates({
+  Object? lookingFor,
+  Object? discoverable,
+}) {
+  final values = <String>[
+    if (lookingFor is List) ...lookingFor.map((item) => item.toString()),
+  ];
+  const homes = {'entire_home', 'private_room', 'shared_room', 'pg'};
+  final wantsHomes = values.any(homes.contains);
+  if (values.contains('flatmate') && wantsHomes) {
+    return true;
+  }
+  return discoverable == true && !specFlatmateSearch(values);
+}
+
+/// A tenant who searches homes and also a flatmate. Never true for a
+/// flatmate-only search, and never for another role.
+final tenantFlatmateModeProvider = Provider<bool>((ref) {
+  if (!ref.watch(signedInProvider)) {
+    return false;
+  }
+  final role = ref.watch(currentRoleProvider);
+  if (role != HomiziRole.tenant && role != null) {
+    return false;
+  }
+  if (ref.watch(flatmateModeProvider)) {
+    return false;
+  }
+  return ref.watch(tenantFlatmateAnswerProvider).asData?.value ?? false;
+});
+
 /// Looking for a flatmate: the app shows people (the Roommate page and Likes)
 /// and never flats. Looking for flats keeps the home search.
 final flatmateModeProvider = Provider<bool>((ref) {

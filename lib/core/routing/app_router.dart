@@ -766,6 +766,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: RoutePaths.pgEnquiries,
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const PgOwnerHome(enquiriesOnly: true)),
+      ),
+      GoRoute(
         path: RoutePaths.postRoom,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const RoomShareStart()),

@@ -14,8 +14,13 @@ import 'package:homizi/features/shared_home/host_shared_home_screen.dart';
 /// PG owner's own homes and real join requests.
 ///
 /// Demo tenant homes never appear here.
+///
+/// [enquiriesOnly] opens the same join requests on their own, for the
+/// Enquiries tab.
 class PgOwnerHome extends ConsumerWidget {
-  const PgOwnerHome({super.key});
+  const PgOwnerHome({super.key, this.enquiriesOnly = false});
+
+  final bool enquiriesOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +32,7 @@ class PgOwnerHome extends ConsumerWidget {
     ];
     final requests = ref.watch(hostJoinRequestsProvider);
     return Scaffold(
-      key: const Key('pg-owner-home'),
+      key: Key(enquiriesOnly ? 'pg-owner-enquiries' : 'pg-owner-home'),
       backgroundColor: HomiziColors.soft,
       appBar: const PostPropertyBar(),
       body: ListView(
@@ -35,29 +40,32 @@ class PgOwnerHome extends ConsumerWidget {
         children: [
           const PosterKindBadge(kind: posterPg),
           const SizedBox(height: 10),
-          Text(
-            homiziText(context, 'Your PGs'),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (published.isEmpty)
-            _EmptyPg(onAdd: () => context.push('${RoutePaths.postPg}?list=1'))
-          else
-            for (final home in published)
-              _PgCard(
-                title: home.listing.title,
-                place: '${home.listing.locality}, ${home.listing.city}',
-                rent: home.listing.rentInr,
-                onTap: () => context.push(RoutePaths.listing(home.listing.id)),
+          if (!enquiriesOnly) ...[
+            Text(
+              homiziText(context, 'Your PGs'),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: HomiziColors.ink,
               ),
-          const SizedBox(height: 18),
+            ),
+            const SizedBox(height: 12),
+            if (published.isEmpty)
+              _EmptyPg(onAdd: () => context.push('${RoutePaths.postPg}?list=1'))
+            else
+              for (final home in published)
+                _PgCard(
+                  title: home.listing.title,
+                  place: '${home.listing.locality}, ${home.listing.city}',
+                  rent: home.listing.rentInr,
+                  onTap: () =>
+                      context.push(RoutePaths.listing(home.listing.id)),
+                ),
+          ],
+          if (!enquiriesOnly) const SizedBox(height: 18),
           Text(
-            homiziText(context, 'Requests'),
+            homiziText(context, enquiriesOnly ? 'Enquiries' : 'Requests'),
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontSize: 20,

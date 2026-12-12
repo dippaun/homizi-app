@@ -60,13 +60,16 @@ void main() {
     expect(ids, [other]);
   });
 
-  test('flatmate mode shows people only: Roommate, Likes, Profile', () {
+  test('flatmate mode shows people only: Home, Roommate, Chats, Profile', () {
     final bar = destinationsFor(
       HomiziRole.tenant,
       signedIn: true,
       flatmate: true,
     );
-    expect([for (final d in bar) d.label], ['Roommate', 'Likes', 'Profile']);
+    expect(
+      [for (final d in bar) d.label],
+      ['Home', 'Roommate', 'Chats', 'Profile'],
+    );
     final flats = destinationsFor(HomiziRole.tenant, signedIn: true);
     expect(flats.any((d) => d.label == 'Search'), isTrue);
   });

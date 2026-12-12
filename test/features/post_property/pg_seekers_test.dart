@@ -42,9 +42,9 @@ void main() {
     expect(seeker?.looking, contains('PG'));
   });
 
-  test('a PG owner keeps three tabs', () {
+  test('a PG owner has five tabs', () {
     final tabs = pgOwnerDestinations.map((item) => item.label).toList();
-    expect(tabs, ['Home', 'Chat', 'Profile']);
+    expect(tabs, ['Home', 'My PG', 'Enquiries', 'Chats', 'Profile']);
     expect(pgOwnerDestinations.last.path, '/profile/me');
   });
 

@@ -70,15 +70,15 @@ class HomiziBottomNav extends ConsumerWidget {
     final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
     final destinations = pgOwner
         ? pgOwnerDestinations
-        : partnerLive
-        ? partnerLiveDestinations
-        : isPartnerDesk(path)
-        ? partnerDestinations
+        : partnerLive || isPartnerDesk(path)
+        ? brokerDestinations
         : destinationsFor(
             ref.watch(currentRoleProvider),
             signedIn: signedIn,
             showPriorities: !ref.watch(searchPrioritiesProvider).saved,
             flatmate: ref.watch(flatmateModeProvider),
+            tenantFlatmate: ref.watch(tenantFlatmateModeProvider),
+            chatSection: isChatSectionPath(path),
           );
     final selected = selectedNavIndex(destinations, path);
     // The bar paints its own surface into the bottom inset. An outer
