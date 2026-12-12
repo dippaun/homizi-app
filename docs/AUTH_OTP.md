@@ -142,3 +142,15 @@ It adds `profiles.email_confirmed_at` and `profiles.phone_confirmed_at`, copies 
 - No Resend, MSG91, hCaptcha, or DLT account was created.
 - No hosted Auth setting was changed.
 - Production still refuses `000000`.
+
+## Registration mobile step (Twilio Verify, SMS and WhatsApp)
+
+Hosted staging already reports `external.phone: true` and `sms_provider: twilio_verify` on `/auth/v1/settings`. The "Your mobile" step now shows two buttons under the number the person typed:
+
+- **Get code by SMS** and **Get code on WhatsApp** open the existing 6-box OTP screen (`ContactOtpScreen`) with that number and send the code at once. It links the number with `phoneChange`, waits 60 seconds between resends, stops after 5 wrong codes and ends on its confirmation.
+- WhatsApp stays disabled ("WhatsApp code coming soon") until a build sets `--dart-define=PHONE_WHATSAPP_OTP=true`, which needs a Meta-approved WhatsApp sender on the Twilio Verify service.
+- The staging test mobile and its fixed code keep working through the same screen.
+- With phone codes off, the number is saved and can be verified later in Profile.
+- Nothing is prefilled: the field shows only what the person typed.
+
+Production blockers: India SMS needs the Twilio account upgraded from trial and a DLT-registered entity, header and OTP template; WhatsApp needs a WhatsApp Business sender approved by Meta and attached to the Verify service.
