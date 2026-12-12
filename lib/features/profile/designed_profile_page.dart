@@ -900,33 +900,66 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     if (!widget.visitor && current == null && !_edit) {
       return const SizedBox.shrink();
     }
+    final canEdit = !widget.visitor && _edit;
+    final card = Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            question,
+            style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            (current ?? '').isEmpty ? 'Add an answer' : current!,
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontWeight: FontWeight.w700,
+              color: HomiziColors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
         decoration: glassCardDecoration(radius: 16),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                question,
-                style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                (current ?? '').isEmpty ? 'Add an answer' : current!,
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontWeight: FontWeight.w700,
-                  color: HomiziColors.ink,
+        child: canEdit
+            ? Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: Key('profile-prompt-card-$key'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () =>
+                      unawaited(_editPrompt(key, question, current ?? '')),
+                  child: card,
                 ),
-              ),
-            ],
-          ),
-        ),
+              )
+            : card,
       ),
     );
+  }
+
+  /// Adds or edits one "My answers" prompt. Saves through the existing
+  /// `save_profile_prompt`; closing the sheet returns to this profile.
+  Future<void> _editPrompt(String key, String question, String current) async {
+    final saved = await showHomiziSheet<bool>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: HomiziColors.white,
+      builder: (sheetContext) => _PromptEditorSheet(
+        promptKey: key,
+        question: question,
+        initial: current,
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() => _loading = true);
+      unawaited(_load());
+    }
   }
 
   Widget _promptCard(ProfilePromptAnswer prompt) {
@@ -1449,4 +1482,112 @@ String _readable(String wire) {
   }
   final words = value.replaceAll('_', ' ');
   return '${words[0].toUpperCase()}${words.substring(1)}';
+}
+
+/// The sheet that adds or edits one profile prompt. It owns its text
+/// controller, so the controller lives as long as the sheet is on screen.
+class _PromptEditorSheet extends StatefulWidget {
+  const _PromptEditorSheet({
+    required this.promptKey,
+    required this.question,
+    required this.initial,
+  });
+
+  final String promptKey;
+  final String question;
+  final String initial;
+
+  @override
+  State<_PromptEditorSheet> createState() => _PromptEditorSheetState();
+}
+
+class _PromptEditorSheetState extends State<_PromptEditorSheet> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+  String? _note;
+  var _saving = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final error =
+        await (ProfileMediaStore.tryLive()?.savePrompt(
+              widget.promptKey,
+              _controller.text,
+            ) ??
+            Future<String?>.value('That answer could not be saved.'));
+    if (!mounted) {
+      return;
+    }
+    if (error != null) {
+      setState(() {
+        _saving = false;
+        _note = error;
+      });
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = widget.promptKey;
+    final question = widget.question;
+    final note = _note;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          key: Key('profile-prompt-sheet-$key'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              question,
+              style: const TextStyle(
+                color: HomiziColors.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: Key('profile-prompt-input-$key'),
+              controller: _controller,
+              autofocus: true,
+              maxLength: 150,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: homiziText(context, 'Add an answer'),
+              ),
+            ),
+            if (note != null) ...[
+              Text(
+                note,
+                style: const TextStyle(color: HomiziColors.logoOrange),
+              ),
+              const SizedBox(height: 8),
+            ],
+            FilledButton(
+              key: Key('profile-prompt-save-$key'),
+              onPressed: _saving ? null : () => unawaited(_save()),
+              child: Text(homiziText(context, 'Save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

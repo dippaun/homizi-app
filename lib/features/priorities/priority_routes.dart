@@ -62,7 +62,15 @@ class PrioritiesSavedScreen extends ConsumerWidget {
           backgroundColor: HomiziColors.white,
           foregroundColor: HomiziColors.ink,
           leading: HomiziBackButton(
-            onPressed: () => context.go(RoutePaths.home),
+            // Back to the priorities screen (and so to wherever it was
+            // opened from), not straight to Home.
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RoutePaths.home);
+              }
+            },
           ),
           title: Text(homiziText(context, 'Your priorities summary')),
         ),

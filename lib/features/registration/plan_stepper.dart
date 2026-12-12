@@ -38,6 +38,8 @@ class PlanStepper extends StatefulWidget {
     this.onConfirmed,
     this.focusLabel,
     this.areaCity,
+    this.standaloneEdit = false,
+    this.onLeaveEdit,
     super.key,
   });
 
@@ -60,6 +62,16 @@ class PlanStepper extends StatefulWidget {
   /// city, so the areas question searches inside this one.
   final String? areaCity;
 
+  /// Opened from Profile (or another finished screen) to change answers.
+  /// It is a standalone edit: only the tapped question (plus questions the
+  /// new answer makes necessary and that are not saved yet) is shown, never
+  /// the sign-up wizard's other steps, and Back or Save returns to the
+  /// screen that opened it.
+  final bool standaloneEdit;
+
+  /// Leaves a standalone edit back to where it started.
+  final VoidCallback? onLeaveEdit;
+
   @override
   State<PlanStepper> createState() => _PlanStepperState();
 }
@@ -77,6 +89,14 @@ class _PlanStepperState extends State<PlanStepper> {
   String? _formError;
   String? _loadError;
 
+  /// Standalone edit: the steps this edit may show, in plan order.
+  List<String>? _editSteps;
+
+  /// Standalone edit with a tapped row that no question matches.
+
+  /// Field keys the plan showed when the edit opened.
+  final _editKnownFields = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -91,11 +111,52 @@ class _PlanStepperState extends State<PlanStepper> {
     super.dispose();
   }
 
+  /// Profile row label -> the plan question it edits.
+  static const _profileRowFields = <String, List<String>>{
+    'full name': ['public_name'],
+    'gender': ['gender'],
+    'office or college': ['office', 'organisation_name'],
+    'city': ['current_city', 'search_city'],
+    'move-in date': ['move_in_date'],
+    'min budget': ['budget_min'],
+    'max budget': ['budget_max'],
+    'household': ['household_type'],
+    'role': ['looking_for', 'has_place_to_share', 'broker_listing_kind'],
+    'find me as a flatmate': ['discoverable_as_flatmate'],
+    'food': ['food'],
+    'smoking': ['smoking'],
+    'drinking': ['drinking'],
+    'sleep': ['sleep_schedule'],
+    'guests': ['guests'],
+    'tidiness': ['cleanliness'],
+    'cooking': ['cooking'],
+    'pets': ['pets'],
+    'accurate matching': ['owner_accurate_matching'],
+    'looking for': ['owner_looking_for'],
+    'smoker allowed': ['owner_smoker_allowed'],
+    'drinker allowed': ['owner_drinker_allowed'],
+    'late coming allowed': ['owner_late_coming_allowed'],
+  };
+
   /// Step whose question or title matches the tapped profile row.
   int? _focusIndex(RegistrationPlan plan) {
     final want = (widget.focusLabel ?? '').trim().toLowerCase();
     if (want.isEmpty) {
       return null;
+    }
+    final mapped = _profileRowFields[want];
+    if (mapped != null) {
+      for (final key in mapped) {
+        final at = plan.steps.indexWhere(
+          (step) => step.fields.any((field) => field.key == key),
+        );
+        if (at >= 0) {
+          return at;
+        }
+      }
+      if (widget.standaloneEdit) {
+        return null;
+      }
     }
     bool same(String text) {
       final have = text.trim().toLowerCase();
@@ -127,6 +188,9 @@ class _PlanStepperState extends State<PlanStepper> {
         _loadError = null;
         if (resume) {
           _index = _focusIndex(plan) ?? plan.resumeIndex;
+          if (widget.standaloneEdit) {
+            _startEdit(plan);
+          }
         }
       });
     } on Object catch (error) {
@@ -309,6 +373,14 @@ class _PlanStepperState extends State<PlanStepper> {
           askedField != null &&
           askedField.required &&
           askedField.state != 'answered') {
+        if (widget.standaloneEdit && askedAt != here) {
+          final steps = [...?_editSteps];
+          final key = plan.steps[askedAt].key;
+          if (!steps.contains(key)) {
+            steps.add(key);
+            _editSteps = steps;
+          }
+        }
         setState(() {
           _plan = plan;
           _saving = false;
@@ -319,6 +391,20 @@ class _PlanStepperState extends State<PlanStepper> {
         });
         return;
       }
+    }
+    if (widget.standaloneEdit) {
+      _noteEditFollowUps(plan);
+      final next = _nextEditStep(plan, current.steps[index].key);
+      if (next == null) {
+        await _submit(plan);
+        return;
+      }
+      setState(() {
+        _plan = plan;
+        _saving = false;
+        _index = next;
+      });
+      return;
     }
     final following = _laterStep(plan, current.steps[index].key);
     if (plan.nextKey == null && following == null) {
@@ -491,7 +577,96 @@ class _PlanStepperState extends State<PlanStepper> {
     }
   }
 
+  /// Picks the steps a standalone edit shows.
+  void _startEdit(RegistrationPlan plan) {
+    final focus = (widget.focusLabel ?? '').trim();
+    _editKnownFields
+      ..clear()
+      ..addAll([
+        for (final step in plan.steps)
+          for (final field in step.fields) field.key,
+      ]);
+    if (focus.isNotEmpty) {
+      final at = _focusIndex(plan);
+      if (at == null) {
+        // Nothing in the plan edits this row: go straight back.
+        _editSteps = const [];
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            widget.onLeaveEdit?.call();
+          }
+        });
+        return;
+      }
+      _editSteps = [plan.steps[at].key];
+      _index = at;
+      return;
+    }
+    // No tapped row (e.g. after switching role): only the steps that still
+    // have a question without a saved answer.
+    final open = [
+      for (final step in plan.steps)
+        if (step.fields.any((field) => field.state != 'answered')) step.key,
+    ];
+    _editSteps = open;
+    if (open.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.onLeaveEdit?.call();
+        }
+      });
+      return;
+    }
+    _index = plan.steps.indexWhere((step) => step.key == open.first);
+  }
+
+  /// After a save in a standalone edit: a question the new answer added to
+  /// the plan, still unanswered, joins this edit.
+  void _noteEditFollowUps(RegistrationPlan plan) {
+    final steps = _editSteps;
+    if (!widget.standaloneEdit || steps == null) {
+      return;
+    }
+    final next = [...steps];
+    for (final step in plan.steps) {
+      final added = step.fields.any(
+        (field) =>
+            !_editKnownFields.contains(field.key) && field.state != 'answered',
+      );
+      if (added && !next.contains(step.key)) {
+        next.add(step.key);
+      }
+      for (final field in step.fields) {
+        _editKnownFields.add(field.key);
+      }
+    }
+    next.sort(
+      (a, b) => plan.steps
+          .indexWhere((step) => step.key == a)
+          .compareTo(plan.steps.indexWhere((step) => step.key == b)),
+    );
+    _editSteps = next;
+  }
+
+  /// The next edit step after [currentKey], or null when the edit is done.
+  int? _nextEditStep(RegistrationPlan plan, String currentKey) {
+    final steps = _editSteps ?? const <String>[];
+    final at = steps.indexOf(currentKey);
+    for (var i = at + 1; i < steps.length; i++) {
+      final index = plan.steps.indexWhere((step) => step.key == steps[i]);
+      if (index >= 0) {
+        return index;
+      }
+    }
+    return null;
+  }
+
   void _back() {
+    if (widget.standaloneEdit) {
+      // Straight back to the screen that opened this edit.
+      widget.onLeaveEdit?.call();
+      return;
+    }
     if (_index > 0) {
       setState(() {
         _index -= 1;
@@ -655,6 +830,19 @@ class _PlanStepperState extends State<PlanStepper> {
                 context,
                 _saving
                     ? 'Saving'
+                    : widget.standaloneEdit
+                    ? (_nextEditStep(
+                                plan,
+                                plan
+                                    .steps[_index.clamp(
+                                      0,
+                                      plan.steps.length - 1,
+                                    )]
+                                    .key,
+                              ) ==
+                              null
+                          ? 'Save'
+                          : 'Continue')
                     : (plan.nextKey == null && _index >= plan.steps.length - 1
                           ? 'Finish'
                           : 'Continue'),
@@ -1144,12 +1332,36 @@ class RegistrationPlanScreen extends ConsumerWidget {
     final query = GoRouterState.of(context).uri.queryParameters;
     final afterPost = query['after'] == 'post';
     final focus = query['focus'];
+    // Profile edits (a tapped row or after switching role), the
+    // "Search for flats too" follow-up and the questions after posting are
+    // standalone edits, not sign-up.
+    final standaloneEdit =
+        query['after'] == 'profile' ||
+        query['after'] == 'flats' ||
+        query['after'] == 'post';
+    void leaveEdit() {
+      if (!context.mounted) {
+        return;
+      }
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(switch (query['after']) {
+          'flats' => RoutePaths.roommate,
+          'post' => RoutePaths.postOwnerDone,
+          _ => RoutePaths.profile,
+        });
+      }
+    }
+
     // Looking at a profile row or finishing a listing is not a new sign-up.
     final needsLocation = (query['after'] ?? '').isEmpty && focus == null;
     final roommate = ref.read(currentRoleProvider) == HomiziRole.roommate;
     Widget stepper(String? city) => PlanStepper(
       areaCity: city,
       focusLabel: focus,
+      standaloneEdit: standaloneEdit,
+      onLeaveEdit: leaveEdit,
       key: ValueKey('registration-plan-$wire-$afterPost-${focus ?? ''}'),
       load: () async {
         final raw = await RegistrationRepository.plan(
