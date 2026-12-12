@@ -18,6 +18,7 @@ import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/find_roomie/find_roomie_widgets.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 class FindRoomieConfirmScreen extends ConsumerWidget {
   const FindRoomieConfirmScreen({
@@ -153,7 +154,12 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: 12),
         const Row(
           children: [
-            Icon(Icons.verified, color: HomiziColors.success),
+            HomiziAnimation(
+              HomiziAnim.successTick,
+              width: 40,
+              height: 40,
+              fallback: Icon(Icons.verified, color: HomiziColors.success),
+            ),
             SizedBox(width: 8),
             Expanded(child: Text('Both confirmed')),
           ],

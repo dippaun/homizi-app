@@ -47,6 +47,7 @@ dependencies:
   http: ^1.6.0
   image_picker: ^1.2.4
   latlong2: ^0.10.1
+  lottie: ^3.7.0
   material_ui: 1.2.0
   pdf: ^3.11.3
   printing: ^5.14.2
@@ -77,6 +78,7 @@ flutter:
 
   assets:
     - assets/photos/
+    - assets/animations/
     - assets/avatars/
     - assets/images/home/
     - assets/images/real/

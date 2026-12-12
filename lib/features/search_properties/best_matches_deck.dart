@@ -22,6 +22,7 @@ import 'package:homizi/features/post_analyzer/property_card_data.dart';
 import 'package:homizi/features/post_analyzer/property_match_adapter.dart';
 import 'package:homizi/features/search_properties/search_rank.dart';
 import 'package:homizi/shared/widgets/homizi_property_card.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 enum BestMatchSwipe { interested, skip, later }
 
@@ -496,6 +497,7 @@ class _BestMatchesDeckState extends ConsumerState<BestMatchesDeck>
                         // Homes may exist in the city and simply not fit this
                         // search, so never claim nothing is published.
                         title: 'No homes match your search',
+                        animation: HomiziAnim.emptyListings,
                         message:
                             'Try a wider budget or change your search to see more homes.',
                         actionLabel: 'Edit search',

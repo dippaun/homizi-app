@@ -762,6 +762,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     loadingMessage: 'Looking for published homes…',
                     skeleton: const ListingListSkeleton(),
                     emptyTitle: 'No homes match',
+                    emptyAnimation: HomiziAnim.emptyListings,
                     emptyMessage: filters.isDefault && !searching
                         ? 'Published listings will show up here.'
                         : 'Try a wider budget or clear the filters.',
