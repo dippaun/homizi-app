@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -70,11 +71,37 @@ class ToolsScreen extends StatelessWidget {
     ];
     return HandoffScaffold(
       bar: HandoffBar(
-        title: homiziText(context, 'Tools for renters'),
+        title: homiziText(context, 'Rent tools'),
         leading: const HomiziBackButton(),
       ),
       body: HandoffPage(
         children: [
+          // UI kit (I1): big two-line title, second line italic orange.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
+            child: Text.rich(
+              TextSpan(
+                text: '${homiziText(context, 'Renting, made')}\n',
+                children: [
+                  TextSpan(
+                    text: homiziText(context, 'simple'),
+                    style: const TextStyle(
+                      fontStyle: FontStyle.italic,
+                      color: HomiziColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 30,
+                height: 1.12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.8,
+                color: HomiziColors.ink,
+              ),
+            ),
+          ),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,

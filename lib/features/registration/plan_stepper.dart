@@ -1,19 +1,25 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/city_from_location.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/location_models.dart';
+import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/registration/location_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -31,6 +37,7 @@ class PlanStepper extends StatefulWidget {
     this.onOpen,
     this.onConfirmed,
     this.focusLabel,
+    this.areaCity,
     super.key,
   });
 
@@ -48,6 +55,10 @@ class PlanStepper extends StatefulWidget {
   /// A profile row the person tapped. The stepper opens on the step that asks
   /// that question instead of the resume step.
   final String? focusLabel;
+
+  /// The city read from the person's location. The plan no longer asks for a
+  /// city, so the areas question searches inside this one.
+  final String? areaCity;
 
   @override
   State<PlanStepper> createState() => _PlanStepperState();
@@ -155,7 +166,40 @@ class _PlanStepperState extends State<PlanStepper> {
     return created;
   }
 
+  /// One GlobalKey per question, so a question that failed can be scrolled
+  /// into view. Without it the message sat under a field below the screen
+  /// and Continue looked dead.
+  final _fieldAnchors = <String, GlobalKey>{};
+
+  GlobalKey _anchor(String key) =>
+      _fieldAnchors.putIfAbsent(key, GlobalKey.new);
+
   Future<void> _continue() async {
+    await _continueStep();
+    if (!mounted) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _errors.isEmpty) {
+        return;
+      }
+      for (final key in _errors.keys) {
+        final context = _fieldAnchors[key]?.currentContext;
+        if (context != null) {
+          unawaited(
+            Scrollable.ensureVisible(
+              context,
+              duration: const Duration(milliseconds: 250),
+              alignment: 0.2,
+            ),
+          );
+          return;
+        }
+      }
+    });
+  }
+
+  Future<void> _continueStep() async {
     final current = _plan;
     if (current == null || _saving) {
       return;
@@ -269,6 +313,9 @@ class _PlanStepperState extends State<PlanStepper> {
           _plan = plan;
           _saving = false;
           _index = askedAt;
+          // The new question can sit below the screen. Mark it so Continue
+          // scrolls to it instead of looking dead.
+          _errors[asked] = 'Please answer this too.';
         });
         return;
       }
@@ -454,11 +501,15 @@ class _PlanStepperState extends State<PlanStepper> {
       return;
     }
     final after = GoRouterState.of(context).uri.queryParameters['after'];
-    if (after == 'post' || after == 'profile') {
+    if (after == 'post' || after == 'profile' || after == 'flats') {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(after == 'profile' ? RoutePaths.profile : RoutePaths.home);
+        context.go(switch (after) {
+          'profile' => RoutePaths.profile,
+          'flats' => RoutePaths.roommate,
+          _ => RoutePaths.home,
+        });
       }
       return;
     }
@@ -616,6 +667,10 @@ class _PlanStepperState extends State<PlanStepper> {
   }
 
   Widget _field(RegistrationField field) {
+    return KeyedSubtree(key: _anchor(field.key), child: _fieldBody(field));
+  }
+
+  Widget _fieldBody(RegistrationField field) {
     return Column(
       key: Key('plan-field-${field.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -919,7 +974,8 @@ class _PlanStepperState extends State<PlanStepper> {
         }
       }
     }
-    return '';
+    final located = widget.areaCity?.trim() ?? '';
+    return located.isEmpty ? '' : catalogCityName(located);
   }
 
   Widget _places(RegistrationField field) {
@@ -1088,7 +1144,11 @@ class RegistrationPlanScreen extends ConsumerWidget {
     final query = GoRouterState.of(context).uri.queryParameters;
     final afterPost = query['after'] == 'post';
     final focus = query['focus'];
-    return PlanStepper(
+    // Looking at a profile row or finishing a listing is not a new sign-up.
+    final needsLocation = (query['after'] ?? '').isEmpty && focus == null;
+    final roommate = ref.read(currentRoleProvider) == HomiziRole.roommate;
+    Widget stepper(String? city) => PlanStepper(
+      areaCity: city,
       focusLabel: focus,
       key: ValueKey('registration-plan-$wire-$afterPost-${focus ?? ''}'),
       load: () async {
@@ -1103,7 +1163,26 @@ class RegistrationPlanScreen extends ConsumerWidget {
                 'The questions could not be loaded.',
           );
         }
-        return registrationPlanFromJson(raw);
+        final first = registrationPlanFromJson(raw);
+        // The Roommate card is the person's own answer to "I am looking
+        // for": a flatmate. It is saved once, so the flat questions never
+        // appear for them. Someone who already answered keeps their answer.
+        if (roommate && wire == 'tenant' && !afterPost) {
+          final looking = first.fieldByKey('looking_for');
+          if (looking != null && looking.state != 'answered') {
+            try {
+              final saved = await RegistrationRepository.saveAnswer(
+                role: wire,
+                fieldKey: 'looking_for',
+                value: const ['flatmate'],
+              );
+              return registrationPlanFromJson(saved);
+            } on Object {
+              return first;
+            }
+          }
+        }
+        return first;
       },
       save: (key, value, accepted) async {
         final raw = await RegistrationRepository.saveAnswer(
@@ -1120,6 +1199,9 @@ class RegistrationPlanScreen extends ConsumerWidget {
         // account is registered. Drop the gate's earlier "needs finish".
         ref.read(registrationBypassProvider.notifier).markDone();
         ref.invalidate(registrationGateProvider);
+        ref
+          ..invalidate(ownLookingForProvider)
+          ..invalidate(flatmateSearchAnswerProvider);
         // The bypass above skips the gate, and the gate is what loads the
         // saved role. Without this a new owner, broker or PG owner landed
         // on the seeker Home and footer until Profile was opened.
@@ -1159,6 +1241,18 @@ class RegistrationPlanScreen extends ConsumerWidget {
         }
         context.go('${RoutePaths.registerFinish}?ready=1');
       },
+    );
+    if (!needsLocation) {
+      return stepper(null);
+    }
+    return SignupLocationGate(
+      key: ValueKey('registration-location-$wire'),
+      savedCity: RegistrationRepository.locationCityThisSession,
+      locationSupported: kIsWeb,
+      readCity: () => readCityFromLocation(ref.read(locationServiceProvider)),
+      saveCity: (city) => RegistrationRepository.saveLocationCity(city, wire),
+      onBack: () => context.go(RoutePaths.registerFinish),
+      builder: (context, city) => stepper(city),
     );
   }
 }

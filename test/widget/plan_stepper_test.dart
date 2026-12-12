@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/registration/plan_stepper.dart';
@@ -351,6 +352,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(_chipSelected(tester, 'yes'), isFalse);
     expect(_chipSelected(tester, 'no'), isTrue);
+  });
+
+  testWidgets('the areas question searches inside the located city', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final plan = _plan(
+      nextStep: 'tenant_search',
+      nextKey: 'preferred_localities',
+      steps: [
+        const RegistrationStep(
+          key: 'tenant_search',
+          title: 'What are you looking for?',
+          fields: [
+            RegistrationField(
+              key: 'preferred_localities',
+              label: 'Preferred areas',
+              input: 'locality_multi',
+              options: [],
+              required: true,
+              state: 'empty',
+            ),
+          ],
+        ),
+      ],
+    );
+    Future<void> show({String? city}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: _app(
+            PlanStepper(
+              areaCity: city,
+              load: () async => plan,
+              save: (key, value, acceptedDefault) async => plan,
+              submit: () async => const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show();
+    expect(find.text('Choose a city first, then add areas.'), findsOneWidget);
+
+    await show(city: 'Ahmedabad');
+    expect(find.text('Choose a city first, then add areas.'), findsNothing);
+    expect(find.text('Search inside Ahmedabad'), findsWidgets);
   });
 }
 

@@ -44,6 +44,7 @@ class FinderSnapshot {
     this.requirementsSaved = false,
     this.viewerReady = false,
     this.viewerUserId = '',
+    this.seekersLoaded = false,
   });
 
   final bool loading;
@@ -76,6 +77,10 @@ class FinderSnapshot {
 
   /// Auth user the [city] was read for.
   final String viewerUserId;
+
+  /// True once the seeker list itself was fetched for this account. People
+  /// merged in from shared homes do not count: they are only a few of them.
+  final bool seekersLoaded;
 
   factory FinderSnapshot.loading() {
     return FinderSnapshot(
@@ -203,6 +208,7 @@ class FinderSnapshot {
     bool? requirementsSaved,
     bool? viewerReady,
     String? viewerUserId,
+    bool? seekersLoaded,
   }) {
     return FinderSnapshot(
       loading: loading ?? this.loading,
@@ -224,6 +230,7 @@ class FinderSnapshot {
       requirementsSaved: requirementsSaved ?? this.requirementsSaved,
       viewerReady: viewerReady ?? this.viewerReady,
       viewerUserId: viewerUserId ?? this.viewerUserId,
+      seekersLoaded: seekersLoaded ?? this.seekersLoaded,
     );
   }
 }
@@ -356,7 +363,40 @@ class FinderController extends Notifier<FinderSnapshot> {
     }
   }
 
-  Future<void> load({bool silent = false}) async {
+  Future<void>? _inFlight;
+  var _loadAgain = false;
+
+  /// One seekers request at a time. The Likes screen, live changes and app
+  /// resume all ask for a load; overlapping asks share the running one, and
+  /// one more silent load runs afterwards if something asked mid-way.
+  Future<void> load({bool silent = false}) {
+    final running = _inFlight;
+    if (running != null) {
+      _loadAgain = true;
+      return running;
+    }
+    final future = _loadOnce(silent: silent).whenComplete(() {
+      _inFlight = null;
+      if (_loadAgain && ref.mounted) {
+        _loadAgain = false;
+        unawaited(load(silent: true));
+      }
+    });
+    _inFlight = future;
+    return future;
+  }
+
+  /// Fetches the seeker list once per account. Shared-home people can reach
+  /// [FinderSnapshot.people] before any screen asks for the list, so an empty
+  /// check on people is not enough to know the list was fetched.
+  Future<void> ensureLoaded() {
+    if (state.seekersLoaded) {
+      return Future<void>.value();
+    }
+    return load();
+  }
+
+  Future<void> _loadOnce({bool silent = false}) async {
     if (!ref.read(signedInProvider)) {
       state = state.copyWith(
         loading: false,
@@ -366,6 +406,7 @@ class FinderController extends Notifier<FinderSnapshot> {
         city: '',
         viewerReady: false,
         viewerUserId: '',
+        seekersLoaded: false,
       );
       return;
     }
@@ -384,7 +425,12 @@ class FinderController extends Notifier<FinderSnapshot> {
           answers.userId.isNotEmpty &&
           answers.userId == sessionId;
       final source = ref.read(finderSourceProvider);
-      final people = await source.load();
+      final loaded = await source.load();
+      // Never show the signed-in person in their own deck.
+      final people = [
+        for (final person in loaded)
+          if (person.id != sessionId) person,
+      ];
       if (!ref.mounted ||
           (ref.read(sessionProvider).userId ?? '') != sessionId) {
         return;
@@ -408,6 +454,7 @@ class FinderController extends Notifier<FinderSnapshot> {
         city: mine ? answers.city : '',
         viewerReady: mine,
         viewerUserId: mine ? sessionId : '',
+        seekersLoaded: true,
       );
       _mergeSharers(ref.read(discoveryProvider).listings);
       if (_devicePrefsAvailable) {

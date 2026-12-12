@@ -369,6 +369,7 @@ class _RegistrationFinishScreenState
         profilePrimaryWire(ProfileCreateDraft(roles: rolesForGoals(_roles))) ??
         'tenant';
     final place = _place.isEmpty ? 'your city' : _place;
+    final seeker = wire != 'host' && wire != 'broker';
     final detail = switch (wire) {
       'host' => 'List a home in $place whenever you are ready.',
       'broker' => 'Seeker briefs and listings for $place are on your desk.',
@@ -391,7 +392,7 @@ class _RegistrationFinishScreenState
         Column(
           children: [
             Expanded(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
                 child: Column(
                   children: [
@@ -426,20 +427,65 @@ class _RegistrationFinishScreenState
               ),
             ),
             HandoffBottomBar(
-              child: HandoffCta(
-                buttonKey: const Key('registration-home'),
-                label: homiziText(context, switch (wire) {
-                  'host' => 'List my home',
-                  'broker' => 'Open my desk',
-                  _ => 'Show my matches',
-                }),
-                onPressed: () => _home(
-                  justFinished: true,
-                  target: wire == 'host' ? RoutePaths.postProperty : null,
-                ),
-              ),
+              child: seeker
+                  ? _matchQuestion()
+                  : HandoffCta(
+                      buttonKey: const Key('registration-home'),
+                      label: homiziText(context, switch (wire) {
+                        'host' => 'List my home',
+                        'broker' => 'Open my desk',
+                        _ => 'Show my matches',
+                      }),
+                      onPressed: () => _home(
+                        justFinished: true,
+                        target: wire == 'host' ? RoutePaths.postProperty : null,
+                      ),
+                    ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+extension on _RegistrationFinishScreenState {
+  /// Seekers are asked straight away whether they want a match %. Yes opens
+  /// Priorities; No goes to their matches as before.
+  Widget _matchQuestion() {
+    return Column(
+      key: const Key('registration-match-question'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          homiziText(context, 'Do you want a match % on every card?'),
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: HomiziColors.ink,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          homiziText(
+            context,
+            'Rank what matters most to you. Every home and flatmate then shows how well they fit, in percent.',
+          ),
+          style: const TextStyle(color: HomiziColors.muted, height: 1.4),
+        ),
+        const SizedBox(height: 12),
+        HandoffCta(
+          buttonKey: const Key('registration-priorities-yes'),
+          label: homiziText(context, 'Yes, set my priorities'),
+          onPressed: () => _home(target: RoutePaths.priorities),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const Key('registration-home'),
+          onPressed: () => _home(justFinished: true),
+          child: Text(homiziText(context, 'Not now, show my matches')),
         ),
       ],
     );

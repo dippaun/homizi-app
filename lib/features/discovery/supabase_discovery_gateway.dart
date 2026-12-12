@@ -558,6 +558,7 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
   LikeRepository get _likes => LikeRepository(
     call: (name, params) => _client.rpc<dynamic>(name, params: params),
     onError: debugLikeFailure,
+    viewerId: _client.auth.currentUser?.id,
   );
 
   @override

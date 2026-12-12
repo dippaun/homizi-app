@@ -30,4 +30,12 @@ void main() {
     expect(specFlatmateSearch(['flatmate', 'entire_home']), isFalse);
     expect(specFlatmateSearch(null), isFalse);
   });
+
+  test('a flatmate search plus a home type is also a flat search', () {
+    expect(specAlsoSearchFlats(['flatmate', 'entire_home']), isTrue);
+    expect(specAlsoSearchFlats(['flatmate', 'pg', 'shared_room']), isTrue);
+    expect(specAlsoSearchFlats(['flatmate']), isFalse);
+    expect(specAlsoSearchFlats(['entire_home']), isFalse);
+    expect(specAlsoSearchFlats(null), isFalse);
+  });
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/features/priorities/host_seeker_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_widgets.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// WhatsApp and Call. Seekers' numbers are never on a public brief, so
 /// both explain that and offer in-app chat instead of a wa.me / tel: link.
@@ -73,7 +75,7 @@ Future<void> showSeekerContactSheet(
   required VoidCallback onChat,
 }) {
   final first = profile.name.split(' ').first;
-  return showModalBottomSheet<void>(
+  return showHomiziSheet<void>(
     context: context,
     backgroundColor: HomiziColors.white,
     builder: (sheet) => SafeArea(
@@ -135,11 +137,7 @@ class SeekerPriorityBreakdown extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const Key('seeker-priority-match'),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

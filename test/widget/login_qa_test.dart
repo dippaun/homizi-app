@@ -20,6 +20,8 @@ class _QaGateway
   int ensureCalls = 0;
   int passwordSignInCalls = 0;
   int emailOtpCalls = 0;
+  int qaSignInCalls = 0;
+  String? lastQaEmail;
   String? lastEnsureEmail;
   String? lastPasswordEmail;
   String? lastCode;
@@ -76,6 +78,20 @@ class _QaGateway
   @override
   @override
   Future<String?> stagingTestMobileMailbox(String phoneE164) async => null;
+
+  @override
+  Future<AccountSnapshot> signInWithQaCode({
+    required String email,
+    required String policyVersion,
+  }) async {
+    qaSignInCalls += 1;
+    lastQaEmail = email;
+    return AccountSnapshot(
+      userId: 'user-qa',
+      contact: email,
+      policyVersion: policyVersion,
+    );
+  }
 
   @override
   Future<void> ensureStagingTestUser({required String email}) async {
@@ -136,7 +152,10 @@ class _QaGateway
   Future<void> saveHostProfile(HostProfile profile) async {}
 }
 
-Future<_QaGateway> _pumpStagingLogin(WidgetTester tester) async {
+Future<_QaGateway> _pumpStagingLogin(
+  WidgetTester tester, {
+  String password = 'REDACTED_STAGING_PASSWORD',
+}) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   final calls = _QaGateway();
@@ -148,7 +167,7 @@ Future<_QaGateway> _pumpStagingLogin(WidgetTester tester) async {
           supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
           supabaseAnonKey: 'sb_publishable_example',
           policyVersion: '2026-10-11-draft',
-          stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
+          stagingTestPassword: password,
         ),
       ),
       accountGatewayProvider.overrideWithValue(calls),
@@ -242,4 +261,48 @@ void main() {
     expect(calls.emailOtpCalls, 0);
     expect(find.byKey(const Key('login-error')), findsNothing);
   });
+
+  testWidgets('with no password in the build, a qa mailbox uses the function', (
+    tester,
+  ) async {
+    final calls = await _pumpStagingLogin(tester, password: '');
+    await tester.enterText(
+      find.byKey(const Key('contact-field')),
+      'qa+t65ten@homizi.in',
+    );
+    await tester.ensureVisible(find.byKey(const Key('send-code')));
+    await tester.tap(find.byKey(const Key('send-code')));
+    await tester.pump();
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('otp-field')), '000000');
+    await tester.tap(find.byKey(const Key('verify-code')));
+    await tester.pumpAndSettle();
+
+    expect(calls.qaSignInCalls, 1);
+    expect(calls.lastQaEmail, 'qa+t65ten@homizi.in');
+    expect(calls.passwordSignInCalls, 0);
+    expect(calls.emailOtpCalls, 0);
+    expect(find.byKey(const Key('login-error')), findsNothing);
+  });
+
+  testWidgets(
+    'with no password in the build, other emails keep the real code',
+    (tester) async {
+      final calls = await _pumpStagingLogin(tester, password: '');
+      await tester.enterText(
+        find.byKey(const Key('contact-field')),
+        'someone@example.com',
+      );
+      await tester.ensureVisible(find.byKey(const Key('send-code')));
+      await tester.tap(find.byKey(const Key('send-code')));
+      await tester.pump();
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('otp-field')), '000000');
+      await tester.tap(find.byKey(const Key('verify-code')));
+      await tester.pumpAndSettle();
+
+      expect(calls.qaSignInCalls, 0);
+      expect(calls.emailOtpCalls, 1);
+    },
+  );
 }

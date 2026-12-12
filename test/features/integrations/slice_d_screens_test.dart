@@ -37,6 +37,9 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('payments-test-banner')), findsOneWidget);
     expect(find.textContaining('Test mode'), findsOneWidget);
+    // The form starts empty now, so the person types the amount.
+    await tester.enterText(find.byKey(const Key('payment-amount')), '22000');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('payment-start')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));

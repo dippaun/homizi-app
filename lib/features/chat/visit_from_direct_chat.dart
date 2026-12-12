@@ -29,6 +29,7 @@ final visitMatchOpenerProvider = Provider<VisitMatchOpener>((ref) {
       call: (name, params) =>
           Supabase.instance.client.rpc<dynamic>(name, params: params),
       onError: debugLikeFailure,
+      viewerId: Supabase.instance.client.auth.currentUser?.id,
     );
     final result = await likes.likeUser(otherUserId);
     if (result.matched && result.matchId != null) {

@@ -11,6 +11,7 @@ import 'package:homizi/features/discovery/listing_card.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Match-sorted homes on the hub. Recent searches and recent areas stay off
 /// this page; they are not built here.
@@ -27,6 +28,15 @@ class HomeMatches extends ConsumerWidget {
       for (final row in listings) row.id: watchListingFit(ref, row.id),
     };
     final loading = ref.watch(discoveryProvider).loading && listings.isEmpty;
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 16),
+        child: SizedBox(
+          height: 300,
+          child: ListingListSkeleton(count: 1, padding: EdgeInsets.zero),
+        ),
+      );
+    }
     if (!loading && listings.isEmpty) {
       return const SizedBox.shrink();
     }

@@ -36,8 +36,17 @@ abstract final class HomiziColors {
   static const Color white = Color(0xFFFFFFFF);
   static const Color surface = white;
 
-  /// Page background from the design handoff.
-  static const Color soft = Color(0xFFF6F5F3);
+  /// Page background: warm off-white from the UI kit (Dec 2026).
+  static const Color soft = Color(0xFFFAF8F6);
+
+  /// Search fields and quiet fills on the page.
+  static const Color field = Color(0xFFF4F2EF);
+
+  /// Light orange wash behind the active tab icon.
+  static const Color primaryTint = Color(0xFFFFF0EA);
+
+  /// Hairline edge on white cards: ink at 7%.
+  static const Color hairline = Color(0x12172033);
 
   /// Main text. Handoff ink. About 16:1 on white.
   static const Color ink = Color(0xFF171A21);
@@ -53,7 +62,7 @@ abstract final class HomiziColors {
   static const Color mist = soft;
 
   /// Pale yellow for selected chips. Ink on this stays well above 4.5:1.
-  static const Color accentWash = Color(0xFFFFF6D0);
+  static const Color accentWash = primaryTint;
 
   static const Color success = Color(0xFF14632F);
   static const Color onSuccess = white;
@@ -61,7 +70,7 @@ abstract final class HomiziColors {
 
   /// Roommates and privacy notes.
   static const Color roommate = Color(0xFF5B3CC4);
-  static const Color roommateWash = Color(0xFFF1EDFD);
+  static const Color roommateWash = field;
 
   /// Caution notes.
   static const Color caution = Color(0xFF9A3412);
@@ -69,7 +78,7 @@ abstract final class HomiziColors {
 
   static const Color warning = Color(0xFF9A6700);
   static const Color onWarning = white;
-  static const Color warningWash = Color(0xFFFFF6D6);
+  static const Color warningWash = Color(0xFFFFF3E6);
 
   static const Color error = Color(0xFFB42318);
   static const Color onError = white;
@@ -89,7 +98,7 @@ abstract final class HomiziColors {
   static const Color accentHover = Color(0x14F47B0B);
   static const Color inkPressed = Color(0x24172033);
   static const Color inkHover = Color(0x14172033);
-  static const Color accentWashHover = Color(0x66FFF6D0);
+  static const Color accentWashHover = Color(0x66FFF0EA);
 
   static const Color whiteVeil = Color(0xF7FFFFFF);
   static const Color whiteClear = Color(0x00FFFFFF);
@@ -103,6 +112,24 @@ abstract final class HomiziColors {
   static const Color nightMuted = Color(0xFFC8C8C8);
   static const Color nightLine = Color(0xFF3A3A3A);
   static const Color nightAccentContainer = brandDarkRed;
+
+  /// Card surfaces from the UI kit (Dec 2026). The names stay from the
+  /// earlier glass design; they are now solid white cards with a hairline
+  /// edge and a soft layered shadow.
+  static const Color glassStrong = white;
+  static const Color glassMid = white;
+  static const Color glassSoft = Color(0x00FFFFFF);
+  static const Color glassEdge = hairline;
+  static const Color glassEdgeFaint = hairline;
+  static const Color glassShadow = Color(0x1F172033);
+  static const Color glassShadowSoft = Color(0x14172033);
+
+  /// The page behind cards. One flat colour now; kept as four names so
+  /// older callers still compile.
+  static const Color meshPeach = soft;
+  static const Color meshApricot = soft;
+  static const Color meshBlush = soft;
+  static const Color meshLilac = soft;
 }
 
 /// Spacing and radii shared by buttons, cards, and the search flow.
@@ -114,5 +141,5 @@ abstract final class HomiziSpace {
   static const double lg = 20;
   static const double xl = 24;
   static const double radius = 14;
-  static const double cardRadius = 20;
+  static const double cardRadius = 22;
 }

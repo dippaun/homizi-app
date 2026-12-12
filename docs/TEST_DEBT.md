@@ -4,7 +4,7 @@ On `main` at `482bcc6`, **201 of 981** Flutter tests failed, so CI was red on ev
 
 Search for `TEST_DEBT` to find them. Remove the skip when a test is fixed.
 
-On 9 Dec the 37 logic tests below were resolved (HOM-69). 155 widget tests are still skipped with `// TEST_DEBT`.
+On 9 Dec the 37 logic tests below were resolved (HOM-69). 154 widget tests are still skipped with `// TEST_DEBT`.
 
 ## Logic tests: reviewed 9 Dec 2026 (HOM-69), 37 of 37 resolved
 
@@ -49,6 +49,19 @@ None of these tests is skipped any more. Each one was run alone and checked agai
 | `features/discovery/filter_coverage_test.dart` | every search sheet option matches a published demo home | Updated | The demo catalog and sheet options changed since the skip; each option still has to match at least one published home. |
 | `features/explore/explore_logic_test.dart` | Clear all removes only the homes on Recently viewed | Updated | #186 (b0389de) relabelled the action "Clear" and changed the row text. |
 | `features/tenant_flow/tenant_flow_test.dart` | tenant flow walks explainers, match, chat, and visit booked | Updated | #136 (aff7b54): Start Chat opens the real profile chat, so contact and visit are now tested from the match page. The browse card is centred before the tap because it sat under the 844 px fold. |
+
+## Review of the logic tests (9 Dec 2026)
+
+Each skipped logic test was run on its own against `main`. **None is a real regression.** Each one checks behaviour that a later PR changed on purpose, or it cannot work in a test. Rewrite them against the current behaviour; don't revert the app.
+
+| Area | What the test expects | Why it fails now |
+|---|---|---|
+| Session consent (3 tests) | Sign-in refuses until terms are accepted | Since #255 sign-in records consent itself ("By continuing you agree…" on the login screen). |
+| Match scoring: match engine, listing → seeker, intelligent match, match API, scorers | Unanswered factors score full points; points add up to the headline %; old summary copy | #261/#262 made an unanswered question a neutral gap that is left out of the %. The breakdown sheet shows each row as points/max, so the UI stays consistent; the copy changed to "Add your … to get accurate matches". |
+| Filter persistence (2 tests) | A saved search query survives a restart | `device_string_store` is switched off inside tests (it checks for a test binding), so the mocked plugin channel is never called. The app does save the query. |
+| Listing save rows | `flat_no` is always in private details | `flat_no` is only sent when the owner enters one. **Fixed and un-skipped on 9 Dec** (checks a subset now). |
+| Listing wizard (2 tests), demo inventory (2 tests) | Old photo-order message; old demo publish text; demo requirement without occupancy | Copy and demo validation changed with the listing redesigns. |
+| Search load, search once, search steps, owner registration, tenant flow, roommate finder, roomie priorities, explore, property swipe, filter coverage, match flow | Old screens, keys and wording ("Set My Priorities", "Search homes", `search-stub`) and demo sample homes for guests | The screens were redesigned; #254/#266 changed the search empty states, and guests no longer see sample homes. |
 
 ## Widget tests (157)
 
@@ -102,14 +115,13 @@ None of these tests is skipped any more. Each one was run alone and checked agai
 - `widget/slice_c_screens_test.dart`: profile hub shows the meter, activity, and role; deposit refund updates after a deduction and a reminder; notifications filter by category and dismiss on swipe; help search and a support ticket stay free of contact details
 - `widget/smart_tools_test.dart`: Smart Move shows disclaimer, maths, and interest confirm
 
-### Other assertion (42)
+### Other assertion (41)
 
 - `core/location/maps_location_fix_test.dart`: search distance filter a picked place filters by distanceKm
 - `core/security/secret_rules_test.dart`: brand reading colors meet contrast
 - `docs/staging_apply_next_test.dart`: staging_apply_next covers every migration after staging_apply
 - `widget/accessibility_scale_test.dart`: an empty locality error is tied to the locality field; home status stays usable at text scale 1.6
 - `widget/auth_entry_screen_test.dart`: signup confirms after the code
-- `widget/broker_flow_test.dart`: broker mode on the shared wizard adds authorisation and badge
 - `widget/discovery_contact_test.dart`: demo share and stop do not reveal contact details
 - `widget/hardening_screen_test.dart`: help and settings stay usable with larger text
 - `widget/listing_detail_redesign_test.dart`: report stays in the overflow menu and office can be added; nearby card opens the shared nearby page; a saved office shows the measured drive; a phone-verified member messages the poster without a sheet

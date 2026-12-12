@@ -9,6 +9,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -21,6 +22,7 @@ import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One profile page for every role.
@@ -205,58 +207,98 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final letter = facts.name.trim().isEmpty
         ? '?'
         : facts.name.trim().substring(0, 1).toUpperCase();
+    // UI kit profile (H1): a room photo banner, the portrait overlapping
+    // its bottom-left edge, then the name and role on the left.
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 92,
-              height: 92,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: HomiziColors.logoOrange, width: 3),
+        SizedBox(
+          height: 186,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                bottom: 46,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.asset(
+                    'assets/images/real/living_b.webp',
+                    key: const Key('profile-cover'),
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
+                ),
               ),
-              child: ClipOval(
-                child: photo == null
-                    ? ColoredBox(
-                        color: HomiziColors.accentWash,
-                        child: Center(
-                          child: Text(
-                            letter,
-                            style: const TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 36,
-                              fontWeight: FontWeight.w800,
-                              color: HomiziColors.logoOrange,
+              Positioned(
+                left: 16,
+                bottom: 0,
+                child: Container(
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: HomiziColors.white, width: 4),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: HomiziColors.glassShadow,
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: photo == null
+                        ? DecoratedBox(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  HomiziColors.logoOrange,
+                                  HomiziColors.brandRedOrange,
+                                ],
+                              ),
                             ),
-                          ),
-                        ),
-                      )
-                    : Image.network(photo, fit: BoxFit.cover),
+                            child: Center(
+                              child: Text(
+                                letter,
+                                style: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w800,
+                                  color: HomiziColors.white,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Image.network(photo, fit: BoxFit.cover),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
           facts.name.isEmpty ? 'Add your name' : facts.name,
           style: const TextStyle(
             fontFamily: 'PlusJakartaSans',
-            fontSize: 22,
+            fontSize: 26,
+            height: 1.15,
+            letterSpacing: -0.6,
             fontWeight: FontWeight.w800,
             color: HomiziColors.ink,
           ),
         ),
         if (facts.subtitle.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               facts.subtitle,
-              style: const TextStyle(color: HomiziColors.muted, fontSize: 13),
+              style: const TextStyle(color: HomiziColors.muted, fontSize: 14),
             ),
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -266,9 +308,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       padding: const EdgeInsets.only(bottom: 16),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: HomiziColors.white,
+          color: HomiziColors.field,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: HomiziColors.line),
         ),
         child: Row(
           children: [
@@ -291,19 +332,28 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         onTap: tap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          margin: const EdgeInsets.all(4),
+          margin: const EdgeInsets.all(3),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: on ? HomiziColors.logoOrange : HomiziColors.white,
-            borderRadius: BorderRadius.circular(10),
+            color: on ? HomiziColors.white : null,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: on
+                ? const [
+                    BoxShadow(
+                      color: HomiziColors.glassShadowSoft,
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w700,
-              color: on ? HomiziColors.white : HomiziColors.ink,
+              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+              color: on ? HomiziColors.ink : HomiziColors.muted,
             ),
           ),
         ),
@@ -468,11 +518,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -614,11 +660,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         children: [
           for (var i = 0; i < visible.length; i++)
@@ -713,7 +755,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       ('pg', 'PG owner', Icons.apartment_outlined),
       ('broker', 'Broker', Icons.badge_outlined),
     ];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showHomiziSheet<String>(
       context: context,
       useRootNavigator: true,
       backgroundColor: HomiziColors.white,
@@ -842,6 +884,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return const SizedBox.shrink();
     }
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final entry in profilePromptQuestions.entries)
           _promptEditor(facts, entry.key, entry.value),
@@ -860,11 +903,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -894,11 +933,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -950,11 +985,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           for (final label in labels)
             if (label.trim().isNotEmpty)
               DecoratedBox(
-                decoration: BoxDecoration(
-                  color: HomiziColors.white,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: HomiziColors.line),
-                ),
+                decoration: glassCardDecoration(radius: 999),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -1004,11 +1035,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1059,11 +1086,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
 
   Widget _sharings(List<(String, String, String)> rows) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         children: [
           for (final row in rows)

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/kit/handoff_icons.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
@@ -71,13 +73,14 @@ class HandoffScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final warm = backgroundColor == HomiziColors.soft;
     return Scaffold(
       key: scaffoldKey,
-      backgroundColor: backgroundColor,
+      backgroundColor: warm ? HomiziColors.meshPeach : backgroundColor,
       body: Column(
         children: [
           ?bar,
-          Expanded(child: body),
+          Expanded(child: warm ? WarmMeshBackground(child: body) : body),
           ?bottom,
         ],
       ),
@@ -94,7 +97,7 @@ class HandoffBar extends StatelessWidget {
     this.backKey,
     this.trailing,
     this.leading,
-    this.backgroundColor = HomiziColors.white,
+    this.backgroundColor = HomiziColors.glassStrong,
     this.showDivider = true,
     this.titleSize = 17,
     super.key,
@@ -117,7 +120,7 @@ class HandoffBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         border: showDivider
-            ? const Border(bottom: BorderSide(color: HomiziColors.line))
+            ? const Border(bottom: BorderSide(color: HomiziColors.glassEdge))
             : null,
       ),
       child: Padding(
@@ -300,20 +303,9 @@ class HandoffSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(20);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: radius,
-        border: Border.all(color: HomiziColors.line),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A171A21),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
+      decoration: glassCardDecoration(),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -432,7 +424,10 @@ class HandoffPill extends StatelessWidget {
   final Key? pillKey;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      onTap == null ? _pill(context) : PressScale(child: _pill(context));
+
+  Widget _pill(BuildContext context) {
     final (bg, fg) = switch (tone) {
       HandoffTone.neutral => (HomiziColors.soft, const Color(0xFF3D444D)),
       HandoffTone.success => (HomiziColors.successWash, HomiziColors.success),
@@ -465,16 +460,23 @@ class HandoffPill extends StatelessWidget {
         ),
       ],
     );
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        key: pillKey,
-        onTap: onTap,
+    return AnimatedContainer(
+      duration: HomiziMotion.of(context, HomiziMotion.select),
+      curve: HomiziMotion.ease,
+      decoration: BoxDecoration(
+        color: bg,
         borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: child,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: pillKey,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: child,
+          ),
         ),
       ),
     );
@@ -500,38 +502,44 @@ class HandoffStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (tone) {
-      HandoffTone.success => (HomiziColors.successWash, HomiziColors.success),
-      HandoffTone.roommate => (
-        HomiziColors.roommateWash,
-        HomiziColors.roommate,
-      ),
-      HandoffTone.caution => (
-        HomiziColors.cautionWash,
-        const Color(0xFFC2410C),
-      ),
-      _ => (HomiziColors.cautionWash, const Color(0xFFC2410C)),
-    };
+    // UI kit (Dec 2026): a white card with an orange icon tile, a big ink
+    // number and a muted label. [tone] stays for callers.
     return FadeUp(
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(14),
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: HomiziColors.hairline),
+          boxShadow: const [
+            BoxShadow(
+              color: HomiziColors.glassShadowSoft,
+              blurRadius: 18,
+              spreadRadius: -6,
+              offset: Offset(0, 8),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             IconTile(icon: icon, meaning: meaning, label: label),
-            const SizedBox(height: 8),
-            Text(value, style: handoffTitle.copyWith(fontSize: 22, color: fg)),
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: handoffTitle.copyWith(
+                fontSize: 26,
+                letterSpacing: -0.6,
+                color: HomiziColors.ink,
+              ),
+            ),
             Text(
               label,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: fg,
+                color: HomiziColors.muted,
               ),
             ),
           ],

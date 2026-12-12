@@ -28,9 +28,8 @@ class IconChoiceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final post = FlowAccentScope.active(context);
     final color = post ? HomiziColors.homiziPurple : HomiziColors.logoOrange;
-    final wash = post
-        ? HomiziColors.homiziLavender
-        : HomiziColors.logoOrange.withValues(alpha: 0.10);
+    // Picked chips are filled with white text and icon (UI kit, Dec 2026).
+    final wash = post ? HomiziColors.homiziPurple : HomiziColors.primary;
     final glyph = icon ?? iconForChoice(_labelText(label));
     // The "Yes" glyph is a filled disc with a tick. Tinted one colour it
     // becomes a solid purple dot, which reads as "selected" even when the
@@ -41,12 +40,16 @@ class IconChoiceChip extends StatelessWidget {
             size: 18,
             color: HomiziColors.muted,
           )
-        : handoffGlyph(glyph, size: 18, color: color);
-    const labelStyle = TextStyle(color: HomiziColors.ink);
-    final side = BorderSide(
-      color: selected ? color : HomiziColors.line,
-      width: selected ? 1.5 : 1,
+        : handoffGlyph(
+            glyph,
+            size: 18,
+            color: selected ? HomiziColors.onPrimary : color,
+          );
+    final labelStyle = TextStyle(
+      color: selected ? HomiziColors.onPrimary : HomiziColors.ink,
+      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
     );
+    final side = BorderSide(color: selected ? wash : HomiziColors.hairline);
     if (multi) {
       return FilterChip(
         avatar: avatar,
@@ -54,7 +57,7 @@ class IconChoiceChip extends StatelessWidget {
         selected: selected,
         showCheckmark: showCheckmark,
         selectedColor: wash,
-        checkmarkColor: HomiziColors.ink,
+        checkmarkColor: HomiziColors.onPrimary,
         backgroundColor: HomiziColors.white,
         labelStyle: labelStyle,
         side: side,
@@ -67,7 +70,7 @@ class IconChoiceChip extends StatelessWidget {
       selected: selected,
       showCheckmark: showCheckmark,
       selectedColor: wash,
-      checkmarkColor: HomiziColors.ink,
+      checkmarkColor: HomiziColors.onPrimary,
       backgroundColor: HomiziColors.white,
       labelStyle: labelStyle,
       side: side,

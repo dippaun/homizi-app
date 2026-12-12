@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
 
 /// Material 3 theme. Component size, shape, elevation, and state layers come
 /// from the Material defaults (`useMaterial3: true`). The seed is the logo
@@ -57,7 +58,7 @@ abstract final class HomiziTheme {
         );
   }
 
-  static const _radius = BorderRadius.all(Radius.circular(14));
+  static const _radius = BorderRadius.all(Radius.circular(16));
 
   static final ButtonStyle _filled =
       FilledButton.styleFrom(
@@ -65,8 +66,8 @@ abstract final class HomiziTheme {
         foregroundColor: HomiziColors.onPrimary,
         disabledBackgroundColor: HomiziColors.accentDisabled,
         disabledForegroundColor: HomiziColors.onPrimary,
-        minimumSize: const Size(44, 52),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        minimumSize: const Size(44, 54),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: _radius),
         textStyle: const TextStyle(
@@ -214,9 +215,9 @@ abstract final class HomiziTheme {
       textTheme: text,
       primaryTextTheme: _type(base.primaryTextTheme),
       appBarTheme: AppBarTheme(
-        backgroundColor: HomiziColors.white,
+        backgroundColor: HomiziColors.soft,
         foregroundColor: HomiziColors.ink,
-        surfaceTintColor: HomiziColors.white,
+        surfaceTintColor: HomiziColors.soft,
         elevation: 0,
         scrolledUnderElevation: 3,
         centerTitle: false,
@@ -241,16 +242,18 @@ abstract final class HomiziTheme {
         backgroundColor: HomiziColors.accent,
         foregroundColor: HomiziColors.ink,
       ),
-      splashFactory: InkRipple.splashFactory,
+      // Press shows a highlight colour change, no ripple (HomiziMotion).
+      splashFactory: NoSplash.splashFactory,
       hoverColor: HomiziColors.accentHover,
       cardTheme: const CardThemeData(
         color: HomiziColors.white,
         surfaceTintColor: Colors.transparent,
-        shadowColor: HomiziColors.shadowStrong,
+        shadowColor: HomiziColors.glassShadowSoft,
         clipBehavior: Clip.antiAlias,
         elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+          borderRadius: BorderRadius.all(Radius.circular(22)),
+          side: BorderSide(color: HomiziColors.hairline),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(style: _filled),
@@ -260,7 +263,7 @@ abstract final class HomiziTheme {
       iconButtonTheme: IconButtonThemeData(style: _icon),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
-        fillColor: HomiziColors.mist,
+        fillColor: HomiziColors.white,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         hintStyle: TextStyle(
           fontFamily: 'Inter',
@@ -278,38 +281,49 @@ abstract final class HomiziTheme {
           fontWeight: FontWeight.w700,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: HomiziColors.hairline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: HomiziColors.hairline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
           borderSide: BorderSide(color: HomiziColors.accent, width: 2),
         ),
       ),
-      chipTheme: const ChipThemeData(
-        backgroundColor: HomiziColors.mist,
-        selectedColor: HomiziColors.accentWash,
-        disabledColor: HomiziColors.mist,
-        labelStyle: TextStyle(
-          fontFamily: 'Inter',
-          color: HomiziColors.ink,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
+      chipTheme: ChipThemeData(
+        backgroundColor: HomiziColors.white,
+        selectedColor: HomiziColors.primary,
+        disabledColor: HomiziColors.field,
+        checkmarkColor: HomiziColors.onPrimary,
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Inter',
+            color: states.contains(WidgetState.selected)
+                ? HomiziColors.onPrimary
+                : HomiziColors.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        secondaryLabelStyle: TextStyle(
+        secondaryLabelStyle: const TextStyle(
           fontFamily: 'Inter',
-          color: HomiziColors.ink,
+          color: HomiziColors.onPrimary,
           fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? HomiziColors.primary
+                : HomiziColors.hairline,
+          ),
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ),
       listTileTheme: const ListTileThemeData(
@@ -409,7 +423,8 @@ abstract final class HomiziTheme {
         backgroundColor: HomiziColors.accent,
         foregroundColor: HomiziColors.ink,
       ),
-      splashFactory: InkRipple.splashFactory,
+      // Press shows a highlight colour change, no ripple (HomiziMotion).
+      splashFactory: NoSplash.splashFactory,
       cardTheme: const CardThemeData(
         color: HomiziColors.nightRaised,
         surfaceTintColor: Colors.transparent,
@@ -513,10 +528,10 @@ class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
   const HomiziPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 320);
+  Duration get transitionDuration => HomiziMotion.page;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
+  Duration get reverseTransitionDuration => HomiziMotion.page;
 
   @override
   Widget buildTransitions<T>(
@@ -540,11 +555,10 @@ Widget buildHomiziTransition(
   if (MediaQuery.disableAnimationsOf(context)) {
     return FadeTransition(opacity: animation, child: child);
   }
-  const enter = Cubic(0.2, 0.8, 0.2, 1);
   final incoming = CurvedAnimation(
     parent: animation,
-    curve: enter,
-    reverseCurve: Curves.easeInCubic,
+    curve: HomiziMotion.ease,
+    reverseCurve: HomiziMotion.ease,
   );
   final outgoing = CurvedAnimation(
     parent: secondaryAnimation,

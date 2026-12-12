@@ -8,6 +8,7 @@ import 'package:homizi/core/location/location_models.dart'
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/host_flow/listing_spec.dart';
@@ -679,11 +680,7 @@ class _NearbyRowState extends State<_NearbyRow> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
           child: Row(

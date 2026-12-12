@@ -56,6 +56,15 @@ void main() {
     expect(light.colorScheme.onPrimary, HomiziColors.ink);
     expect(light.colorScheme.surface, HomiziColors.white);
     expect(light.scaffoldBackgroundColor, HomiziColors.soft);
+    // Body and muted text stay readable on the warm page background.
+    for (final ground in [
+      HomiziColors.soft,
+      HomiziColors.meshBlush,
+      HomiziColors.meshLilac,
+    ]) {
+      expect(_contrast(HomiziColors.ink, ground), greaterThan(4.5));
+      expect(_contrast(HomiziColors.inkSoft, ground), greaterThan(4.5));
+    }
   });
 
   test('dark pairs stay readable and the accent label stays near-black', () {
@@ -100,7 +109,7 @@ void main() {
     expect(HomiziColors.logoOrange, const Color(0xFFF75620));
     expect(HomiziColors.brandYellow, const Color(0xFFFFD20A));
     expect(HomiziColors.ink, const Color(0xFF171A21));
-    expect(HomiziColors.soft, const Color(0xFFF6F5F3));
+    expect(HomiziColors.soft, const Color(0xFFFAF8F6));
     expect(HomiziColors.success, const Color(0xFF14632F));
     expect(HomiziColors.warning, const Color(0xFF9A6700));
     expect(HomiziColors.error, const Color(0xFFB42318));

@@ -12,9 +12,9 @@ import 'package:homizi/core/location/homizi_map_view.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
@@ -253,6 +253,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       );
       return;
     }
+    unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
     // Stay on the home so the person sees the confirmation.
     setState(
       () => _note = 'Interest sent. The owner sees you in Interested tenants.',
@@ -321,9 +322,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         fromFeed ??
         _fetched;
     if (listing == null && (discovery.loading || !_lookupDone)) {
-      return const Scaffold(
-        body: LoadingState(message: 'Opening the listing…'),
-      );
+      return const Scaffold(body: ListingDetailSkeleton());
     }
     if (listing == null) {
       return Scaffold(
@@ -370,6 +369,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               onSave: () => unawaited(_toggleSave(listing.id)),
               onInterested: () => unawaited(_like(listing)),
               price: formatInr(listing.rentInr),
+              deposit: listing.depositInr > 0
+                  ? 'Deposit ${formatInr(listing.depositInr)}'
+                  : null,
             ),
       body: ListView(
         padding: EdgeInsets.zero,
@@ -405,55 +407,67 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: ListingLookAround(
+              assets: listing.photoAssets,
+              labels: labels,
+              compact: true,
+            ),
+          ),
           FadeUp(
-            child: ColoredBox(
-              color: HomiziColors.white,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (badges.verified)
+            child: Padding(
+              key: const Key('listing-glass-sheet'),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (badges.verified)
+                            VerifiedBadge(
+                              label: homiziText(context, 'Verified'),
+                              showCheck: true,
+                            ),
+                          if (badges.verifiedListing)
+                            const VerifiedBadge(
+                              label: 'Verified listing',
+                              showCheck: true,
+                            ),
                           VerifiedBadge(
-                            label: homiziText(context, 'Verified'),
-                            showCheck: true,
+                            label: badges.photosVerified
+                                ? 'Photos verified'
+                                : 'Photos declared',
+                            showCheck: badges.photosVerified,
                           ),
-                        if (badges.verifiedListing)
-                          const VerifiedBadge(
-                            label: 'Verified listing',
-                            showCheck: true,
-                          ),
-                        VerifiedBadge(
-                          label: badges.photosVerified
-                              ? 'Photos verified'
-                              : 'Photos declared',
-                          showCheck: badges.photosVerified,
-                        ),
-                        VerifiedBadge(label: listing.hostKind),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ListingTitleBlock(listing: listing),
-                    const SizedBox(height: 8),
-                    ListingPlaceRow(listing: listing),
-                    const SizedBox(height: 8),
-                    ListingPriceBlock(listing: listing),
-                    if (listing.depositInr > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          homiziText(
-                            context,
-                            'Deposit ${formatInr(listing.depositInr)}',
-                          ),
-                          style: handoffLabel,
-                        ),
+                          VerifiedBadge(label: listing.hostKind),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 8),
+                      ListingTitleBlock(listing: listing),
+                      const SizedBox(height: 8),
+                      ListingPlaceRow(listing: listing),
+                      const SizedBox(height: 8),
+                      ListingPriceBlock(listing: listing),
+                      if (listing.depositInr > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            homiziText(
+                              context,
+                              'Deposit ${formatInr(listing.depositInr)}',
+                            ),
+                            style: handoffLabel,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -461,13 +475,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           FadeUp(
             delay: const Duration(milliseconds: 60),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _FitCard(listing: listing),
                   const SizedBox(height: 14),
-                  HandoffSection(
+                  _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -560,7 +574,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     style: handoffLabel.copyWith(fontSize: 12.5),
                   ),
                   const SizedBox(height: 14),
-                  HandoffSection(
+                  _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -575,7 +589,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   ),
                   if (listing.restrictions.isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    HandoffSection(
+                    _GlassSection(
                       padding: EdgeInsets.zero,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -718,33 +732,23 @@ class _FitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HandoffSection(
+    return _GlassSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              ListingFitBadge(listingId: listing.id, compact: false),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, 'Homizi Fit'),
-                      style: handoffSectionTitle,
-                    ),
-                    Text(
-                      homiziText(
-                        context,
-                        'The same number as the card that opened this home.',
-                      ),
-                      style: handoffLabel,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            homiziText(context, 'How well it fits you'),
+            style: handoffSectionTitle,
+          ),
+          const SizedBox(height: 10),
+          ListingFitBadge(listingId: listing.id, compact: false),
+          const SizedBox(height: 8),
+          Text(
+            homiziText(
+              context,
+              'The same number as the card that opened this home.',
+            ),
+            style: handoffLabel,
           ),
         ],
       ),
@@ -771,6 +775,26 @@ class EmptyMessage extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Text(homiziText(context, text)),
       ),
+    );
+  }
+}
+
+/// A details section on frosted glass over the warm background.
+class _GlassSection extends StatelessWidget {
+  const _GlassSection({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassSurface(
+      blur: 22,
+      padding: padding,
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }

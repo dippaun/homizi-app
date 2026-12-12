@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/discovery/listing_share_web.dart'
     if (dart.library.io) 'package:homizi/features/discovery/listing_share_stub.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Public listing link. Hash routing matches the GitHub Pages app.
@@ -32,7 +33,7 @@ Future<void> showListingShareSheet({
 }) async {
   final link = listingShareLink(listingId);
   final text = '$title\n$place\n$link';
-  await showModalBottomSheet<void>(
+  await showHomiziSheet<void>(
     context: context,
     backgroundColor: HomiziColors.clear,
     builder: (context) {

@@ -126,8 +126,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         children: [
           _BannerCard(
             cardKey: const Key('more-login'),
-            color: HomiziColors.brandDarkRed,
-            ink: HomiziColors.white,
+            color: HomiziColors.glassStrong,
+            ink: HomiziColors.ink,
             icon: Icons.person_outline,
             title: signedIn ? 'Your account' : 'Login / Sign Up',
             subtitle: signedIn
@@ -144,7 +144,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           const SizedBox(height: 12),
           _BannerCard(
             cardKey: const Key('more-post'),
-            color: HomiziColors.white,
+            color: HomiziColors.glassStrong,
             ink: HomiziColors.ink,
             icon: Icons.home_work_outlined,
             title: 'Post Your Property',
@@ -154,7 +154,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ),
           const SizedBox(height: 12),
           Material(
-            color: HomiziColors.accentWash,
+            color: HomiziColors.field,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
               key: const Key('more-banner'),
@@ -426,8 +426,8 @@ class _BannerCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: color == HomiziColors.white
-                ? Border.all(color: HomiziColors.line)
+            border: color == HomiziColors.glassStrong
+                ? Border.all(color: HomiziColors.glassEdge)
                 : null,
           ),
           padding: const EdgeInsets.all(16),

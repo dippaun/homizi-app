@@ -194,7 +194,16 @@ class _PostedMark extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.check_circle, size: 48, color: HomiziColors.success),
+          const HomiziAnimation(
+            HomiziAnim.successTick,
+            width: 64,
+            height: 64,
+            fallback: Icon(
+              Icons.check_circle,
+              size: 48,
+              color: HomiziColors.success,
+            ),
+          ),
           const SizedBox(height: 8),
           if (live) const HandoffPill(label: 'Live', tone: HandoffTone.success),
           Text(
@@ -243,12 +252,17 @@ class PartnerSuccessScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
         children: [
           const Center(
-            child: HandoffPop(
-              child: Icon(
-                Icons.check_circle,
-                key: Key('post-success-check'),
-                size: 72,
-                color: HomiziColors.success,
+            child: HomiziAnimation(
+              HomiziAnim.successTick,
+              width: 96,
+              height: 96,
+              fallback: HandoffPop(
+                child: Icon(
+                  Icons.check_circle,
+                  key: Key('post-success-check'),
+                  size: 72,
+                  color: HomiziColors.success,
+                ),
               ),
             ),
           ),

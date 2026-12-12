@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:homizi/app.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
+
+class _Tenant extends SessionController {
+  @override
+  SessionState build() => const SessionState(
+    phase: SessionPhase.ready,
+    contact: 'ananya@example.test',
+    role: AccountRole.tenant,
+    policyVersion: '2026-10-11-draft',
+  );
+}
+
+Future<void> _pump(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sessionProvider.overrideWith(_Tenant.new)],
+      child: const HomiziApp(),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+Finder _cards() => find.byWidgetPredicate(
+  (w) =>
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('home-kit-card-'),
+);
+
+void main() {
+  testWidgets('a tenant lands on the UI kit Home', (tester) async {
+    await _pump(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('home-kit')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-search')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-filters')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-post')), findsOneWidget);
+    expect(find.text('Top matches for you'), findsOneWidget);
+    expect(_cards(), findsWidgets);
+    // Listing cards carry no icon buttons; the card itself opens the home.
+    expect(
+      find.descendant(of: _cards().first, matching: find.byType(IconButton)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('categories and sort change the Top matches row', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('home-kit-kind-flats')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('home-kit-sort-price')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(
+      _cards().evaluate().isNotEmpty ||
+          find.byKey(const Key('home-kit-empty')).evaluate().isNotEmpty,
+      isTrue,
+    );
+  });
+
+  testWidgets('the filter button uses white on button orange', (tester) async {
+    await _pump(tester);
+    final icon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const Key('home-kit-filters')),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icon.color, const Color(0xFFFFFFFF));
+  });
+}

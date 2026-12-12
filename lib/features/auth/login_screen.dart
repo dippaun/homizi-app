@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -286,6 +285,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   bool _isStagingTestMailbox(AppConfig config, String email) {
+    // A qa+ mailbox signs in with the test code through the edge function,
+    // so no email is sent. Other addresses still get the emailed code.
+    if (config.allowsQaServerSignIn && isStagingQaEmail(email)) {
+      return true;
+    }
     if (config.environment != AppEnvironment.staging ||
         !config.allowsStagingTestLogin) {
       return false;
@@ -741,7 +745,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final creating = _panel == _AuthPanel.signup;
     final reading = readAuthContact(_contact.text);
-    final showHero = !_codeSent && !_confirmed && !_demoChoice;
     return MinTouchScope(
       child: Scaffold(
         backgroundColor: HomiziColors.soft,
@@ -776,26 +779,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (showHero && !_codeSent)
-                                      _LoginHero(
-                                        onLongPress: stagingTools
-                                            ? () => setState(
-                                                () => _stagingOpen = true,
-                                              )
-                                            : null,
-                                      )
-                                    else if (!_codeSent)
-                                      _BrandLockup(
-                                        onLongPress: stagingTools
-                                            ? () => setState(
-                                                () => _stagingOpen = true,
-                                              )
-                                            : null,
-                                      ),
-                                    if (showHero && !_codeSent) ...[
-                                      const SizedBox(height: 16),
-                                      const _TrustChips(),
-                                    ],
+                                    // UI kit sign in (A3): a big left
+                                    // title and one line, no photo card.
+                                    const SizedBox(height: 8),
                                     const SizedBox(height: 20),
                                     if (_codeSent)
                                       const SizedBox.shrink()
@@ -805,6 +791,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                             ? null
                                             : const Key('auth-open-login'),
                                         onTap: () => _open(_AuthPanel.login),
+                                        onLongPress: stagingTools
+                                            ? () => setState(
+                                                () => _stagingOpen = true,
+                                              )
+                                            : null,
                                         child: Text(
                                           homiziText(
                                             context,
@@ -812,17 +803,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                                 ? 'Create account'
                                                 : 'Sign in',
                                           ),
-                                          textAlign: TextAlign.center,
                                           style: const TextStyle(
                                             fontFamily: 'PlusJakartaSans',
-                                            fontSize: 28,
+                                            fontSize: 32,
+                                            height: 1.1,
+                                            letterSpacing: -1,
                                             fontWeight: FontWeight.w800,
                                             color: HomiziColors.ink,
                                           ),
                                         ),
                                       ),
-                                    if (!_codeSent &&
-                                        (!showHero || creating)) ...[
+                                    if (!_codeSent) ...[
                                       const SizedBox(height: 6),
                                       Text(
                                         homiziText(
@@ -831,10 +822,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               ? 'One field. We send a code to confirm it is you.'
                                               : 'Verified homes and flatmates, matched to how you live',
                                         ),
-                                        textAlign: TextAlign.center,
                                         style: const TextStyle(
-                                          color: HomiziColors.inkSoft,
-                                          height: 1.35,
+                                          color: HomiziColors.muted,
+                                          fontSize: 15,
+                                          height: 1.45,
                                         ),
                                       ),
                                     ],
@@ -1247,28 +1238,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (phone)
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: HomiziColors.cautionWash,
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
-                  child: Icon(
-                    Icons.phone_iphone,
-                    color: HomiziColors.primary,
-                    size: 28,
-                  ),
-                ),
-              ),
-            )
-          else
-            const Center(child: OtpHeroBadge(size: 72)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Text(
             homiziText(
               context,
@@ -1277,10 +1247,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontWeight: FontWeight.w800,
-              fontSize: 24,
+              fontSize: 32,
+              height: 1.1,
+              letterSpacing: -1,
               color: HomiziColors.ink,
             ),
           ),
+          const SizedBox(height: 6),
           const SizedBox(height: 4),
           Text.rich(
             TextSpan(
@@ -1576,181 +1549,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 }
 
 /// Photo header for the sign-in and create-account panels.
-class _LoginHero extends StatelessWidget {
-  const _LoginHero({this.onLongPress});
-
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      key: const Key('login-hero'),
-      onLongPress: onLongPress,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-        child: SizedBox(
-          height: 220,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                'assets/photos/living_04.webp',
-                fit: BoxFit.cover,
-                semanticLabel: homiziText(
-                  context,
-                  'A bright, furnished living room',
-                ),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      HomiziColors.clear,
-                      HomiziColors.shadowNight,
-                      HomiziColors.heroScrim,
-                    ],
-                    stops: [0.25, 0.65, 1],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: 18,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'HOMIZI',
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      homiziText(
-                        context,
-                        'Verified homes and flatmates, matched to how you live',
-                      ),
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 22,
-                        height: 1.2,
-                        fontWeight: FontWeight.w800,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Two plain promises shown under the sign-in title.
-class _TrustChips extends StatelessWidget {
-  const _TrustChips();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget chip(IconData icon, String text, Color fg, Color bg) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: fg),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              homiziText(context, text),
-              style: TextStyle(
-                color: fg,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return Wrap(
-      key: const Key('login-trust'),
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        chip(
-          Icons.verified_user_outlined,
-          'Every owner verified',
-          HomiziColors.success,
-          HomiziColors.successWash,
-        ),
-        chip(
-          Icons.lock_outline,
-          'Number stays private',
-          HomiziColors.roommate,
-          HomiziColors.roommateWash,
-        ),
-      ],
-    );
-  }
-}
-
-class _BrandLockup extends StatelessWidget {
-  const _BrandLockup({this.onLongPress});
-
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onLongPress: onLongPress,
-      child: Column(
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: HomiziColors.accentWash,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            alignment: Alignment.center,
-            child: const HomiziSquareMark(
-              size: 40,
-              color: HomiziColors.logoOrange,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'HOMIZI',
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-              color: HomiziColors.ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AuthCard extends StatelessWidget {
   const _AuthCard({required this.child, super.key});
 
@@ -1758,20 +1556,10 @@ class _AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: HomiziColors.line),
-        boxShadow: const [
-          BoxShadow(
-            color: HomiziColors.shadow,
-            blurRadius: 24,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
+    // UI kit (A3, A4): fields and buttons sit on the page, not in a card.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: child,
     );
   }
 }

@@ -119,6 +119,16 @@ class DemoAccountGateway
   Future<String?> stagingTestMobileMailbox(String phoneE164) async => null;
 
   @override
+  Future<AccountSnapshot> signInWithQaCode({
+    required String email,
+    required String policyVersion,
+  }) async {
+    throw const AccountFailure(
+      'The qa test sign-in is only for the hosted staging project.',
+    );
+  }
+
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     throw const AccountFailure(
       'Staging test accounts are only created on the hosted staging project.',

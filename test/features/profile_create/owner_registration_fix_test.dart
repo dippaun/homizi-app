@@ -195,6 +195,36 @@ void main() {
     expect(find.byKey(const Key('explore-stub')), findsOneWidget);
     expect(find.byKey(const Key('home-screen')), findsNothing);
   });
+
+  _priorityQuestionTests();
+}
+
+void _priorityQuestionTests() {
+  testWidgets('seekers are asked about a match %, Yes opens Priorities', (
+    tester,
+  ) async {
+    final store = ProfileCreateStore(DemoAccountGateway())
+      ..draft = const ProfileCreateDraft(
+        nickname: 'Ananya',
+        city: 'Ahmedabad',
+        roles: ['tenant'],
+      );
+    final router = _router('${RoutePaths.registerFinish}?ready=1');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_app(router, store, needsFinish: false));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.byKey(const Key('registration-match-question')),
+      findsOneWidget,
+    );
+    expect(find.text('Do you want a match % on every card?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('registration-priorities-yes')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('priorities-stub')), findsOneWidget);
+  });
 }
 
 GoRouter _router(String initial) {
@@ -226,6 +256,11 @@ GoRouter _router(String initial) {
         path: RoutePaths.searchMatches,
         builder: (context, state) =>
             const Scaffold(key: Key('search-stub'), body: Text('Search')),
+      ),
+      GoRoute(
+        path: RoutePaths.priorities,
+        builder: (context, state) =>
+            const Scaffold(key: Key('priorities-stub'), body: Text('Pri')),
       ),
       GoRoute(
         path: RoutePaths.explore,

@@ -120,6 +120,7 @@ class SupabasePeopleSwipeGateway implements PeopleSwipeGateway {
     final likes = LikeRepository(
       call: (name, params) => _client.rpc<dynamic>(name, params: params),
       onError: debugLikeFailure,
+      viewerId: _client.auth.currentUser?.id,
     );
     final result = action == 'pass'
         ? await likes.passUser(card.userId)

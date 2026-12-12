@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
@@ -202,11 +203,7 @@ class ProfileDeepPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         DecoratedBox(
-          decoration: BoxDecoration(
-            color: HomiziColors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: HomiziColors.line),
-          ),
+          decoration: glassCardDecoration(),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -843,11 +840,7 @@ class ProfileDeepPage extends StatelessWidget {
   Widget _stats(BuildContext context) {
     Widget tile(String label, int value) {
       return DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(

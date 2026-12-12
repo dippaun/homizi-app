@@ -52,14 +52,16 @@ select is(
 );
 reset role;
 
--- The same tenant, when the agreement does not allow sharing, is still stopped.
+-- The agreement question is no longer asked at sign-up, so the server no
+-- longer holds a room share back for it (the host flow still asks the
+-- roomie to confirm it).
 update public.role_tenant set agreement_permits_sharing = false
  where user_id = tests.get_supabase_uid('s28_tenant');
 select tests.authenticate_as('s28_tenant');
 set local role authenticated;
 select ok(
-  public.shared_room_publish_check() -> 'missing' ? 'agreement_permits_sharing',
-  'the agreement answer is still required'
+  not (public.shared_room_publish_check() -> 'missing' ? 'agreement_permits_sharing'),
+  'the dropped agreement answer is not required'
 );
 reset role;
 update public.role_tenant set agreement_permits_sharing = true

@@ -143,7 +143,7 @@ void main() {
       0,
     );
 
-    await _tapCard(tester, const Key('home-card-search'));
+    await tester.tap(find.byKey(const Key('home-kit-search')));
     await _until(tester, find.byType(SearchPropertiesScreen));
     expect(find.byType(SearchPropertiesScreen), findsOneWidget);
     final bar = tester.widget<GlassyNavigationBar>(
@@ -152,7 +152,7 @@ void main() {
     expect(bar.selectedIndex, 1);
     expect(
       [for (final destination in bar.destinations) destination.label],
-      ['Home', 'Search', 'Priorities', 'Roommate', 'Likes', 'Profile'],
+      ['Home', 'Search', 'Chats', 'Priorities', 'Profile'],
     );
     expect(find.text('Payments'), findsNothing);
 

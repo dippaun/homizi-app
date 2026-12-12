@@ -12,7 +12,11 @@ import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_prompt.dart';
 import 'package:homizi/features/personalize/personalization.dart';
+import 'package:homizi/features/post_property/partner_shell.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_reset.dart';
+import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
 import 'package:homizi/features/shell/homizi_nav.dart';
 import 'package:homizi/features/shell/role_nav.dart';
@@ -188,9 +192,7 @@ class _ChromeState extends State<_Chrome> {
       child: Center(
         child: _PhoneFrame(
           hideSignIn: widget.hideSignIn,
-          nav: showHomiziNav(path)
-              ? HomiziBottomNav(path: path, router: widget.router)
-              : null,
+          nav: _ShellNav(path: path, router: widget.router),
           child: widget.child,
         ),
       ),
@@ -198,7 +200,31 @@ class _ChromeState extends State<_Chrome> {
   }
 }
 
-class _PhoneFrame extends StatelessWidget {
+/// The bottom bar. Chat threads show it for seekers only; when it is hidden
+/// the page keeps its full height, message input included.
+class _ShellNav {
+  const _ShellNav({required this.path, required this.router});
+
+  final String path;
+  final GoRouter router;
+
+  bool shows(WidgetRef ref) {
+    final role = ref.watch(currentRoleProvider);
+    return showShellNav(
+      path,
+      role: role,
+      signedIn: ref.watch(signedInProvider),
+      pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
+      brokerDesk:
+          (ref.watch(partnerShellProvider) && role == HomiziRole.broker) ||
+          isPartnerDesk(path),
+    );
+  }
+
+  Widget build() => HomiziBottomNav(path: path, router: router);
+}
+
+class _PhoneFrame extends ConsumerWidget {
   const _PhoneFrame({
     required this.hideSignIn,
     required this.child,
@@ -207,17 +233,19 @@ class _PhoneFrame extends StatelessWidget {
 
   final bool hideSignIn;
   final Widget child;
-  final Widget? nav;
+  final _ShellNav? nav;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final media = MediaQuery.of(context);
     final width = media.size.width > 720 ? 720.0 : media.size.width;
     // The bar occupies the bottom of the frame, including the home
     // indicator. Pages are told that inset is already spent, and that
     // their height stops at the top of the bar, so lists and safe areas
     // do not slide content under it or leave a second empty gap.
-    final navSlot = nav == null
+    final slot = nav;
+    final navHidden = slot != null && !slot.shows(ref);
+    final navSlot = nav == null || navHidden
         ? 0.0
         : GlassyNavigationBar.slotHeight(
             GlassyNavigationBar.bottomInsetFrom(media),
@@ -226,8 +254,12 @@ class _PhoneFrame extends StatelessWidget {
     final framed = MediaQuery(
       data: media.copyWith(
         size: Size(width, bodyHeight < 0 ? 0 : bodyHeight),
-        padding: nav == null ? null : media.padding.copyWith(bottom: 0),
-        viewPadding: nav == null ? null : media.viewPadding.copyWith(bottom: 0),
+        padding: nav == null || navHidden
+            ? null
+            : media.padding.copyWith(bottom: 0),
+        viewPadding: nav == null || navHidden
+            ? null
+            : media.viewPadding.copyWith(bottom: 0),
       ),
       child: DemoCopyGuard(
         hideSignIn: hideSignIn,
@@ -237,12 +269,12 @@ class _PhoneFrame extends StatelessWidget {
     return SizedBox(
       width: width,
       height: media.size.height,
-      child: nav == null
+      child: nav == null || navHidden
           ? framed
           : Column(
               children: [
                 Expanded(child: framed),
-                nav!,
+                nav!.build(),
               ],
             ),
     );

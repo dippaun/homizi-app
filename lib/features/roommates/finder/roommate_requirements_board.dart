@@ -10,6 +10,7 @@ import 'package:homizi/features/priorities/priority_widgets.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/flatmate_shortcuts.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// Ranked roommate requirements, using the same rows as Set My Priorities.
 class RoommateRequirementsBoard extends StatefulWidget {
@@ -67,7 +68,7 @@ class _RoommateRequirementsBoardState extends State<RoommateRequirementsBoard> {
     if (hidden.isEmpty) {
       return;
     }
-    final picked = await showModalBottomSheet<RoommateAskId>(
+    final picked = await showHomiziSheet<RoommateAskId>(
       context: context,
       backgroundColor: HomiziColors.white,
       builder: (context) => SafeArea(
@@ -107,7 +108,7 @@ class _RoommateRequirementsBoardState extends State<RoommateRequirementsBoard> {
   }
 
   Future<void> _edit(RoommateAskId id) async {
-    final next = await showModalBottomSheet<RoommateAsk>(
+    final next = await showHomiziSheet<RoommateAsk>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.white,

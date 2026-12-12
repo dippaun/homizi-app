@@ -20,7 +20,8 @@ begin
   perform public.save_linked_registration_answer(p_role, 'consent_privacy', 'true'::jsonb);
   perform public.save_linked_registration_answer(p_role, 'consent_contact', 'true'::jsonb);
   perform public.save_registration_answer(p_role, 'public_name', to_jsonb(p_name), false::boolean);
-  perform public.save_registration_answer(p_role, 'current_city', to_jsonb('Ahmedabad'::text), false::boolean);
+  -- The city comes from the phone's location, not a question.
+  perform public.save_my_location_city('Ahmedabad', p_role);
 end;
 $$;
 
@@ -80,7 +81,6 @@ select public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995
 select public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);
 select public.save_registration_answer('tenant', 'looking_for', '["entire_home"]'::jsonb, false::boolean);
 select public.save_registration_answer('tenant', 'preferred_localities', '["Navrangpura"]'::jsonb, false::boolean);
-select public.save_registration_answer('tenant', 'search_city', to_jsonb('Ahmedabad'::text), false::boolean);
 select public.save_registration_answer('tenant', 'bhk_preference', '["2bhk"]'::jsonb, false::boolean);
 select public.save_registration_answer('tenant', 'budget_max', to_jsonb(15000), false::boolean);
 select public.save_registration_answer('tenant', 'move_in_date', to_jsonb('2027-01-15'::text), false::boolean);

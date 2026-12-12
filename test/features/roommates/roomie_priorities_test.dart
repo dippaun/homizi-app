@@ -257,8 +257,11 @@ void main() {
       matching: find.text('Priorities'),
     );
     expect(prioritiesTab, findsOneWidget);
-    // The card reads its match from the shared badge, with no saved
+    // The swipe card reads its match from the shared badge, with no saved
     // answers it does not claim a strong match.
+    await tester.tap(find.byKey(const Key('search-mode-swipe')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('match-badge-percent')), findsWidgets);
     expect(find.text('Most of your saved preferences match'), findsNothing);
 

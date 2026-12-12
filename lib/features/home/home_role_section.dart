@@ -94,10 +94,7 @@ class HomeMyListings extends ConsumerWidget {
               ),
             ),
             if (listings.isLoading && rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const SizedBox(height: 150, child: RowListSkeleton(count: 2))
             else if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -119,6 +116,11 @@ class HomeMyListings extends ConsumerWidget {
                     if (row.place.trim().isNotEmpty && row.place.trim() != ',')
                       row.place.trim(),
                     if (row.rentInr > 0) '${formatInr(row.rentInr)}/mo',
+                    // New interest was only visible under Manage → Leads.
+                    if (row.interests > 0)
+                      row.interests == 1
+                          ? '1 interested'
+                          : '${row.interests} interested',
                   ].join(' · '),
                   trailing: HandoffPill(
                     pillKey: Key('home-listing-status-${row.id}'),
@@ -129,7 +131,11 @@ class HomeMyListings extends ConsumerWidget {
                         ? HandoffTone.caution
                         : HandoffTone.neutral,
                   ),
-                  onTap: () => context.push(RoutePaths.listing(row.id)),
+                  // With interest waiting, open the dashboard where the
+                  // leads are; otherwise the listing itself.
+                  onTap: () => context.push(
+                    row.interests > 0 ? manage : RoutePaths.listing(row.id),
+                  ),
                 ),
             if (broker)
               Padding(

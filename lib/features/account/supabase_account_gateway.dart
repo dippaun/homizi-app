@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/verification/identity_verification_gateway.dart';
 import 'package:homizi/features/account/account_gateway.dart';
@@ -62,12 +63,20 @@ class SupabaseAccountGateway implements AccountGateway {
     if (user == null) {
       return null;
     }
-    await _ensureOwnAccount(_client);
-    return _snapshotFor(
-      user.id,
-      policyVersion: policyVersion,
-      fallbackEmail: user.email,
-    );
+    try {
+      await _ensureOwnAccount(_client);
+      return await _snapshotFor(
+        user.id,
+        policyVersion: policyVersion,
+        fallbackEmail: user.email,
+      );
+    } on Object {
+      // A stored session for an account that no longer exists (deleted or
+      // reset on the server) still has a valid-looking token. Drop it so
+      // sign-in opens, instead of failing the first screen.
+      await _dropSession();
+      return null;
+    }
   }
 
   @override
@@ -427,7 +436,8 @@ class SupabaseAccountGateway implements AccountGateway {
           return false;
         }
         return true;
-      } on AuthException {
+      } on Object {
+        // Refused refresh token (deleted user) or any other failure.
         await _dropSession();
         return false;
       }
@@ -439,7 +449,7 @@ class SupabaseAccountGateway implements AccountGateway {
   Future<void> _dropSession() async {
     try {
       await _client.auth.signOut();
-    } on AuthException {
+    } on Object {
       // The stored session is already unusable.
     }
   }
@@ -799,6 +809,71 @@ class SupabaseAccountGateway implements AccountGateway {
       // Older databases lack the lookup. Use the qa+phone mailbox as before.
       return null;
     }
+  }
+
+  @override
+  Future<AccountSnapshot> signInWithQaCode({
+    required String email,
+    required String policyVersion,
+  }) async {
+    final normalized = email.trim().toLowerCase();
+    if (!isStagingQaEmail(normalized)) {
+      throw const AccountFailure(
+        'That email is not a qa test mailbox. No session was started.',
+      );
+    }
+    try {
+      final response = await _client.functions.invoke(
+        'qa-test-signin',
+        body: {'email': normalized, 'code': AppConfig.stagingTestCode},
+      );
+      final data = response.data;
+      final tokenHash = data is Map ? data['token_hash'] : null;
+      if (tokenHash is! String || tokenHash.isEmpty) {
+        throw const AccountFailure(
+          'The qa test sign-in did not return a token. No session was started.',
+        );
+      }
+      final verified = await _client.auth.verifyOTP(
+        tokenHash: tokenHash,
+        type: OtpType.magiclink,
+      );
+      if (verified.session == null) {
+        throw const AccountFailure(
+          'The qa test sign-in was not accepted. No session was started.',
+        );
+      }
+    } on AccountFailure {
+      rethrow;
+    } on FunctionException catch (error) {
+      throw AccountFailure(
+        error.status == 403
+            ? 'That email or code is not allowed for the test sign-in. No session was started.'
+            : 'The qa test sign-in is not available right now. No session was started.',
+      );
+    } on AuthException catch (error) {
+      throw AccountFailure(_authFailure(error));
+    } on Object catch (error) {
+      throw AccountFailure(friendlyAuthFailure(error));
+    }
+    final user = _requireUser();
+    await _ensureOwnAccount(_client);
+    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final snapshot = await _snapshotFor(
+      user.id,
+      policyVersion: policyVersion,
+      fallbackEmail: user.email ?? normalized,
+    );
+    return AccountSnapshot(
+      userId: snapshot.userId,
+      contact: normalized,
+      role: snapshot.role,
+      homiziWire: snapshot.homiziWire,
+      policyVersion: snapshot.policyVersion ?? policyVersion,
+      emailVerified: snapshot.emailVerified,
+      phoneVerified: snapshot.phoneVerified,
+      phoneE164: snapshot.phoneE164,
+    );
   }
 
   @override
@@ -1170,7 +1245,11 @@ class SupabaseAccountGateway implements AccountGateway {
       phoneConfirmedAt: _client.auth.currentUser?.phoneConfirmedAt,
     );
     final authPhone = (_client.auth.currentUser?.phone ?? '').trim();
-    final storedPhone = ((contactRow?['mobile'] as String?) ?? '').trim();
+    // A stored mobile counts only when this person verified it. A number
+    // that came from a test, a seed or another sign-in is never shown.
+    final storedPhone = contactRow?['mobile_verified'] == true
+        ? ((contactRow?['mobile'] as String?) ?? '').trim()
+        : '';
     final phoneOnFile = authPhone.isNotEmpty ? authPhone : storedPhone;
     final stagingTestPhone =
         phoneOnFile.isNotEmpty && isStagingTestPhone(phoneOnFile);
@@ -1178,7 +1257,7 @@ class SupabaseAccountGateway implements AccountGateway {
       userId: userId,
       contact: displayContactFor(
         email: contactRow?['email'] as String? ?? fallbackEmail,
-        phone: contactRow?['mobile'] as String?,
+        phone: storedPhone.isEmpty ? null : storedPhone,
       ),
       role: role,
       homiziWire: homiziWire,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/host/host_onboarding.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
@@ -252,11 +253,7 @@ class _ExampleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = example.name.characters.first;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(),
       child: Padding(
         key: Key('host-example-${example.role.wire}'),
         padding: const EdgeInsets.all(16),

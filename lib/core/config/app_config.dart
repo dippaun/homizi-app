@@ -107,6 +107,12 @@ class AppConfig {
       connectsToSupabase &&
       stagingTestPassword.isNotEmpty;
 
+  /// Staging only. A `qa+…@homizi.in` mailbox signs in with the test code
+  /// through the `qa-test-signin` edge function, so no password is compiled
+  /// into a public build. Production and dev builds never use it.
+  bool get allowsQaServerSignIn =>
+      environment == AppEnvironment.staging && connectsToSupabase;
+
   bool get reportsErrors => sentryDsn.trim().isNotEmpty;
 
   /// Identity verification has no in-app switch. Badges come from the server.

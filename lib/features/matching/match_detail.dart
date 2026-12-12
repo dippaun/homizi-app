@@ -12,6 +12,7 @@ import 'package:homizi/features/matching/match_catalog.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_flow.dart';
 import 'package:homizi/features/matching/match_widgets.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 class MatchExplainedScreen extends ConsumerWidget {
   const MatchExplainedScreen({required this.id, super.key});
@@ -359,7 +360,19 @@ class ItsAMatchScreen extends ConsumerWidget {
         key: const Key('match-mutual'),
         padding: const EdgeInsets.all(24),
         children: [
-          const Icon(Icons.favorite, color: HomiziColors.accent, size: 56),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: HomiziAnimation(
+              HomiziAnim.itsAMatch,
+              width: 160,
+              height: 160,
+              fallback: Icon(
+                Icons.favorite,
+                color: HomiziColors.accent,
+                size: 56,
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
             homiziText(context, "It's a Match!"),

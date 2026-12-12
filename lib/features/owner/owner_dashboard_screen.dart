@@ -276,7 +276,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      await showModalBottomSheet<void>(
+      await showHomiziSheet<void>(
         context: context,
         showDragHandle: true,
         builder: (context) {
@@ -328,7 +328,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      await showModalBottomSheet<void>(
+      await showHomiziSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
@@ -369,7 +369,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      await showModalBottomSheet<void>(
+      await showHomiziSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,

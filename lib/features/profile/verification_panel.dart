@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 
 /// Verification tab: progress ring, live status marks, and one card per method.
 class VerificationPanel extends StatefulWidget {
@@ -201,11 +202,7 @@ class _MethodCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HomiziColors.line),
-        ),
+        decoration: glassCardDecoration(radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

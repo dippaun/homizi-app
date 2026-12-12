@@ -29,8 +29,8 @@ class PaymentsScreen extends ConsumerStatefulWidget {
 }
 
 class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
-  final _amount = TextEditingController(text: '22000');
-  final _period = TextEditingController(text: 'October 2026');
+  final _amount = TextEditingController();
+  final _period = TextEditingController();
   PaymentKind _kind = PaymentKind.rent;
   String? _matchId;
   var _busy = false;

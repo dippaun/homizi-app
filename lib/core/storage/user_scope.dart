@@ -27,6 +27,10 @@ class UserScope {
     await writeDeviceStringRaw(scopeOwnerPreferenceKey, uid ?? 'orphan');
   }
 
+  /// Drops every device copy made while signed out. Used once an account has
+  /// been active in this run, so the next person never inherits it.
+  static Future<void> clearGuest() => _removeAll((base) => 'guest:$base');
+
   /// Copies `guest:` keys onto [uid] when [accountHasSaves] is false.
   ///
   /// True means the account already has data: guest keys are dropped.

@@ -12,6 +12,7 @@ import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/commute_route_map.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -789,7 +790,8 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
             latitude: point.latitude,
             longitude: point.longitude,
           ),
-          mode: TransportMode.car,
+          // The way they said they travel at sign-up.
+          mode: office.transport,
         );
     if (!mounted) {
       return;
@@ -827,11 +829,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
     return Container(
       key: const Key('listing-office-commute'),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomiziColors.line),
-      ),
+      decoration: glassCardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -853,6 +851,8 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
                 fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(height: 4),
+            _measuredLine(context, office.transport),
             const SizedBox(height: 8),
             CommuteRouteMap(
               mapsApiKey: ref.watch(appConfigProvider).mapsApiKey,
@@ -880,6 +880,47 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
             ),
         ],
       ),
+    );
+  }
+
+  /// "18 min (5.8 km) by Two Wheeler" from the office to this home.
+  Widget _measuredLine(BuildContext context, TransportMode mode) {
+    if (_waiting) {
+      return const SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    final line = _line;
+    final measured = line != null && line != distanceUnavailableLabel;
+    return Row(
+      children: [
+        Icon(
+          switch (mode) {
+            TransportMode.twoWheeler => Icons.two_wheeler,
+            TransportMode.publicTransport => Icons.directions_transit_outlined,
+            TransportMode.walk => Icons.directions_walk,
+            TransportMode.car => Icons.directions_car_outlined,
+          },
+          color: HomiziColors.logoOrange,
+          size: 18,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            measured
+                ? '${homiziText(context, line)} · ${homiziText(context, mode.label)}'
+                : homiziText(context, line ?? distanceUnavailableLabel),
+            key: const Key('listing-office-minutes'),
+            style: const TextStyle(
+              color: HomiziColors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1490,6 +1531,7 @@ class ListingActionBar extends StatelessWidget {
     required this.onSave,
     required this.onInterested,
     this.price,
+    this.deposit,
     this.interestSent = false,
     super.key,
   });
@@ -1500,19 +1542,21 @@ class ListingActionBar extends StatelessWidget {
   final bool busy;
   final String? note;
   final String? price;
+  final String? deposit;
   final VoidCallback? onSkip;
   final VoidCallback? onSave;
   final VoidCallback? onInterested;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.white,
-      elevation: 8,
-      shadowColor: HomiziColors.shadow,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+    final hasPrice = (price ?? '').trim().isNotEmpty;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        child: GlassSurface(
+          key: const Key('listing-action-bar'),
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1524,35 +1568,74 @@ class ListingActionBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
-              if ((price ?? '').trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    price!,
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
               Row(
                 children: [
-                  _BarButton(
+                  if (hasPrice)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text.rich(
+                              TextSpan(
+                                text: price,
+                                children: [
+                                  TextSpan(
+                                    text: homiziText(context, ' /month'),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: HomiziColors.inkSoft,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              style: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: HomiziColors.ink,
+                              ),
+                            ),
+                          ),
+                          if ((deposit ?? '').isNotEmpty)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                homiziText(context, deposit!),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: HomiziColors.inkSoft,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  // Save lives on the photo; the bar keeps text buttons
+                  // only (UI kit, Dec 2026).
+                  OutlinedButton(
                     key: const Key('listing-skip'),
-                    icon: Icons.close,
-                    label: 'Skip',
                     onPressed: busy ? null : onSkip,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 50),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      foregroundColor: HomiziColors.ink,
+                      side: const BorderSide(color: HomiziColors.hairline),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(homiziText(context, 'Skip')),
                   ),
                   const SizedBox(width: 8),
-                  _BarButton(
-                    key: const Key('listing-save'),
-                    icon: saved ? Icons.bookmark : Icons.bookmark_border,
-                    label: 'Save',
-                    onPressed: busy ? null : onSave,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  Flexible(
+                    flex: hasPrice ? 0 : 1,
                     child: _InterestButton(
                       busy: busy,
                       sent: interestSent,
@@ -1564,47 +1647,6 @@ class ListingActionBar extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _BarButton extends StatelessWidget {
-  const _BarButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: HomiziColors.ink,
-        side: const BorderSide(color: HomiziColors.line),
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: HomiziColors.ink),
-          const SizedBox(width: 4),
-          Text(
-            homiziText(context, label),
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1632,7 +1674,7 @@ class _InterestButton extends StatelessWidget {
       opacity: onPressed == null && !sent ? 0.5 : 1,
       child: Material(
         color: HomiziColors.clear,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const Key('interested-button'),
@@ -1647,7 +1689,7 @@ class _InterestButton extends StatelessWidget {
               height: 48,
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(

@@ -177,27 +177,42 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
       return;
     }
     setState(() => _busy = true);
-    await _glide(move);
+    try {
+      await _glide(move);
+      if (!mounted) {
+        return;
+      }
+      switch (move) {
+        case _Move.skip:
+          await widget.onSkip(person);
+        case _Move.later:
+          await widget.onLater(person);
+        case _Move.interested:
+          await widget.onInterested(person);
+      }
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'roommate deck',
+          context: ErrorDescription('while recording a swipe'),
+        ),
+      );
+    } finally {
+      // A failed pass or like must not leave the deck locked for good.
+      if (mounted) {
+        setState(() {
+          _dx = 0;
+          _dy = 0;
+          _busy = false;
+          _fromPhoto = false;
+        });
+      }
+    }
     if (!mounted) {
       return;
     }
-    switch (move) {
-      case _Move.skip:
-        await widget.onSkip(person);
-      case _Move.later:
-        await widget.onLater(person);
-      case _Move.interested:
-        await widget.onInterested(person);
-    }
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _dx = 0;
-      _dy = 0;
-      _busy = false;
-      _fromPhoto = false;
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.jumpTo(0);
@@ -328,6 +343,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
                     onOpen: () => widget.onOpen(person),
                     onSkip: () => unawaited(_commit(_Move.skip)),
                     onInterested: () => unawaited(_commit(_Move.interested)),
+                    onSave: () => unawaited(_commit(_Move.later)),
                   ),
                   if (stamp != null)
                     Positioned.fill(child: IgnorePointer(child: stamp)),

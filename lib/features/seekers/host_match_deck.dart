@@ -27,6 +27,7 @@ import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_deck_card.dart';
 import 'package:homizi/features/seekers/host_seeker_score.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Host Matches. Live seekers only, scored both ways against a published home.
@@ -298,6 +299,9 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
       } on Object {
         // The card still moves on. Interest can be sent again from the profile.
       }
+    }
+    if (mounted) {
+      unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
     }
     setState(() => _gone.add(id));
   }

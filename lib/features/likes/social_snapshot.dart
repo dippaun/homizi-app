@@ -130,6 +130,10 @@ class SocialSnapshot {
     final seen = <String>{};
     final rows = <SocialPerson>[];
     for (final like in _mine(targetType: 'user')) {
+      // Nobody sees themselves, even if an old like of self exists.
+      if (like.targetId == selfId) {
+        continue;
+      }
       final person =
           people[like.targetId] ??
           SocialPerson(id: like.targetId, name: '', city: '');
@@ -182,6 +186,9 @@ class SocialSnapshot {
     final seen = <String>{};
     final rows = <SocialPerson>[];
     for (final like in _incoming()) {
+      if (like.actorId == selfId) {
+        continue;
+      }
       var person = people[like.actorId];
       if (person == null && like.targetType == 'property') {
         final home = homes[like.targetId];
@@ -242,6 +249,9 @@ class SocialSnapshot {
         return right.compareTo(left);
       });
     for (final entry in ids) {
+      if (entry.key == selfId) {
+        continue;
+      }
       final person = people[entry.key];
       if (person == null || !_personInCity(person, viewerCity)) {
         continue;

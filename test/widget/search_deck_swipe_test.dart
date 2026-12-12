@@ -59,6 +59,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('search-deck-screen')), findsOneWidget);
+    // Results open as a list; the switch shows the swipe deck.
+    expect(find.byKey(const Key('search-list')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('search-mode-swipe')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('search-deck-card')), findsOneWidget);
     return gateway;
   }

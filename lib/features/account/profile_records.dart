@@ -8,7 +8,7 @@ class TenantPreferences {
     this.budgetMaxInr,
     this.city = '',
     this.localities = const [],
-    this.occupancy = 1,
+    this.occupancy,
     this.propertyTypes = const [],
     this.lifestyle = const [],
   });
@@ -19,7 +19,9 @@ class TenantPreferences {
   /// City already collected on `tenant_preferences.city`. Empty when unset.
   final String city;
   final List<String> localities;
-  final int occupancy;
+
+  /// Null when the person never answered occupancy.
+  final int? occupancy;
   final List<String> propertyTypes;
   final List<String> lifestyle;
 
@@ -213,7 +215,7 @@ TenantPreferences preferencesFromRow(Map<String, dynamic>? row) {
     budgetMaxInr: _nullableInt(row['budget_max_inr']),
     city: row['city'] is String ? (row['city'] as String).trim() : '',
     localities: _stringList(row['localities']),
-    occupancy: _nullableInt(row['occupancy']) ?? 1,
+    occupancy: _nullableInt(row['occupancy']),
     propertyTypes: [
       for (final type in _stringList(row['property_types']))
         if (tenantPropertyTypes.contains(type)) type,
@@ -232,7 +234,8 @@ String? preferenceSaveError(TenantPreferences preferences) {
   if (min != null && max != null && min > max) {
     return 'Enter a budget minimum that is not above the maximum.';
   }
-  if (preferences.occupancy < 1 || preferences.occupancy > 20) {
+  final occupancy = preferences.occupancy;
+  if (occupancy != null && (occupancy < 1 || occupancy > 20)) {
     return 'Occupancy must be between 1 and 20.';
   }
   return null;

@@ -21,10 +21,10 @@ class AgreementsScreen extends ConsumerStatefulWidget {
 }
 
 class _AgreementsScreenState extends ConsumerState<AgreementsScreen> {
-  final _title = TextEditingController(text: 'Koramangala leave and licence');
-  final _rent = TextEditingController(text: '22000');
-  final _deposit = TextEditingController(text: '80000');
-  final _term = TextEditingController(text: '11');
+  final _title = TextEditingController();
+  final _rent = TextEditingController();
+  final _deposit = TextEditingController();
+  final _term = TextEditingController();
   final _draftRef = TextEditingController();
   var _busy = false;
   String? _note;

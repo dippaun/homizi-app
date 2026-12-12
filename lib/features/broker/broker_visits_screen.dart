@@ -89,9 +89,9 @@ class BrokerVisitsScreen extends ConsumerStatefulWidget {
 }
 
 class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
-  final _seeker = TextEditingController(text: 'Meera Krishnan');
-  final _place = TextEditingController(text: 'Koramangala, Bengaluru');
-  final _when = TextEditingController(text: 'Saturday 11:00');
+  final _seeker = TextEditingController();
+  final _place = TextEditingController();
+  final _when = TextEditingController();
   List<_VisitRow> _leads = const [];
   var _loading = true;
   var _busy = false;
