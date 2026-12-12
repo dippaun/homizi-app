@@ -31,6 +31,7 @@ import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 class RoommateFinderScreen extends ConsumerStatefulWidget {
   const RoommateFinderScreen({super.key});
@@ -208,7 +209,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
 
   Future<void> _filters() async {
     final current = ref.read(finderProvider).filters;
-    final next = await showModalBottomSheet<FinderFilters>(
+    final next = await showHomiziSheet<FinderFilters>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.clear,

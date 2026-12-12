@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Shown while saved preferences are read. Never the input form.
 class PrefsSkeleton extends StatelessWidget {
@@ -11,16 +12,7 @@ class PrefsSkeleton extends StatelessWidget {
     return const ColoredBox(
       key: Key('prefs-skeleton'),
       color: HomiziColors.white,
-      child: Center(
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.4,
-            color: HomiziColors.logoOrange,
-          ),
-        ),
-      ),
+      child: ListingListSkeleton(count: 2),
     );
   }
 }

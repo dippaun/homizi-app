@@ -423,7 +423,10 @@ class HandoffPill extends StatelessWidget {
   final Key? pillKey;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      onTap == null ? _pill(context) : PressScale(child: _pill(context));
+
+  Widget _pill(BuildContext context) {
     final (bg, fg) = switch (tone) {
       HandoffTone.neutral => (HomiziColors.soft, const Color(0xFF3D444D)),
       HandoffTone.success => (HomiziColors.successWash, HomiziColors.success),

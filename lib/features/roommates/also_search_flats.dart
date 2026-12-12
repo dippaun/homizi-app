@@ -13,6 +13,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/kit_choice.dart';
 
 const _homeOptions = <KitOption<String>>[
@@ -88,7 +89,7 @@ class _AlsoSearchFlatsCardState extends ConsumerState<AlsoSearchFlatsCard> {
     if (yes != true || !mounted) {
       return;
     }
-    final picked = await showModalBottomSheet<Set<String>>(
+    final picked = await showHomiziSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.white,

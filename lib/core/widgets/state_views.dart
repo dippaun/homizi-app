@@ -274,10 +274,15 @@ class AsyncStateBody extends StatelessWidget {
     required this.child,
     this.emptyActionLabel,
     this.onEmptyAction,
+    this.skeleton,
     super.key,
   });
 
   final ViewStatus status;
+
+  /// Shown instead of the spinner while loading: an empty placeholder in the
+  /// shape of the content, never demo data.
+  final Widget? skeleton;
   final String loadingMessage;
   final String emptyTitle;
   final String emptyMessage;
@@ -290,8 +295,22 @@ class AsyncStateBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: still ? Duration.zero : const Duration(milliseconds: 200),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topCenter,
+        children: [...previous, ?current],
+      ),
+      child: KeyedSubtree(key: ValueKey<ViewStatus>(status), child: _body()),
+    );
+  }
+
+  Widget _body() {
     return switch (status) {
-      ViewStatus.loading => LoadingState(message: loadingMessage),
+      ViewStatus.loading => skeleton ?? LoadingState(message: loadingMessage),
       ViewStatus.empty => EmptyState(
         title: emptyTitle,
         message: emptyMessage,
