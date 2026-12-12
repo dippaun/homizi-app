@@ -4,7 +4,9 @@
 # text in main.dart.js, which anyone can download from a public site, so the
 # staging tester password must never be passed here. STAGING_TEST_PASSWORD is
 # forced to empty below, which turns the test<N>@homizi.in shortcut off in
-# this build; testers use the real email code instead.
+# this build; testers use the real email code instead. qa+...@homizi.in
+# mailboxes still sign in with 000000: the app asks the qa-test-signin edge
+# function, which holds the keys and answers 403 to every other email.
 #
 # The Maps key comes from HOMIZI_MAPS_API_KEY (or the older box secret file)
 # and is compiled as MAPS_API_KEY, the define the app reads. It is written
