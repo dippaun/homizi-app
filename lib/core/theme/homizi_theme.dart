@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
 
 /// Material 3 theme. Component size, shape, elevation, and state layers come
 /// from the Material defaults (`useMaterial3: true`). The seed is the logo
@@ -241,7 +242,8 @@ abstract final class HomiziTheme {
         backgroundColor: HomiziColors.accent,
         foregroundColor: HomiziColors.ink,
       ),
-      splashFactory: InkRipple.splashFactory,
+      // Press shows a highlight colour change, no ripple (HomiziMotion).
+      splashFactory: NoSplash.splashFactory,
       hoverColor: HomiziColors.accentHover,
       cardTheme: const CardThemeData(
         color: HomiziColors.white,
@@ -421,7 +423,8 @@ abstract final class HomiziTheme {
         backgroundColor: HomiziColors.accent,
         foregroundColor: HomiziColors.ink,
       ),
-      splashFactory: InkRipple.splashFactory,
+      // Press shows a highlight colour change, no ripple (HomiziMotion).
+      splashFactory: NoSplash.splashFactory,
       cardTheme: const CardThemeData(
         color: HomiziColors.nightRaised,
         surfaceTintColor: Colors.transparent,
@@ -525,10 +528,10 @@ class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
   const HomiziPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 320);
+  Duration get transitionDuration => HomiziMotion.page;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
+  Duration get reverseTransitionDuration => HomiziMotion.page;
 
   @override
   Widget buildTransitions<T>(
@@ -552,11 +555,10 @@ Widget buildHomiziTransition(
   if (MediaQuery.disableAnimationsOf(context)) {
     return FadeTransition(opacity: animation, child: child);
   }
-  const enter = Cubic(0.2, 0.8, 0.2, 1);
   final incoming = CurvedAnimation(
     parent: animation,
-    curve: enter,
-    reverseCurve: Curves.easeInCubic,
+    curve: HomiziMotion.ease,
+    reverseCurve: HomiziMotion.ease,
   );
   final outgoing = CurvedAnimation(
     parent: secondaryAnimation,

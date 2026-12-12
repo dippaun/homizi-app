@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
 
 /// How long a HOMIZI sheet takes to slide up.
-const homiziSheetIn = Duration(milliseconds: 250);
+const homiziSheetIn = HomiziMotion.sheetIn;
 
 /// How long it takes to slide away.
-const homiziSheetOut = Duration(milliseconds: 200);
+const homiziSheetOut = HomiziMotion.sheetOut;
 
 /// Top corners of every HOMIZI sheet.
 const homiziSheetShape = RoundedRectangleBorder(
@@ -49,10 +50,10 @@ Future<T?> showHomiziSheet<T>({
     sheetAnimationStyle: still
         ? AnimationStyle.noAnimation
         : const AnimationStyle(
-            duration: homiziSheetIn,
-            reverseDuration: homiziSheetOut,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+            duration: HomiziMotion.sheetIn,
+            reverseDuration: HomiziMotion.sheetOut,
+            curve: HomiziMotion.ease,
+            reverseCurve: HomiziMotion.ease,
           ),
   );
 }

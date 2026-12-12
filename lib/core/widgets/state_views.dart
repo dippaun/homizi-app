@@ -3,6 +3,7 @@ import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/ui/kit/real_life_icons.dart';
@@ -135,6 +136,8 @@ class EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (HomiziMotionHooks.emptyIllustration case final hook?)
+                hook(context),
               if (!pictureOnly) ...[
                 Container(
                   width: 64,
@@ -297,20 +300,26 @@ class AsyncStateBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     return AnimatedSwitcher(
-      duration: still ? Duration.zero : const Duration(milliseconds: 200),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
+      duration: still ? Duration.zero : HomiziMotion.fade,
+      switchInCurve: HomiziMotion.ease,
+      switchOutCurve: HomiziMotion.ease,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.topCenter,
         children: [...previous, ?current],
       ),
-      child: KeyedSubtree(key: ValueKey<ViewStatus>(status), child: _body()),
+      child: KeyedSubtree(
+        key: ValueKey<ViewStatus>(status),
+        child: _body(context),
+      ),
     );
   }
 
-  Widget _body() {
+  Widget _body(BuildContext context) {
     return switch (status) {
-      ViewStatus.loading => skeleton ?? LoadingState(message: loadingMessage),
+      ViewStatus.loading =>
+        skeleton ??
+            HomiziMotionHooks.loading?.call(context) ??
+            LoadingState(message: loadingMessage),
       ViewStatus.empty => EmptyState(
         title: emptyTitle,
         message: emptyMessage,
