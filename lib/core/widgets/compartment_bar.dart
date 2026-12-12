@@ -17,8 +17,9 @@ class CompartmentSpec {
   final int count;
 }
 
-/// Three equal rounded tiles. The selected tile fills with an orange
-/// gradient and grows slightly. Counts sit on the icon when they are above 0.
+/// Segmented control from the UI kit (Dec 2026): a grey track with equal
+/// parts; the picked part is a white thumb. Counts follow the label
+/// ("Liked · 6"). [CompartmentSpec.icon] stays for callers.
 class CompartmentBar extends StatelessWidget {
   const CompartmentBar({
     required this.items,
@@ -33,26 +34,30 @@ class CompartmentBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: _CompartmentTile(
-              spec: items[i],
-              selected: i == selected,
-              onTap: () => onSelected(i),
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: HomiziColors.field,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Expanded(
+              child: _Part(
+                spec: items[i],
+                selected: i == selected,
+                onTap: () => onSelected(i),
+              ),
             ),
-          ),
         ],
-      ],
+      ),
     );
   }
 }
 
-class _CompartmentTile extends StatelessWidget {
-  const _CompartmentTile({
+class _Part extends StatelessWidget {
+  const _Part({
     required this.spec,
     required this.selected,
     required this.onTap,
@@ -64,142 +69,51 @@ class _CompartmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = selected ? HomiziColors.white : HomiziColors.ink;
-    final muted = selected ? HomiziColors.white : HomiziColors.muted;
-    return AnimatedScale(
-      scale: selected ? 1.04 : 1,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: selected
-              ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFFF8A4C), HomiziColors.logoOrange],
-                )
-              : null,
-          color: selected ? null : HomiziColors.white,
-          border: Border.all(
-            color: selected ? HomiziColors.logoOrange : HomiziColors.line,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: selected
-                  ? HomiziColors.logoOrange.withValues(alpha: 0.28)
-                  : HomiziColors.shadow,
-              blurRadius: selected ? 16 : 10,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: spec.tileKey,
-            borderRadius: BorderRadius.circular(18),
-            onTap: onTap,
-            child: Semantics(
-              button: true,
-              selected: selected,
-              label: homiziText(context, spec.label),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 96),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _IconBadge(
-                        icon: spec.icon,
-                        count: spec.count,
-                        color: ink,
-                        selected: selected,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        homiziText(context, spec.label),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          height: 1.15,
-                          color: muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _IconBadge extends StatelessWidget {
-  const _IconBadge({
-    required this.icon,
-    required this.count,
-    required this.color,
-    required this.selected,
-  });
-
-  final IconData icon;
-  final int count;
-  final Color color;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = count > 99 ? '99+' : '$count';
-    return SizedBox(
-      width: 46,
-      height: 36,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Icon(icon, color: color, size: 26),
-          if (count > 0)
-            Positioned(
-              right: -2,
-              top: -4,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: selected
-                      ? HomiziColors.white
-                      : HomiziColors.logoOrange,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  child: Text(
-                    shown,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: selected
-                          ? HomiziColors.logoOrange
-                          : HomiziColors.white,
+    final label = homiziText(context, spec.label);
+    final text = spec.count > 0
+        ? '$label · ${spec.count > 99 ? '99+' : spec.count}'
+        : label;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        key: spec.tileKey,
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          height: 40,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: selected ? HomiziColors.white : null,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: HomiziColors.glassShadowSoft,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
                     ),
-                  ),
-                ),
+                  ]
+                : null,
+          ),
+          child: ExcludeSemantics(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? HomiziColors.ink : HomiziColors.muted,
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

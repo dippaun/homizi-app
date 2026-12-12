@@ -89,8 +89,8 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
       child: HandoffScaffold(
         scaffoldKey: const Key('tenant-likes-screen'),
         bar: HandoffBar(
-          title: homiziText(context, 'Things you liked'),
-          titleSize: 20,
+          title: homiziText(context, 'Likes'),
+          titleSize: 28,
           leading: _showBack(context)
               ? const HomiziBackButton()
               : const SizedBox(width: 4),

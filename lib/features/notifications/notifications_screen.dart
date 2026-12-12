@@ -378,49 +378,78 @@ class _LiveTile extends StatelessWidget {
       child: Card.filled(
         key: Key('live-notice-${notice.id}'),
         color: HomiziColors.glassStrong,
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: HomiziColors.glassEdge),
         ),
+        // UI kit (G4): one compact row: icon tile, title over the detail,
+        // and a quiet Sample tag with Dismiss on the right.
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  IconTile(
-                    icon: icon,
-                    meaning: iconMeaning(icon),
-                    label: notice.title,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      homiziText(context, notice.title),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  if (notice.demo)
+              IconTile(
+                icon: icon,
+                meaning: iconMeaning(icon),
+                label: notice.title,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      homiziText(context, 'Sample'),
+                      homiziText(context, notice.title),
                       style: const TextStyle(
-                        color: HomiziColors.inkSoft,
-                        fontSize: 12,
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: HomiziColors.ink,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(homiziText(context, notice.detail)),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: Key('dismiss-live-${notice.id}'),
-                  onPressed: onDismiss,
-                  child: Text(homiziText(context, 'Dismiss')),
+                    const SizedBox(height: 2),
+                    Text(
+                      homiziText(context, notice.detail),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: HomiziColors.muted,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (notice.demo)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8, top: 2),
+                      child: Text(
+                        homiziText(context, 'Sample'),
+                        style: const TextStyle(
+                          color: HomiziColors.muted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  TextButton(
+                    key: Key('dismiss-live-${notice.id}'),
+                    onPressed: onDismiss,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      foregroundColor: HomiziColors.primary,
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: Text(homiziText(context, 'Dismiss')),
+                  ),
+                ],
               ),
             ],
           ),
