@@ -60,24 +60,30 @@ void main() {
     expect(ids, [other]);
   });
 
-  test('flatmate mode shows people only: Roommate, Likes, Profile', () {
+  test('flatmate mode shows people only: Home, Roommate, Chats, Profile', () {
     final bar = destinationsFor(
       HomiziRole.tenant,
       signedIn: true,
       flatmate: true,
     );
-    expect([for (final d in bar) d.label], ['Roommate', 'Likes', 'Profile']);
+    expect(
+      [for (final d in bar) d.label],
+      ['Home', 'Roommate', 'Chats', 'Profile'],
+    );
     final flats = destinationsFor(HomiziRole.tenant, signedIn: true);
     expect(flats.any((d) => d.label == 'Search'), isTrue);
   });
 
-  test('a flatmate who also searches flats gets Home, Search and Roommate', () {
-    final bar = destinationsFor(
-      HomiziRole.roommate,
-      signedIn: true,
-      flatsAlso: true,
-    );
-    final labels = [for (final d in bar) d.label];
-    expect(labels, containsAll(['Home', 'Search', 'Roommate', 'Likes']));
-  });
+  test(
+    'a flatmate who also searches flats gets Home, Search and Roommates',
+    () {
+      final bar = destinationsFor(
+        HomiziRole.roommate,
+        signedIn: true,
+        flatsAlso: true,
+      );
+      final labels = [for (final d in bar) d.label];
+      expect(labels, containsAll(['Home', 'Search', 'Roommates', 'Chats']));
+    },
+  );
 }

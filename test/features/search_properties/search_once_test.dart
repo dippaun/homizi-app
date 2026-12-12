@@ -378,18 +378,18 @@ void main() {
 
       await pumpRole('host');
       expect(searchTab(), findsNothing);
-      expect(find.text('Seekers'), findsWidgets);
+      expect(find.text('Matches'), findsWidgets);
       await _shoot(tester, '04-host-nav');
 
       await pumpRole('broker');
       expect(searchTab(), findsNothing);
-      expect(find.text('Seekers'), findsWidgets);
+      expect(find.text('Leads'), findsWidgets);
 
       // Looking for a flatmate shows people only: no Search (flats) tab.
       await pumpRole('roommate');
       expect(searchTab(), findsNothing);
       expect(find.text('Roommate'), findsWidgets);
-      expect(find.text('Likes'), findsWidgets);
+      expect(find.text('Chats'), findsWidgets);
 
       await pumpRole(null);
       expect(find.byKey(const Key('home-screen')), findsOneWidget);

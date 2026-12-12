@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/app.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 
@@ -25,10 +27,15 @@ class _RoleSession extends SessionController {
       phase: SessionPhase.ready,
       contact: 'meera@homizi.in',
       role: host ? AccountRole.host : AccountRole.tenant,
-      homiziWire: wire,
+      homiziWire: wire == 'tenant_flatmate' ? 'tenant' : wire,
       policyVersion: '2026-10-11-draft',
     );
   }
+}
+
+class _PgOwnerOn extends PgOwnerMode {
+  @override
+  Future<bool> build() async => true;
 }
 
 Future<void> _fonts() async {
@@ -58,6 +65,17 @@ Future<void> _fonts() async {
       final bytes = await File('assets/fonts/$name').readAsBytes();
       loader.addFont(Future.value(ByteData.sublistView(bytes)));
     }
+    await loader.load();
+  }
+  // Material icon glyphs, when the font is on the box.
+  final icons = File(
+    Platform.environment['MATERIAL_ICONS_FONT'] ??
+        '/home/box/flutter/bin/cache/artifacts/material_fonts/'
+            'MaterialIcons-Regular.otf',
+  );
+  if (icons.existsSync()) {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
     await loader.load();
   }
 }
@@ -94,7 +112,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [sessionProvider.overrideWith(() => _RoleSession(wire))],
+          overrides: [
+            sessionProvider.overrideWith(() => _RoleSession(wire)),
+            // Home searcher who also looks for a flatmate.
+            if (wire == 'pg_owner')
+              pgOwnerModeProvider.overrideWith(_PgOwnerOn.new),
+            if (wire == 'tenant_flatmate')
+              discoverableAsFlatmateProvider.overrideWith((ref) async => true),
+          ],
           child: const HomiziApp(),
         ),
       );

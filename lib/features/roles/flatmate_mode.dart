@@ -46,6 +46,37 @@ final flatmateSearchAnswerProvider = FutureProvider<bool>((ref) async {
   return ref.read(personalizationProvider).lookingFor == 'flatmate';
 });
 
+/// True when the signed-in tenant chose to be discoverable as a flatmate.
+/// Only the saved answer counts. A missing one is not a yes.
+final discoverableAsFlatmateProvider = FutureProvider<bool>((ref) async {
+  final uid = ref.watch(sessionProvider.select((session) => session.userId));
+  if (uid == null || uid.isEmpty) {
+    return false;
+  }
+  final tenant = await RegistrationRepository.ownTenant();
+  return tenant?['discoverable_as_flatmate'] == true;
+});
+
+/// A person who searches homes and also a flatmate: the saved "looking for"
+/// has a flatmate plus a home type ([flatsAlsoProvider]), or they are
+/// discoverable as a flatmate. Never true for a flatmate-only search.
+final tenantFlatmateModeProvider = Provider<bool>((ref) {
+  if (!ref.watch(signedInProvider)) {
+    return false;
+  }
+  if (ref.watch(flatsAlsoProvider)) {
+    return true;
+  }
+  final role = ref.watch(currentRoleProvider);
+  if (role != HomiziRole.tenant && role != null) {
+    return false;
+  }
+  if (ref.watch(flatmateModeProvider)) {
+    return false;
+  }
+  return ref.watch(discoverableAsFlatmateProvider).asData?.value ?? false;
+});
+
 /// Looking for a flatmate: the app shows people (the Roommate page and Likes)
 /// and never flats. Looking for flats keeps the home search.
 final flatmateModeProvider = Provider<bool>((ref) {

@@ -66,7 +66,7 @@ void main() {
     expect(homeBar.selectedIndex, 0);
     expect(
       [for (final destination in homeBar.destinations) destination.label],
-      ['Home', 'Search', 'Priorities', 'Roommate', 'Likes', 'Profile'],
+      ['Home', 'Search', 'Chats', 'Priorities', 'Profile'],
     );
 
     await tester.tap(_nav('Search'));
