@@ -866,6 +866,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             state,
             RequirementFormScreen(
               seekerKind: state.uri.queryParameters['kind'],
+              firstSearch: state.uri.queryParameters['setup'] == 'search',
             ),
           ),
         ),

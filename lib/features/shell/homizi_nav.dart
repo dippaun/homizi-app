@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/avatar_ref.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/requirements/domain/requirement_draft.dart';
+import 'package:homizi/features/requirements/search_setup.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
@@ -93,8 +99,40 @@ class HomiziBottomNav extends ConsumerWidget {
       selectedIndex: selected,
       onDestinationSelected: (index) {
         final session = ref.read(sessionProvider);
-        router.go(destinations[index].pathFor(session));
+        final target = destinations[index].pathFor(session);
+        if (target == RoutePaths.explore && signedIn) {
+          unawaited(_openSearch(ref, router, session.userId));
+          return;
+        }
+        router.go(target);
       },
     );
   }
+}
+
+/// Search for a tenant: the first time, the one-time setup opens instead so
+/// the matches are accurate. Flatmates and listers go straight to Search.
+Future<void> _openSearch(WidgetRef ref, GoRouter router, String? userId) async {
+  final role = ref.read(currentRoleProvider);
+  final seeker = role == HomiziRole.tenant || role == null;
+  if (userId == null ||
+      userId.isEmpty ||
+      !seeker ||
+      ref.read(flatmateModeProvider) ||
+      await searchSetupDone(userId)) {
+    router.go(RoutePaths.explore);
+    return;
+  }
+  RequirementDraft? existing;
+  try {
+    existing = await ref.read(inventoryGatewayProvider).loadLatestRequirement();
+  } on Object {
+    existing = null;
+  }
+  if (existing != null) {
+    await markSearchSetupDone(userId);
+    router.go(RoutePaths.explore);
+    return;
+  }
+  router.go('${RoutePaths.requirement}?setup=search');
 }
