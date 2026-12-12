@@ -205,9 +205,12 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: _FilterChips(
-                      selected: _filter,
-                      onSelected: (value) => setState(() => _filter = value),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _FilterChips(
+                        selected: _filter,
+                        onSelected: (value) => setState(() => _filter = value),
+                      ),
                     ),
                   ),
                   Expanded(child: _sections(context, visible, now)),
