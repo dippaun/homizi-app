@@ -118,7 +118,7 @@ void main() {
             if (wire == 'pg_owner')
               pgOwnerModeProvider.overrideWith(_PgOwnerOn.new),
             if (wire == 'tenant_flatmate')
-              tenantFlatmateAnswerProvider.overrideWith((ref) async => true),
+              discoverableAsFlatmateProvider.overrideWith((ref) async => true),
           ],
           child: const HomiziApp(),
         ),

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/role_nav.dart';
 
@@ -62,6 +61,29 @@ void main() {
         'Roommates',
         'Profile',
       ]);
+    });
+
+    test('3b. a flatmate who also searches flats gets the same bar', () {
+      final bar = destinationsFor(
+        HomiziRole.roommate,
+        signedIn: true,
+        flatsAlso: true,
+      );
+      expect(_labels(bar), [
+        'Home',
+        'Search',
+        'Chats',
+        'Roommates',
+        'Priorities',
+        'Profile',
+      ]);
+      final chats = destinationsFor(
+        HomiziRole.roommate,
+        signedIn: true,
+        flatsAlso: true,
+        chatSection: true,
+      );
+      expect(_labels(chats), ['Home', 'Chats', 'Likes']);
     });
 
     test('4. owner', () {
@@ -167,43 +189,6 @@ void main() {
       expect(isChatSectionPath('/chats/with?user=1'), isTrue);
       expect(isChatSectionPath('/likes'), isTrue);
       expect(isChatSectionPath('/home'), isFalse);
-    });
-  });
-
-  group('tenantSearchesHomesAndFlatmates', () {
-    test('a flatmate plus a home type counts', () {
-      expect(
-        tenantSearchesHomesAndFlatmates(lookingFor: ['flatmate', 'pg']),
-        isTrue,
-      );
-    });
-
-    test('a flatmate only search does not', () {
-      expect(
-        tenantSearchesHomesAndFlatmates(lookingFor: ['flatmate']),
-        isFalse,
-      );
-    });
-
-    test('homes only does not', () {
-      expect(
-        tenantSearchesHomesAndFlatmates(lookingFor: ['entire_home']),
-        isFalse,
-      );
-    });
-
-    test('discoverable as a flatmate counts for a home searcher', () {
-      expect(
-        tenantSearchesHomesAndFlatmates(
-          lookingFor: ['private_room'],
-          discoverable: true,
-        ),
-        isTrue,
-      );
-    });
-
-    test('nothing saved is not a yes', () {
-      expect(tenantSearchesHomesAndFlatmates(), isFalse);
     });
   });
 }

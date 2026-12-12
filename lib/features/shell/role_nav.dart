@@ -412,8 +412,8 @@ const guestDestinations = <ShellDestination>[
 
 /// The bar for a signed-in or signed-out person.
 ///
-/// [flatmate] is a flatmate-only search. [tenantFlatmate] is a tenant who
-/// searches homes and flatmates both. [chatSection] is true on the chats
+/// [flatmate] is a flatmate-only search. [tenantFlatmate] (or [flatsAlso]) is
+/// someone who searches homes and flatmates both. [chatSection] is true on the chats
 /// pages and Likes: seekers get Home, Chats and Likes there, and every other
 /// role keeps its own bar.
 List<ShellDestination> destinationsFor(
@@ -422,12 +422,20 @@ List<ShellDestination> destinationsFor(
   bool showPriorities = true,
   bool flatmate = false,
   bool tenantFlatmate = false,
+  bool flatsAlso = false,
   bool chatSection = false,
 }) {
   if (!signedIn) {
     return guestDestinations;
   }
-  final seeker = flatmate || role == HomiziRole.tenant || role == null;
+  // A flatmate who also searches flats (flatsAlso) has the same bar as a
+  // tenant who also looks for a flatmate.
+  final both = tenantFlatmate || flatsAlso;
+  final seeker =
+      flatmate ||
+      role == HomiziRole.tenant ||
+      role == null ||
+      (role == HomiziRole.roommate && both);
   if (seeker && chatSection) {
     return chatSectionDestinations;
   }
@@ -438,9 +446,10 @@ List<ShellDestination> destinationsFor(
     // A signed-in account whose role has not loaded yet is a seeker, the
     // same as after sign-up, so the bar does not change between sessions.
     HomiziRole.tenant ||
-    null => tenantFlatmate ? tenantFlatmateDestinations : seekerDestinations,
+    null => both ? tenantFlatmateDestinations : seekerDestinations,
     HomiziRole.host => ownerDestinations,
     HomiziRole.broker => brokerDestinations,
+    HomiziRole.roommate when both => tenantFlatmateDestinations,
     HomiziRole.roommate => sharerDestinations,
   };
   if (showPriorities) {
