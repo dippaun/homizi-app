@@ -65,7 +65,7 @@ class PrioritiesScreen extends ConsumerWidget {
       key: const Key('priority-shot'),
       child: HandoffScaffold(
         bar: HandoffBar(
-          title: homiziText(context, 'What matters most to you?'),
+          title: homiziText(context, 'Priorities'),
           onBack: () {
             final router = GoRouter.of(context);
             if (router.canPop()) {

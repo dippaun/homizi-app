@@ -161,7 +161,7 @@ class PriorityTypeChip extends StatelessWidget {
       button: onTap != null,
       label: homiziText(context, '$label. Tap to change.'),
       child: Material(
-        color: mustHave ? HomiziColors.errorWash : HomiziColors.successWash,
+        color: HomiziColors.white,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           key: chipKey,
@@ -242,8 +242,9 @@ class _TypeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: mustHave ? HomiziColors.errorWash : HomiziColors.successWash,
+        color: HomiziColors.white,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: HomiziColors.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
