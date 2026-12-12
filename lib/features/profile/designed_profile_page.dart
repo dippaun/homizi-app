@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -82,6 +84,7 @@ class _ProfileFacts {
     this.pgRows = const [],
     this.sharingRows = const [],
     this.media = const ProfileMedia(),
+    this.avatarUrl = '',
   });
 
   final _ProfileRole role;
@@ -101,6 +104,9 @@ class _ProfileFacts {
   final List<(String, String)> pgRows;
   final List<(String, String, String)> sharingRows;
   final ProfileMedia media;
+
+  /// The round profile photo other people see. Empty until one is set.
+  final String avatarUrl;
 }
 
 class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
@@ -201,7 +207,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 
   Widget _head(_ProfileFacts facts) {
-    final photo = facts.media.photos.isEmpty
+    final photo = facts.avatarUrl.isNotEmpty
+        ? facts.avatarUrl
+        : facts.media.photos.isEmpty
         ? null
         : ProfileMediaStore.tryLive()?.urlFor(facts.media.photos.first.path);
     final letter = facts.name.trim().isEmpty
@@ -232,46 +240,48 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               Positioned(
                 left: 16,
                 bottom: 0,
-                child: Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: HomiziColors.white, width: 4),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: HomiziColors.glassShadow,
-                        blurRadius: 18,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: photo == null
-                        ? DecoratedBox(
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  HomiziColors.logoOrange,
-                                  HomiziColors.brandRedOrange,
-                                ],
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                letter,
-                                style: const TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w800,
-                                  color: HomiziColors.white,
+                child: _avatarTap(
+                  Container(
+                    width: 92,
+                    height: 92,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: HomiziColors.white, width: 4),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: HomiziColors.glassShadow,
+                          blurRadius: 18,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: photo == null
+                          ? DecoratedBox(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    HomiziColors.logoOrange,
+                                    HomiziColors.brandRedOrange,
+                                  ],
                                 ),
                               ),
-                            ),
-                          )
-                        : Image.network(photo, fit: BoxFit.cover),
+                              child: Center(
+                                child: Text(
+                                  letter,
+                                  style: const TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w800,
+                                    color: HomiziColors.white,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Image.network(photo, fit: BoxFit.cover),
+                    ),
                   ),
                 ),
               ),
@@ -832,49 +842,408 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     }
   }
 
+  var _photoBusy = false;
+
+  /// Shows [message] under the photos when something went wrong.
+  void _photoNote(String? message) {
+    if (message == null || !mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Runs one photo change with a progress bar, then reloads the profile.
+  Future<void> _photoWork(Future<String?> Function() job) async {
+    setState(() => _photoBusy = true);
+    String? error;
+    try {
+      error = await job();
+    } on Object {
+      error = 'That photo could not be saved.';
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _photoBusy = false);
+    _photoNote(error);
+    await _load();
+  }
+
+  Future<void> _addPhoto(int position) async {
+    final store = ProfileMediaStore.tryLive();
+    if (store == null) {
+      return;
+    }
+    await _photoWork(() => store.chooseAndSave(context, position: position));
+  }
+
+  Future<void> _photoMenu(
+    ProfileMediaStore store,
+    List<ProfilePhotoTile> tiles,
+    ProfilePhotoTile tile,
+  ) async {
+    final index = tiles.indexOf(tile);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('photo-menu-edit'),
+              leading: const Icon(Icons.crop_rotate),
+              title: const Text('Crop, zoom or rotate'),
+              onTap: () => Navigator.of(sheet).pop('edit'),
+            ),
+            ListTile(
+              key: const Key('photo-menu-replace'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Replace with another photo'),
+              onTap: () => Navigator.of(sheet).pop('replace'),
+            ),
+            ListTile(
+              key: const Key('photo-menu-avatar'),
+              leading: const Icon(Icons.account_circle_outlined),
+              title: const Text('Use as my profile photo'),
+              onTap: () => Navigator.of(sheet).pop('avatar'),
+            ),
+            if (index > 0)
+              ListTile(
+                key: const Key('photo-menu-earlier'),
+                leading: const Icon(Icons.arrow_back),
+                title: const Text('Move earlier'),
+                onTap: () => Navigator.of(sheet).pop('earlier'),
+              ),
+            if (index >= 0 && index < tiles.length - 1)
+              ListTile(
+                key: const Key('photo-menu-later'),
+                leading: const Icon(Icons.arrow_forward),
+                title: const Text('Move later'),
+                onTap: () => Navigator.of(sheet).pop('later'),
+              ),
+            ListTile(
+              key: const Key('photo-menu-delete'),
+              leading: const Icon(
+                Icons.delete_outline,
+                color: HomiziColors.error,
+              ),
+              title: const Text('Delete photo'),
+              onTap: () => Navigator.of(sheet).pop('delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) {
+      return;
+    }
+    switch (choice) {
+      case 'edit':
+        await _photoWork(() async {
+          final bytes = await store.download(tile.path);
+          if (bytes == null) {
+            return 'That photo could not be opened.';
+          }
+          if (!mounted) {
+            return null;
+          }
+          return store.editAndSave(
+            context,
+            bytes,
+            position: tile.position,
+            replacingPath: tile.path,
+          );
+        });
+      case 'replace':
+        await _photoWork(
+          () => store.chooseAndSave(
+            context,
+            position: tile.position,
+            replacingPath: tile.path,
+          ),
+        );
+      case 'avatar':
+        await _photoWork(() async {
+          final bytes = await store.download(tile.path);
+          if (bytes == null) {
+            return 'That photo could not be opened.';
+          }
+          return _editAvatar(store, bytes);
+        });
+      case 'earlier' || 'later':
+        final order = [for (final item in tiles) item.position];
+        final next = choice == 'earlier' ? index - 1 : index + 1;
+        final swap = order[index];
+        order[index] = order[next];
+        order[next] = swap;
+        await _photoWork(() async {
+          await store.move(order);
+          return null;
+        });
+      case 'delete':
+        await _deletePhoto(store, tile);
+    }
+  }
+
+  Future<void> _deletePhoto(
+    ProfileMediaStore store,
+    ProfilePhotoTile tile,
+  ) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Delete this photo?'),
+        content: const Text('It is removed from your profile.'),
+        actions: [
+          TextButton(
+            key: const Key('photo-delete-cancel'),
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const Key('photo-delete-confirm'),
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) {
+      return;
+    }
+    await _photoWork(() async {
+      await store.remove(tile.position);
+      return null;
+    });
+  }
+
+  /// Crops [bytes] into the round profile photo and saves it.
+  Future<String?> _editAvatar(ProfileMediaStore store, Uint8List bytes) async {
+    if (!mounted) {
+      return null;
+    }
+    final edited = await PhotoEditorPage.open(
+      context,
+      bytes,
+      circle: true,
+      title: 'Profile photo',
+    );
+    if (edited == null) {
+      return null;
+    }
+    return store.saveAvatar(edited);
+  }
+
+  Future<void> _avatarMenu(_ProfileFacts facts) async {
+    final store = ProfileMediaStore.tryLive();
+    if (store == null) {
+      return;
+    }
+    final has = facts.avatarUrl.isNotEmpty;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('avatar-menu-choose'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(has ? 'Choose a new photo' : 'Choose a photo'),
+              onTap: () => Navigator.of(sheet).pop('choose'),
+            ),
+            if (has)
+              ListTile(
+                key: const Key('avatar-menu-adjust'),
+                leading: const Icon(Icons.crop_rotate),
+                title: const Text('Adjust current photo'),
+                onTap: () => Navigator.of(sheet).pop('adjust'),
+              ),
+            if (has)
+              ListTile(
+                key: const Key('avatar-menu-remove'),
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: HomiziColors.error,
+                ),
+                title: const Text('Remove profile photo'),
+                onTap: () => Navigator.of(sheet).pop('remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) {
+      return;
+    }
+    await _photoWork(() async {
+      switch (choice) {
+        case 'choose':
+          final bytes = await store.pickPhoto();
+          if (bytes == null || !mounted) {
+            return null;
+          }
+          return _editAvatar(store, bytes);
+        case 'adjust':
+          final bytes = await store.downloadUrl(facts.avatarUrl);
+          if (bytes == null) {
+            return 'That photo could not be opened.';
+          }
+          return _editAvatar(store, bytes);
+        default:
+          return store.removeAvatar();
+      }
+    });
+  }
+
+  /// The profile photo is tappable while editing, with a small camera mark.
+  Widget _avatarTap(Widget child) {
+    final facts = _facts;
+    if (widget.visitor || !_edit || facts == null) {
+      return child;
+    }
+    return GestureDetector(
+      key: const Key('profile-avatar'),
+      behavior: HitTestBehavior.opaque,
+      onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
+      child: SizedBox(
+        width: 92,
+        height: 92,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            child,
+            Positioned(
+              right: -2,
+              bottom: 0,
+              child: Container(
+                key: const Key('profile-avatar-camera'),
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: HomiziColors.logoOrange,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: HomiziColors.white, width: 2),
+                ),
+                child: const Icon(
+                  Icons.photo_camera,
+                  size: 15,
+                  color: HomiziColors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _photoGrid(_ProfileFacts facts, {required bool editing}) {
     final store = ProfileMediaStore.tryLive();
     final tiles = facts.media.photos;
-    return GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final tile in tiles)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              store?.urlFor(tile.path) ?? '',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) =>
-                  const ColoredBox(color: HomiziColors.line),
+        if (_photoBusy)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: LinearProgressIndicator(
+              key: Key('profile-photo-busy'),
+              color: HomiziColors.logoOrange,
             ),
           ),
-        if (editing && tiles.length < 6)
-          OutlinedButton(
-            key: const Key('profile-add-photo'),
-            onPressed: () async {
-              final error = await store?.upload(position: tiles.length);
-              if (!mounted) {
-                return;
-              }
-              if (error != null) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(error)));
-              }
-              await _load();
-            },
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: HomiziColors.logoOrange),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          children: [
+            for (final tile in tiles) _photoTile(store, tiles, tile, editing),
+            if (editing && tiles.length < 6)
+              OutlinedButton(
+                key: const Key('profile-add-photo'),
+                onPressed: _photoBusy
+                    ? null
+                    : () => unawaited(_addPhoto(tiles.length + 1)),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: HomiziColors.logoOrange),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Icon(Icons.add, color: HomiziColors.logoOrange),
+              ),
+          ],
+        ),
+        if (editing)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Up to 6 photos. Tap one to crop, replace, move or delete it.',
+              style: TextStyle(color: HomiziColors.muted, fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _photoTile(
+    ProfileMediaStore? store,
+    List<ProfilePhotoTile> tiles,
+    ProfilePhotoTile tile,
+    bool editing,
+  ) {
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        store?.urlFor(tile.path) ?? '',
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) =>
+            const ColoredBox(color: HomiziColors.line),
+      ),
+    );
+    if (!editing || store == null) {
+      return image;
+    }
+    final pos = tile.position;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          key: Key('profile-photo-$pos'),
+          onTap: _photoBusy
+              ? null
+              : () => unawaited(_photoMenu(store, tiles, tile)),
+          child: image,
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            key: Key('profile-photo-delete-$pos'),
+            onTap: _photoBusy
+                ? null
+                : () => unawaited(_deletePhoto(store, tile)),
+            child: Container(
+              width: 26,
+              height: 26,
+              decoration: const BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close,
+                size: 16,
+                color: HomiziColors.white,
               ),
             ),
-            child: const Icon(Icons.add, color: HomiziColors.logoOrange),
           ),
+        ),
       ],
     );
   }
@@ -1148,6 +1517,13 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 }
 
+/// Only a web address is a saved profile photo. Sample avatars that ship
+/// with the app are not.
+String _avatarUrlOf(Object? raw) {
+  final text = raw is String ? raw.trim() : '';
+  return text.startsWith('http') ? text : '';
+}
+
 Future<_ProfileFacts> _readFacts(
   String? userId, {
   String? wire,
@@ -1304,6 +1680,7 @@ Future<_ProfileFacts> _readFacts(
     pgRows: [for (final home in homes) ('PG name', home.title)],
     sharingRows: [],
     media: media,
+    avatarUrl: _avatarUrlOf(identity['avatar_path']),
   );
 }
 

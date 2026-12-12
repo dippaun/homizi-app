@@ -30,6 +30,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  crop_your_image: ^2.0.1
   cupertino_icons: ^1.0.8
   # Pinned so go_router stays on the Flutter 3.44 / Dart 3.12 line.
   # material_ui 1.4+ and cupertino_ui 1.1.1+ require Flutter 3.47.
@@ -45,6 +46,7 @@ dependencies:
   go_router: ^18.0.2
   google_fonts: ^6.3.0
   http: ^1.6.0
+  image: ^4.13.1
   image_picker: ^1.2.4
   latlong2: ^0.10.1
   lottie: ^3.7.0
