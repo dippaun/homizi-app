@@ -8,11 +8,13 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/location_models.dart';
+import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/registration/location_city_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
@@ -32,10 +34,20 @@ class PlanStepper extends StatefulWidget {
     this.onOpen,
     this.onConfirmed,
     this.focusLabel,
+    this.city,
+    this.locateArea,
     super.key,
   });
 
   final Future<RegistrationPlan> Function() load;
+
+  /// City read from the phone's location. Sign-up no longer asks for it, so
+  /// the area search uses this.
+  final String? city;
+
+  /// Locality at the phone's position inside [city], for "Use my current
+  /// location". Null when it cannot be read.
+  final Future<String?> Function(String city)? locateArea;
   final Future<RegistrationPlan> Function(
     String fieldKey,
     Object? value,
@@ -960,7 +972,39 @@ class _PlanStepperState extends State<PlanStepper> {
         }
       }
     }
-    return '';
+    final located = widget.city?.trim() ?? '';
+    return located.isEmpty ? '' : catalogCityName(located);
+  }
+
+  var _locatingArea = false;
+
+  Future<void> _addCurrentArea(
+    RegistrationField field,
+    List<String> selected,
+    String city,
+  ) async {
+    final locate = widget.locateArea;
+    if (locate == null || _locatingArea) {
+      return;
+    }
+    setState(() => _locatingArea = true);
+    final name = (await locate(city))?.trim() ?? '';
+    if (!mounted) {
+      return;
+    }
+    setState(() => _locatingArea = false);
+    if (name.isEmpty) {
+      setState(
+        () => _errors[field.key] =
+            'Your current area could not be read. Search for it instead.',
+      );
+      return;
+    }
+    if (selected.any((item) => samePlaceName(item, name)) ||
+        selected.length >= 10) {
+      return;
+    }
+    _edit(field, [...selected, name]);
   }
 
   Widget _places(RegistrationField field) {
@@ -1025,6 +1069,25 @@ class _PlanStepperState extends State<PlanStepper> {
               controller.clear();
               _edit(field, [...selected, name]);
             },
+          ),
+        if (areas && !atCap && widget.locateArea != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: Key('plan-places-here-${field.key}'),
+              onPressed: _locatingArea
+                  ? null
+                  : () => unawaited(_addCurrentArea(field, selected, city)),
+              icon: const Icon(Icons.my_location, size: 18),
+              label: Text(
+                homiziText(
+                  context,
+                  _locatingArea
+                      ? 'Finding your area…'
+                      : 'Use my current location',
+                ),
+              ),
+            ),
           ),
         Wrap(
           spacing: 8,
@@ -1129,80 +1192,111 @@ class RegistrationPlanScreen extends ConsumerWidget {
     final query = GoRouterState.of(context).uri.queryParameters;
     final afterPost = query['after'] == 'post';
     final focus = query['focus'];
-    return PlanStepper(
-      focusLabel: focus,
-      key: ValueKey('registration-plan-$wire-$afterPost-${focus ?? ''}'),
-      load: () async {
-        final raw = await RegistrationRepository.plan(
-          wire,
-          refresh: true,
-          afterPost: afterPost,
-        );
-        if (raw == null) {
-          throw RegistrationSaveException(
-            RegistrationRepository.lastPlanError ??
-                'The questions could not be loaded.',
+    // Role page "Looking for a flatmate": saved as "I am looking for: a
+    // flatmate", so the flat questions never show.
+    final flatmateGoal = wire == 'tenant' && query['goal'] == 'flatmate';
+    return LocationCityGate(
+      role: wire,
+      builder: (context, city) => PlanStepper(
+        focusLabel: focus,
+        city: city,
+        locateArea: (city) => _currentArea(ref, city),
+        key: ValueKey('registration-plan-$wire-$afterPost-${focus ?? ''}'),
+        load: () async {
+          final raw = await RegistrationRepository.plan(
+            wire,
+            refresh: true,
+            afterPost: afterPost,
           );
-        }
-        return registrationPlanFromJson(raw);
-      },
-      save: (key, value, accepted) async {
-        final raw = await RegistrationRepository.saveAnswer(
-          role: wire,
-          fieldKey: key,
-          value: value,
-          acceptedDefault: accepted,
-        );
-        return registrationPlanFromJson(raw);
-      },
-      submit: () => RegistrationRepository.submitRegistration(wire),
-      onConfirmed: (plan) {
-        // submit_role_registration returned ok, so the server now says this
-        // account is registered. Drop the gate's earlier "needs finish".
-        ref.read(registrationBypassProvider.notifier).markDone();
-        ref.invalidate(registrationGateProvider);
-        ref.invalidate(flatmateSearchAnswerProvider);
-        // The bypass above skips the gate, and the gate is what loads the
-        // saved role. Without this a new owner, broker or PG owner landed
-        // on the seeker Home and footer until Profile was opened.
-        final appWire = homiziWireForRegistrationRole(wire);
-        if (appWire != null) {
-          ref.read(sessionProvider.notifier).noteSavedRole(appWire);
-        }
-        if (wire == 'tenant' &&
-            plan.fieldByKey('discoverable_as_flatmate')?.shown == true) {
-          // A yes to "find me as a flatmate" makes the card visible.
-          unawaited(RegistrationRepository.setRoommateSeeker(true));
-        }
-        final after = GoRouterState.of(context).uri.queryParameters['after'];
-        if (after == 'post' && wire == 'owner') {
-          final answer = plan.fieldByKey('owner_accurate_matching')?.shown;
-          final yes = answer == true;
-          if (!yes) {
-            ref.read(publishedNoticeProvider.notifier).mark();
+          if (raw == null) {
+            throw RegistrationSaveException(
+              RegistrationRepository.lastPlanError ??
+                  'The questions could not be loaded.',
+            );
           }
-          context.go(
-            specEndLocation(
-              wire: 'owner',
-              accurateMatching: yes,
-              afterPost: true,
-            ),
+          final plan = registrationPlanFromJson(raw);
+          final lookingFor = plan.fieldByKey('looking_for');
+          if (flatmateGoal && lookingFor != null && lookingFor.shown == null) {
+            final saved = await RegistrationRepository.saveAnswer(
+              role: wire,
+              fieldKey: 'looking_for',
+              value: const ['flatmate'],
+            );
+            return registrationPlanFromJson(saved);
+          }
+          return plan;
+        },
+        save: (key, value, accepted) async {
+          final raw = await RegistrationRepository.saveAnswer(
+            role: wire,
+            fieldKey: key,
+            value: value,
+            acceptedDefault: accepted,
           );
-          return;
-        }
-        if (after == 'profile') {
-          // Back to the profile that opened this, so it reloads its rows.
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go(RoutePaths.profile);
+          return registrationPlanFromJson(raw);
+        },
+        submit: () => RegistrationRepository.submitRegistration(wire),
+        onConfirmed: (plan) {
+          // submit_role_registration returned ok, so the server now says this
+          // account is registered. Drop the gate's earlier "needs finish".
+          ref.read(registrationBypassProvider.notifier).markDone();
+          ref.invalidate(registrationGateProvider);
+          ref.invalidate(flatmateSearchAnswerProvider);
+          // The bypass above skips the gate, and the gate is what loads the
+          // saved role. Without this a new owner, broker or PG owner landed
+          // on the seeker Home and footer until Profile was opened.
+          final appWire = homiziWireForRegistrationRole(wire);
+          if (appWire != null) {
+            ref.read(sessionProvider.notifier).noteSavedRole(appWire);
           }
-          return;
-        }
-        context.go('${RoutePaths.registerFinish}?ready=1');
-      },
+          if (wire == 'tenant' &&
+              plan.fieldByKey('discoverable_as_flatmate')?.shown == true) {
+            // A yes to "find me as a flatmate" makes the card visible.
+            unawaited(RegistrationRepository.setRoommateSeeker(true));
+          }
+          final after = GoRouterState.of(context).uri.queryParameters['after'];
+          if (after == 'post' && wire == 'owner') {
+            final answer = plan.fieldByKey('owner_accurate_matching')?.shown;
+            final yes = answer == true;
+            if (!yes) {
+              ref.read(publishedNoticeProvider.notifier).mark();
+            }
+            context.go(
+              specEndLocation(
+                wire: 'owner',
+                accurateMatching: yes,
+                afterPost: true,
+              ),
+            );
+            return;
+          }
+          if (after == 'profile') {
+            // Back to the profile that opened this, so it reloads its rows.
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RoutePaths.profile);
+            }
+            return;
+          }
+          context.go('${RoutePaths.registerFinish}?ready=1');
+        },
+      ),
     );
   }
+}
+
+/// Locality at the phone's position, for "Use my current location" in
+/// preferred areas. Null when location or maps cannot name it.
+Future<String?> _currentArea(WidgetRef ref, String city) async {
+  final service = ref.read(locationServiceProvider);
+  final fix = await service.currentPosition();
+  if (fix == null) {
+    return null;
+  }
+  final place = await service.reverseGeocode(fix);
+  final locality = (place?.locality ?? '').trim();
+  return locality.isEmpty ? null : locality;
 }
 
 /// A Yes / No answer as a bool.

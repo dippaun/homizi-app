@@ -23,12 +23,12 @@ begin
   perform public.save_linked_registration_answer('tenant', 'consent_privacy', 'true'::jsonb);
   perform public.save_linked_registration_answer('tenant', 'consent_contact', 'true'::jsonb);
   perform public.save_registration_answer('tenant', 'public_name', to_jsonb('S27 ' || p_mobile), false::boolean);
-  perform public.save_registration_answer('tenant', 'current_city', to_jsonb(p_city), false::boolean);
+  perform public.save_my_location_city(p_city, 'tenant');
   perform public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'looking_for', p_looking, false::boolean);
   perform public.save_registration_answer('tenant', 'preferred_localities', '["Bodakdev"]'::jsonb, false::boolean);
-  perform public.save_registration_answer('tenant', 'search_city', to_jsonb(p_city), false::boolean);
+  perform public.save_my_location_city(p_city, 'tenant');
   perform public.save_registration_answer('tenant', 'bhk_preference', '["2bhk"]'::jsonb, false::boolean);
   perform public.save_registration_answer('tenant', 'budget_max', to_jsonb(30000), false::boolean);
   perform public.save_registration_answer('tenant', 'move_in_date', to_jsonb('2027-01-15'::text), false::boolean);

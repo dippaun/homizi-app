@@ -137,7 +137,14 @@ class _RegistrationFinishScreenState
       ..._roles,
       ...stored,
     }, pg: runsPg || ref.read(pgOwnerModeProvider).value == true);
-    await context.push('${RoutePaths.registerPlan}?role=$role');
+    // "Looking for a flatmate" alone: the plan saves that answer itself.
+    final flatmate =
+        role == 'tenant' &&
+        _roles.contains('finder') &&
+        !_roles.contains('tenant');
+    await context.push(
+      '${RoutePaths.registerPlan}?role=$role${flatmate ? '&goal=flatmate' : ''}',
+    );
   }
 
   void _home({bool justFinished = false, String? target}) {
