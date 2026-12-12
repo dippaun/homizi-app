@@ -100,6 +100,12 @@ bool isChatPath(String location) {
   return path == RoutePaths.chats || path.startsWith('${RoutePaths.chats}/');
 }
 
+/// A chat thread under the inbox: `/chats/<id>` or `/chats/with`.
+bool isChatThreadPath(String location) {
+  final path = location.split('?').first;
+  return path.startsWith('/chats/') && path != RoutePaths.chats;
+}
+
 /// The chats section of a seeker: the inbox, a chat page, or Likes.
 bool isChatSectionPath(String location) {
   final path = location.split('?').first;
@@ -461,6 +467,42 @@ List<ShellDestination> destinationsFor(
   ];
 }
 
+/// True for the seeker bars (tenant, flatmate, tenant and flatmate). Owners,
+/// brokers, PG owners and signed-out visitors are not seekers here.
+bool isSeekerBar(
+  HomiziRole? role, {
+  required bool signedIn,
+  bool pgOwner = false,
+  bool brokerDesk = false,
+}) {
+  if (!signedIn || pgOwner || brokerDesk) {
+    return false;
+  }
+  return role == HomiziRole.tenant ||
+      role == HomiziRole.roommate ||
+      role == null;
+}
+
+/// Whether the bottom bar shows on [path], for this person. Seekers keep it
+/// on chat threads; everyone else keeps threads without a bar.
+bool showShellNav(
+  String path, {
+  required HomiziRole? role,
+  required bool signedIn,
+  bool pgOwner = false,
+  bool brokerDesk = false,
+}) {
+  final seekerThread =
+      isChatThreadPath(path) &&
+      isSeekerBar(
+        role,
+        signedIn: signedIn,
+        pgOwner: pgOwner,
+        brokerDesk: brokerDesk,
+      );
+  return showHomiziNav(path, showThreadNav: seekerThread);
+}
+
 int selectedNavIndex(List<ShellDestination> destinations, String path) {
   final index = destinations.indexWhere(
     (destination) => destination.matches(path),
@@ -470,7 +512,7 @@ int selectedNavIndex(List<ShellDestination> destinations, String path) {
 
 /// Category chrome. Home uses the same bar as the other tabs. Full-screen
 /// flows keep their own bottom actions, so the bar stays off those routes.
-bool showHomiziNav(String path) {
+bool showHomiziNav(String path, {bool showThreadNav = false}) {
   final bare = path.split('?').first;
   if (bare.isEmpty || bare == '/') {
     return false;
@@ -511,7 +553,9 @@ bool showHomiziNav(String path) {
   if (bare.startsWith('/listing/')) {
     return false;
   }
-  if (bare.startsWith('/chats/') && bare != RoutePaths.chats) {
+  // Chat threads hide the bar. [showThreadNav] keeps it for seekers, who
+  // get the chats bar there.
+  if (isChatThreadPath(bare) && !showThreadNav) {
     return false;
   }
   if (bare.startsWith('/match/swipe')) {

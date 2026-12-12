@@ -746,45 +746,57 @@ class _NoMessagesYet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: HomiziColors.logoOrange.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                RealLifeIcons.chat,
-                color: HomiziColors.logoOrange,
-                size: 30,
+    // Scrolls instead of overflowing when the bar and the keyboard leave
+    // little room, and stays centred when there is room.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: HomiziColors.logoOrange.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Icon(
+                      RealLifeIcons.chat,
+                      color: HomiziColors.logoOrange,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    homiziText(context, 'No messages yet'),
+                    style: const TextStyle(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    homiziText(
+                      context,
+                      'Say hello without a phone number or an email address. $otherName reads it whenever they open Homizi.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: HomiziColors.inkSoft,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            Text(
-              homiziText(context, 'No messages yet'),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              homiziText(
-                context,
-                'Say hello without a phone number or an email address. $otherName reads it whenever they open Homizi.',
-              ),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
-            ),
-          ],
+          ),
         ),
       ),
     );

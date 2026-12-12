@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Captures role screens for design review. Run with HOMIZI_CAPTURE_DIR set:
 //   HOMIZI_CAPTURE_DIR=/tmp/cap flutter test tool/capture/role_screens_test.dart
 import 'dart:io';
@@ -126,7 +128,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final ctx = tester.element(find.byType(Navigator).first);
-      GoRouter.of(ctx).go(path);
+      // A pushed page (a chat thread) keeps the page under it, as in the app.
+      if (name.startsWith('push-')) {
+        unawaited(GoRouter.of(ctx).push(path));
+      } else {
+        GoRouter.of(ctx).go(path);
+      }
       await _shoot(tester, name);
       final dynamic e = tester.takeException();
       if (e != null) {
