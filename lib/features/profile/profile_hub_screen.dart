@@ -202,7 +202,7 @@ class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
         body: Column(
           children: [
             Expanded(
-              child: RefreshIndicator(
+              child: HomiziRefreshIndicator(
                 onRefresh: _load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),

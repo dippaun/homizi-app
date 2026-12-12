@@ -26,6 +26,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 class SwipeScreen extends ConsumerStatefulWidget {
   const SwipeScreen({super.key});
@@ -324,6 +325,9 @@ class _PeopleDeckState extends ConsumerState<_PeopleDeck> {
           detail: 'This person can see your interest in the demo.',
         );
         return;
+      }
+      if (!pass) {
+        unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
       }
       setState(() {
         _busy = false;

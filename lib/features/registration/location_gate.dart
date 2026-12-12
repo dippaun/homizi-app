@@ -174,10 +174,16 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
         children: [
           Row(
             children: [
-              IconTile(
-                icon: Icons.place_outlined,
-                meaning: IconTileMeaning.location,
-                label: homiziText(context, 'Your location'),
+              HomiziAnimation(
+                HomiziAnim.locationPermission,
+                repeat: true,
+                width: 72,
+                height: 72,
+                fallback: IconTile(
+                  icon: Icons.place_outlined,
+                  meaning: IconTileMeaning.location,
+                  label: homiziText(context, 'Your location'),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

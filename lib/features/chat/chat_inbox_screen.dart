@@ -26,6 +26,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Conversations for the signed-in person, or the on-device demo when there
@@ -252,6 +253,15 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
       key: const Key('chat-inbox-list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        if (rows.isEmpty && !searching)
+          const Center(
+            child: HomiziAnimation(
+              HomiziAnim.emptyChats,
+              repeat: true,
+              width: 200,
+              height: 200,
+            ),
+          ),
         if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),

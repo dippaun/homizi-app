@@ -7,6 +7,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 /// True while the staging demo is skipping login.
 bool demoModeOn(WidgetRef ref) {
@@ -101,15 +102,20 @@ class DemoSuccessBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
       children: [
         const Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: HomiziColors.accentWash,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox(
-              width: 88,
-              height: 88,
-              child: DrawnTick(size: 48, color: HomiziColors.accent),
+          child: HomiziAnimation(
+            HomiziAnim.successTick,
+            width: 120,
+            height: 120,
+            fallback: DecoratedBox(
+              decoration: BoxDecoration(
+                color: HomiziColors.accentWash,
+                shape: BoxShape.circle,
+              ),
+              child: SizedBox(
+                width: 88,
+                height: 88,
+                child: DrawnTick(size: 48, color: HomiziColors.accent),
+              ),
             ),
           ),
         ),

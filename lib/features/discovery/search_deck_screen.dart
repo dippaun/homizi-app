@@ -58,6 +58,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
         : const EmptyState(
             key: Key('search-deck-empty-city'),
             title: 'No homes in your city yet',
+            animation: HomiziAnim.emptyListings,
             message:
                 'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
           );

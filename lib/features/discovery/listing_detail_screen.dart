@@ -253,6 +253,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       );
       return;
     }
+    unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
     // Stay on the home so the person sees the confirmation.
     setState(
       () => _note = 'Interest sent. The owner sees you in Interested tenants.',

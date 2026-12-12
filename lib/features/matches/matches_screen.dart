@@ -38,6 +38,8 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
+import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
 
 class MatchesScreen extends ConsumerWidget {
   const MatchesScreen({super.key});
@@ -141,6 +143,7 @@ class MatchesScreen extends ConsumerWidget {
                         status: status,
                         loadingMessage: 'Checking mutual interest…',
                         emptyTitle: 'No mutual matches yet',
+                        emptyAnimation: HomiziAnim.emptyMatches,
                         emptyMessage:
                             'A match is created only when both sides like each other. Like the Koramangala demo home to see a sample card. Passing later does not remove it. Contact appears only when the server says it is visible.',
                         errorTitle: 'Matches did not load',
@@ -157,7 +160,7 @@ class MatchesScreen extends ConsumerWidget {
                             );
                           }
                         },
-                        child: RefreshIndicator(
+                        child: HomiziRefreshIndicator(
                           onRefresh: () =>
                               ref.read(discoveryProvider.notifier).refresh(),
                           child: ListView(
