@@ -8,6 +8,7 @@ import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/profile/photo_cropper.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Picks a camera or gallery image and lets the person frame a square.
@@ -147,7 +148,7 @@ Future<void> chooseProfilePhoto({
   required String? photoRef,
   required ValueChanged<String?> onSaved,
 }) {
-  return showModalBottomSheet<void>(
+  return showHomiziSheet<void>(
     context: context,
     backgroundColor: HomiziColors.white,
     showDragHandle: true,

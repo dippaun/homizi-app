@@ -5,6 +5,7 @@ import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
+import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
 /// Tall full-bleed hero with glass controls, and the full-screen gallery.
 class ListingDetailGallery extends StatefulWidget {
@@ -123,6 +124,17 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
               ),
             ),
           ),
+          if (photos.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 20,
+              child: IgnorePointer(
+                child: Center(
+                  child: HomiziPageDots(count: photos.length, index: _index),
+                ),
+              ),
+            ),
           Positioned(
             left: 16,
             right: 96,

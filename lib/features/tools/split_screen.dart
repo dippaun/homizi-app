@@ -227,7 +227,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
   }
 
   Future<void> _editRoom(int index) async {
-    final next = await showModalBottomSheet<SplitRoom>(
+    final next = await showHomiziSheet<SplitRoom>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.soft,

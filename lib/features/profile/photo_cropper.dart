@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile/square_crop.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/sticky_cta.dart';
 
 /// Tappable frame. The label is the chip; the user never types a ratio.
@@ -75,7 +76,7 @@ Future<FramedPhoto> framePhoto({
   final preset = initial != null && aspects.contains(initial)
       ? initial
       : aspects.first;
-  final cropped = await showModalBottomSheet<Uint8List>(
+  final cropped = await showHomiziSheet<Uint8List>(
     context: context,
     isScrollControlled: true,
     isDismissible: false,

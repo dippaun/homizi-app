@@ -4,6 +4,8 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
 enum HomiziPropertyCardVariant { full, compact }
 
@@ -145,7 +147,9 @@ class HomiziPropertyCard extends StatefulWidget {
 
 class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PressScale(child: _card(context));
+
+  Widget _card(BuildContext context) {
     final compact = widget.variant == HomiziPropertyCardVariant.compact;
     if (compact) {
       return _compact(context);
@@ -290,7 +294,7 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
     final stack = Stack(
       fit: StackFit.expand,
       children: [
-        PageView.builder(
+        HomiziDotsPageView(
           key: Key('property-photos-${widget.data.id}'),
           itemCount: photos.length,
           itemBuilder: (context, i) {

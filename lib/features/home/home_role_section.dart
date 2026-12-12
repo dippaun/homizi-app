@@ -94,10 +94,7 @@ class HomeMyListings extends ConsumerWidget {
               ),
             ),
             if (listings.isLoading && rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const SizedBox(height: 150, child: RowListSkeleton(count: 2))
             else if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),

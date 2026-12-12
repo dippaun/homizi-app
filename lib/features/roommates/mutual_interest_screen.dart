@@ -19,6 +19,7 @@ import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 class MutualInterestScreen extends ConsumerStatefulWidget {
   const MutualInterestScreen({super.key});
@@ -72,7 +73,7 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
       if (!mounted) {
         return;
       }
-      await showModalBottomSheet<void>(
+      await showHomiziSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: HomiziColors.white,

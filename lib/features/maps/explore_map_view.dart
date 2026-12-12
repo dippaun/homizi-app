@@ -9,6 +9,7 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/maps/map_pins.dart';
 import 'package:homizi/features/maps/map_runtime.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:latlong2/latlong.dart';
 
 class ExploreMapView extends StatefulWidget {
@@ -79,7 +80,7 @@ class _ExploreMapViewState extends State<ExploreMapView> {
       widget.onOpenListing(group.pins.first.listingId);
       return;
     }
-    showModalBottomSheet<void>(
+    showHomiziSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) {
