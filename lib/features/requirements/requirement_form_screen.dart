@@ -17,20 +17,29 @@ import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
+import 'package:homizi/features/requirements/search_setup.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/flatmate_return.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Multi-step brief for a tenant or a roommate.
 /// Progress, back, and next stay on screen. Save keeps the draft for later.
 class RequirementFormScreen extends ConsumerStatefulWidget {
-  const RequirementFormScreen({this.seekerKind, super.key});
+  const RequirementFormScreen({
+    this.seekerKind,
+    this.firstSearch = false,
+    super.key,
+  });
 
   /// `tenant` or `roommate`. Null follows the saved brief, then the role.
   final String? seekerKind;
+
+  /// Opened by the first tap on Search: asked once, then Search opens.
+  final bool firstSearch;
 
   @override
   ConsumerState<RequirementFormScreen> createState() =>
@@ -109,6 +118,23 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   }
 
   List<String> get _steps {
+    if (_kind == 'tenant') {
+      // What they want first, then how they live, then whether hosts may
+      // contact them; Publish and Save draft sit on that last step. Work and
+      // commute are asked at sign-up, and About me lives on the profile.
+      return const [
+        'place',
+        'budget',
+        'timing',
+        'home',
+        'building',
+        'amenities',
+        'living',
+        'people',
+        'guests',
+        'discover',
+      ];
+    }
     return [
       'place',
       'budget',
@@ -401,6 +427,10 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         _note = publish && !refused ? null : result.message;
         _busy = false;
       });
+      if (widget.firstSearch && (!publish || !refused)) {
+        await _finishSetup(published: publish);
+        return;
+      }
       if (publish && !refused) {
         await showBriefLive(
           context,
@@ -418,6 +448,35 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         _busy = false;
       });
     }
+  }
+
+  /// Marks the one-time Search setup done and opens Search.
+  Future<void> _finishSetup({
+    bool published = false,
+    bool skipped = false,
+  }) async {
+    final userId = ref.read(sessionProvider).userId;
+    if (userId != null && userId.isNotEmpty) {
+      await markSearchSetupDone(userId);
+    }
+    if (!mounted) {
+      return;
+    }
+    if (!skipped) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            homiziText(
+              context,
+              published
+                  ? 'Your post is live. Here are your matches.'
+                  : 'Saved as a draft. Here are your matches.',
+            ),
+          ),
+        ),
+      );
+    }
+    context.go(RoutePaths.explore);
   }
 
   @override
@@ -502,6 +561,30 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                 labelKey: const Key('requirement-step-label'),
                 progressKey: const Key('requirement-progress'),
               ),
+              if (widget.firstSearch && _step == 0) ...[
+                const SizedBox(height: 16),
+                Text(
+                  homiziText(
+                    context,
+                    'Before your first search: tell us what you want and how you live, so every match % is accurate. We ask this once.',
+                  ),
+                  key: const Key('requirement-setup-intro'),
+                  style: const TextStyle(
+                    color: HomiziColors.muted,
+                    height: 1.45,
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const Key('requirement-setup-skip'),
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(_finishSetup(skipped: true)),
+                    child: Text(homiziText(context, 'Skip for now')),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               StepTransition(stepKey: id, child: _body(context, id)),
             ],
