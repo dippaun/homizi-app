@@ -16,6 +16,7 @@ import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/home/best_pick.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 
@@ -101,6 +102,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
         const SizedBox(height: 18),
         const _SearchRow(),
         const SizedBox(height: 20),
+        if (widget.signedIn) const TodaysBestPick(),
         _Categories(kind: _kind, onPick: _pick),
         const SizedBox(height: 20),
         const _PostBanner(),
