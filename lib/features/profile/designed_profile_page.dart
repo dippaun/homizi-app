@@ -451,6 +451,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           ),
         ),
       if (facts.media.photos.isNotEmpty) _hero(facts),
+      if (facts.media.photos.length > 1) _morePhotos(facts),
       if (chips.isNotEmpty) _chips(chips),
       if (reply != null) _reply(reply),
       for (final row in facts.habitRows) _iconRow(row.$1, row.$2),
@@ -979,10 +980,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         final swap = order[index];
         order[index] = order[next];
         order[next] = swap;
-        await _photoWork(() async {
-          await store.move(order);
-          return null;
-        });
+        await _photoWork(() => store.move(order));
       case 'delete':
         await _deletePhoto(store, tile);
     }
@@ -1014,10 +1012,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     if (sure != true || !mounted) {
       return;
     }
-    await _photoWork(() async {
-      await store.remove(tile.position);
-      return null;
-    });
+    await _photoWork(() => store.remove(tile.position));
   }
 
   /// Crops [bytes] into the round profile photo and saves it.
@@ -1357,6 +1352,42 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The other photos, side by side. Each keeps the shape it was cropped to.
+  Widget _morePhotos(_ProfileFacts facts) {
+    final store = ProfileMediaStore.tryLive();
+    final rest = facts.media.photos.skip(1).toList();
+    return Padding(
+      key: const Key('profile-more-photos'),
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 160,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: rest.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final url = store?.urlFor(rest[index].path);
+            if (url == null) {
+              return const SizedBox.shrink();
+            }
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                url,
+                height: 160,
+                fit: BoxFit.fitHeight,
+                errorBuilder: (context, error, stack) => const SizedBox(
+                  width: 120,
+                  child: ColoredBox(color: HomiziColors.line),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
