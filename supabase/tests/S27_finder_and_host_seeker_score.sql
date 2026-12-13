@@ -22,7 +22,7 @@ begin
   perform public.save_linked_registration_answer('tenant', 'consent_terms', 'true'::jsonb);
   perform public.save_linked_registration_answer('tenant', 'consent_privacy', 'true'::jsonb);
   perform public.save_linked_registration_answer('tenant', 'consent_contact', 'true'::jsonb);
-  perform public.save_registration_answer('tenant', 'public_name', to_jsonb('S27 ' || p_mobile), false::boolean);
+  perform public.save_registration_answer('tenant', 'public_name', to_jsonb('Seeker ' || translate(p_mobile, '0123456789', 'abcdefghij')), false::boolean);
   perform public.save_my_location_city(p_city, 'tenant');
   perform public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);

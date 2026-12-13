@@ -133,14 +133,14 @@ select ok(
 reset role;
 insert into public.profiles (user_id, display_name)
 values
-  (tests.get_supabase_uid('e2e_owner'), 'Arjun Owner E2E'),
-  (tests.get_supabase_uid('e2e_tenant'), 'Meera Tenant E2E')
+  (tests.get_supabase_uid('e2e_owner'), 'Arjun Owner Ee'),
+  (tests.get_supabase_uid('e2e_tenant'), 'Meera Tenant Ee')
 on conflict (user_id) do update set display_name = excluded.display_name;
 update public.account_identity
-set public_name = 'Arjun Owner E2E', current_city = 'Ahmedabad'
+set public_name = 'Arjun Owner Ee', current_city = 'Ahmedabad'
 where user_id = tests.get_supabase_uid('e2e_owner');
 update public.account_identity
-set public_name = 'Meera Tenant E2E', current_city = 'Ahmedabad'
+set public_name = 'Meera Tenant Ee', current_city = 'Ahmedabad'
 where user_id = tests.get_supabase_uid('e2e_tenant');
 
 select tests.authenticate_as('e2e_tenant');
@@ -169,7 +169,7 @@ select is(
     ) item
     where item ->> 'user_id' = tests.get_supabase_uid('e2e_tenant')::text
   ),
-  'Meera Tenant E2E',
+  'Meera Tenant Ee',
   'the owner sees the viewer name'
 );
 
@@ -223,7 +223,7 @@ select is(
     ) item
     where item ->> 'user_id' = tests.get_supabase_uid('e2e_tenant')::text
   ),
-  'Meera Tenant E2E',
+  'Meera Tenant Ee',
   'the owner sees the interested tenant full name'
 );
 select is(
