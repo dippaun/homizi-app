@@ -20,6 +20,22 @@ Policy the code enforces:
 - The Digio return address is chosen on the server from an allowlist. It
   defaults to the live app: `https://dippaun.github.io/homizi-app/#/verify`.
 
+## Status (13 Dec 2026)
+
+- `start-kyc` was **not deployed** on the staging project until 13 Dec; only
+  `kyc-webhook` (v1, 3 Dec) was. Without it the app always showed
+  "Verification coming soon". Both are now deployed from main.
+- Fixed with HOM-93: the Digio gateway link now uses the exact shape of
+  Digio's Web SDK (`/#/gateway/login/{KID}/{txn}/{identifier}?token_id=…`);
+  the old link put the identifier and token in the wrong path slots.
+- Fixed with HOM-93: start-kyc, refresh and the webhook now keep
+  `identity_checks` (what the app and badges read) in step with
+  `identity_verifications`, and the webhook finds the request by
+  `identity_verifications.provider_reference`. Before, a Digio webhook was
+  always ignored as `unknown_request`.
+- Still blocked on Digio: no KYC API client id / secret has been issued
+  (account has DigiDocs e-sign only). See section 1.
+
 ## 0. Sandbox first (what we asked Digio for)
 
 When Digio sends **sandbox** client id + secret:
