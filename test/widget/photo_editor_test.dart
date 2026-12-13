@@ -113,6 +113,12 @@ void main() {
     expect(message, 'Sign in to add a photo.');
   });
 
+  test('removing or moving photos when signed out says to sign in', () async {
+    final store = ProfileMediaStore(null);
+    expect(await store.remove(1), 'Sign in to change your photos.');
+    expect(await store.move([2, 1]), 'Sign in to change your photos.');
+  });
+
   testWidgets('the editor offers every ratio, rotate and reset', (
     tester,
   ) async {

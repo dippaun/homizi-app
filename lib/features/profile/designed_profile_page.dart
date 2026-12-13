@@ -979,10 +979,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         final swap = order[index];
         order[index] = order[next];
         order[next] = swap;
-        await _photoWork(() async {
-          await store.move(order);
-          return null;
-        });
+        await _photoWork(() => store.move(order));
       case 'delete':
         await _deletePhoto(store, tile);
     }
@@ -1014,10 +1011,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     if (sure != true || !mounted) {
       return;
     }
-    await _photoWork(() async {
-      await store.remove(tile.position);
-      return null;
-    });
+    await _photoWork(() => store.remove(tile.position));
   }
 
   /// Crops [bytes] into the round profile photo and saves it.

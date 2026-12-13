@@ -358,37 +358,50 @@ class ProfileMediaStore {
     }
   }
 
-  Future<void> remove(int position) async {
+  /// Removes photo [position]. Returns null when removed, else a message.
+  Future<String?> remove(int position) async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) {
-      return;
+      return 'Sign in to change your photos.';
     }
     try {
       final raw = await client.rpc<dynamic>(
         'remove_profile_photo',
         params: {'p_position': position},
       );
+      if (raw is Map && raw['ok'] == false) {
+        return 'That photo could not be removed. Try again.';
+      }
       final path = raw is Map ? raw['path'] : null;
       if (path is String && path.isNotEmpty) {
-        await client.storage.from('profile-photos').remove([path]);
+        await _discard(path);
       }
-    } catch (_) {
-      // The row is the source of truth. A leftover file is not shown.
+      return null;
+    } on Object {
+      return 'That photo could not be removed. Try again.';
     }
   }
 
-  Future<void> move(List<int> order) async {
+  /// Puts the photos in a new order. [order] lists the current positions in
+  /// the order wanted. Returns null when done, else a message.
+  Future<String?> move(List<int> order) async {
     final client = _client;
     if (client == null || client.auth.currentUser == null) {
-      return;
+      return 'Sign in to change your photos.';
     }
     try {
-      await client.rpc<dynamic>(
+      final raw = await client.rpc<dynamic>(
         'reorder_profile_photos',
         params: {'p_order': order},
       );
-    } catch (_) {}
+      if (raw is Map && raw['ok'] == false) {
+        return 'The photos could not be moved. Try again.';
+      }
+      return null;
+    } on Object {
+      return 'The photos could not be moved. Try again.';
+    }
   }
 
   Future<String?> savePrompt(String key, String answer) async {
