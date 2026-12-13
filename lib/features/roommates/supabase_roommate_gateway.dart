@@ -37,9 +37,6 @@ class SupabaseRoommateGateway implements RoommateGateway {
     final listed = RegistrationRepository.mergeSeekerRows(_list(raw), cards);
     final answers = await loadViewerRoommateAnswers();
     final mine = answers.ready && answers.userId == user.id;
-    if (mine && answers.city.isEmpty) {
-      return const [];
-    }
     final blocked = await _blockedIds(user.id);
     final rows = <Map<String, dynamic>>[];
     final seen = <String>{};
@@ -50,11 +47,6 @@ class SupabaseRoommateGateway implements RoommateGateway {
           id == user.id ||
           blocked.contains(id) ||
           !seen.add(id)) {
-        return;
-      }
-      final rowCity = row['city']?.toString() ?? '';
-      if (mine && !sameRoommateCity(rowCity, answers.city)) {
-        seen.remove(id);
         return;
       }
       if (fromServer) {

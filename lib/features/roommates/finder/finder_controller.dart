@@ -124,14 +124,8 @@ class FinderSnapshot {
     if (!(person.fromSharedHome || person.posted)) {
       return false;
     }
-    if (!viewerReady || viewerUserId.isEmpty) {
-      return true;
-    }
-    final wanted = city.trim();
-    if (wanted.isEmpty) {
-      return false;
-    }
-    return sameRoommateCity(person.traits.city, wanted);
+    // Everyone is listed, in every city (HOM-92). Another city scores 0%.
+    return true;
   }
 
   /// Everyone in this account's city, including people already passed.

@@ -20,7 +20,6 @@ import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
-import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -47,13 +46,7 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final person = _loadedPerson(ref, widget.personId);
-    final snapshot = ref.watch(finderProvider);
-    final otherCity =
-        person != null &&
-        snapshot.viewerReady &&
-        snapshot.city.trim().isNotEmpty &&
-        !sameRoommateCity(person.traits.city, snapshot.city);
-    if (person == null || otherCity) {
+    if (person == null) {
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,

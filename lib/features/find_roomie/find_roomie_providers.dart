@@ -321,12 +321,15 @@ List<FindRoomieJoint> _mergeJoints(
 }
 
 List<RoommateSeeker> _cityThenRest(List<RoommateSeeker> people, String city) {
+  // Everyone is listed (HOM-92): this city first, then the rest.
   if (city.trim().isEmpty) {
     return people;
   }
   return [
     for (final person in people)
       if (samePlaceCity(person.traits.city, city)) person,
+    for (final person in people)
+      if (!samePlaceCity(person.traits.city, city)) person,
   ];
 }
 

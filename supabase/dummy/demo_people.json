@@ -263,5 +263,259 @@
   "name": "Rahul Menon",
   "role": "flatmate",
   "city": "Mumbai"
+ },
+ {
+  "id": "f6e396e9-d58a-5952-bd0f-889e4574196f",
+  "email": "dinesh.panchal.demo@homizi.test",
+  "name": "Dinesh Panchal",
+  "role": "owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "1BHK furnished flat in Vastrapur, Ahmedabad",
+   "2BHK semi-furnished flat in Navrangpura, Ahmedabad"
+  ]
+ },
+ {
+  "id": "29e6d59d-d5d5-5214-be83-1d28c004c9f6",
+  "email": "rekha.soni.demo@homizi.test",
+  "name": "Rekha Soni",
+  "role": "owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Gota, Ahmedabad",
+   "2BHK unfurnished flat in Thaltej, Ahmedabad"
+  ]
+ },
+ {
+  "id": "7a4d5853-c520-50fc-91f2-6cf50d65b1ef",
+  "email": "ashok.bhatia.demo@homizi.test",
+  "name": "Ashok Bhatia",
+  "role": "owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Satellite, Ahmedabad",
+   "3BHK furnished flat in Maninagar, Ahmedabad"
+  ]
+ },
+ {
+  "id": "eb83092c-ca8b-5d25-accd-e7c000716612",
+  "email": "mukesh.prajapati.demo@homizi.test",
+  "name": "Mukesh Prajapati",
+  "role": "pg_owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "Om Sai Boys PG, Vastrapur"
+  ]
+ },
+ {
+  "id": "583c11e9-6ec6-5637-bed7-4232e633aefa",
+  "email": "jyoti.vaghela.demo@homizi.test",
+  "name": "Jyoti Vaghela",
+  "role": "pg_owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "Shakti Ladies PG, Satellite"
+  ]
+ },
+ {
+  "id": "260ac4fc-cc22-5a7f-9392-fe0664f25263",
+  "email": "paresh.gohil.demo@homizi.test",
+  "name": "Paresh Gohil",
+  "role": "pg_owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "Urban Nest Co-living, SG Highway"
+  ]
+ },
+ {
+  "id": "6b30d399-2979-575c-aff2-13ee7e7d4ae6",
+  "email": "falguni.raval.demo@homizi.test",
+  "name": "Falguni Raval",
+  "role": "pg_owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "Gulmohar Girls Hostel, Navrangpura"
+  ]
+ },
+ {
+  "id": "3f88b4a0-9f85-56c8-9ab6-39363e3e6494",
+  "email": "kiran.solanki.demo@homizi.test",
+  "name": "Kiran Solanki",
+  "role": "pg_owner",
+  "city": "Ahmedabad",
+  "listings": [
+   "Ambika Boys PG, Chandkheda"
+  ]
+ },
+ {
+  "id": "a1d29df7-1d1b-5abc-8926-91dbc81e5bca",
+  "email": "manish.kadam.demo@homizi.test",
+  "name": "Manish Kadam",
+  "role": "pg_owner",
+  "city": "Pune",
+  "listings": [
+   "Hinjewadi Stay PG, Hinjewadi"
+  ]
+ },
+ {
+  "id": "fcd90980-a3da-5bb6-8809-bea553ec37fb",
+  "email": "deepa.shetty.demo@homizi.test",
+  "name": "Deepa Shetty",
+  "role": "pg_owner",
+  "city": "Bengaluru",
+  "listings": [
+   "Lotus Ladies PG, Koramangala"
+  ]
+ },
+ {
+  "id": "81ec17de-4a55-5c0c-818e-c39f3db98d6d",
+  "email": "imran.qureshi.demo@homizi.test",
+  "name": "Imran Qureshi",
+  "role": "pg_owner",
+  "city": "Mumbai",
+  "listings": [
+   "Andheri Comfort PG, Andheri West"
+  ]
+ },
+ {
+  "id": "2623a247-7d5c-58c4-8e51-fb669ac33cd7",
+  "email": "hitesh.patel.demo@homizi.test",
+  "name": "Hitesh Patel",
+  "role": "broker",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Bodakdev, Ahmedabad",
+   "1BHK semi-furnished flat in Thaltej, Ahmedabad"
+  ]
+ },
+ {
+  "id": "b6c66315-8b43-50e8-8080-2f7b242bce27",
+  "email": "nisha.agarwal.demo@homizi.test",
+  "name": "Nisha Agarwal",
+  "role": "broker",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Prahlad Nagar, Ahmedabad",
+   "1BHK semi-furnished flat in Satellite, Ahmedabad"
+  ]
+ },
+ {
+  "id": "8a0a29da-b140-5612-b6c0-c45922807b1a",
+  "email": "rakesh.darji.demo@homizi.test",
+  "name": "Rakesh Darji",
+  "role": "broker",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Navrangpura, Ahmedabad",
+   "1BHK semi-furnished flat in Vastrapur, Ahmedabad"
+  ]
+ },
+ {
+  "id": "45534989-a954-5939-97db-af08b63fc776",
+  "email": "chirag.mistry.demo@homizi.test",
+  "name": "Chirag Mistry",
+  "role": "broker",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK unfurnished flat in Gota, Ahmedabad",
+   "1BHK semi-furnished flat in SG Highway, Ahmedabad"
+  ]
+ },
+ {
+  "id": "d714886b-ff32-5e23-9294-dca79774ed4f",
+  "email": "pinal.brahmbhatt.demo@homizi.test",
+  "name": "Pinal Brahmbhatt",
+  "role": "broker",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Maninagar, Ahmedabad",
+   "1BHK semi-furnished flat in Navrangpura, Ahmedabad"
+  ]
+ },
+ {
+  "id": "71ea8cd4-1a5c-534e-897a-5d666012cf96",
+  "email": "vipul.shah.demo@homizi.test",
+  "name": "Vipul Shah",
+  "role": "broker",
+  "city": "Ahmedabad",
+  "listings": [
+   "2BHK semi-furnished flat in Chandkheda, Ahmedabad",
+   "1BHK semi-furnished flat in Gota, Ahmedabad"
+  ]
+ },
+ {
+  "id": "6d151a3d-7b29-52d6-a64e-96e240c9f081",
+  "email": "sachin.jadhav.demo@homizi.test",
+  "name": "Sachin Jadhav",
+  "role": "broker",
+  "city": "Pune",
+  "listings": [
+   "2BHK semi-furnished flat in Baner, Pune",
+   "1BHK furnished flat in Kothrud, Pune"
+  ]
+ },
+ {
+  "id": "481a0f4e-2334-502a-a3cb-05652daeb4b6",
+  "email": "arjun.pillai.demo@homizi.test",
+  "name": "Arjun Pillai",
+  "role": "broker",
+  "city": "Bengaluru",
+  "listings": [
+   "2BHK semi-furnished flat in HSR Layout, Bengaluru",
+   "1BHK unfurnished flat in Indiranagar, Bengaluru"
+  ]
+ },
+ {
+  "id": "1df0c20d-004b-5899-9f93-98debc7e9876",
+  "email": "zoya.khan.demo@homizi.test",
+  "name": "Zoya Khan",
+  "role": "broker",
+  "city": "Mumbai",
+  "listings": [
+   "2BHK unfurnished flat in Powai, Mumbai",
+   "1BHK semi-furnished flat in Thane West, Mumbai"
+  ]
+ },
+ {
+  "id": "f9342136-0fda-5b15-8c49-ce614f684f14",
+  "email": "manan.thakor.demo@homizi.test",
+  "name": "Manan Thakor",
+  "role": "tenant",
+  "city": "Ahmedabad"
+ },
+ {
+  "id": "42cd3771-e8a2-5977-8862-9f33849609d6",
+  "email": "kruti.patel.demo@homizi.test",
+  "name": "Kruti Patel",
+  "role": "tenant",
+  "city": "Ahmedabad"
+ },
+ {
+  "id": "62d7541a-1ecc-5e75-8f84-c0b9d78fffb9",
+  "email": "vivek.saxena.demo@homizi.test",
+  "name": "Vivek Saxena",
+  "role": "tenant",
+  "city": "Ahmedabad"
+ },
+ {
+  "id": "2a47800b-1da1-5283-86e9-3a943ef2d6b7",
+  "email": "hiral.dave.demo@homizi.test",
+  "name": "Hiral Dave",
+  "role": "tenant",
+  "city": "Ahmedabad"
+ },
+ {
+  "id": "42f5472a-3a36-5cdc-bf17-0a9fb0216dc9",
+  "email": "gaurav.malhotra.demo@homizi.test",
+  "name": "Gaurav Malhotra",
+  "role": "tenant",
+  "city": "Bengaluru"
+ },
+ {
+  "id": "f3fcbda1-013e-5609-9dcb-923f310d0cab",
+  "email": "sakshi.bhosale.demo@homizi.test",
+  "name": "Sakshi Bhosale",
+  "role": "tenant",
+  "city": "Pune"
  }
 ]

@@ -141,6 +141,38 @@ P = [
  ('Neha','Kapoor','woman','Mumbai','tenant',dict(age=30, locs=['Bandra West','Andheri West'], bhk=['1bhk'], hh='single', occ='working_professional', org='HDFC Bank', budget=(35000,50000))),
  ('Aditi','Kulkarni','woman','Mumbai','flatmate',dict(age=27, locs=['Powai','Andheri West'], occ='working_professional', org='Accenture', budget=(18000,28000), share=False)),
  ('Rahul','Menon','man','Mumbai','flatmate',dict(age=29, locs=['Thane West','Powai'], occ='working_professional', org='Larsen & Toubro', budget=(15000,24000), share=False)),
+
+ # ---- HOM-92 additions (13 Dec 2026): 11 accounts per role ----
+ # owners (+3)
+ ('Dinesh','Panchal','man','Ahmedabad','owner',dict(age=54, locs=['Vastrapur','Navrangpura'])),
+ ('Rekha','Soni','woman','Ahmedabad','owner',dict(age=50, locs=['Gota','Thaltej'])),
+ ('Ashok','Bhatia','man','Ahmedabad','owner',dict(age=61, locs=['Satellite','Maninagar'])),
+ # PG owners (+8)
+ ('Mukesh','Prajapati','man','Ahmedabad','pg_owner',dict(age=44, locs=['Vastrapur'], biz='Om Sai Boys PG', pg_for='boys')),
+ ('Jyoti','Vaghela','woman','Ahmedabad','pg_owner',dict(age=40, locs=['Satellite'], biz='Shakti Ladies PG', pg_for='girls')),
+ ('Paresh','Gohil','man','Ahmedabad','pg_owner',dict(age=37, locs=['SG Highway'], biz='Urban Nest Co-living', pg_for='co_living')),
+ ('Falguni','Raval','woman','Ahmedabad','pg_owner',dict(age=43, locs=['Navrangpura'], biz='Gulmohar Girls Hostel', pg_for='girls')),
+ ('Kiran','Solanki','man','Ahmedabad','pg_owner',dict(age=48, locs=['Chandkheda'], biz='Ambika Boys PG', pg_for='boys')),
+ ('Manish','Kadam','man','Pune','pg_owner',dict(age=42, locs=['Hinjewadi'], biz='Hinjewadi Stay PG', pg_for='co_living')),
+ ('Deepa','Shetty','woman','Bengaluru','pg_owner',dict(age=45, locs=['Koramangala'], biz='Lotus Ladies PG', pg_for='girls')),
+ ('Imran','Qureshi','man','Mumbai','pg_owner',dict(age=39, locs=['Andheri West'], biz='Andheri Comfort PG', pg_for='boys')),
+ # brokers (+9)
+ ('Hitesh','Patel','man','Ahmedabad','broker',dict(age=36, locs=['Bodakdev','Thaltej'], agency='Patel Estate Consultants')),
+ ('Nisha','Agarwal','woman','Ahmedabad','broker',dict(age=34, locs=['Prahlad Nagar','Satellite'], agency='Agarwal Homes')),
+ ('Rakesh','Darji','man','Ahmedabad','broker',dict(age=47, locs=['Navrangpura','Vastrapur'], agency='Darji Realtors')),
+ ('Chirag','Mistry','man','Ahmedabad','broker',dict(age=31, locs=['Gota','SG Highway'], agency='Mistry Property Point')),
+ ('Pinal','Brahmbhatt','woman','Ahmedabad','broker',dict(age=38, locs=['Maninagar','Navrangpura'], agency='Shubh Griha Realty')),
+ ('Vipul','Shah','man','Ahmedabad','broker',dict(age=42, locs=['Chandkheda','Gota'], agency='Shah Associates')),
+ ('Sachin','Jadhav','man','Pune','broker',dict(age=40, locs=['Baner','Kothrud'], agency='Jadhav Realty')),
+ ('Arjun','Pillai','man','Bengaluru','broker',dict(age=37, locs=['HSR Layout','Indiranagar'], agency='Pillai Homes')),
+ ('Zoya','Khan','woman','Mumbai','broker',dict(age=33, locs=['Powai','Thane West'], agency='Khan Realty')),
+ # tenants looking for a flat (+6)
+ ('Manan','Thakor','man','Ahmedabad','tenant',dict(age=28, locs=['Gota','Chandkheda'], bhk=['1bhk','2bhk'], hh='single', occ='working_professional', org='GIFT City Bank', budget=(10000,16000))),
+ ('Kruti','Patel','woman','Ahmedabad','tenant',dict(age=32, locs=['Vastrapur','Bodakdev'], bhk=['2bhk'], hh='couple', occ='working_professional', org='Intas Pharma', budget=(20000,28000))),
+ ('Vivek','Saxena','man','Ahmedabad','tenant',dict(age=35, locs=['Satellite','Prahlad Nagar','Thaltej'], bhk=['3bhk'], hh='family', occ='working_professional', org='ISRO SAC', budget=(30000,45000))),
+ ('Hiral','Dave','woman','Ahmedabad','tenant',dict(age=26, locs=['Navrangpura'], bhk=['1bhk'], hh='single', occ='working_professional', org='Cadila', budget=(9000,13000))),
+ ('Gaurav','Malhotra','man','Bengaluru','tenant',dict(age=30, locs=['Whitefield','HSR Layout'], bhk=['2bhk'], hh='couple', occ='working_professional', org='Microsoft', budget=(30000,42000))),
+ ('Sakshi','Bhosale','woman','Pune','tenant',dict(age=29, locs=['Kothrud','Viman Nagar'], bhk=['1bhk'], hh='single', occ='working_professional', org='TCS', budget=(14000,20000))),
 ]
 
 def q(v):

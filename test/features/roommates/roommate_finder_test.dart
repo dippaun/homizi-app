@@ -221,7 +221,7 @@ void main() {
     expect(sameRoommateCity('', 'Ahmedabad'), isFalse);
   });
 
-  testWidgets('a profile with no preferences still sees same-city posts', (
+  testWidgets('a profile with no preferences sees everyone, other cities too', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -255,7 +255,8 @@ void main() {
     final names = snapshot.listed.map((person) => person.name).toList();
     expect(names, contains('Jay Mehta'));
     expect(names, contains('Pooja Desai'));
-    expect(names, isNot(contains('Mira Shah')));
+    // HOM-92: people in another city are listed too (they score 0%).
+    expect(names, contains('Mira Shah'));
     expect(find.text('No roommate posts in your city yet'), findsNothing);
     // No preferences invent no score. Since #229 (bcfc974) a card without
     // a server flatmate_fit shows the 0% placeholder badge, never more.
