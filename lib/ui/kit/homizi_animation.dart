@@ -52,9 +52,18 @@ abstract final class HomiziAnimations {
 
   static String pathOf(String name) => '$folder/$name.json';
 
+  /// False in widget tests (test/flutter_test_config.dart): screens there
+  /// keep the view they show without the file, and looping files never hold
+  /// up pumpAndSettle. A test that passes its own bundle still loads it.
+  @visibleForTesting
+  static bool readAppBundle = true;
+
   /// The parsed file, or null when it is missing or not a valid animation.
   static Future<LottieComposition?> load(String name, {AssetBundle? bundle}) {
     final source = bundle ?? rootBundle;
+    if (!readAppBundle && identical(source, rootBundle)) {
+      return Future<LottieComposition?>.value();
+    }
     return _cache.putIfAbsent(
       '${identityHashCode(source)}/$name',
       () => _read(name, source),
@@ -87,6 +96,7 @@ abstract final class HomiziAnimations {
 /// - Reduced motion shows the last frame and never plays.
 /// - The animation never takes taps.
 /// - [repeat] loops it; otherwise it plays once and stays on its last frame.
+///   A file with a `loop` marker plays its intro once, then loops that part.
 /// - [onLoaded] runs once when the file is usable.
 class HomiziAnimation extends StatefulWidget {
   const HomiziAnimation(
@@ -159,13 +169,33 @@ class _HomiziAnimationState extends State<HomiziAnimation>
       return;
     }
     _started = true;
+    final loop = widget.repeat ? _composition!.getMarker('loop') : null;
     if (still) {
       _controller.value = 1;
+    } else if (loop != null && loop.end > loop.start) {
+      // An intro (such as a pin dropping in) plays once, then only the part
+      // marked "loop" repeats, at the file's own speed.
+      unawaited(_playThenLoop(loop.start, loop.end.clamp(0.0, 1.0)));
     } else if (widget.repeat) {
       unawaited(_controller.repeat());
     } else {
       unawaited(_controller.forward());
     }
+  }
+
+  Future<void> _playThenLoop(double start, double end) async {
+    final full = _controller.duration ?? Duration.zero;
+    try {
+      await _controller.animateTo(end).orCancel;
+    } on TickerCanceled {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    unawaited(
+      _controller.repeat(min: start, max: end, period: full * (end - start)),
+    );
   }
 
   @override
