@@ -182,44 +182,114 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     return MinTouchScope(
       child: HandoffScaffold(
         scaffoldKey: const Key('chat-inbox-screen'),
-        bar: widget.embedded
-            ? null
-            : HandoffBar(title: homiziText(context, 'Chats'), titleSize: 28),
-        body: _loading
-            ? const RowListSkeleton()
-            : Column(
-                children: [
-                  Material(
-                    color: HomiziColors.white,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                      child: HandoffSearchBox(
-                        fieldKey: const Key('chat-inbox-search'),
-                        controller: _search,
-                        hint: homiziText(context, 'Search by name'),
-                      ),
-                    ),
-                  ),
-                  if (_error != null)
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: const Cubic(0.2, 0.8, 0.2, 1),
+          child: _loading
+              ? const RowListSkeleton(key: ValueKey('chat-loading'))
+              : Column(
+                  key: const ValueKey('chat-ready'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!widget.embedded) _header(context),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: LiveNotice(message: homiziText(context, _error!)),
+                      child: _SearchPill(controller: _search),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _FilterChips(
-                        selected: _filter,
-                        onSelected: (value) => setState(() => _filter = value),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: LiveNotice(
+                          message: homiziText(context, _error!),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _FilterChips(
+                          selected: _filter,
+                          counts: _counts(visible),
+                          onSelected: (value) =>
+                              setState(() => _filter = value),
+                        ),
                       ),
                     ),
-                  ),
-                  Expanded(child: _sections(context, visible, now)),
-                ],
-              ),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: const Cubic(0.2, 0.8, 0.2, 1),
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween(
+                              begin: const Offset(0, 0.02),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        ),
+                        child: KeyedSubtree(
+                          key: ValueKey('chat-filter-view-$_filter'),
+                          child: _sections(context, visible, now),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
+  }
+
+  Widget _header(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, top + 14, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              homiziText(context, 'Chats'),
+              style: handoffTitle.copyWith(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.1,
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: homiziText(context, 'Notifications'),
+            child: PressScale(
+              child: Material(
+                color: HomiziColors.field,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  key: const Key('chat-inbox-bell'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => context.push(RoutePaths.notifications),
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      size: 21,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<int> _counts(List<ConversationPreview> visible) {
+    final mates = visible.where(_roommateChat).length;
+    return [visible.length, mates, visible.length - mates];
   }
 
   Widget _sections(
@@ -243,64 +313,72 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
       _ => [...roommates, ...flats],
     };
     final empty = switch (_filter) {
-      1 => 'No flatmate chats yet. Message someone from their profile.',
-      2 =>
-        'No owner chats yet. Message an owner, broker, or PG from their listing.',
-      _ =>
-        'No chats yet. Message an owner from a listing, or a flatmate from their profile.',
+      1 => 'Message someone from their profile to start one.',
+      2 => 'Message an owner, broker or PG from their listing.',
+      _ => 'Message an owner from a listing, or a flatmate from their profile.',
     };
     return ListView(
       key: const Key('chat-inbox-list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        if (rows.isEmpty && !searching)
-          const Center(
-            child: HomiziAnimation(
-              HomiziAnim.emptyChats,
-              repeat: true,
-              width: 200,
-              height: 200,
-            ),
-          ),
         if (rows.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-            child: Text(
-              homiziText(
-                context,
-                searching ? 'No chats match this search.' : empty,
-              ),
-              style: const TextStyle(color: HomiziColors.muted, height: 1.4),
+          FadeUp(
+            child: _EmptyChats(
+              filter: _filter,
+              searching: searching,
+              message: searching ? 'No chats match this search.' : empty,
             ),
           )
         else
-          DecoratedBox(
-            decoration: kitCardDecoration(),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Column(
-                children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0)
-                      const Divider(
-                        height: 1,
-                        indent: 82,
-                        color: HomiziColors.hairline,
-                      ),
-                    _thread(context, rows[i], now),
+          FadeUp(
+            child: DecoratedBox(
+              decoration: kitCardDecoration(),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 82,
+                          color: HomiziColors.hairline,
+                        ),
+                      _thread(context, rows[i], now),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
-          child: Text(
-            homiziText(
-              context,
-              'Phone numbers are hidden in chat until you both choose to share.',
-            ),
-            style: const TextStyle(color: HomiziColors.muted, fontSize: 12.5),
+          padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 15,
+                  color: HomiziColors.muted,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  homiziText(
+                    context,
+                    'Phone numbers are hidden in chat until you both choose to share.',
+                  ),
+                  style: const TextStyle(
+                    color: HomiziColors.muted,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -355,10 +433,10 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
           );
         },
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Row(
             children: [
-              HostAvatar(name: name, photoRef: row.avatarUrl, radius: 27),
+              HostAvatar(name: name, photoRef: row.avatarUrl, radius: 24),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -372,7 +450,10 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: handoffBody.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: row.unread > 0
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                              fontSize: 15.5,
                             ),
                           ),
                         ),
@@ -394,7 +475,14 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                       homiziText(context, row.lastMessage),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: handoffLabel.copyWith(color: HomiziColors.ink),
+                      style: handoffLabel.copyWith(
+                        color: row.unread > 0
+                            ? HomiziColors.ink
+                            : HomiziColors.muted,
+                        fontWeight: row.unread > 0
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
                     ),
                   ],
                 ),
@@ -405,7 +493,15 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                 children: [
                   Text(
                     formatChatListTime(row.lastAt, now),
-                    style: handoffLabel.copyWith(fontSize: 12),
+                    style: handoffLabel.copyWith(
+                      fontSize: 11.5,
+                      color: row.unread > 0
+                          ? HomiziColors.primary
+                          : HomiziColors.muted,
+                      fontWeight: row.unread > 0
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
                   ),
                   if (row.unread > 0) ...[
                     const SizedBox(height: 6),
@@ -454,20 +550,23 @@ class _UnreadBadge extends StatelessWidget {
     final label = count > 9 ? '9+' : '$count';
     return DecoratedBox(
       key: badgeKey,
-      decoration: const BoxDecoration(
-        color: HomiziColors.accent,
-        shape: BoxShape.circle,
+      decoration: BoxDecoration(
+        color: HomiziColors.primary,
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: SizedBox(
-        width: 22,
-        height: 22,
-        child: Center(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: HomiziColors.onPrimary,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ),
@@ -477,9 +576,14 @@ class _UnreadBadge extends StatelessWidget {
 }
 
 class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.selected, required this.onSelected});
+  const _FilterChips({
+    required this.selected,
+    required this.counts,
+    required this.onSelected,
+  });
 
   final int selected;
+  final List<int> counts;
   final ValueChanged<int> onSelected;
 
   static const _labels = ['All', 'Flatmates', 'Owners'];
@@ -487,45 +591,201 @@ class _FilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
+      spacing: 8,
       runSpacing: 8,
       children: [
         for (var i = 0; i < _labels.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
+          PressScale(
             child: GestureDetector(
               key: Key('chat-filter-$i'),
+              behavior: HitTestBehavior.opaque,
               onTap: () => onSelected(i),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 9,
-                ),
+                duration: const Duration(milliseconds: 200),
+                curve: const Cubic(0.2, 0.8, 0.2, 1),
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 15),
                 decoration: BoxDecoration(
                   color: i == selected
                       ? HomiziColors.primary
                       : HomiziColors.white,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: i == selected
                         ? HomiziColors.primary
-                        : HomiziColors.hairline,
+                        : const Color(0x1A172033),
                   ),
+                  boxShadow: i == selected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x73D63E12),
+                            blurRadius: 14,
+                            offset: Offset(0, 6),
+                            spreadRadius: -4,
+                          ),
+                        ]
+                      : const [],
                 ),
-                child: Text(
-                  homiziText(context, _labels[i]),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: i == selected
-                        ? HomiziColors.white
-                        : HomiziColors.ink,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      homiziText(context, _labels[i]),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: i == selected
+                            ? HomiziColors.onPrimary
+                            : HomiziColors.ink,
+                      ),
+                    ),
+                    if (i < counts.length && counts[i] > 0) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        '${counts[i]}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: i == selected
+                              ? HomiziColors.onPrimary
+                              : HomiziColors.muted,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Grey rounded search field from the E3 design, without a white band.
+class _SearchPill extends StatelessWidget {
+  const _SearchPill({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: TextField(
+        key: const Key('chat-inbox-search'),
+        controller: controller,
+        style: handoffBody,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: HomiziColors.field,
+          hintText: homiziText(context, 'Search chats'),
+          hintStyle: handoffLabel.copyWith(fontSize: 14),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            size: 19,
+            color: HomiziColors.muted,
+          ),
+          suffixIcon: controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: homiziText(context, 'Clear'),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: controller.clear,
+                ),
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: const BorderSide(color: HomiziColors.primary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Empty inbox: a centred card with the chat animation and a way forward.
+class _EmptyChats extends StatelessWidget {
+  const _EmptyChats({
+    required this.filter,
+    required this.searching,
+    required this.message,
+  });
+
+  final int filter;
+  final bool searching;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = searching
+        ? 'Nothing found'
+        : switch (filter) {
+            1 => 'No flatmate chats yet',
+            2 => 'No owner chats yet',
+            _ => 'No chats yet',
+          };
+    return DecoratedBox(
+      decoration: kitCardDecoration(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+        child: Column(
+          children: [
+            if (!searching)
+              const HomiziAnimation(
+                HomiziAnim.emptyChats,
+                repeat: true,
+                width: 150,
+                height: 150,
+              ),
+            Text(
+              homiziText(context, title),
+              textAlign: TextAlign.center,
+              style: handoffSectionTitle.copyWith(fontSize: 19),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              homiziText(context, message),
+              textAlign: TextAlign.center,
+              style: handoffLabel.copyWith(fontSize: 13.5, height: 1.5),
+            ),
+            if (!searching) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  if (filter != 1)
+                    Expanded(
+                      child: PrimaryButton(
+                        key: const Key('chat-empty-homes'),
+                        label: homiziText(context, 'Find homes'),
+                        onPressed: () => context.go(RoutePaths.explore),
+                      ),
+                    ),
+                  if (filter == 0) const SizedBox(width: 10),
+                  if (filter != 2)
+                    Expanded(
+                      child: SecondaryButton(
+                        key: const Key('chat-empty-flatmates'),
+                        label: homiziText(context, 'Find flatmates'),
+                        onPressed: () => context.go(RoutePaths.roommate),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

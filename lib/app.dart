@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,7 @@ class HomiziApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const HomiziScrollBehavior(),
       builder: (context, child) {
         return _Chrome(
           router: router,
@@ -279,4 +281,22 @@ class _PhoneFrame extends ConsumerWidget {
             ),
     );
   }
+}
+
+/// Phone-like scrolling everywhere: springy edges, and touch, mouse and
+/// trackpad can all drag lists on the web build.
+class HomiziScrollBehavior extends MaterialScrollBehavior {
+  const HomiziScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
 }

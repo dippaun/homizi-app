@@ -22,6 +22,7 @@ import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
+import 'package:homizi/features/profile/profile_photo_gallery.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
@@ -221,15 +222,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 186,
+          height: 266,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
                 bottom: 46,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: Image.asset(
+                child: ProfilePhotoGallery(
+                  urls: _photoUrls(facts),
+                  fallback: Image.asset(
                     'assets/images/real/living_b.webp',
                     key: const Key('profile-cover'),
                     fit: BoxFit.cover,
@@ -309,7 +310,111 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             ),
           ),
         const SizedBox(height: 16),
+        if (!widget.visitor) _strength(facts),
       ],
+    );
+  }
+
+  List<String> _photoUrls(_ProfileFacts facts) {
+    final store = ProfileMediaStore.tryLive();
+    if (store == null) {
+      return const [];
+    }
+    return [for (final photo in facts.media.photos) ?store.urlFor(photo.path)];
+  }
+
+  /// H1 "Profile strength": what is filled in, and the next thing to add.
+  Widget _strength(_ProfileFacts facts) {
+    final photos = facts.media.photos.length;
+    final answered = facts.media.prompts
+        .where((prompt) => prompt.answer.trim().isNotEmpty)
+        .length;
+    final steps = <(bool, String)>[
+      (facts.name.trim().isNotEmpty, 'Add your name'),
+      (photos > 0 || facts.avatarUrl.isNotEmpty, 'Add a profile photo'),
+      (photos >= 3, 'Add at least 3 photos'),
+      (facts.aboutRows.isNotEmpty, 'Fill in About me'),
+      if (facts.role.wire == 'tenant') ...[
+        (answered > 0, 'Answer one profile question'),
+        (facts.habitRows.isNotEmpty, 'Add your habits'),
+      ],
+    ];
+    final done = steps.where((step) => step.$1).length;
+    final percent = steps.isEmpty ? 100 : (done * 100 / steps.length).round();
+    final next = steps.where((step) => !step.$1).map((step) => step.$2);
+    return Padding(
+      key: const Key('profile-strength'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: HomiziColors.hairline),
+          boxShadow: const [
+            BoxShadow(
+              color: HomiziColors.glassShadowSoft,
+              blurRadius: 24,
+              offset: Offset(0, 8),
+              spreadRadius: -6,
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Profile strength',
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
+                        color: HomiziColors.ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$percent%',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: HomiziColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: percent / 100),
+                  duration: const Duration(milliseconds: 700),
+                  curve: const Cubic(0.2, 0.8, 0.2, 1),
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 6,
+                    backgroundColor: HomiziColors.line,
+                    color: HomiziColors.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                next.isEmpty
+                    ? 'Your profile is complete.'
+                    : 'Next: ${next.first}.',
+                style: const TextStyle(
+                  color: HomiziColors.muted,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -450,8 +555,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             style: TextStyle(color: HomiziColors.muted, fontSize: 12),
           ),
         ),
-      if (facts.media.photos.isNotEmpty) _hero(facts),
-      if (facts.media.photos.length > 1) _morePhotos(facts),
+      if (_photoUrls(facts).isNotEmpty)
+        Padding(
+          key: facts.media.photos.length > 1
+              ? const Key('profile-more-photos')
+              : const Key('profile-photos'),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ProfilePhotoGrid(urls: _photoUrls(facts)),
+        ),
       if (chips.isNotEmpty) _chips(chips),
       if (reply != null) _reply(reply),
       for (final row in facts.habitRows) _iconRow(row.$1, row.$2),
@@ -1358,56 +1469,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 
   /// The other photos, side by side. Each keeps the shape it was cropped to.
-  Widget _morePhotos(_ProfileFacts facts) {
-    final store = ProfileMediaStore.tryLive();
-    final rest = facts.media.photos.skip(1).toList();
-    return Padding(
-      key: const Key('profile-more-photos'),
-      padding: const EdgeInsets.only(top: 8),
-      child: SizedBox(
-        height: 160,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: rest.length,
-          separatorBuilder: (context, index) => const SizedBox(width: 8),
-          itemBuilder: (context, index) {
-            final url = store?.urlFor(rest[index].path);
-            if (url == null) {
-              return const SizedBox.shrink();
-            }
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                url,
-                height: 160,
-                fit: BoxFit.fitHeight,
-                errorBuilder: (context, error, stack) => const SizedBox(
-                  width: 120,
-                  child: ColoredBox(color: HomiziColors.line),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _hero(_ProfileFacts facts) {
-    final path = facts.media.photos.first.path;
-    final url = ProfileMediaStore.tryLive()?.urlFor(path);
-    if (url == null) {
-      return const SizedBox.shrink();
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Image.network(url, fit: BoxFit.cover),
-      ),
-    );
-  }
-
   Widget _chips(List<String> labels) {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
