@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -726,10 +725,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         unawaited(_switchRole());
       case 'Privacy':
         context.push(RoutePaths.settings);
-      case 'Guests':
-        // Guests is not a sign-up question any more, so the plan edit
-        // cannot open it. Edit it here; closing returns to this profile.
-        unawaited(_editGuests());
       default:
         final role = _facts?.role.wire ?? 'tenant';
         final wire = role == 'owner'
@@ -1324,28 +1319,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         question: question,
         initial: current,
       ),
-    );
-    if (saved == true && mounted) {
-      setState(() => _loading = true);
-      unawaited(_load());
-    }
-  }
-
-  /// Profile > Guests. Saves through the same lifestyle path the priorities
-  /// answers use; the sheet closes back to this profile.
-  Future<void> _editGuests() async {
-    String? shown;
-    for (final row in _facts?.habitRows ?? const <(String, String)>[]) {
-      if (row.$1 == 'Guests') {
-        shown = row.$2;
-      }
-    }
-    final current = RegistrationCodec.guests(shown);
-    final saved = await showHomiziSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: HomiziColors.white,
-      builder: (sheetContext) => _GuestsEditorSheet(initial: current),
     );
     if (saved == true && mounted) {
       setState(() => _loading = true);
@@ -2019,109 +1992,6 @@ class _PromptEditorSheetState extends State<_PromptEditorSheet> {
               key: Key('profile-prompt-save-$key'),
               onPressed: _saving ? null : () => unawaited(_save()),
               child: Text(homiziText(context, 'Save')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Picks how often the person has guests. Options match the priorities
-/// answers (rarely, occasionally, frequently).
-class _GuestsEditorSheet extends StatefulWidget {
-  const _GuestsEditorSheet({required this.initial});
-
-  final String? initial;
-
-  @override
-  State<_GuestsEditorSheet> createState() => _GuestsEditorSheetState();
-}
-
-class _GuestsEditorSheetState extends State<_GuestsEditorSheet> {
-  static const _options = [
-    ('rarely', 'Rarely'),
-    ('occasionally', 'Occasionally'),
-    ('frequently', 'Frequently'),
-  ];
-
-  late String? _choice = widget.initial;
-  String? _note;
-  var _saving = false;
-
-  Future<void> _save() async {
-    final choice = _choice;
-    if (choice == null) {
-      setState(() => _note = 'Choose an answer.');
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      await RegistrationRepository.mirrorLifestyle(guests: choice);
-    } on Object {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _note = 'That answer could not be saved.';
-      });
-      return;
-    }
-    if (mounted) {
-      Navigator.of(context).pop(true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        key: const Key('profile-guests-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Guests',
-              style: TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (value, label) in _options)
-                  ChoiceChip(
-                    key: Key('profile-guests-$value'),
-                    label: Text(label),
-                    selected: _choice == value,
-                    onSelected: _saving
-                        ? null
-                        : (_) => setState(() {
-                            _choice = value;
-                            _note = null;
-                          }),
-                  ),
-              ],
-            ),
-            if (_note != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _note!,
-                style: const TextStyle(color: HomiziColors.logoOrange),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('profile-guests-save'),
-              onPressed: _saving ? null : _save,
-              child: const Text('Save'),
             ),
           ],
         ),
