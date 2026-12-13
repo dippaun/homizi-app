@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:homizi/core/ids/uuid_id.dart';
+import 'package:homizi/core/network/daily_limit.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/features/activity/activity_ping.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
@@ -622,6 +623,12 @@ class SupabaseThreadGateway implements ThreadGateway {
     } on ThreadFailure {
       rethrow;
     } on PostgrestException catch (error) {
+      final limit = dailyLimitMessage(
+        '${error.message} ${error.details ?? ''} ${error.hint ?? ''}',
+      );
+      if (limit != null) {
+        throw ThreadFailure(limit);
+      }
       if (error.message.toLowerCase().contains('suspended')) {
         throw const ThreadFailure('This account is suspended.');
       }

@@ -58,6 +58,26 @@ insert into public.properties (
   'published', now() - interval '2 days', now() + interval '28 days'
 );
 
+-- Part 5 quality gate: fixture people and homes are complete.
+insert into public.profiles (user_id, display_name)
+select u.id, 'Asha' from auth.users u where u.email like 's39\_%@example.test'
+on conflict (user_id) do nothing;
+update public.profiles
+   set first_name = coalesce(nullif(btrim(first_name), ''), nullif(btrim(display_name), ''), 'Asha')
+ where user_id in (select u.id from auth.users u where u.email like 's39\_%@example.test');
+insert into public.profile_photos (user_id, position, storage_path)
+select u.id, 1, u.id::text || '/portrait.jpg' from auth.users u where u.email like 's39\_%@example.test'
+on conflict do nothing;
+insert into public.profile_prompts (user_id, prompt_key, answer)
+select u.id, 'sunday_at_home', 'Chai, a long walk by the river and home-cooked poha.'
+from auth.users u where u.email like 's39\_%@example.test'
+on conflict do nothing;
+insert into public.property_photos (property_id, storage_path, sort_order, photo_type, moderation_status)
+select p.id, p.id::text || '/' || g || '.jpg', g, 'living', 'approved'
+from public.properties p cross join generate_series(0, 2) g
+where p.host_user_id in (select u.id from auth.users u where u.email like 's39\_%@example.test')
+on conflict do nothing;
+
 select is(
   (select count(*)::int from cron.job where jobname = 'homizi-hourly-upkeep'),
   1, 'one hourly job is scheduled');

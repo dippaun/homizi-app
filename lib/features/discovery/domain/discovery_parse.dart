@@ -1,3 +1,4 @@
+import 'package:homizi/core/network/daily_limit.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
@@ -156,6 +157,8 @@ String interestErrorMessage(String? code) {
       return 'This person is blocked.';
     case 'rate_limited':
       return 'Too many actions. Try again in a little while.';
+    case 'daily_limit':
+      return dailyLikesMessage;
     default:
       return 'The server did not record that action.';
   }

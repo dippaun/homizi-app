@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:homizi/core/network/daily_limit.dart';
 import 'package:homizi/core/network/offline_transport.dart'
     if (dart.library.io) 'package:homizi/core/network/offline_transport_io.dart';
 import 'package:homizi/core/supabase/missing_relation.dart';
@@ -63,6 +64,10 @@ String userFacingError(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) {
     return 'The request failed.';
+  }
+  final limit = dailyLimitMessage(trimmed);
+  if (limit != null) {
+    return limit;
   }
   if (trimmed == unavailableYetMessage ||
       isMissingRelation(Exception(trimmed))) {
