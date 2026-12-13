@@ -30,6 +30,7 @@ import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/maps/explore_map_view.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -288,7 +289,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final filtered = query.isEmpty
         ? source
         : applyFilters(source, ListingFilters(query: query));
-    final scores = watchListingScores(ref, [
+    final scores = watchListingOrder(ref, [
       for (final listing in filtered) listing.id,
     ]);
     final fits = <String, FitResult?>{

@@ -14,10 +14,10 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
-import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/gender_tie_order.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -317,10 +317,15 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 
   List<FinderPerson> _engineGenderDeck(FinderSnapshot snapshot) {
-    final deck = snapshot.deck;
-    final scores = watchFlatmateScores(ref, [
-      for (final person in deck) person.id,
-    ]);
+    final ids = [for (final person in snapshot.deck) person.id];
+    // Server order (deck_rank): engine score plus recent activity. People
+    // not seen for 30 days leave the deck; chats keep them.
+    final hidden = watchHiddenPeople(ref, ids);
+    final deck = [
+      for (final person in snapshot.deck)
+        if (!hidden.contains(person.id)) person,
+    ];
+    final scores = watchFlatmateOrder(ref, ids);
     return stableEngineGenderOrder(
       items: deck,
       engineScore: (person) => scores[person.id],

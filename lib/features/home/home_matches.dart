@@ -11,6 +11,7 @@ import 'package:homizi/features/discovery/listing_card.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Match-sorted homes on the hub. Recent searches and recent areas stay off
@@ -21,9 +22,7 @@ class HomeMatches extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(locatedListingsProvider);
-    final scores = watchListingScores(ref, [
-      for (final row in listings) row.id,
-    ]);
+    final scores = watchListingOrder(ref, [for (final row in listings) row.id]);
     final fits = <String, FitResult?>{
       for (final row in listings) row.id: watchListingFit(ref, row.id),
     };

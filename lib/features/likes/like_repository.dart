@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/network/offline_failure.dart';
+import 'package:homizi/features/activity/activity_ping.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/push/push_prompt.dart';
@@ -159,6 +160,7 @@ class LikeRepository {
         );
       }
       PushPrompt.afterFirstLikeOrMatch();
+      ActivityPing.ping();
       final idempotent = _idempotent(raw);
       var matchId = interest.matchId;
       if (matchId == null && isUuid(otherUserId)) {
@@ -208,6 +210,7 @@ class LikeRepository {
           message: interestErrorMessage(interest.error),
         );
       }
+      ActivityPing.ping();
       return LikeResult(
         ok: true,
         idempotent: _idempotent(raw),
