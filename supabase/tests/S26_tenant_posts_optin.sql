@@ -241,7 +241,7 @@ begin
   perform public.save_linked_registration_answer('tenant', 'consent_terms', 'true'::jsonb);
   perform public.save_linked_registration_answer('tenant', 'consent_privacy', 'true'::jsonb);
   perform public.save_linked_registration_answer('tenant', 'consent_contact', 'true'::jsonb);
-  perform public.save_registration_answer('tenant', 'public_name', to_jsonb('S26 Tenant'::text), false::boolean);
+  perform public.save_registration_answer('tenant', 'public_name', to_jsonb('Sana Tenant'::text), false::boolean);
   perform public.save_my_location_city('Ahmedabad', 'tenant');
   perform public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);

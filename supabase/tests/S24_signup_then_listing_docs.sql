@@ -28,7 +28,7 @@ $$;
 -- Owner finishes without KYC, mobile OTP, documents or accurate matching.
 select tests.authenticate_as('s24_owner');
 set local role authenticated;
-select tests.s24_common('owner', 'S24 Owner', '9000000241');
+select tests.s24_common('owner', 'Sumit Owner', '9000000241');
 select ok(
   position('"step": "verify"' in public.get_registration_plan('owner')::text) = 0,
   'the owner sign-up plan does not include the verify step'
@@ -53,7 +53,7 @@ reset role;
 -- PG owner.
 select tests.authenticate_as('s24_pg');
 set local role authenticated;
-select tests.s24_common('pg_owner', 'S24 PG', '9000000242');
+select tests.s24_common('pg_owner', 'Sapna Pg', '9000000242');
 select is(
   public.submit_role_registration('pg_owner') ->> 'ok',
   'true',
@@ -64,7 +64,7 @@ reset role;
 -- Broker, including the listing-kind question the plan asks.
 select tests.authenticate_as('s24_broker');
 set local role authenticated;
-select tests.s24_common('broker', 'S24 Broker', '9000000243');
+select tests.s24_common('broker', 'Sohan Broker', '9000000243');
 select public.save_registration_answer('broker', 'broker_listing_kind', to_jsonb('full_flat'::text), false::boolean);
 select is(
   public.submit_role_registration('broker') ->> 'ok',
@@ -76,7 +76,7 @@ reset role;
 -- Tenant, every required plan question, no KYC.
 select tests.authenticate_as('s24_tenant');
 set local role authenticated;
-select tests.s24_common('tenant', 'S24 Tenant', '9000000244');
+select tests.s24_common('tenant', 'Sara Tenant', '9000000244');
 select public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1995-01-15'::text), false::boolean);
 select public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);
 select public.save_registration_answer('tenant', 'looking_for', '["entire_home"]'::jsonb, false::boolean);
