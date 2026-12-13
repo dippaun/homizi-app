@@ -32,6 +32,7 @@ import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
 import 'package:homizi/features/listings/photo_file_picker.dart';
+import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/post_property/owner_extras.dart';
@@ -555,6 +556,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             locality: _locality.text.trim().isNotEmpty
                 ? _locality.text
                 : current.locality,
+            city: cityForLocality(
+              _locality.text.trim().isNotEmpty
+                  ? _locality.text
+                  : current.locality,
+              current.city,
+            ),
             buildingName: shortBuildingName(_building.text),
             rentText: sharing == null ? _rent.text : '$sharing',
             depositText: _deposit.text,
