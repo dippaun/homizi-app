@@ -42,6 +42,8 @@ class ContactOtpScreen extends ConsumerStatefulWidget {
     this.previewCooldown = 0,
     this.previewConfirmed = false,
     this.previewContact = '',
+    this.initialContact = '',
+    this.sendOn,
   });
 
   final ContactChannel channel;
@@ -50,6 +52,12 @@ class ContactOtpScreen extends ConsumerStatefulWidget {
   final int previewCooldown;
   final bool previewConfirmed;
   final String previewContact;
+
+  /// Number the person typed on the previous step. Never a stored default.
+  final String initialContact;
+
+  /// When set, the code is requested on this channel as the screen opens.
+  final PhoneOtpChannel? sendOn;
 
   @override
   ConsumerState<ContactOtpScreen> createState() => _ContactOtpScreenState();
@@ -97,6 +105,16 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
     super.initState();
     if (widget.previewContact.isNotEmpty) {
       _contact.text = widget.previewContact;
+    } else if (widget.initialContact.isNotEmpty) {
+      _contact.text = widget.initialContact;
+    }
+    final sendOn = widget.sendOn;
+    if (sendOn != null && !_email && widget.initialContact.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_busy && !_codeSent) {
+          unawaited(_send(sendOn));
+        }
+      });
     }
     if (widget.previewCooldown > 0) {
       _resend.remaining = widget.previewCooldown;

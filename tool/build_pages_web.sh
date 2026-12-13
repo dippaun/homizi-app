@@ -47,5 +47,11 @@ args=(
   --dart-define-from-file="${defines}"
   --dart-define=DEMO_LOGIN=true
 )
+# WhatsApp OTP button: off ("coming soon") unless the repo variable
+# PHONE_WHATSAPP_OTP is "true" (tool/whatsapp_otp_on.sh sets it).
+if [[ "${PHONE_WHATSAPP_OTP:-}" == "true" ]]; then
+  args+=(--dart-define=PHONE_WHATSAPP_OTP=true)
+  echo "WhatsApp OTP: on"
+fi
 flutter "${args[@]}"
 python3 tool/install_web_sw.py build/web >/dev/null
