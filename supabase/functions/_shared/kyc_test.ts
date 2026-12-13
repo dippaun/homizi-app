@@ -7,6 +7,8 @@ import {
   customerIdentifier,
   defaultReturnUrl,
   fetchDigioDecision,
+  gatewayUrl,
+  identityCheckPatch,
   kycConfigured,
   kycStatusBody,
   missingKycSecrets,
@@ -164,12 +166,14 @@ Deno.test("a mocked Digio response opens the production gateway", async () => {
     identifier: "meera@example.test",
     name: "Meera",
     referenceId: "11111111-1111-4111-8111-111111111111",
+    txnId: "T1",
   });
   assert(result.ok);
   if (result.ok) {
+    // Same shape as Digio's Web SDK generateUrl: id / txn / identifier ? token_id
     assertEquals(
       result.gatewayUrl,
-      "https://app.digio.in/#/gateway/login/KID2201/meera%40example.test/GWT1",
+      "https://app.digio.in/#/gateway/login/KID2201/T1/meera@example.test?token_id=GWT1",
     );
     assert(!result.gatewayUrl.includes("sandbox"));
     assertEquals("environment" in result, false);
@@ -314,4 +318,95 @@ Deno.test("webhook replays and out-of-order events are idempotent", () => {
   // A failure stays failed against a late "in progress".
   const failed = { ...pending, aadhaarStatus: "failed", faceStatus: "failed" };
   assertEquals(mergeWebhookDecision(failed, { ...pass, aadhaarStatus: "in_progress", faceStatus: "in_progress", maskedLast4: null }), null);
+});
+
+Deno.test("gateway link matches Digio's Web SDK shape and adds redirect_url once", () => {
+  const link = gatewayUrl("https://ext.digio.in/", "KID9", "9876543210", "GWT9", "abc123");
+  assertEquals(link, "https://ext.digio.in/#/gateway/login/KID9/abc123/9876543210?token_id=GWT9");
+  const full = withRedirect(link, defaultReturnUrl);
+  assertEquals(
+    full,
+    "https://ext.digio.in/#/gateway/login/KID9/abc123/9876543210?token_id=GWT9&redirect_url=" +
+      encodeURIComponent(defaultReturnUrl),
+  );
+  assertEquals(full.split("?").length, 2);
+  // A random txn id is generated when none is passed.
+  const random = gatewayUrl("https://app.digio.in", "KID9", "a@b.in", "GWT9");
+  assert(/^https:\/\/app\.digio\.in\/#\/gateway\/login\/KID9\/[a-z0-9]{10}\/a@b\.in\?token_id=GWT9$/.test(random));
+});
+
+Deno.test("identity_checks follows the Digio result (what the app and badges read)", () => {
+  const now = "2026-12-13T14:00:00.000Z";
+  assertEquals(
+    identityCheckPatch({ requestId: "KID1", aadhaarStatus: "in_progress", faceStatus: "in_progress", maskedLast4: null }, now),
+    { status: "pending", provider: "digio", provider_ref: "KID1", id_last4: null, liveness_passed: null, verified_at: null, failure_reason: null },
+  );
+  assertEquals(
+    identityCheckPatch({ requestId: "KID1", aadhaarStatus: "verified", faceStatus: "verified", maskedLast4: "1234" }, now),
+    { status: "verified", provider: "digio", provider_ref: "KID1", id_last4: "1234", liveness_passed: true, verified_at: now, failure_reason: null },
+  );
+  const failed = identityCheckPatch({ requestId: "KID1", aadhaarStatus: "verified", faceStatus: "failed", maskedLast4: "1234" }, now);
+  assertEquals(failed.status, "failed");
+  assertEquals(failed.liveness_passed, false);
+  assertEquals(failed.verified_at, null);
+});
+
+Deno.test("end to end with a mocked Digio: start, gateway, signed webhook, verified", async () => {
+  // 1. start-kyc asks Digio for a request.
+  const opened = await openDigioKyc({
+    fetchImpl: (_input, init) => {
+      const body = JSON.parse(String(init?.body));
+      assertEquals(body.template_name, "HOMIZI_KYC");
+      assertEquals(body.generate_access_token, true);
+      return Promise.resolve(new Response(JSON.stringify({
+        id: "KID555",
+        customer_identifier: body.customer_identifier,
+        access_token: { id: "GWT555" },
+      }), { status: 200 }));
+    },
+    clientId: "cid",
+    clientSecret: "csecret",
+    digioEnv: "sandbox",
+    baseUrl: "",
+    templateName: "HOMIZI_KYC",
+    identifier: "riya@example.test",
+    name: "Riya",
+    referenceId: "22222222-2222-4222-8222-222222222222",
+    txnId: "tx1",
+  });
+  assert(opened.ok);
+  if (!opened.ok) return;
+  const link = withRedirect(opened.gatewayUrl, allowedReturnUrl(undefined, () => ""));
+  assert(link.startsWith("https://ext.digio.in/#/gateway/login/KID555/tx1/riya@example.test?token_id=GWT555&redirect_url="));
+  let stored = { providerReference: opened.requestId, aadhaarStatus: "in_progress", faceStatus: "in_progress", maskedLast4: null as string | null };
+  assertEquals(identityCheckPatch({ ...stored, requestId: opened.requestId }, "t").status, "pending");
+
+  // 2. Digio posts a signed webhook after DigiLocker + selfie.
+  const raw = JSON.stringify({
+    event: "KYC_REQUEST_COMPLETED",
+    payload: { kyc_request: { id: "KID555", status: "approved", actions: [
+      { type: "digilocker", status: "approved", details: { aadhaar: { id_number: "XXXXXXXX4321" } } },
+      { type: "selfie", status: "approved", face_match_result: { match_result: "matched" } },
+    ] } },
+  });
+  const checksum = await signedChecksum("whsecret", raw);
+  assert(secretsEqual(checksum, await signedChecksum("whsecret", raw)));
+  assert(!secretsEqual(checksum, await signedChecksum("wrong", raw)));
+  const decision = parseDigioWebhook(JSON.parse(raw));
+  assert(decision);
+  if (!decision) return;
+  const merged = mergeWebhookDecision(stored, decision);
+  assert(merged);
+  if (!merged) return;
+  assertEquals(merged.aadhaarStatus, "verified");
+  assertEquals(merged.faceStatus, "verified");
+  assertEquals(merged.maskedLast4, "4321");
+  const patch = identityCheckPatch(merged, "now");
+  assertEquals(patch.status, "verified");
+  assertEquals(patch.id_last4, "4321");
+  assert(!JSON.stringify(patch).includes("XXXXXXXX4321"));
+
+  // 3. A replay changes nothing.
+  stored = { providerReference: "KID555", aadhaarStatus: "verified", faceStatus: "verified", maskedLast4: "4321" };
+  assertEquals(mergeWebhookDecision(stored, decision), null);
 });
