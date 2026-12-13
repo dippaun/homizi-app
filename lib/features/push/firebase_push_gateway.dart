@@ -14,20 +14,61 @@ class FirebasePushGateway implements PushGateway {
   @override
   bool get configured => _config.firebaseConfigured;
 
+  Future<void> _initialize() async {
+    if (Firebase.apps.isNotEmpty) {
+      return;
+    }
+    await Firebase.initializeApp(
+      options: FirebaseOptions(
+        apiKey: _config.firebaseApiKey,
+        appId: _config.firebaseAppId,
+        messagingSenderId: _config.firebaseMessagingSenderId,
+        projectId: _config.firebaseProjectId,
+      ),
+    );
+  }
+
+  @override
+  Future<void> resume() async {
+    if (!configured) {
+      return;
+    }
+    try {
+      await _initialize();
+      final settings = await FirebaseMessaging.instance
+          .getNotificationSettings();
+      final status = settings.authorizationStatus;
+      if (status != AuthorizationStatus.authorized &&
+          status != AuthorizationStatus.provisional) {
+        return;
+      }
+      await _saveToken(FirebaseMessaging.instance);
+    } catch (_) {
+      // Push must never block opening the app.
+    }
+  }
+
+  Future<void> _saveToken(FirebaseMessaging messaging) async {
+    // FCM HTTP v1 still sends to the registration token.
+    // ignore: deprecated_member_use
+    final token = await messaging.getToken(
+      vapidKey: _config.firebaseVapidKey.isEmpty
+          ? null
+          : _config.firebaseVapidKey,
+      serviceWorkerScriptPath: kIsWeb ? 'firebase-messaging-sw.js' : null,
+    );
+    if (token != null && token.isNotEmpty) {
+      await _tokens.save(token, pushPlatform());
+    }
+  }
+
   @override
   Future<void> start() async {
     if (!configured || _started) {
       return;
     }
     try {
-      await Firebase.initializeApp(
-        options: FirebaseOptions(
-          apiKey: _config.firebaseApiKey,
-          appId: _config.firebaseAppId,
-          messagingSenderId: _config.firebaseMessagingSenderId,
-          projectId: _config.firebaseProjectId,
-        ),
-      );
+      await _initialize();
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission();
       // FCM HTTP v1 still sends to the registration token.

@@ -36,6 +36,20 @@ config = json.load(open('config/staging.json'))
 key = os.environ.get('MAPS_KEY_VALUE', '')
 if key:
     config['MAPS_API_KEY'] = key
+# Push and crash reports. These are public web values by design (Firebase
+# web config, VAPID public key, Sentry DSN); they come from GitHub secrets
+# so they are not kept in the repo. Unset ones leave push or Sentry off.
+for name in (
+    'FIREBASE_API_KEY',
+    'FIREBASE_APP_ID',
+    'FIREBASE_MESSAGING_SENDER_ID',
+    'FIREBASE_PROJECT_ID',
+    'FIREBASE_VAPID_KEY',
+    'SENTRY_DSN',
+):
+    value = os.environ.get(name, '').strip()
+    if value:
+        config[name] = value
 # Never ship a password in a public bundle, not even the placeholder.
 config['STAGING_TEST_PASSWORD'] = ''
 json.dump(config, open(sys.argv[1], 'w'))
@@ -55,3 +69,22 @@ if [[ "${PHONE_WHATSAPP_OTP:-}" == "true" ]]; then
 fi
 flutter "${args[@]}"
 python3 tool/install_web_sw.py build/web >/dev/null
+# The push worker reads its Firebase web config from firebase-config.js.
+# Written only when every public Firebase field is set. Values not echoed.
+python3 - build/web/firebase-config.js <<'PY'
+import json, os, sys
+keys = {
+    'apiKey': 'FIREBASE_API_KEY',
+    'appId': 'FIREBASE_APP_ID',
+    'messagingSenderId': 'FIREBASE_MESSAGING_SENDER_ID',
+    'projectId': 'FIREBASE_PROJECT_ID',
+}
+config = {k: os.environ.get(v, '').strip() for k, v in keys.items()}
+if all(config.values()):
+    with open(sys.argv[1], 'w') as out:
+        out.write('// Public Firebase web config, written at build time.\n')
+        out.write('self.HOMIZI_FIREBASE_CONFIG = ' + json.dumps(config) + ';\n')
+    print('Push: on')
+else:
+    print('Push: off (Firebase secrets not set)')
+PY

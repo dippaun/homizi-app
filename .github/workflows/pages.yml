@@ -8,6 +8,10 @@
 # here and tool/build_pages_web.sh blanks it. The test<N>@homizi.in code
 # shortcut is therefore off on Pages; testers use the emailed code.
 # HOMIZI_MAPS_API_KEY is optional (a browser key restricted by referrer).
+# FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_MESSAGING_SENDER_ID,
+# FIREBASE_PROJECT_ID, FIREBASE_VAPID_KEY and SENTRY_DSN are optional repo
+# secrets. They are public web values (they end up in main.dart.js), kept
+# out of the repo; push and Sentry stay off until they are set.
 # Secret values are never printed.
 name: Deploy GitHub Pages
 
@@ -40,6 +44,12 @@ jobs:
       - name: Build
         env:
           HOMIZI_MAPS_API_KEY: ${{ secrets.HOMIZI_MAPS_API_KEY }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_VAPID_KEY: ${{ secrets.FIREBASE_VAPID_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           PHONE_WHATSAPP_OTP: ${{ vars.PHONE_WHATSAPP_OTP }}
         run: |
           set -euo pipefail

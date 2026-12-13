@@ -2,6 +2,7 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/find_roomie/find_roomie_catalog.dart';
 import 'package:homizi/features/find_roomie/find_roomie_models.dart';
+import 'package:homizi/features/push/push_prompt.dart';
 import 'package:homizi/features/roommates/demo_catalog.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
@@ -143,6 +144,9 @@ class SupabaseFindRoomieGateway implements FindRoomieGateway {
         ),
       );
       final interest = parseInterestResponse(interestRaw);
+      if (interest.ok) {
+        PushPrompt.afterFirstLikeOrMatch();
+      }
       Object? mutualRaw;
       if (interest.matchId == null || interest.matchId!.isEmpty) {
         mutualRaw = await _client.rpc<dynamic>(

@@ -4,7 +4,13 @@ abstract interface class PushGateway {
   bool get configured;
 
   /// Registers for push when [configured] is true. Otherwise it returns.
+  /// This may show the browser's permission prompt, so the app calls it only
+  /// after the member's first like or match (see PushPrompt).
   Future<void> start();
+
+  /// Refreshes the saved token when permission was already given. Never
+  /// shows a prompt, so it is safe on app open and after sign-in.
+  Future<void> resume();
 
   Future<void> setEnabled(bool enabled);
 }
@@ -25,6 +31,9 @@ class InertPushGateway implements PushGateway {
 
   @override
   Future<void> start() async {}
+
+  @override
+  Future<void> resume() async {}
 
   @override
   Future<void> setEnabled(bool value) async {

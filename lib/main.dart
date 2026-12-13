@@ -12,6 +12,7 @@ import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/magic_link_session.dart';
+import 'package:homizi/features/push/push_prompt.dart';
 import 'package:homizi/features/push/push_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -49,7 +50,18 @@ Future<void> runHomizi(AppConfig config) async {
   }
   // Splash is the search start. Demo sign-in runs when a path is chosen,
   // so the four branches stay on screen instead of skipping straight home.
-  await container.read(pushGatewayProvider).start();
+  // Push never prompts on open: resume() only refreshes a token the member
+  // already allowed. The prompt comes after the first like or match.
+  final push = container.read(pushGatewayProvider);
+  PushPrompt.install(push.start);
+  unawaited(push.resume());
+  if (config.connectsToSupabase) {
+    Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.signedIn) {
+        unawaited(push.resume());
+      }
+    });
+  }
   runApp(
     UncontrolledProviderScope(container: container, child: const HomiziApp()),
   );
