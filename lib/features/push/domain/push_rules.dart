@@ -3,9 +3,11 @@
 /// and is never sent to FCM.
 String? pushCategoryForType(String type) {
   return switch (type) {
-    'match' || 'like' => 'matches',
+    'match' || 'like' || 'match_reminder' => 'matches',
     'message' => 'chat',
-    'listing_interest' => 'listings',
+    'listing_interest' ||
+    'listing_expired' ||
+    'saved_search_digest' => 'listings',
     'visit_requested' ||
     'visit_accepted' ||
     'visit_declined' ||

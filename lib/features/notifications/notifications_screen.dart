@@ -14,8 +14,13 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
 import 'package:homizi/features/notifications/domain/notice_category.dart';
 import 'package:homizi/features/notifications/live_tenant_notices.dart';
+import 'package:homizi/features/notifications/notice_done_screen.dart';
 import 'package:homizi/features/notifications/notification_gateway.dart';
 import 'package:homizi/features/notifications/notification_providers.dart';
+import 'package:homizi/features/notifications/upkeep_actions.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/owner/owner_gateway.dart';
+import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -465,6 +470,68 @@ class _NoticeTile extends ConsumerWidget {
   final InboxNotice notice;
   final VoidCallback onMarkRead;
 
+  /// Renew = the owner's existing +30 days action, then a confirmation.
+  Future<void> _renew(
+    BuildContext context,
+    WidgetRef ref,
+    String propertyId,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(ownerGatewayProvider).act(propertyId, 'renew');
+      ref.invalidate(ownerListingsProvider);
+      onMarkRead();
+      if (!context.mounted) {
+        return;
+      }
+      await NoticeDoneScreen.open(
+        context,
+        title: 'Your listing is live again',
+        detail: 'It stays in the feed for 30 more days.',
+        icon: Icons.home_work_rounded,
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error is OwnerFailure
+                ? error.message
+                : 'The listing could not be renewed. Try again.',
+          ),
+        ),
+      );
+    }
+  }
+
+  /// Extend = +72 hours, once per match, then a confirmation.
+  Future<void> _extend(
+    BuildContext context,
+    WidgetRef ref,
+    String matchId,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    Object? raw;
+    try {
+      raw = await extendMatch(Supabase.instance.client, matchId);
+    } on Object {
+      raw = null;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    if (!extendMatchOk(raw)) {
+      messenger.showSnackBar(SnackBar(content: Text(extendMatchMessage(raw))));
+      return;
+    }
+    onMarkRead();
+    await NoticeDoneScreen.open(
+      context,
+      title: 'Match extended by 3 days',
+      detail: 'Say hello before it closes. A match can be extended once.',
+      icon: Icons.timer_rounded,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final matchId = notice.matchId;
@@ -537,7 +604,22 @@ class _NoticeTile extends ConsumerWidget {
                           context.push(RoutePaths.listing(propertyId)),
                       child: Text(homiziText(context, 'View listing')),
                     ),
-                  if (notice.type == 'saved_search_match')
+                  if (notice.type == 'listing_expired' && propertyId != null)
+                    FilledButton.tonal(
+                      key: Key('renew-from-notice-${notice.id}'),
+                      onPressed: () =>
+                          unawaited(_renew(context, ref, propertyId)),
+                      child: Text(homiziText(context, 'Renew')),
+                    ),
+                  if (notice.type == 'match_reminder' && matchId != null)
+                    FilledButton.tonal(
+                      key: Key('extend-from-notice-${notice.id}'),
+                      onPressed: () =>
+                          unawaited(_extend(context, ref, matchId)),
+                      child: Text(homiziText(context, 'Extend 3 days')),
+                    ),
+                  if (notice.type == 'saved_search_match' ||
+                      notice.type == 'saved_search_digest')
                     TextButton(
                       key: Key('open-saved-search-from-notice-${notice.id}'),
                       style: TextButton.styleFrom(
