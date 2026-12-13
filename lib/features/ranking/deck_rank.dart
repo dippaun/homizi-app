@@ -250,7 +250,7 @@ class ActivityBatcher {
   }
 
   Future<void> _flush() async {
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.microtask(() {});
     final pending = Map<String, Completer<String?>>.of(_waiting);
     _waiting.clear();
     _scheduled = false;
