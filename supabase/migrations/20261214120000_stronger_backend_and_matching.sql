@@ -17,6 +17,9 @@
 --    and locality; approximate coordinates sit inside India; a tenant's
 --    move-in date is not years away; the account city is a plain name.
 -- 5. Indexes on every foreign key that had none.
+-- 6. profile_media returns a person's photos to anyone signed in, in any
+--    city (blocks still hide them), so visitors see every photo, not just
+--    the avatar.
 --
 -- Not applied to the hosted project until Deep says yes.
 
@@ -390,3 +393,56 @@ begin
                    r.tbl, r.col);
   end loop;
 end $$;
+
+-- 6 -------------------------------------------------------- profile photos
+CREATE OR REPLACE FUNCTION public.profile_media(p_user uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  me uuid := auth.uid();
+  who uuid := coalesce(p_user, auth.uid());
+  mine text;
+  theirs text;
+begin
+  if me is null then
+    return jsonb_build_object('ok', false, 'error', 'unauthenticated');
+  end if;
+  if who is null or who = me then
+    who := me;
+  else
+    -- Every profile is visible in every city (Deep, 13 Dec 2026), so its
+    -- photos are too. Blocks still hide them.
+    if exists (
+      select 1 from public.blocks b
+      where (b.blocker_id = me and b.blocked_user_id = who)
+         or (b.blocker_id = who and b.blocked_user_id = me)
+    ) then
+      return jsonb_build_object('ok', false, 'error', 'blocked');
+    end if;
+  end if;
+  return jsonb_build_object(
+    'ok', true,
+    'user_id', who,
+    'photos', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'position', p.position,
+               'path', p.storage_path
+             ) order by p.position)
+      from public.profile_photos p
+      where p.user_id = who
+    ), '[]'::jsonb),
+    'prompts', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'key', a.prompt_key,
+               'question', private.profile_prompt_question(a.prompt_key),
+               'answer', a.answer
+             ) order by a.prompt_key)
+      from public.profile_prompts a
+      where a.user_id = who
+    ), '[]'::jsonb)
+  );
+end;
+$function$;

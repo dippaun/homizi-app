@@ -76,5 +76,19 @@ select is(
                        where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1])),
   0, 'every foreign key has an index');
 
+-- A visitor in another city sees every profile photo.
+insert into public.account_identity (user_id, current_city)
+values (tests.get_supabase_uid('s35_host'), 'Pune')
+on conflict (user_id) do update set current_city = excluded.current_city;
+insert into public.profile_photos (user_id, position, storage_path) values
+  (tests.get_supabase_uid('s35_host'), 1, tests.get_supabase_uid('s35_host')::text || '/a.jpg'),
+  (tests.get_supabase_uid('s35_host'), 2, tests.get_supabase_uid('s35_host')::text || '/b.jpg');
+select tests.authenticate_as('s35_tenant');
+set local role authenticated;
+select is(
+  jsonb_array_length(public.profile_media(tests.get_supabase_uid('s35_host')) -> 'photos'),
+  2, 'a visitor from another city sees all photos');
+reset role;
+
 select * from finish();
 rollback;
