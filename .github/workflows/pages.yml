@@ -40,6 +40,7 @@ jobs:
       - name: Build
         env:
           HOMIZI_MAPS_API_KEY: ${{ secrets.HOMIZI_MAPS_API_KEY }}
+          PHONE_WHATSAPP_OTP: ${{ vars.PHONE_WHATSAPP_OTP }}
         run: |
           set -euo pipefail
           bash tool/build_pages_web.sh
