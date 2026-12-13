@@ -4,6 +4,7 @@ import {
   corsHeaders,
   customerIdentifier,
   fetchDigioDecision,
+  identityCheckPatch,
   kycConfigured,
   kycStatusBody,
   mergeWebhookDecision,
@@ -113,6 +114,20 @@ Deno.serve(async (req) => {
   if (!clockError && verification && typeof verification === "object") {
     verification = { ...(verification as Record<string, unknown>), started_at: startedAt };
   }
+  // Keep the central identity_checks row (what the app and badges read) on
+  // the same Digio request, so the webhook and the screen agree.
+  const { error: checkError } = await admin
+    .from("identity_checks")
+    .update(identityCheckPatch({
+      requestId: opened.requestId,
+      aadhaarStatus: "in_progress",
+      faceStatus: "in_progress",
+      maskedLast4: null,
+    }, startedAt))
+    .eq("user_id", uid);
+  if (checkError) {
+    return reply({ ok: false, error: "start_failed" }, 502);
+  }
   // The return address comes from the server allowlist, not the client.
   const returnUrl = allowedReturnUrl(body.return_url, env);
   return reply({
@@ -177,6 +192,10 @@ async function refresh(
   if (error || (saved && typeof saved === "object" && (saved as { ok?: boolean }).ok === false)) {
     return reply({ ok: true, changed: false, verification: row });
   }
+  await admin
+    .from("identity_checks")
+    .update(identityCheckPatch(merged, new Date().toISOString()))
+    .eq("user_id", uid);
   const verification = saved && typeof saved === "object"
     ? (saved as { verification?: unknown }).verification ?? row
     : row;

@@ -134,14 +134,24 @@ export function parseDigioSession(payload: unknown): {
   return { requestId, tokenId, identifier };
 }
 
+/// Digio's hosted gateway link, in the exact shape Digio's own Web SDK
+/// (app.digio.in/sdk/v11/digio.js, generateUrl) builds it:
+/// {host}/#/gateway/login/{request id}/{txn id}/{identifier}?token_id={token}
+/// The txn id is any short random string chosen by the caller.
 export function gatewayUrl(
   host: string,
   requestId: string,
   identifier: string,
   tokenId: string,
+  txnId: string = randomTxnId(),
 ): string {
   const base = host.replace(/\/$/, "");
-  return `${base}/#/gateway/login/${encodeURIComponent(requestId)}/${encodeURIComponent(identifier)}/${encodeURIComponent(tokenId)}`;
+  const who = encodeURIComponent(identifier).replace(/%40/g, "@");
+  return `${base}/#/gateway/login/${encodeURIComponent(requestId)}/${encodeURIComponent(txnId)}/${who}?token_id=${encodeURIComponent(tokenId)}`;
+}
+
+export function randomTxnId(): string {
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 10);
 }
 
 export async function openDigioKyc(input: {
@@ -154,6 +164,7 @@ export async function openDigioKyc(input: {
   identifier: string;
   name: string;
   referenceId: string;
+  txnId?: string;
 }): Promise<OpenKycResult> {
   if (!input.clientId || !input.clientSecret || !input.templateName || !input.identifier) {
     return { ok: false, error: "verification_unavailable" };
@@ -191,7 +202,13 @@ export async function openDigioKyc(input: {
   return {
     ok: true,
     requestId: session.requestId,
-    gatewayUrl: gatewayUrl(hosts.gateway, session.requestId, session.identifier, session.tokenId),
+    gatewayUrl: gatewayUrl(
+      hosts.gateway,
+      session.requestId,
+      session.identifier,
+      session.tokenId,
+      input.txnId,
+    ),
   };
 }
 
@@ -491,4 +508,35 @@ export async function fetchDigioDecision(input: {
     return { ok: false, error: "status_failed" };
   }
   return { ok: true, decision };
+}
+
+/// The identity_checks row is what the app, the profile and every badge read
+/// (central registration). start-kyc, refresh and the webhook write the
+/// Digio result to identity_verifications through apply_kyc_checks; this is
+/// the matching identity_checks update so both always agree. Service role
+/// only (the guard trigger refuses signed-in users).
+export function identityCheckPatch(
+  decision: {
+    requestId: string;
+    aadhaarStatus: string;
+    faceStatus: string;
+    maskedLast4: string | null;
+  },
+  now: string,
+): Record<string, unknown> {
+  const verified = decision.aadhaarStatus === "verified" && decision.faceStatus === "verified";
+  const failed = decision.aadhaarStatus === "failed" || decision.faceStatus === "failed";
+  return {
+    status: verified ? "verified" : failed ? "failed" : "pending",
+    provider: "digio",
+    provider_ref: decision.requestId,
+    id_last4: decision.maskedLast4,
+    liveness_passed: decision.faceStatus === "verified"
+      ? true
+      : decision.faceStatus === "failed"
+      ? false
+      : null,
+    verified_at: verified ? now : null,
+    failure_reason: failed ? "digio_rejected" : null,
+  };
 }
