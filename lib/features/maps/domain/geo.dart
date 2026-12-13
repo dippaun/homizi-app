@@ -254,3 +254,37 @@ bool validOsmTileUrl(String url) {
       url.contains('{x}') &&
       url.contains('{y}');
 }
+
+/// The city a typed [locality] belongs to, when the catalogue knows it in
+/// exactly one city. Otherwise [city] is kept.
+///
+/// A Pune owner whose account says Ahmedabad and who types "Kothrud" gets
+/// Pune, so the home is not listed in Ahmedabad. The server applies the same
+/// rule from its own localities table.
+String cityForLocality(String locality, String city) {
+  final name = locality.trim().toLowerCase();
+  if (name.isEmpty) {
+    return city;
+  }
+  final cities = <String>{};
+  for (final key in localityCentroids.keys) {
+    final split = key.indexOf('|');
+    if (split > 0 && key.substring(split + 1) == name) {
+      cities.add(key.substring(0, split));
+    }
+  }
+  if (cities.length != 1) {
+    return city;
+  }
+  final found = cities.single;
+  if (found == city.trim().toLowerCase()) {
+    return city;
+  }
+  return found
+      .split(' ')
+      .map(
+        (word) =>
+            word.isEmpty ? word : word[0].toUpperCase() + word.substring(1),
+      )
+      .join(' ');
+}

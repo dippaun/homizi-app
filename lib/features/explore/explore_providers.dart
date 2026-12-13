@@ -3,6 +3,7 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/supabase/missing_relation.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/discovery_providers.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -140,10 +141,11 @@ final recentlyViewedProvider = FutureProvider<List<Listing>>((ref) async {
     for (final listing in ref.watch(discoveryProvider).listings)
       listing.id: listing,
   };
-  return [
+  // Homes in another city stay hidden here too.
+  return orderListingsByCity([
     for (final id in ids)
       if (byId[id] != null) byId[id]!,
-  ];
+  ], ref.watch(feedCityProvider));
 });
 
 final recentSearchesProvider = FutureProvider<List<RecentSearch>>((ref) {
