@@ -1454,6 +1454,18 @@ class RegistrationPlanScreen extends ConsumerWidget {
         context.go('${RoutePaths.registerFinish}?ready=1');
       },
     );
+    // Profile > City: the city is no longer a sign-up question (it comes
+    // from the location), so the same location page reads it again and saves
+    // it. Back or a saved city returns to Profile.
+    if (query['after'] == 'profile' &&
+        (focus ?? '').trim().toLowerCase() == 'city') {
+      return ProfileCityEdit(
+        readCity: () => readCityFromLocation(ref.read(locationServiceProvider)),
+        saveCity: (city) => RegistrationRepository.saveLocationCity(city, wire),
+        onLeave: leaveEdit,
+        locationSupported: kIsWeb,
+      );
+    }
     if (!needsLocation) {
       return stepper(null);
     }
@@ -1488,4 +1500,57 @@ bool? _toggleBool(Object? value) {
     return false;
   }
   return null;
+}
+
+/// Profile > City. The city comes from the device location (it is not a
+/// sign-up question any more), so this reuses the sign-up location page to
+/// read and save it again. Back returns to Profile; a saved city returns to
+/// Profile too, which then shows the new city.
+class ProfileCityEdit extends StatefulWidget {
+  const ProfileCityEdit({
+    required this.readCity,
+    required this.saveCity,
+    required this.onLeave,
+    this.locationSupported = true,
+    super.key,
+  });
+
+  final Future<CityFromLocation> Function() readCity;
+  final Future<void> Function(String city) saveCity;
+  final VoidCallback onLeave;
+  final bool locationSupported;
+
+  @override
+  State<ProfileCityEdit> createState() => _ProfileCityEditState();
+}
+
+class _ProfileCityEditState extends State<ProfileCityEdit> {
+  var _left = false;
+
+  void _leave() {
+    if (_left) {
+      return;
+    }
+    _left = true;
+    widget.onLeave();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SignupLocationGate(
+      key: const Key('profile-city-edit'),
+      locationSupported: widget.locationSupported,
+      readCity: widget.readCity,
+      saveCity: widget.saveCity,
+      onBack: _leave,
+      builder: (context, city) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _leave();
+          }
+        });
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      },
+    );
+  }
 }
