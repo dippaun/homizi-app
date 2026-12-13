@@ -544,6 +544,9 @@ select is(
 reset role;
 select tests.clear_authentication();
 
+-- Seeds 200 saves on made-up people to reach the rate limit; the rule
+-- that a like points at a real account is switched off for the seed only.
+alter table public.interests disable trigger interests_target_exists;
 insert into public.interests (actor_user_id, target_type, target_id, action)
 select
   tests.get_supabase_uid('journey_limited'),
@@ -551,6 +554,7 @@ select
   gen_random_uuid(),
   'save'::public.interest_action
 from generate_series(1, 200);
+alter table public.interests enable trigger interests_target_exists;
 
 select tests.authenticate_as('journey_limited');
 set local role authenticated;
