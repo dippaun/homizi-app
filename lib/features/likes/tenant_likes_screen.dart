@@ -33,6 +33,7 @@ import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 enum TenantLikeSegment { liked, matches, chats }
 
@@ -64,9 +65,7 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
       if (!mounted) {
         return;
       }
-      if (ref.read(finderProvider).people.isEmpty) {
-        unawaited(ref.read(finderProvider.notifier).load());
-      }
+      unawaited(ref.read(finderProvider.notifier).ensureLoaded());
     });
   }
 
@@ -154,6 +153,12 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
       ),
     );
   }
+}
+
+/// First read of the live likes graph, before any answer has arrived.
+bool _graphLoading(WidgetRef ref) {
+  final graph = ref.watch(socialGraphProvider);
+  return graph.isLoading && !graph.hasValue;
 }
 
 SocialSnapshot? _liveGraph(WidgetRef ref) {
@@ -265,6 +270,9 @@ class _LikedPane extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (_graphLoading(ref)) {
+      return const RowListSkeleton();
+    }
     final graph = _liveGraph(ref);
     if (graph != null) {
       return _LiveLikedPane(
@@ -373,6 +381,9 @@ class _MatchesPane extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (_graphLoading(ref)) {
+      return const RowListSkeleton();
+    }
     final graph = _liveGraph(ref);
     if (graph != null) {
       return _LiveMatchesPane(graph: graph, city: ref.watch(feedCityProvider));

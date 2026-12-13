@@ -19,6 +19,7 @@ import 'package:homizi/features/fit/gender_tie_order.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
+import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
@@ -30,6 +31,7 @@ import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 class RoommateFinderScreen extends ConsumerStatefulWidget {
   const RoommateFinderScreen({super.key});
@@ -153,9 +155,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               );
         }
       }
-      if (ref.read(finderProvider).people.isEmpty) {
-        await ref.read(finderProvider.notifier).load();
+      if (!mounted) {
+        return;
       }
+      await ref.read(finderProvider.notifier).ensureLoaded();
     });
   }
 
@@ -207,7 +210,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
 
   Future<void> _filters() async {
     final current = ref.read(finderProvider).filters;
-    final next = await showModalBottomSheet<FinderFilters>(
+    final next = await showHomiziSheet<FinderFilters>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.clear,
@@ -354,6 +357,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       key: const Key('roommate-scroll'),
       children: [
         if (optedOut) _OptInCard(onAllow: () => unawaited(_choosePost(true))),
+        const AlsoSearchFlatsCard(),
         Expanded(
           child: Stack(
             children: [

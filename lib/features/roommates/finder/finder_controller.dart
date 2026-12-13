@@ -44,6 +44,7 @@ class FinderSnapshot {
     this.requirementsSaved = false,
     this.viewerReady = false,
     this.viewerUserId = '',
+    this.seekersLoaded = false,
   });
 
   final bool loading;
@@ -76,6 +77,10 @@ class FinderSnapshot {
 
   /// Auth user the [city] was read for.
   final String viewerUserId;
+
+  /// True once the seeker list itself was fetched for this account. People
+  /// merged in from shared homes do not count: they are only a few of them.
+  final bool seekersLoaded;
 
   factory FinderSnapshot.loading() {
     return FinderSnapshot(
@@ -119,14 +124,8 @@ class FinderSnapshot {
     if (!(person.fromSharedHome || person.posted)) {
       return false;
     }
-    if (!viewerReady || viewerUserId.isEmpty) {
-      return true;
-    }
-    final wanted = city.trim();
-    if (wanted.isEmpty) {
-      return false;
-    }
-    return sameRoommateCity(person.traits.city, wanted);
+    // Everyone is listed, in every city (HOM-92). Another city scores 0%.
+    return true;
   }
 
   /// Everyone in this account's city, including people already passed.
@@ -203,6 +202,7 @@ class FinderSnapshot {
     bool? requirementsSaved,
     bool? viewerReady,
     String? viewerUserId,
+    bool? seekersLoaded,
   }) {
     return FinderSnapshot(
       loading: loading ?? this.loading,
@@ -224,6 +224,7 @@ class FinderSnapshot {
       requirementsSaved: requirementsSaved ?? this.requirementsSaved,
       viewerReady: viewerReady ?? this.viewerReady,
       viewerUserId: viewerUserId ?? this.viewerUserId,
+      seekersLoaded: seekersLoaded ?? this.seekersLoaded,
     );
   }
 }
@@ -379,6 +380,16 @@ class FinderController extends Notifier<FinderSnapshot> {
     return future;
   }
 
+  /// Fetches the seeker list once per account. Shared-home people can reach
+  /// [FinderSnapshot.people] before any screen asks for the list, so an empty
+  /// check on people is not enough to know the list was fetched.
+  Future<void> ensureLoaded() {
+    if (state.seekersLoaded) {
+      return Future<void>.value();
+    }
+    return load();
+  }
+
   Future<void> _loadOnce({bool silent = false}) async {
     if (!ref.read(signedInProvider)) {
       state = state.copyWith(
@@ -389,6 +400,7 @@ class FinderController extends Notifier<FinderSnapshot> {
         city: '',
         viewerReady: false,
         viewerUserId: '',
+        seekersLoaded: false,
       );
       return;
     }
@@ -436,6 +448,7 @@ class FinderController extends Notifier<FinderSnapshot> {
         city: mine ? answers.city : '',
         viewerReady: mine,
         viewerUserId: mine ? sessionId : '',
+        seekersLoaded: true,
       );
       _mergeSharers(ref.read(discoveryProvider).listings);
       if (_devicePrefsAvailable) {

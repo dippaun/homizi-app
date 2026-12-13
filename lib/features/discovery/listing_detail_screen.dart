@@ -15,7 +15,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
@@ -254,6 +253,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       );
       return;
     }
+    unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
     // Stay on the home so the person sees the confirmation.
     setState(
       () => _note = 'Interest sent. The owner sees you in Interested tenants.',
@@ -322,9 +322,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         fromFeed ??
         _fetched;
     if (listing == null && (discovery.loading || !_lookupDone)) {
-      return const Scaffold(
-        body: LoadingState(message: 'Opening the listing…'),
-      );
+      return const Scaffold(body: ListingDetailSkeleton());
     }
     if (listing == null) {
       return Scaffold(

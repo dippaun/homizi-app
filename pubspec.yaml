@@ -30,6 +30,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  crop_your_image: ^2.0.1
   cupertino_icons: ^1.0.8
   # Pinned so go_router stays on the Flutter 3.44 / Dart 3.12 line.
   # material_ui 1.4+ and cupertino_ui 1.1.1+ require Flutter 3.47.
@@ -45,8 +46,10 @@ dependencies:
   go_router: ^18.0.2
   google_fonts: ^6.3.0
   http: ^1.6.0
+  image: ^4.13.1
   image_picker: ^1.2.4
   latlong2: ^0.10.1
+  lottie: ^3.7.0
   material_ui: 1.2.0
   pdf: ^3.11.3
   printing: ^5.14.2
@@ -77,6 +80,7 @@ flutter:
 
   assets:
     - assets/photos/
+    - assets/animations/
     - assets/avatars/
     - assets/images/home/
     - assets/images/real/
@@ -93,6 +97,11 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+    # The web engine downloads Roboto as its default font unless the app
+    # declares one. Inter stands in, so first load skips that request.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf

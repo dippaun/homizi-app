@@ -186,6 +186,50 @@ abstract final class RegistrationRepository {
     _plans.clear();
   }
 
+  /// Saves the home types a flatmate-only person also searches for, next to
+  /// 'flatmate'. Every other answer stays stored. The row is the person's own
+  /// (`role_tenant` allows it), because the question "I am looking for" is
+  /// hidden from the question list for a flatmate-only person.
+  /// Throws [RegistrationSaveException] when it could not be saved.
+  static Future<void> saveFlatSearch(List<String> homeTypes) async {
+    final client = _client;
+    final id = userId;
+    if (client == null || id == null) {
+      throw const RegistrationSaveException('Sign in to save this.');
+    }
+    const homes = ['entire_home', 'private_room', 'shared_room', 'pg'];
+    final picked = [
+      for (final type in homes)
+        if (homeTypes.contains(type)) type,
+    ];
+    if (picked.isEmpty) {
+      throw const RegistrationSaveException('Pick at least one kind of home.');
+    }
+    try {
+      final rows = await client
+          .from('role_tenant')
+          .update({
+            'looking_for': ['flatmate', ...picked],
+          })
+          .eq('user_id', id)
+          .select('user_id');
+      if (rows.isEmpty) {
+        throw const RegistrationSaveException(
+          'Finish your sign-up first, then try again.',
+        );
+      }
+    } on RegistrationSaveException {
+      rethrow;
+    } on Object catch (error) {
+      debugPrint('role_tenant looking_for: $error');
+      throw const RegistrationSaveException(
+        'This could not be saved. Try again.',
+      );
+    }
+    // The question list changes with this answer.
+    _plans.clear();
+  }
+
   static Future<void> startRole(String role) async {
     final client = _client;
     final id = userId;
@@ -1101,7 +1145,10 @@ abstract final class RegistrationRepository {
     }
   }
 
-  static Future<void> mirrorTenant({
+  /// The registration answers one tenant mirror writes. Empty when nothing
+  /// real was given, so no request is sent.
+  @visibleForTesting
+  static Map<String, Object?> tenantMirrorAnswers({
     String? city,
     int? budgetMin,
     int? budgetMax,
@@ -1112,21 +1159,18 @@ abstract final class RegistrationRepository {
     String? moveInDate,
     List<String> furnishing = const [],
     String? pets,
-  }) async {
-    final id = userId;
-    final client = _client;
-    if (id == null || client == null) {
-      return;
-    }
-    final row = <String, Object?>{'user_id': id};
+  }) {
+    final row = <String, Object?>{};
     final storedCity = city?.trim() ?? '';
     if (storedCity.length >= 2) {
       row['search_city'] = storedCity;
     }
-    if (budgetMin != null) {
+    // A budget of 0 is not an answer. The server refuses it, and it must
+    // never replace a rent the person really gave.
+    if (budgetMin != null && budgetMin > 0) {
       row['budget_min_inr'] = budgetMin;
     }
-    if (budgetMax != null) {
+    if (budgetMax != null && budgetMax > 0) {
       row['budget_max_inr'] = budgetMax;
     }
     final places = [
@@ -1164,9 +1208,6 @@ abstract final class RegistrationRepository {
     if (pets != null && petValues.contains(pets)) {
       row['pets'] = pets;
     }
-    if (row.length == 1) {
-      return;
-    }
     final fields = <String, Object?>{};
     if (row['search_city'] != null) {
       fields['search_city'] = row['search_city'];
@@ -1198,6 +1239,42 @@ abstract final class RegistrationRepository {
     if (row['pets'] != null) {
       fields['pets'] = row['pets'];
     }
+    return fields;
+  }
+
+  static Future<void> mirrorTenant({
+    String? city,
+    int? budgetMin,
+    int? budgetMax,
+    List<String> localities = const [],
+    List<String> lookingFor = const [],
+    String? occupation,
+    String? about,
+    String? moveInDate,
+    List<String> furnishing = const [],
+    String? pets,
+  }) async {
+    final id = userId;
+    final client = _client;
+    if (id == null || client == null) {
+      return;
+    }
+    final fields = tenantMirrorAnswers(
+      city: city,
+      budgetMin: budgetMin,
+      budgetMax: budgetMax,
+      localities: localities,
+      lookingFor: lookingFor,
+      occupation: occupation,
+      about: about,
+      moveInDate: moveInDate,
+      furnishing: furnishing,
+      pets: pets,
+    );
+    if (fields.isEmpty) {
+      return;
+    }
+    final job = RegistrationCodec.occupation(occupation);
     await saveAskedAnswers(role: 'tenant', fields: fields);
     await _saveOccupationLabel(client, id, occupation, job);
   }

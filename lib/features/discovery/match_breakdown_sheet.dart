@@ -6,12 +6,13 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/matching/match_engine.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 Future<void> showMatchBreakdown(
   BuildContext context, {
   required ListingMatch match,
 }) {
-  return showModalBottomSheet<void>(
+  return showHomiziSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: HomiziColors.white,

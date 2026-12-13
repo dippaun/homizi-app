@@ -170,7 +170,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _Ready.new);
-    expect(_nav('Roommate'), findsOneWidget);
+    expect(_nav('Chats'), findsOneWidget);
     expect(_nav('Search'), findsOneWidget);
     expect(_nav('Priorities'), findsOneWidget);
     expect(
@@ -353,7 +353,7 @@ Future<void> _capture(
   expect(find.byKey(const Key('home-screen')), findsOneWidget);
   if (name.contains('signed-in')) {
     expect(find.byKey(const Key('profile-nav-avatar')), findsOneWidget);
-    expect(find.text('Roommate'), findsOneWidget);
+    expect(find.text('Chats'), findsOneWidget);
   } else {
     expect(find.byKey(const Key('home-menu')), findsNothing);
     expect(find.text('Homes'), findsOneWidget);

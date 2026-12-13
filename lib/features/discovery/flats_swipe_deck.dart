@@ -753,6 +753,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
                 ? (widget.empty ??
                       const EmptyState(
                         title: 'No homes to show',
+                        animation: HomiziAnim.emptyListings,
                         message: 'Published listings will show up here.',
                       ))
                 : done

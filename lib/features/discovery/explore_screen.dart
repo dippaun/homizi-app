@@ -76,7 +76,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _openSortSheet() {
     final signedIn = ref.read(signedInProvider);
-    showModalBottomSheet<void>(
+    showHomiziSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) {
@@ -374,7 +374,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                 ),
               ),
-            SliverToBoxAdapter(
+            HomiziPinnedBar(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -760,7 +760,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   child: AsyncStateBody(
                     status: status,
                     loadingMessage: 'Looking for published homes…',
+                    skeleton: const ListingListSkeleton(),
                     emptyTitle: 'No homes match',
+                    emptyAnimation: HomiziAnim.emptyListings,
                     emptyMessage: filters.isDefault && !searching
                         ? 'Published listings will show up here.'
                         : 'Try a wider budget or clear the filters.',

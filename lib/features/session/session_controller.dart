@@ -404,6 +404,9 @@ class SessionController extends Notifier<SessionState> {
       if (_stagingQaLogin(parsed.email!, trimmed)) {
         return _signInStagingQa(parsed.email!);
       }
+      if (_qaServerLogin(parsed.email!, trimmed)) {
+        return _signInQaServer(parsed.email!);
+      }
       if (!RegExp(r'^\d{6}$').hasMatch(trimmed)) {
         return 'Enter the 6-digit code from the email. No session was started.';
       }
@@ -874,6 +877,35 @@ class SessionController extends Notifier<SessionState> {
     }
     return code == AppConfig.stagingTestCode &&
         isStagingFreshTesterEmail(email);
+  }
+
+  /// A `qa+…@homizi.in` mailbox with the test code on staging. Only that
+  /// shape qualifies. Every other email keeps the emailed-code flow.
+  bool _qaServerLogin(String email, String code) {
+    final config = ref.read(appConfigProvider);
+    return config.allowsQaServerSignIn &&
+        code == AppConfig.stagingTestCode &&
+        isStagingQaEmail(email);
+  }
+
+  /// Signs in through the `qa-test-signin` edge function. The role stays
+  /// unset, so the role picker opens, the same as any new account.
+  Future<String?> _signInQaServer(String email) async {
+    _codeSignIn = true;
+    try {
+      final snapshot = await ref
+          .read(accountGatewayProvider)
+          .signInWithQaCode(
+            email: email.trim().toLowerCase(),
+            policyVersion: state.policyVersion!,
+          );
+      state = _fromSnapshot(snapshot);
+    } on AccountFailure catch (error) {
+      return error.message;
+    } finally {
+      _codeSignIn = false;
+    }
+    return null;
   }
 
   /// Staging sign-in for a `PHONE_TEST_NUMBERS` mobile.

@@ -368,7 +368,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
   }
 
   Future<void> _openFilter() async {
-    final next = await showModalBottomSheet<SeekerListFilter>(
+    final next = await showHomiziSheet<SeekerListFilter>(
       context: context,
       backgroundColor: HomiziColors.white,
       builder: (context) => _FilterSheet(initial: _filter),

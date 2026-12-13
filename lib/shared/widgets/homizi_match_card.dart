@@ -4,6 +4,7 @@ import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/search_flow/flow_score.dart';
+import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
 /// Bundled Indian home photos. Cards use these when a listing has no frame.
 const homiziHomePhotoFallbacks = <String>[
@@ -309,7 +310,7 @@ class HomiziMatchCard extends StatelessWidget {
         else if (frames.length == 1)
           frameAt(0)
         else
-          PageView.builder(
+          HomiziDotsPageView(
             itemCount: frames.length,
             itemBuilder: (context, index) => frameAt(index),
           ),

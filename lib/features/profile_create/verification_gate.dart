@@ -9,6 +9,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// True when this person can message, chat, or show interest.
 ///
@@ -44,7 +45,7 @@ Future<void> guardVerifiedAction(
   if (!context.mounted) {
     return;
   }
-  final proceed = await showModalBottomSheet<bool>(
+  final proceed = await showHomiziSheet<bool>(
     context: context,
     showDragHandle: true,
     backgroundColor: HomiziColors.white,

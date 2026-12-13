@@ -108,6 +108,14 @@ abstract interface class AccountGateway {
     required String policyVersion,
   });
 
+  /// Staging `qa+…@homizi.in` only. Asks the `qa-test-signin` edge function
+  /// for a one-time token with the test code, then opens a normal session
+  /// with it. No password is involved. Any other email is refused.
+  Future<AccountSnapshot> signInWithQaCode({
+    required String email,
+    required String policyVersion,
+  });
+
   /// Creates a staging `qa+…@homizi.in` or `test<N>@homizi.in` auth user when
   /// that mailbox is missing. The database leaves the role unset. Production
   /// builds do not call this.

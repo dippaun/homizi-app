@@ -4,7 +4,12 @@
    so the loader registers a worker with a fetch handler. */
 'use strict';
 
-const CACHE = 'homizi-shell-v1';
+const CACHE = 'homizi-shell-v2';
+// Versioned engine files and fonts never change, so they are served from cache.
+const IMMUTABLE = [
+  'https://www.gstatic.com/flutter-canvaskit/',
+  'https://fonts.gstatic.com/',
+];
 const SHELL = [
   'index.html',
   'manifest.json',
@@ -46,6 +51,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   const url = new URL(request.url);
+  if (IMMUTABLE.some((prefix) => request.url.startsWith(prefix))) {
+    event.respondWith(
+      caches.match(request).then((hit) => hit || fetch(request).then((response) => {
+        if (response && (response.ok || response.type === 'opaque')) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })),
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) {
     return;
   }

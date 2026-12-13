@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/profile/photo_editor.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -166,22 +170,88 @@ class ProfileMediaStore {
     }
   }
 
-  Future<String?> upload({required int position}) async {
+  /// Lets the person choose a photo file. Null when nothing was chosen.
+  Future<Uint8List?> pickPhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2400,
+      maxHeight: 2400,
+    );
+    return picked?.readAsBytes();
+  }
+
+  /// A saved photo's bytes, so it can be cropped again. Null on any failure.
+  Future<Uint8List?> download(String path) async {
+    final url = urlFor(path);
+    return url == null ? null : downloadUrl(url);
+  }
+
+  /// The bytes behind a public photo address. Null on any failure.
+  Future<Uint8List?> downloadUrl(String url) async {
+    try {
+      final response = await http.get(Uri.parse(url));
+      return response.statusCode == 200 ? response.bodyBytes : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Pick, crop and save one photo. [position] is 1 to 6. A [replacingPath]
+  /// is deleted once the new photo is saved. Returns null when saved or when
+  /// the person cancelled, otherwise a message to show.
+  Future<String?> chooseAndSave(
+    BuildContext context, {
+    required int position,
+    String? replacingPath,
+  }) async {
+    final Uint8List? bytes;
+    try {
+      bytes = await pickPhoto();
+    } on Object {
+      return 'That photo could not be opened.';
+    }
+    if (bytes == null || !context.mounted) {
+      return null;
+    }
+    return editAndSave(
+      context,
+      bytes,
+      position: position,
+      replacingPath: replacingPath,
+    );
+  }
+
+  /// Crop [bytes] in the photo editor, then save the result.
+  Future<String?> editAndSave(
+    BuildContext context,
+    Uint8List bytes, {
+    required int position,
+    String? replacingPath,
+  }) async {
+    final edited = await PhotoEditorPage.open(context, bytes);
+    if (edited == null) {
+      return null;
+    }
+    return saveBytes(edited, position: position, replacingPath: replacingPath);
+  }
+
+  /// Saves an edited JPEG as photo [position]. Every photo gets its own file
+  /// name, so removing or moving one never overwrites another.
+  Future<String?> saveBytes(
+    Uint8List bytes, {
+    required int position,
+    String? replacingPath,
+  }) async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) {
       return 'Sign in to add a photo.';
     }
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
-    );
-    if (picked == null) {
-      return null;
+    if (position < 1 || position > 6) {
+      return 'You can keep up to 6 photos.';
     }
-    final bytes = await picked.readAsBytes();
-    final path = '${user.id.toLowerCase()}/$position.jpg';
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final path = '${user.id.toLowerCase()}/p$stamp.jpg';
     try {
       await client.storage
           .from('profile-photos')
@@ -189,55 +259,149 @@ class ProfileMediaStore {
             path,
             bytes,
             fileOptions: const FileOptions(
-              upsert: true,
               contentType: 'image/jpeg',
-              cacheControl: '0',
+              cacheControl: '31536000',
             ),
           );
+    } on Object {
+      return 'That photo could not be saved.';
+    }
+    try {
       final raw = await client.rpc<dynamic>(
         'save_profile_photo',
         params: {'p_position': position, 'p_storage_path': path},
       );
       if (raw is Map && raw['ok'] == false) {
+        await _discard(path);
         return 'That photo could not be saved.';
       }
+    } on Object {
+      await _discard(path);
+      return 'That photo could not be saved.';
+    }
+    if (replacingPath != null && replacingPath != path) {
+      await _discard(replacingPath);
+    }
+    return null;
+  }
+
+  Future<void> _discard(String path) async {
+    try {
+      await _client?.storage.from('profile-photos').remove([path]);
+    } on Object {
+      // A leftover file is never listed, because the row is the source.
+    }
+  }
+
+  /// Saves a cropped photo as the round profile photo (the avatar other
+  /// people see on cards). Returns null when saved, else a message.
+  Future<String?> saveAvatar(Uint8List edited) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      return 'Sign in to change your profile photo.';
+    }
+    final png = await squareAvatarPng(edited);
+    if (png == null) {
+      return 'That photo could not be saved.';
+    }
+    final path = '${user.id}/avatar.png';
+    try {
+      await client.storage
+          .from('avatars')
+          .uploadBinary(
+            path,
+            png,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/png',
+              cacheControl: '0',
+            ),
+          );
+      final base = client.storage.from('avatars').getPublicUrl(path);
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final url = '$base?v=$stamp';
+      final rows = await client
+          .from('account_identity')
+          .update({'avatar_path': url})
+          .eq('user_id', user.id)
+          .select('user_id');
+      if (rows.isEmpty) {
+        await RegistrationRepository.mirrorIdentity(avatarPath: url);
+      }
       return null;
-    } catch (_) {
+    } on Object {
       return 'That photo could not be saved.';
     }
   }
 
-  Future<void> remove(int position) async {
+  /// Clears the round profile photo. Returns null when done.
+  Future<String?> removeAvatar() async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) {
-      return;
+      return 'Sign in to change your profile photo.';
+    }
+    try {
+      try {
+        await client.storage.from('avatars').remove(['${user.id}/avatar.png']);
+      } on Object {
+        // A missing file still clears the profile column.
+      }
+      await client
+          .from('account_identity')
+          .update({'avatar_path': null})
+          .eq('user_id', user.id);
+      return null;
+    } on Object {
+      return 'That photo could not be removed.';
+    }
+  }
+
+  /// Removes photo [position]. Returns null when removed, else a message.
+  Future<String?> remove(int position) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      return 'Sign in to change your photos.';
     }
     try {
       final raw = await client.rpc<dynamic>(
         'remove_profile_photo',
         params: {'p_position': position},
       );
+      if (raw is Map && raw['ok'] == false) {
+        return 'That photo could not be removed. Try again.';
+      }
       final path = raw is Map ? raw['path'] : null;
       if (path is String && path.isNotEmpty) {
-        await client.storage.from('profile-photos').remove([path]);
+        await _discard(path);
       }
-    } catch (_) {
-      // The row is the source of truth. A leftover file is not shown.
+      return null;
+    } on Object {
+      return 'That photo could not be removed. Try again.';
     }
   }
 
-  Future<void> move(List<int> order) async {
+  /// Puts the photos in a new order. [order] lists the current positions in
+  /// the order wanted. Returns null when done, else a message.
+  Future<String?> move(List<int> order) async {
     final client = _client;
     if (client == null || client.auth.currentUser == null) {
-      return;
+      return 'Sign in to change your photos.';
     }
     try {
-      await client.rpc<dynamic>(
+      final raw = await client.rpc<dynamic>(
         'reorder_profile_photos',
         params: {'p_order': order},
       );
-    } catch (_) {}
+      if (raw is Map && raw['ok'] == false) {
+        return 'The photos could not be moved. Try again.';
+      }
+      return null;
+    } on Object {
+      return 'The photos could not be moved. Try again.';
+    }
   }
 
   Future<String?> savePrompt(String key, String answer) async {
@@ -405,7 +569,11 @@ class _ProfileExtrasPanelState extends State<ProfileExtrasPanel> {
             onTap: !widget.own
                 ? null
                 : () async {
-                    final error = await store?.upload(position: position);
+                    final error = await store?.chooseAndSave(
+                      context,
+                      position: position,
+                      replacingPath: photo?.path,
+                    );
                     if (!mounted) {
                       return;
                     }

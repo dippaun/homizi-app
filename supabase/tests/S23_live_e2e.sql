@@ -236,7 +236,7 @@ select is(
   'like-back creates the match'
 );
 
--- 6. Seekers from another city stay off this broker's list.
+-- 6. Seekers from another city are still listed (HOM-92), after the host's city.
 reset role;
 select tests.clear_authentication();
 update public.account_roles
@@ -273,8 +273,8 @@ select is(
     select count(*)::int from public.host_live_seekers()
     where user_id = tests.get_supabase_uid('e2e_far')
   ),
-  0,
-  'an Ahmedabad host does not see a Bengaluru seeker'
+  1,
+  'an Ahmedabad host also sees a Bengaluru seeker'
 );
 select is(
   (

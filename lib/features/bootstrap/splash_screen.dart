@@ -167,26 +167,31 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                       padding: EdgeInsets.fromLTRB(20, 12, 16, 0),
                       child: Align(
                         alignment: Alignment.topLeft,
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'homizi',
-                            children: [
-                              TextSpan(
-                                text: '.',
-                                style: TextStyle(
-                                  color: HomiziColors.logoOrange,
+                        child: HomiziAnimation(
+                          HomiziAnim.splashLogo,
+                          width: 140,
+                          height: 40,
+                          fallback: Text.rich(
+                            TextSpan(
+                              text: 'homizi',
+                              children: [
+                                TextSpan(
+                                  text: '.',
+                                  style: TextStyle(
+                                    color: HomiziColors.logoOrange,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          key: Key('splash-wordmark'),
-                          semanticsLabel: 'Homizi',
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.8,
-                            color: HomiziColors.white,
+                              ],
+                            ),
+                            key: Key('splash-wordmark'),
+                            semanticsLabel: 'Homizi',
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.8,
+                              color: HomiziColors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -285,6 +290,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 /// Full-screen room photos. Each holds for about 4s, eases through a slow
 /// zoom and pan, then cross-fades for about 1s. Photos are precached before
 /// the loop starts so the first change is not a blank frame.
+const _onboardAnimations = <String>[
+  HomiziAnim.onboardFlat,
+  HomiziAnim.onboardFlatmate,
+  HomiziAnim.onboardSafe,
+];
+
 class WelcomeSlideshow extends StatefulWidget {
   const WelcomeSlideshow({super.key});
 
@@ -402,6 +413,22 @@ class _WelcomeSlideshowState extends State<WelcomeSlideshow>
                   zoomIn: next.isEven,
                 ),
               ),
+            // Designer-made onboarding motion. Empty until the files exist.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
+              child: IgnorePointer(
+                child: Center(
+                  child: HomiziAnimation(
+                    _onboardAnimations[_index % _onboardAnimations.length],
+                    key: ValueKey<int>(_index),
+                    width: 160,
+                    height: 160,
+                  ),
+                ),
+              ),
+            ),
           ],
         );
       },

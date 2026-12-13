@@ -78,28 +78,26 @@
       inset: 0;
       z-index: 9998;
       display: flex;
+      flex-direction: column;
+      gap: 14px;
       align-items: center;
       justify-content: center;
       background: #F75620;
     }
-    #homizi-loader .mark {
-      width: 72px;
-      height: 72px;
-      border-radius: 18px;
-      background: #FFFFFF;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding: 16px;
-      box-sizing: border-box;
-    }
-    #homizi-loader .mark span {
-      background: #F75620;
-      border-radius: 6px;
+    #homizi-loader .tile {
       animation: homizi-pulse 1.2s ease-in-out infinite;
+    }
+    #homizi-loader .word {
+      margin: 0;
+      color: #FFFFFF;
+      font: 800 20px/1 sans-serif;
+      letter-spacing: 2px;
     }
     @keyframes homizi-pulse {
       50% { opacity: 0.45; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #homizi-loader .tile { animation: none; }
     }
     .flutter-loader {
       background: #F75620 !important;
@@ -139,9 +137,16 @@
 </head>
 <body>
   <div id="homizi-loader" role="status" aria-label="Loading HOMIZI">
-    <div class="mark" aria-hidden="true">
-      <span></span><span></span><span></span><span></span>
-    </div>
+    <!-- Inline SVG and text paint at once, so first contentful paint does
+         not wait for the Flutter canvas. -->
+    <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+      <rect width="72" height="72" rx="18" fill="#FFFFFF"/>
+      <rect class="tile" x="16" y="16" width="16" height="16" rx="6" fill="#F75620"/>
+      <rect class="tile" x="40" y="16" width="16" height="16" rx="6" fill="#F75620"/>
+      <rect class="tile" x="16" y="40" width="16" height="16" rx="6" fill="#F75620"/>
+      <rect class="tile" x="40" y="40" width="16" height="16" rx="6" fill="#F75620"/>
+    </svg>
+    <p class="word" aria-hidden="true">HOMIZI</p>
   </div>
   <script>
     window.addEventListener('flutter-first-frame', function () {
@@ -211,6 +216,13 @@
       function look() {
         navigator.serviceWorker.getRegistration().then(watch).catch(function () {});
       }
+      // Flutter's loader only re-registers an existing worker, so a first
+      // visit would never install one. Register it once the page has loaded.
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('flutter_service_worker.js')
+          .then(watch)
+          .catch(function () {});
+      });
       look();
       var tries = 0;
       var timer = setInterval(function () {

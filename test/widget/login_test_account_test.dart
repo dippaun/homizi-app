@@ -108,6 +108,18 @@ class _LoginGateway
   Future<String?> stagingTestMobileMailbox(String phoneE164) async => null;
 
   @override
+  Future<AccountSnapshot> signInWithQaCode({
+    required String email,
+    required String policyVersion,
+  }) async {
+    return AccountSnapshot(
+      userId: 'user-qa',
+      contact: email,
+      policyVersion: policyVersion,
+    );
+  }
+
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     ensureCalls += 1;
   }

@@ -9,7 +9,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
@@ -26,6 +25,9 @@ import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Conversations for the signed-in person, or the on-device demo when there
 /// is no session. Opening a row uses the same thread as match chat.
@@ -184,7 +186,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             ? null
             : HandoffBar(title: homiziText(context, 'Chats'), titleSize: 28),
         body: _loading
-            ? const LoadingState(message: 'Opening the conversation…')
+            ? const RowListSkeleton()
             : Column(
                 children: [
                   Material(
@@ -251,6 +253,15 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
       key: const Key('chat-inbox-list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        if (rows.isEmpty && !searching)
+          const Center(
+            child: HomiziAnimation(
+              HomiziAnim.emptyChats,
+              repeat: true,
+              width: 200,
+              height: 200,
+            ),
+          ),
         if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
@@ -302,6 +313,16 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
         row.listingTitle != null && !containsContactText(row.listingTitle!)
         ? row.listingTitle!
         : null;
+    return PressScale(child: _threadBody(context, row, now, name, title));
+  }
+
+  Widget _threadBody(
+    BuildContext context,
+    ConversationPreview row,
+    DateTime now,
+    String name,
+    String? title,
+  ) {
     return Material(
       color: HomiziColors.white,
       child: InkWell(

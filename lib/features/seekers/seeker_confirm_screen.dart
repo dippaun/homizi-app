@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/ui/kit/homizi_animation.dart';
 
 /// End of a seeker action. One back control.
 class SeekerConfirmScreen extends StatelessWidget {
@@ -38,10 +39,18 @@ class SeekerConfirmScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
             children: [
-              const Icon(
-                Icons.check_circle,
-                size: 52,
-                color: HomiziColors.success,
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: HomiziAnimation(
+                  HomiziAnim.successTick,
+                  width: 72,
+                  height: 72,
+                  fallback: Icon(
+                    Icons.check_circle,
+                    size: 52,
+                    color: HomiziColors.success,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               Text(

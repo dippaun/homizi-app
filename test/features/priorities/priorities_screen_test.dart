@@ -76,9 +76,12 @@ void main() {
     expect(find.textContaining('saved on this device'), findsOneWidget);
     expect(SavedRanks.tenant, isNotNull);
 
+    // Back on the summary returns to the priorities screen it was opened
+    // from, not straight to Home (HOM-66).
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Home hub'), findsOneWidget);
+    expect(find.text('Home hub'), findsNothing);
+    expect(find.text('What matters most to you?'), findsWidgets);
   });
 
   testWidgets('host role shows the owner list', (tester) async {

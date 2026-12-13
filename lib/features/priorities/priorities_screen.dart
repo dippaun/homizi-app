@@ -682,7 +682,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     SearchPriorities draft,
     List<PriorityCriterion> hidden,
   ) async {
-    final picked = await showModalBottomSheet<PriorityCriterion>(
+    final picked = await showHomiziSheet<PriorityCriterion>(
       context: context,
       backgroundColor: HomiziColors.white,
       builder: (context) => SafeArea(
@@ -718,7 +718,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
       setState(() => _tab = 1);
       return;
     }
-    final next = await showModalBottomSheet<SearchPriorities>(
+    final next = await showHomiziSheet<SearchPriorities>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.white,
@@ -1411,7 +1411,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
     HostTenantPriorities draft,
     List<HostCriterion> hidden,
   ) async {
-    final picked = await showModalBottomSheet<HostCriterion>(
+    final picked = await showHomiziSheet<HostCriterion>(
       context: context,
       backgroundColor: HomiziColors.white,
       builder: (context) => SafeArea(
@@ -1443,7 +1443,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
   }
 
   Future<void> _edit(HostTenantPriorities draft, HostCriterion c) async {
-    final next = await showModalBottomSheet<HostTenantPriorities>(
+    final next = await showHomiziSheet<HostTenantPriorities>(
       context: context,
       isScrollControlled: true,
       backgroundColor: HomiziColors.white,

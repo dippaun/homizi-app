@@ -376,10 +376,7 @@ class _NewRoomiesState extends ConsumerState<_NewRoomies> {
   @override
   void initState() {
     super.initState();
-    final snapshot = ref.read(finderProvider);
-    if (snapshot.people.isEmpty) {
-      unawaited(Future.microtask(ref.read(finderProvider.notifier).load));
-    }
+    unawaited(Future.microtask(ref.read(finderProvider.notifier).ensureLoaded));
   }
 
   @override

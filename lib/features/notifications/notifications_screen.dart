@@ -220,7 +220,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       body: ColoredBox(
         color: HomiziColors.soft,
         child: HomiziFrame(
-          child: RefreshIndicator(
+          child: HomiziRefreshIndicator(
             onRefresh: _load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

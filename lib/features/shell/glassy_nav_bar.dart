@@ -109,6 +109,9 @@ class GlassyNavigationBar extends StatelessWidget {
                         itemKey: Key('glassy-nav-item-$i'),
                         destination: destinations[i],
                         selected: i == selectedIndex,
+                        // Six tabs share 390px: a point smaller keeps
+                        // "Roommates" and "Priorities" whole.
+                        compact: count >= 6,
                         onTap: () => onDestinationSelected(i),
                       ),
                     ),
@@ -180,12 +183,14 @@ class _NavItem extends StatefulWidget {
     required this.destination,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   });
 
   final Key itemKey;
   final NavigationDestination destination;
   final bool selected;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   State<_NavItem> createState() => _NavItemState();
@@ -211,7 +216,7 @@ class _NavItemState extends State<_NavItem> {
     );
     final labelStyle =
         (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
-          fontSize: 11,
+          fontSize: widget.compact ? 10 : 11,
           height: 1.1,
           fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
           color: color,

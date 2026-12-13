@@ -52,6 +52,26 @@ String specEndLocation({
   }
 }
 
+/// The four home types a person can search for, as saved in "looking for".
+const specHomeTypes = <String>[
+  'entire_home',
+  'private_room',
+  'shared_room',
+  'pg',
+];
+
+/// True when the saved "looking for" answers are a flatmate search and also
+/// at least one home type. Those people see the home search and the Roommate
+/// page together.
+bool specAlsoSearchFlats(Object? lookingFor) {
+  if (lookingFor is! List) {
+    return false;
+  }
+  final values = lookingFor.map((item) => item.toString()).toSet();
+  return values.contains('flatmate') &&
+      values.any((item) => specHomeTypes.contains(item));
+}
+
 /// True when the saved "looking for" answers are a flatmate search.
 bool specFlatmateSearch(Object? lookingFor) {
   final values = <String>[];
