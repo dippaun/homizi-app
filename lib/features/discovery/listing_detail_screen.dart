@@ -479,8 +479,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _FitCard(listing: listing),
-                  const SizedBox(height: 14),
+                  if (!ownListing) ...[
+                    _FitCard(listing: listing),
+                    const SizedBox(height: 14),
+                  ],
                   _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

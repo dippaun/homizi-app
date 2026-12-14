@@ -402,6 +402,9 @@ String wizardAnchorId(String gap) {
   if (text.contains('water')) {
     return 'water';
   }
+  if (text.contains('bedroom is private or shared')) {
+    return 'bedroomPrivacy';
+  }
   if (text.contains('pet')) {
     return 'pets';
   }
@@ -465,7 +468,9 @@ String wizardAnchorId(String gap) {
   if (text.contains('amenit')) {
     return 'amenities';
   }
-  if (text.contains('rent') || text.contains('charge')) {
+  if (text.contains('rent') ||
+      text.contains('charge') ||
+      text.contains('sharing price')) {
     return 'rent';
   }
   return 'intent';
@@ -485,6 +490,7 @@ int wizardStepForGap(String gap) {
     'address' => 1,
     'nearby' => 2,
     'furnishing' || 'parking' || 'age' || 'wc' || 'water' || 'amenities' => 3,
+    'bedroomPrivacy' ||
     'pets' ||
     'guests' ||
     'nonveg' ||
@@ -493,7 +499,12 @@ int wizardStepForGap(String gap) {
     'suitable' ||
     'gender' ||
     'occupation' => 4,
-    'cook' || 'maid' || 'possession' || 'flatmates' || 'highlights' => 5,
+    'cook' ||
+    'maid' ||
+    'possession' ||
+    'flatmates' ||
+    'highlights' ||
+    'pgDetails' => 5,
     'rent' ||
     'deposit' ||
     'maintenance' ||

@@ -36,6 +36,7 @@ import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Company and office place on one line. A company that repeats the place
@@ -203,6 +204,8 @@ class ListingTitleBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final selfId = ref.watch(sessionProvider).userId ?? '';
+    final ownListing = selfId.isNotEmpty && listing.hostUserId == selfId;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -215,11 +218,14 @@ class ListingTitleBlock extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        ListingFitBadge(
-          listingId: listing.id,
-          badgeKey: Key('match-badge-${listing.id}'),
-        ),
+        // The owner sees no fit % on their own home.
+        if (!ownListing) ...[
+          const SizedBox(width: 12),
+          ListingFitBadge(
+            listingId: listing.id,
+            badgeKey: Key('match-badge-${listing.id}'),
+          ),
+        ],
       ],
     );
   }

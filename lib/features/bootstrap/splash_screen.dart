@@ -9,6 +9,7 @@ import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/kit/kit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Bundled room and home photos behind the welcome splash.
 const welcomePhotoAssets = <String>[
@@ -132,6 +133,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
   }
 
+  /// A saved login is being restored. The two sign-in choices wait, so a
+  /// returning member is not sent through sign-in (and sign-up) again.
+  bool get _restoring {
+    if (_error != null ||
+        ref.watch(sessionProvider).phase != SessionPhase.booting) {
+      return false;
+    }
+    try {
+      return Supabase.instance.client.auth.currentSession != null;
+    } on Object {
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // UI kit welcome (A2): photos on top, a calm off-white page below with
@@ -246,28 +261,54 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                       ),
                     ),
                     const Spacer(),
-                    HandoffCta(
-                      buttonKey: const Key('splash-sign-in'),
-                      label: 'Get started',
-                      onPressed: _openSignup,
-                    ),
-                    const SizedBox(height: 10),
-                    PressScale(
-                      child: OutlinedButton(
-                        key: const Key('splash-has-account'),
-                        onPressed: _openLogin,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(54),
-                          foregroundColor: HomiziColors.ink,
-                          backgroundColor: HomiziColors.white,
-                          side: const BorderSide(color: HomiziColors.hairline),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                    if (_restoring)
+                      const Padding(
+                        key: Key('splash-restoring'),
+                        padding: EdgeInsets.only(bottom: 40),
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: HomiziColors.primary,
+                              ),
+                            ),
+                            SizedBox(height: 14),
+                            Text(
+                              'Signing you back in…',
+                              style: TextStyle(color: HomiziColors.muted),
+                            ),
+                          ],
                         ),
-                        child: const Text('I already have an account'),
+                      )
+                    else ...[
+                      HandoffCta(
+                        buttonKey: const Key('splash-sign-in'),
+                        label: 'Get started',
+                        onPressed: _openSignup,
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                      PressScale(
+                        child: OutlinedButton(
+                          key: const Key('splash-has-account'),
+                          onPressed: _openLogin,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(54),
+                            foregroundColor: HomiziColors.ink,
+                            backgroundColor: HomiziColors.white,
+                            side: const BorderSide(
+                              color: HomiziColors.hairline,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text('I already have an account'),
+                        ),
+                      ),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(

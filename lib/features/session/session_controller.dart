@@ -382,6 +382,12 @@ class SessionController extends Notifier<SessionState> {
     if (parsed.email != null &&
         config.environment != AppEnvironment.prod &&
         isClientTestDemoAccount(parsed.email!, code)) {
+      // On staging the test login is a real account, so photos, city,
+      // priorities and likes save to Supabase and survive the next sign-in.
+      // The on-device demo is only for builds with no Supabase.
+      if (config.allowsQaServerSignIn) {
+        return _signInQaServer(qaMailboxForTestLogin(parsed.email!));
+      }
       return _signInClientTestDemo(parsed);
     }
     if (config.demoLogin &&
@@ -406,6 +412,13 @@ class SessionController extends Notifier<SessionState> {
       }
       if (_qaServerLogin(parsed.email!, trimmed)) {
         return _signInQaServer(parsed.email!);
+      }
+      // test<N>@homizi.in on a build without the staging password (the
+      // public Pages build): the same real account through qa-test-signin.
+      if (config.allowsQaServerSignIn &&
+          trimmed == AppConfig.stagingTestCode &&
+          isStagingNumberedTestEmail(parsed.email!)) {
+        return _signInQaServer(qaMailboxForTestLogin(parsed.email!));
       }
       if (!RegExp(r'^\d{6}$').hasMatch(trimmed)) {
         return 'Enter the 6-digit code from the email. No session was started.';
@@ -595,6 +608,11 @@ class SessionController extends Notifier<SessionState> {
       if (config.connectsToSupabase) {
         return hosted;
       }
+    } else if (config.allowsQaServerSignIn &&
+        isStagingQaEmail(record.aliasEmail)) {
+      // Public staging build (no password): the demo profile is a real qa+
+      // account opened through qa-test-signin, so everything saves.
+      return _signInQaServer(record.aliasEmail);
     } else if (config.connectsToSupabase) {
       return 'The demo test login is not configured in this build. No session was started. Use email or phone sign-in.';
     }
