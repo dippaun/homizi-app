@@ -261,6 +261,16 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
     if (!mounted) {
       return;
     }
+    if (tenant != null) {
+      // The same database row the app-wide list reads; if that read lost a
+      // race after a reload, this one fills it so the list shows ranked.
+      ref
+          .read(searchPrioritiesProvider.notifier)
+          .adoptSaved(
+            tenant,
+            answers: ref.read(priorityProfileProvider).asData?.value,
+          );
+    }
     setState(() {
       _tenant = tenant;
       _hostSaved = host;
