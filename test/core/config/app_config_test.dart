@@ -74,17 +74,17 @@ void main() {
     expect(json['STAGING_TEST_PASSWORD'], 'REDACTED_STAGING_PASSWORD');
     expect(json['DEMO_SKIP_LOGIN'], 'false');
     expect(json['MAPS_API_KEY'], '');
-    final testNumbers = (json['PHONE_TEST_NUMBERS'] as String).split(',');
-    expect(testNumbers.first, '+919999999999:123456');
-    for (final entry in testNumbers) {
-      expect(entry, matches(RegExp(r'^\+9199999999\d{2}:123456$')));
-    }
+    // Test mobiles +919999999901..99 are accepted by the server only
+    // (auth sms_test_otp). The build lists none, so the app treats them like
+    // any real number: no test hint and no prefilled code.
+    expect(json['PHONE_TEST_NUMBERS'], '');
+    const sample = '+919999999999:123456,+919999999901:123456';
     final withTestPhone = AppConfig.parse(
       rawEnvironment: json['APP_ENV'] as String,
       supabaseUrl: json['SUPABASE_URL'] as String,
       supabaseAnonKey: key,
       policyVersion: json['POLICY_VERSION'] as String,
-      phoneTestNumbers: json['PHONE_TEST_NUMBERS'] as String,
+      phoneTestNumbers: sample,
     );
     expect(withTestPhone.phoneTestCode('9999999999'), '123456');
     expect(withTestPhone.phoneTestCode('+91 99999 99999'), '123456');
@@ -94,7 +94,7 @@ void main() {
       supabaseUrl: json['SUPABASE_URL'] as String,
       supabaseAnonKey: key,
       policyVersion: json['POLICY_VERSION'] as String,
-      phoneTestNumbers: json['PHONE_TEST_NUMBERS'] as String,
+      phoneTestNumbers: sample,
     );
     expect(productionPhone.phoneTestNumbers, isEmpty);
     expect(productionPhone.hasPhoneTestNumbers, isFalse);
