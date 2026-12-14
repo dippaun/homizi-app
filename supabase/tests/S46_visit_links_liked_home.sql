@@ -1,5 +1,5 @@
 -- A visit request links to the liked home, so the lead moves to Visit booked.
--- Tests pending/20261214230000_visit_links_liked_home.sql.
+-- Tests migrations/20261214185620_visit_links_liked_home.sql.
 begin;
 create extension if not exists pgtap;
 select plan(5);
@@ -25,7 +25,8 @@ values (tests.get_supabase_uid('s46_tenant'), 'property',
 select is(
   (select status::text from public.owner_leads
    where person_user_id = tests.get_supabase_uid('s46_tenant')
-     and property_id = '46464646-4646-4646-8646-464646464602'),
+     and property_id = '46464646-4646-4646-8646-464646464602'
+     and kind = 'interest'),
   'new', 'the like made a new lead on the liked home');
 
 -- The owner likes back: a match.
@@ -58,7 +59,8 @@ select is(
 select is(
   (select status::text from public.owner_leads
    where person_user_id = tests.get_supabase_uid('s46_tenant')
-     and property_id = '46464646-4646-4646-8646-464646464602'),
+     and property_id = '46464646-4646-4646-8646-464646464602'
+     and kind = 'interest'),
   'visit_booked', 'the lead moved to visit_booked');
 
 select * from finish();
