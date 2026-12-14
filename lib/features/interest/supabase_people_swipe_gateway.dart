@@ -157,12 +157,14 @@ class SupabasePeopleSwipeGateway implements PeopleSwipeGateway {
     }
     final trimmed = path.trim();
     if (trimmed.isEmpty) {
-      return bundledAvatar(0);
+      return '';
     }
+    // No stock face when the stored path cannot be shown: the card draws
+    // the person's initial instead.
     return photoRefForDisplay(
           _client.storage.from('avatars').getPublicUrl(trimmed),
         ) ??
-        bundledAvatar(trimmed.hashCode);
+        '';
   }
 
   User _requireUser() {

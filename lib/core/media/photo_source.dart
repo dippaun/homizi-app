@@ -154,23 +154,16 @@ String? savedPersonPhoto({String? photoRef, List<String> gallery = const []}) {
   return null;
 }
 
-/// Saved photo when there is one, otherwise [placeholderAvatarFor].
+/// The photo this person saved, or an empty string when they have none.
+///
+/// Never a stock face: callers draw the person's initial for an empty value.
+/// [personId] is kept so callers do not change.
 String personPortrait({
   required String personId,
   String? photoRef,
   List<String> gallery = const [],
 }) {
-  final stored = photoRefForDisplay(photoRef);
-  if (stored != null && stored.isNotEmpty) {
-    return stored;
-  }
-  for (final ref in gallery) {
-    final shown = photoRefForDisplay(ref);
-    if (shown != null && shown.isNotEmpty) {
-      return shown;
-    }
-  }
-  return placeholderAvatarFor(personId);
+  return savedPersonPhoto(photoRef: photoRef, gallery: gallery) ?? '';
 }
 
 /// Stable bundled frame when a network photo cannot be drawn.

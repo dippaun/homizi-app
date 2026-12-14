@@ -49,7 +49,11 @@ class DesignedProfilePage extends ConsumerStatefulWidget {
 class _ProfileRole {
   const _ProfileRole(this.wire, this.label);
 
+  /// tenant, owner, pg or broker. Never guessed: an account with no saved
+  /// role keeps the tenant layout and an empty [label].
   final String wire;
+
+  /// The role's name, or empty when the database has no role for this person.
   final String label;
 }
 
@@ -67,44 +71,76 @@ class _ListingCard {
   final String meta;
 }
 
+/// One saved answer shown on a profile.
+class _FactRow {
+  const _FactRow(this.label, this.value);
+
+  final String label;
+  final String value;
+}
+
+/// A card of saved answers. Built only from filled values, so a section with
+/// nothing in it never exists.
+class _FactSection {
+  const _FactSection(this.title, this.icon, this.rows);
+
+  final String title;
+  final IconData icon;
+  final List<_FactRow> rows;
+}
+
 class _ProfileFacts {
   const _ProfileFacts({
     required this.role,
     required this.name,
     required this.subtitle,
+    this.roleNames = const [],
     this.email = '',
     this.phone = '',
     this.gender = '',
+    this.age = '',
+    this.city = '',
     this.office = '',
     this.moveIn = '',
     this.budget = '',
+    this.about = '',
     this.aboutRows = const [],
     this.habitRows = const [],
-    this.wantRows = const [],
     this.ownerPrefRows = const [],
     this.listings = const [],
     this.pgRows = const [],
-    this.sharingRows = const [],
+    this.brokerRows = const [],
+    this.sections = const [],
     this.media = const ProfileMedia(),
     this.avatarUrl = '',
   });
 
   final _ProfileRole role;
+
+  /// Every role name saved for this person, from the database.
+  final List<String> roleNames;
   final String name;
   final String subtitle;
   final String email;
   final String phone;
   final String gender;
+  final String age;
+  final String city;
   final String office;
   final String moveIn;
   final String budget;
+
+  /// Bio: `role_tenant.about_me` or `role_owner.bio`, one field.
+  final String about;
   final List<(String, String)> aboutRows;
   final List<(String, String)> habitRows;
-  final List<(String, String)> wantRows;
   final List<(String, String)> ownerPrefRows;
   final List<_ListingCard> listings;
   final List<(String, String)> pgRows;
-  final List<(String, String, String)> sharingRows;
+  final List<(String, String)> brokerRows;
+
+  /// What a visitor sees, section by section, from `member_profile`.
+  final List<_FactSection> sections;
   final ProfileMedia media;
 
   /// The round profile photo other people see. Empty until one is set.
@@ -123,11 +159,25 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     unawaited(_load());
   }
 
+  @override
+  void didUpdateWidget(covariant DesignedProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Another person's page opened in the same place: read them afresh,
+    // never keep the last person's answers on screen.
+    if (oldWidget.userId != widget.userId) {
+      _edit = !widget.visitor;
+      setState(() {
+        _facts = null;
+        _loading = true;
+      });
+      unawaited(_load());
+    }
+  }
+
   Future<void> _load() async {
-    final wire = ref.read(sessionProvider).homiziWire;
-    final pg = ref.read(pgOwnerModeProvider).value == true;
-    final facts = await _readFacts(widget.userId, wire: wire, pg: pg);
-    if (!mounted) {
+    final wanted = widget.userId;
+    final facts = await _readFacts(wanted);
+    if (!mounted || wanted != widget.userId) {
       return;
     }
     setState(() {
@@ -232,11 +282,16 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 bottom: 46,
                 child: ProfilePhotoGallery(
                   urls: _photoUrls(facts),
-                  fallback: Image.asset(
-                    'assets/images/real/living_b.webp',
-                    key: const Key('profile-cover'),
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
+                  // No stock photo: a plain brand surface until real photos exist.
+                  fallback: const DecoratedBox(
+                    key: Key('profile-cover'),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [HomiziColors.accentWash, HomiziColors.soft],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -292,17 +347,28 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          facts.name.isEmpty ? 'Add your name' : facts.name,
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 26,
-            height: 1.15,
-            letterSpacing: -0.6,
-            fontWeight: FontWeight.w800,
-            color: HomiziColors.ink,
+        if (facts.name.isNotEmpty || !widget.visitor)
+          Text(
+            facts.name.isEmpty ? 'Add your name' : facts.name,
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 26,
+              height: 1.15,
+              letterSpacing: -0.6,
+              fontWeight: FontWeight.w800,
+              color: HomiziColors.ink,
+            ),
           ),
-        ),
+        if (facts.roleNames.isNotEmpty)
+          Padding(
+            key: const Key('profile-role-chips'),
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [for (final name in facts.roleNames) _rolePill(name)],
+            ),
+          ),
         if (facts.subtitle.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -335,7 +401,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       (facts.name.trim().isNotEmpty, 'Add your name'),
       (photos > 0 || facts.avatarUrl.isNotEmpty, 'Add a profile photo'),
       (photos >= 3, 'Add at least 3 photos'),
-      (facts.aboutRows.isNotEmpty, 'Fill in About me'),
+      (facts.about.trim().isNotEmpty, 'Fill in About me'),
       if (facts.role.wire == 'tenant') ...[
         (answered > 0, 'Answer one profile question'),
         (facts.habitRows.isNotEmpty, 'Add your habits'),
@@ -493,10 +559,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           _section('My habits'),
           _card(facts.habitRows),
         ],
-        if (facts.wantRows.isNotEmpty) ...[
-          _section('Roommate I want'),
-          _card(facts.wantRows),
-        ],
       ],
       if (facts.role.wire == 'owner' || facts.role.wire == 'broker') ...[
         _section('About me'),
@@ -508,13 +570,19 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           _section('Preference of owner'),
           _card(facts.ownerPrefRows),
         ],
+        if (facts.role.wire == 'broker' && facts.brokerRows.isNotEmpty) ...[
+          _section('Broker details'),
+          _card(facts.brokerRows),
+        ],
       ],
       if (facts.role.wire == 'pg') ...[
-        _section('My PG'),
-        _card(facts.pgRows),
-        if (facts.sharingRows.isNotEmpty) ...[
-          _section('Sharings and prices'),
-          _sharings(facts.sharingRows),
+        if (facts.aboutRows.isNotEmpty) ...[
+          _section('About me'),
+          _card(facts.aboutRows),
+        ],
+        if (facts.pgRows.isNotEmpty) ...[
+          _section('My PG'),
+          _card(facts.pgRows),
         ],
       ],
       _section('Account · only you see this'),
@@ -523,31 +591,62 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         if (facts.phone.isNotEmpty) ('Phone', _maskPhone(facts.phone)),
         (
           'Switch role',
-          'Now: ${facts.role.wire == 'pg'
-              ? 'PG owner'
-              : facts.role.wire == 'broker'
-              ? 'Broker'
-              : facts.role.wire == 'owner'
-              ? 'Owner'
-              : 'Tenant'}',
+          facts.role.label.isEmpty
+              ? 'Choose a role'
+              : 'Now: ${facts.role.label}',
         ),
-        ('Privacy', 'Who sees my profile'),
         ('Log out', ''),
       ]),
       const SizedBox(height: 8),
     ];
   }
 
+  Widget _rolePill(String name) {
+    final icon = switch (name) {
+      'Owner' => Icons.home_outlined,
+      'PG owner' => Icons.apartment_outlined,
+      'Broker' => Icons.badge_outlined,
+      _ => Icons.search,
+    };
+    return DecoratedBox(
+      key: Key('profile-role-${name.toLowerCase().replaceAll(' ', '-')}'),
+      decoration: BoxDecoration(
+        color: HomiziColors.accentWash,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: HomiziColors.logoOrange),
+            const SizedBox(width: 5),
+            Text(
+              name,
+              style: const TextStyle(
+                color: HomiziColors.ink,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> _viewBody(_ProfileFacts facts) {
     final reply = repliesInAboutMinutes(facts.media.replyMinutes);
     final chips = [
+      if (facts.age.isNotEmpty) facts.age,
       if (facts.gender.isNotEmpty) facts.gender,
+      if (facts.city.isNotEmpty) facts.city,
       if (facts.office.isNotEmpty) facts.office,
       if (facts.moveIn.isNotEmpty) facts.moveIn,
-      if (facts.role.wire != 'tenant') facts.role.label,
       if (facts.listings.isNotEmpty)
         '${facts.listings.length} listing${facts.listings.length == 1 ? '' : 's'}',
     ];
+    var shown = 0;
     return [
       if (!widget.visitor)
         const Padding(
@@ -567,8 +666,19 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         ),
       if (chips.isNotEmpty) _chips(chips),
       if (reply != null) _reply(reply),
-      for (final row in facts.habitRows) _iconRow(row.$1, row.$2),
+      if (facts.about.trim().isNotEmpty)
+        _FactReveal(
+          key: const Key('profile-about-card'),
+          index: shown++,
+          child: _aboutCard(facts.about.trim()),
+        ),
       if (widget.visitor) _fits(facts),
+      for (final section in facts.sections)
+        _FactReveal(
+          key: Key('profile-section-${section.title.toLowerCase()}'),
+          index: shown++,
+          child: _factCard(section),
+        ),
       for (final prompt in facts.media.prompts) ...[
         if (prompt.answer.trim().isNotEmpty) _promptCard(prompt),
       ],
@@ -576,11 +686,108 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         _section('Listings'),
         for (final home in facts.listings) _home(home),
       ],
-      if (facts.sharingRows.isNotEmpty) ...[
-        _section('Sharings and prices'),
-        _sharings(facts.sharingRows),
-      ],
     ];
+  }
+
+  Widget _aboutCard(String about) {
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: glassCardDecoration(radius: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _IconDisc(Icons.format_quote_rounded),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'About',
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w800,
+                    color: HomiziColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  about,
+                  style: const TextStyle(color: HomiziColors.ink, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _factCard(_FactSection section) {
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: glassCardDecoration(radius: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _IconDisc(section.icon),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  section.title,
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w800,
+                    color: HomiziColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final row in section.rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    _rowIcon(row.label),
+                    size: 18,
+                    color: HomiziColors.logoOrange,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      row.label,
+                      style: const TextStyle(
+                        color: HomiziColors.muted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 6,
+                    child: Text(
+                      row.value,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: HomiziColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _fits(_ProfileFacts facts) {
@@ -836,8 +1043,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         unawaited(confirmLogOut(context, ref));
       case 'Switch role':
         unawaited(_switchRole());
-      case 'Privacy':
-        context.push(RoutePaths.settings);
       default:
         final role = _facts?.role.wire ?? 'tenant';
         final wire = role == 'owner'
@@ -934,6 +1139,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final error = await ref
         .read(sessionProvider.notifier)
         .selectPrimaryRole(wire);
+    if (error == null && picked == 'pg') {
+      // The page reads the active role from the database, so a PG owner is
+      // saved there too, not only on this device.
+      await RegistrationRepository.activateRole('pg_owner');
+    }
     if (!mounted) {
       return;
     }
@@ -1502,31 +1712,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     );
   }
 
-  Widget _iconRow(String label, String value) {
-    if (value.trim().isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.check_circle_outline,
-            color: HomiziColors.success,
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '$label · $value',
-              style: const TextStyle(color: HomiziColors.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _home(_ListingCard home) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1579,36 +1764,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       label: Text(homiziText(context, 'What do you want to list?')),
     );
   }
-
-  Widget _sharings(List<(String, String, String)> rows) {
-    return DecoratedBox(
-      decoration: glassCardDecoration(radius: 16),
-      child: Column(
-        children: [
-          for (final row in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      row.$1,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  Text(row.$2, style: const TextStyle(color: HomiziColors.ink)),
-                  const SizedBox(width: 8),
-                  Text(
-                    row.$3,
-                    style: const TextStyle(color: HomiziColors.muted),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Only a web address is a saved profile photo. Sample avatars that ship
@@ -1618,48 +1773,71 @@ String _avatarUrlOf(Object? raw) {
   return text.startsWith('http') ? text : '';
 }
 
-Future<_ProfileFacts> _readFacts(
-  String? userId, {
-  String? wire,
-  bool pg = false,
-}) async {
+/// Every role name the database knows for this person, in a fixed order.
+const _roleOrder = ['tenant', 'owner', 'pg', 'broker'];
+
+String? _wireOf(Object? dbRole) => switch ('$dbRole') {
+  'tenant' => 'tenant',
+  'owner' => 'owner',
+  'pg_owner' => 'pg',
+  'broker' => 'broker',
+  _ => null,
+};
+
+String _roleName(String wire) => switch (wire) {
+  'owner' => 'Owner',
+  'pg' => 'PG owner',
+  'broker' => 'Broker',
+  _ => 'Tenant',
+};
+
+List<String> _sortedWires(Iterable<String> wires) {
+  final set = wires.toSet();
+  return [
+    for (final wire in _roleOrder)
+      if (set.contains(wire)) wire,
+  ];
+}
+
+/// `member_profile.active_roles`: the roles this person has finished.
+List<String> _wiresFromCard(Object? raw) {
+  return _sortedWires([
+    if (raw is List)
+      for (final item in raw) ?_wireOf(item),
+  ]);
+}
+
+Future<List<Map<String, dynamic>>> _ownRoleRows(
+  SupabaseClient client,
+  String id,
+) async {
+  try {
+    final rows = await client
+        .from('account_roles')
+        .select('role, status, is_active_role')
+        .eq('user_id', id);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  } catch (_) {
+    return const [];
+  }
+}
+
+Future<_ProfileFacts> _readFacts(String? userId) async {
   final store = ProfileMediaStore.tryLive();
   // Started now and awaited below, so photos load alongside the rows.
   final mediaRead =
       store?.load(userId: userId) ?? Future.value(const ProfileMedia());
+  const noRole = _ProfileRole('tenant', '');
   if (!supabaseReady()) {
     final media = await mediaRead;
-    return _ProfileFacts(
-      // The active role decides the page, even before the server answers.
-      role: _roleFor(
-        wire: wire,
-        pg: pg,
-        identity: const {},
-        homes: const [],
-        owner: const {},
-      ),
-      name: '',
-      subtitle: '',
-      media: media,
-    );
+    return _ProfileFacts(role: noRole, name: '', subtitle: '', media: media);
   }
   final client = Supabase.instance.client;
   final self = client.auth.currentUser?.id;
   final id = (userId == null || userId.isEmpty) ? self : userId;
   if (id == null) {
     final media = await mediaRead;
-    return _ProfileFacts(
-      role: _roleFor(
-        wire: wire,
-        pg: pg,
-        identity: const {},
-        homes: const [],
-        owner: const {},
-      ),
-      name: '',
-      subtitle: '',
-      media: media,
-    );
+    return _ProfileFacts(role: noRole, name: '', subtitle: '', media: media);
   }
   final own = id == self;
   Map<String, dynamic> identity = const {};
@@ -1669,6 +1847,10 @@ Future<_ProfileFacts> _readFacts(
   Map<String, dynamic> owner = const {};
   // All reads run at the same time. One after another took 15-20 seconds.
   final homesRead = _homes(client, id, own: own);
+  final cardRead = _one(client, 'member_profile', id);
+  final roleRowsRead = own
+      ? _ownRoleRows(client, id)
+      : Future.value(const <Map<String, dynamic>>[]);
   if (own) {
     final rows = await Future.wait<Map<String, dynamic>?>([
       RegistrationRepository.ownIdentity(),
@@ -1682,9 +1864,12 @@ Future<_ProfileFacts> _readFacts(
     tenant = rows[2] ?? const {};
     lifestyle = rows[3] ?? const {};
     owner = rows[4] ?? const {};
-  } else {
-    identity = await _one(client, 'member_profile', id);
   }
+  final card = await cardRead;
+  if (!own) {
+    identity = card;
+  }
+  final roleRows = await roleRowsRead;
   final homes = await homesRead;
   final media = await mediaRead;
   final name =
@@ -1694,24 +1879,53 @@ Future<_ProfileFacts> _readFacts(
         _text(identity['first_name']),
         _text(identity['surname']),
       ].whereType<String>().join(' ').trim();
-  final role = _roleFor(
-    wire: own ? wire : null,
-    pg: own && pg,
-    identity: identity,
-    homes: homes,
-    owner: owner,
-    tenant: tenant,
-  );
+
+  // Roles come from the database only: `account_roles.is_active_role` for
+  // the signed-in person, `member_profile.active_roles` for a visitor.
+  final List<String> roles;
+  final String main;
+  if (own) {
+    String? active;
+    for (final row in roleRows) {
+      if (row['is_active_role'] == true) {
+        active = _wireOf(row['role']);
+      }
+    }
+    final live = _sortedWires([
+      for (final row in roleRows)
+        if (row['status'] == 'active' || row['status'] == 'submitted')
+          ?_wireOf(row['role']),
+    ]);
+    roles = active != null ? [active] : live;
+    main = active ?? (live.isEmpty ? 'tenant' : live.first);
+  } else {
+    roles = _wiresFromCard(card['active_roles']);
+    main = roles.isEmpty || roles.contains('tenant') ? 'tenant' : roles.first;
+  }
+  final roleNames = [for (final wire in roles) _roleName(wire)];
+  final roleLabel = roles.isEmpty ? '' : _roleName(main);
+
+  final cardTenant = _map(card['tenant']);
   final budget = tenant['budget_max_inr'];
+  final minBudget = tenant['budget_min_inr'];
   final moveRaw = _text(tenant['move_in_date']);
   final moveDay = moveRaw == null ? null : DateTime.tryParse(moveRaw);
   final move = moveDay == null ? moveRaw : formatHomiziDay(moveDay);
-  final minBudget = tenant['budget_min_inr'];
+  final cardMove = _text(cardTenant['move_in']);
+  final cardMoveDay = cardMove == null ? null : DateTime.tryParse(cardMove);
+  final cardMoveText = cardMoveDay == null
+      ? cardMove
+      : formatHomiziDay(cardMoveDay);
   final city =
       _text(identity['current_city']) ?? _text(tenant['search_city']) ?? '';
+  final looksFor = own ? tenant['looking_for'] : cardTenant['looking_for'];
+  final about =
+      _text(tenant['about_me']) ??
+      _text(owner['bio']) ??
+      _text(card['about']) ??
+      '';
   // "Let other seekers find me as a flatmate": the saved answer, or a plain
   // "Not answered" when the sign-up asked it and the person has not replied.
-  final looksFor = tenant['looking_for'];
   final asked =
       looksFor is List &&
       looksFor
@@ -1721,44 +1935,60 @@ Future<_ProfileFacts> _readFacts(
   final optIn = saved is bool
       ? (saved ? 'Yes' : 'No')
       : (asked ? 'Not answered' : '');
+  final isTenant = main == 'tenant';
+  final sections = _sectionsFor(card, roles);
+  final age = card['age'];
+  final listingLine = homes.isEmpty
+      ? ''
+      : '${homes.length} listing${homes.length == 1 ? '' : 's'}';
+  final subtitle = switch (main) {
+    'tenant' => _lookingForLine(looksFor),
+    'owner' || 'broker' => listingLine,
+    _ => '',
+  };
+  final pgOwnerRows = _pgRows(_map(card['pg_owner']));
   return _ProfileFacts(
-    role: role,
+    role: _ProfileRole(main, roleLabel),
+    roleNames: roleNames,
     name: name,
-    subtitle: role.label,
+    subtitle: roles.isEmpty ? '' : subtitle,
     email: isStagingPhoneTestMailbox(_text(contacts['email']))
         ? ''
         : _text(contacts['email']) ?? '',
     phone: _text(contacts['mobile']) ?? '',
-    gender: _label(_text(identity['gender']) ?? _text(tenant['gender'])),
-    office: role.wire != 'tenant'
+    gender: _genderOf(identity['gender'] ?? tenant['gender']),
+    age: age is num && age > 0 ? '${age.round()} yrs' : '',
+    city: city,
+    office: isTenant
+        ? _text(card['organisation_name']) ?? _text(card['office_area']) ?? ''
+        : '',
+    moveIn: !isTenant || (cardMoveText ?? move) == null
         ? ''
-        : _text(tenant['organisation_name']) ??
-              _text(tenant['office_area']) ??
-              '',
-    moveIn: role.wire != 'tenant' || move == null ? '' : 'Move-in $move',
-    budget: role.wire != 'tenant' || budget is! num
+        : 'Move-in ${cardMoveText ?? move}',
+    budget: !isTenant || budget is! num
         ? ''
         : 'Up to ${formatInr(budget.round())}',
-    aboutRows: [
+    about: about,
+    aboutRows: _filled([
       ('Full name', name),
-      ('Gender', _label(_text(identity['gender']))),
+      ('Gender', _genderOf(identity['gender'])),
       // Tenant answers show only on a tenant profile. A broker, owner or PG
       // owner sees the fields of the role they are in.
-      if (role.wire == 'tenant') ...[
+      if (isTenant) ...[
         ('Office or college', _text(tenant['organisation_name']) ?? ''),
       ],
       ('City', city),
-      if (role.wire == 'tenant') ...[
+      if (isTenant) ...[
         ('Move-in date', move ?? ''),
         ('Min budget', minBudget is num ? formatInr(minBudget.round()) : ''),
         ('Max budget', budget is num ? formatInr(budget.round()) : ''),
         ('Household', _label(_text(tenant['household_type']))),
       ],
-      ('Role', role.label),
-      if (own && role.wire == 'tenant' && optIn.isNotEmpty)
-        ('Find me as a flatmate', optIn),
-    ],
-    habitRows: [
+      ('About me', about),
+      ('Role', roleLabel),
+      if (own && isTenant && optIn.isNotEmpty) ('Find me as a flatmate', optIn),
+    ]),
+    habitRows: _filled([
       ('Food', _label(_text(lifestyle['food']))),
       ('Smoking', _label(_text(lifestyle['smoking']))),
       ('Drinking', _label(_text(lifestyle['drinking']))),
@@ -1767,9 +1997,8 @@ Future<_ProfileFacts> _readFacts(
       ('Tidiness', _tidiness(lifestyle['cleanliness'])),
       ('Cooking', _label(_text(lifestyle['cooking']))),
       ('Pets', _label(_text(lifestyle['pets']) ?? _text(tenant['pets']))),
-    ],
-    wantRows: [],
-    ownerPrefRows: [
+    ]),
+    ownerPrefRows: _filled([
       (
         'Accurate matching',
         owner['accurate_matching'] == true
@@ -1782,54 +2011,122 @@ Future<_ProfileFacts> _readFacts(
       ('Smoker allowed', _yesNo(owner['smoker_allowed'])),
       ('Drinker allowed', _yesNo(owner['drinker_allowed'])),
       ('Late coming allowed', _yesNo(owner['late_coming_allowed'])),
-    ],
+    ]),
     listings: homes,
-    pgRows: [for (final home in homes) ('PG name', home.title)],
-    sharingRows: [],
+    pgRows: _filled([
+      for (final row in pgOwnerRows) (row.label, row.value),
+      for (final home in homes) ('Listing', home.title),
+    ]),
+    brokerRows: _filled([
+      for (final row in _brokerRows(_map(card['broker'])))
+        (row.label, row.value),
+    ]),
+    sections: sections,
     media: media,
     avatarUrl: _avatarUrlOf(identity['avatar_path']),
   );
 }
 
-_ProfileRole _roleFor({
-  required String? wire,
-  required bool pg,
-  required Map<String, dynamic> identity,
-  required List<_ListingCard> homes,
-  required Map<String, dynamic> owner,
-  Map<String, dynamic> tenant = const {},
-}) {
-  if (pg || wire == 'pg_owner') {
-    return const _ProfileRole('pg', 'PG owner');
+Map<String, dynamic> _map(Object? value) {
+  if (value is Map) {
+    return Map<String, dynamic>.from(value);
   }
-  if (wire == 'broker' || wire == 'partner') {
-    return _ProfileRole(
-      'broker',
-      'Broker · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
-    );
+  return const {};
+}
+
+List<(String, String)> _filled(List<(String, String)> rows) => [
+  for (final row in rows)
+    if (row.$2.trim().isNotEmpty) row,
+];
+
+List<_FactRow> _factRows(List<(String, String)> rows) => [
+  for (final row in rows)
+    if (row.$2.trim().isNotEmpty) _FactRow(row.$1, row.$2),
+];
+
+String _genderOf(Object? raw) {
+  final value = _text(raw);
+  if (value == null || value == 'undisclosed') {
+    return '';
   }
-  if (wire == 'host' || wire == 'owner') {
-    return _ProfileRole(
-      'owner',
-      'Owner · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
-    );
+  return _label(value);
+}
+
+/// `snake_case` to "Snake case".
+String _sentence(String? value) {
+  final text = (value ?? '').trim().replaceAll('_', ' ');
+  if (text.isEmpty) {
+    return '';
   }
-  final kind = (_text(identity['occupation_type']) ?? '').toLowerCase();
-  if (kind.contains('pg')) {
-    return const _ProfileRole('pg', 'PG owner');
+  return '${text[0].toUpperCase()}${text.substring(1)}';
+}
+
+String _listOf(Object? raw) {
+  if (raw is! List) {
+    return '';
   }
-  if (kind.contains('broker')) {
-    return const _ProfileRole('broker', 'Broker');
+  return [
+    for (final item in raw)
+      if ('$item'.trim().isNotEmpty) _sentence('$item'),
+  ].join(', ');
+}
+
+/// `2bhk` to "2 BHK".
+String _bhkOf(Object? raw) {
+  if (raw is! List) {
+    return '';
   }
-  if (owner.isNotEmpty || homes.isNotEmpty) {
-    return _ProfileRole(
-      'owner',
-      'Owner · ${homes.length} listing${homes.length == 1 ? '' : 's'}',
-    );
+  return [
+    for (final item in raw)
+      '$item'.toLowerCase().replaceAllMapped(
+        RegExp(r'^(\d+)\s*(bhk|rk)$'),
+        (m) => '${m[1]} ${m[2]!.toUpperCase()}',
+      ),
+  ].join(', ');
+}
+
+String _inrOf(Object? value) => value is num ? formatInr(value.round()) : '';
+
+String _budgetOf(Object? min, Object? max) {
+  if (min is num && max is num) {
+    return '${formatInr(min.round())}–${formatInr(max.round())}';
   }
-  // The label is the person's own answer to "What are you looking for?".
-  // Nothing is added to it and nothing is guessed.
-  final looking = tenant['looking_for'];
+  if (max is num) {
+    return 'Up to ${formatInr(max.round())}';
+  }
+  if (min is num) {
+    return 'From ${formatInr(min.round())}';
+  }
+  return '';
+}
+
+String _dayOf(Object? raw) {
+  final text = _text(raw);
+  if (text == null) {
+    return '';
+  }
+  final day = DateTime.tryParse(text);
+  return day == null ? text : formatHomiziDay(day);
+}
+
+String _timeOf(Object? raw) {
+  final text = _text(raw);
+  if (text == null) {
+    return '';
+  }
+  return text.length >= 5 ? text.substring(0, 5) : text;
+}
+
+String _countOf(Object? raw, String unit) =>
+    raw is num ? '${raw.round()} $unit' : '';
+
+String _allowedOf(Object? raw) => raw == true
+    ? 'Allowed'
+    : raw == false
+    ? 'Not allowed'
+    : '';
+
+String _lookingForLine(Object? raw) {
   const names = {
     'entire_home': 'a whole home',
     'private_room': 'a private room',
@@ -1838,14 +2135,276 @@ _ProfileRole _roleFor({
     'flatmate': 'a flatmate',
   };
   final chosen = [
-    if (looking is List)
-      for (final item in looking)
+    if (raw is List)
+      for (final item in raw)
         if (names.containsKey('$item')) names['$item']!,
   ];
-  return _ProfileRole(
-    'tenant',
-    chosen.isEmpty ? 'Tenant' : 'Tenant · looking for ${chosen.join(', ')}',
+  return chosen.isEmpty ? '' : 'Looking for ${chosen.join(', ')}';
+}
+
+List<_FactRow> _pgRows(Map<String, dynamic> pg) {
+  if (pg.isEmpty) {
+    return const [];
+  }
+  final rules = _map(pg['rules']);
+  final meals = [
+    _sentence(_text(pg['meals'])),
+    _sentence(_text(pg['meal_type'])),
+  ].where((e) => e.isNotEmpty).join(' · ');
+  return _factRows([
+    ('PG name', _text(pg['business_name']) ?? ''),
+    ('Open to', _sentence(_text(pg['pg_for']))),
+    ('Number of PGs', _countOf(pg['pg_count'], 'PGs')),
+    ('Sharing', _listOf(pg['sharing'])),
+    ('Meals', meals),
+    ('Services', _listOf(pg['services'])),
+    ('Cities', _listOf(pg['cities'])),
+    ('Areas', _listOf(pg['localities'])),
+    ('Replies', _sentence(_text(pg['response_time']))),
+    ('Gate closes', _timeOf(rules['gate_closes'])),
+    ('Visitors', _sentence(_text(rules['visitors']))),
+    ('Notice period', _countOf(rules['notice_days'], 'days')),
+    ('Deposit', _countOf(rules['deposit_months'], 'months')),
+    ('Lock-in', _countOf(rules['lock_in_months'], 'months')),
+    ('Smoking', _allowedOf(rules['smoking'])),
+    ('Drinking', _allowedOf(rules['drinking'])),
+  ]);
+}
+
+List<_FactRow> _brokerRows(Map<String, dynamic> broker) {
+  if (broker.isEmpty) {
+    return const [];
+  }
+  final model = _text(broker['fee_model']);
+  final value = broker['fee_value'];
+  final paidBy = _text(broker['fee_paid_by']);
+  final fee = model == null
+      ? ''
+      : switch (model) {
+          'no_fee' => 'No fee',
+          'percent_of_rent' when value is num => '${value.round()}% of rent',
+          'fixed_amount' when value is num => _inrOf(value),
+          'days_of_rent' when value is num => '${value.round()} days of rent',
+          'one_month_rent' => 'One month of rent',
+          _ => _sentence(model),
+        };
+  final rera = _text(broker['rera_number']);
+  final verified = broker['rera_verified'] == true;
+  return _factRows([
+    ('Broker type', _sentence(_text(broker['broker_type']))),
+    ('Agency', _text(broker['agency']) ?? ''),
+    ('Experience', _countOf(broker['years'], 'years')),
+    ('Cities', _listOf(broker['cities'])),
+    ('Areas', _listOf(broker['localities'])),
+    ('Deals in', _listOf(broker['deals_in'])),
+    ('Fee', fee),
+    ('Fee paid by', model == 'no_fee' ? '' : _sentence(paidBy)),
+    (
+      'RERA',
+      rera != null
+          ? (verified ? '$rera · Verified' : rera)
+          : (verified ? 'Verified' : ''),
+    ),
+  ]);
+}
+
+/// The cards a visitor sees, built only from filled `member_profile` fields.
+List<_FactSection> _sectionsFor(Map<String, dynamic> card, List<String> roles) {
+  if (card.isEmpty) {
+    return const [];
+  }
+  final tenant = _map(card['tenant']);
+  final life = _map(card['lifestyle']);
+  final owner = _map(card['owner']);
+  final out = <_FactSection>[];
+  void add(String title, IconData icon, List<_FactRow> rows) {
+    if (rows.isNotEmpty) {
+      out.add(_FactSection(title, icon, rows));
+    }
+  }
+
+  add(
+    'Work and languages',
+    Icons.work_outline,
+    _factRows([
+      ('Works at', _text(card['organisation_name']) ?? ''),
+      ('Office area', _text(card['office_area']) ?? ''),
+      ('Occupation', _sentence(_text(card['occupation_type']))),
+      ('Languages', _listOf(card['languages'])),
+    ]),
   );
+  if (roles.contains('tenant')) {
+    const looks = {
+      'entire_home': 'A whole home',
+      'private_room': 'A private room',
+      'shared_room': 'A shared room',
+      'pg': 'A PG',
+      'flatmate': 'A flatmate',
+    };
+    final looking = tenant['looking_for'];
+    add(
+      'Looking for',
+      Icons.search,
+      _factRows([
+        (
+          'Looking for',
+          [
+            if (looking is List)
+              for (final item in looking)
+                if (looks.containsKey('$item')) looks['$item']!,
+          ].join(', '),
+        ),
+        ('City', _text(tenant['city']) ?? ''),
+        ('Areas', _listOf(tenant['localities'])),
+        ('Home size', _bhkOf(tenant['bhk'])),
+        ('Furnishing', _listOf(tenant['furnishing'])),
+        ('Budget', _budgetOf(tenant['budget_min'], tenant['budget_max'])),
+        ('Move-in', _dayOf(tenant['move_in'])),
+        ('Move-in timing', _sentence(_text(tenant['move_in_flexibility']))),
+        ('Stay', _sentence(_text(tenant['stay']))),
+        ('Household', _sentence(_text(tenant['household']))),
+        ('People', _countOf(tenant['occupants'], 'people')),
+        ('Pets', _sentence(_text(tenant['pets']))),
+      ]),
+    );
+    final clean = life['cleanliness'];
+    add(
+      'Habits',
+      Icons.favorite_border,
+      _factRows([
+        ('Food', _sentence(_text(life['food']))),
+        ('Smoking', _sentence(_text(life['smoking']))),
+        ('Drinking', _sentence(_text(life['drinking']))),
+        ('Sleep', _sentence(_text(life['sleep']))),
+        ('Guests', _sentence(_text(life['guests']))),
+        ('Social', _sentence(_text(life['social']))),
+        ('Work', _sentence(_text(life['wfh']))),
+        ('Cooking', _sentence(_text(life['cooking']))),
+        (
+          'Tidiness',
+          clean is num ? '${clean.round()} of 5' : _sentence(_text(clean)),
+        ),
+        ('Hobbies', _listOf(life['hobbies'])),
+      ]),
+    );
+  }
+  if (roles.contains('owner')) {
+    add(
+      'Owner details',
+      Icons.home_work_outlined,
+      _factRows([
+        ('Owner type', _sentence(_text(owner['owner_type']))),
+        ('Company', _text(owner['company']) ?? ''),
+        ('Prefers', _listOf(owner['preferred_tenants'])),
+        ('Replies', _sentence(_text(owner['response_time']))),
+        ('Contact hours', _text(owner['contact_hours']) ?? ''),
+      ]),
+    );
+  }
+  if (roles.contains('pg')) {
+    final rows = _pgRows(_map(card['pg_owner']));
+    const rules = {
+      'Gate closes',
+      'Visitors',
+      'Notice period',
+      'Deposit',
+      'Lock-in',
+      'Smoking',
+      'Drinking',
+    };
+    add('PG details', Icons.apartment_outlined, [
+      for (final row in rows)
+        if (!rules.contains(row.label)) row,
+    ]);
+    add('House rules', Icons.rule, [
+      for (final row in rows)
+        if (rules.contains(row.label)) row,
+    ]);
+  }
+  if (roles.contains('broker')) {
+    add(
+      'Broker details',
+      Icons.badge_outlined,
+      _brokerRows(_map(card['broker'])),
+    );
+  }
+  return out;
+}
+
+IconData _rowIcon(String label) => switch (label) {
+  'Food' || 'Meals' => Icons.restaurant_outlined,
+  'Smoking' => Icons.smoking_rooms_outlined,
+  'Drinking' => Icons.local_bar_outlined,
+  'Sleep' => Icons.bedtime_outlined,
+  'Guests' || 'Visitors' => Icons.people_outline,
+  'Social' => Icons.groups_outlined,
+  'Work' || 'Works at' || 'Occupation' => Icons.work_outline,
+  'Cooking' => Icons.soup_kitchen_outlined,
+  'Tidiness' => Icons.cleaning_services_outlined,
+  'Hobbies' => Icons.interests_outlined,
+  'Pets' => Icons.pets_outlined,
+  'Languages' => Icons.translate,
+  'Office area' || 'Areas' || 'City' || 'Cities' => Icons.place_outlined,
+  'Budget' || 'Fee' || 'Deposit' => Icons.currency_rupee,
+  'Move-in' ||
+  'Move-in timing' ||
+  'Stay' ||
+  'Notice period' ||
+  'Lock-in' => Icons.event_outlined,
+  'Looking for' => Icons.search,
+  'Home size' || 'Furnishing' => Icons.chair_outlined,
+  'Household' || 'People' => Icons.family_restroom_outlined,
+  'Gate closes' => Icons.lock_clock_outlined,
+  'Services' => Icons.room_service_outlined,
+  'Sharing' => Icons.bed_outlined,
+  'Replies' || 'Contact hours' => Icons.schedule,
+  'RERA' => Icons.verified_outlined,
+  'Agency' || 'Company' || 'PG name' => Icons.business_outlined,
+  _ => Icons.check_circle_outline,
+};
+
+class _IconDisc extends StatelessWidget {
+  const _IconDisc(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: const BoxDecoration(
+        color: HomiziColors.accentWash,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 18, color: HomiziColors.logoOrange),
+    );
+  }
+}
+
+/// Fades and slides a section in, one after the other.
+class _FactReveal extends StatelessWidget {
+  const _FactReveal({required this.index, required this.child, super.key});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 320 + 70 * index.clamp(0, 6)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 14),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 Future<Map<String, dynamic>> _one(

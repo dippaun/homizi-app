@@ -64,9 +64,12 @@ TenantCard tenantCardFromRows({
   final lifestyle = requirement['lifestyle'];
   return TenantCard(
     userId: profile['user_id']?.toString() ?? '',
-    name: _text(profile['display_name'], 'Tenant'),
-    occupation: _text(profile['occupation'], ''),
-    about: _text(profile['public_bio'], ''),
+    // `member_profile` columns: public_name, occupation_type, about.
+    name: _text(profile['public_name'] ?? profile['display_name'], ''),
+    occupation: _spoken(
+      _text(profile['occupation_type'] ?? profile['occupation'], ''),
+    ),
+    about: _text(profile['about'] ?? profile['public_bio'], ''),
     city: _text(requirement['city'], ''),
     ageRange: _text(profile['age_range'], ''),
     lifestyle: [
@@ -79,6 +82,12 @@ TenantCard tenantCardFromRows({
     photoRef: _text(profile['avatar_path'], ''),
     trust: trust,
   );
+}
+
+/// `working_professional` to "Working professional".
+String _spoken(String value) {
+  final text = value.replaceAll('_', ' ').trim();
+  return text.isEmpty ? '' : '${text[0].toUpperCase()}${text.substring(1)}';
 }
 
 String _text(Object? value, String fallback) {

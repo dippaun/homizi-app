@@ -51,6 +51,9 @@ class HomiziPortrait extends StatelessWidget {
                   height: size,
                   child: ListingPhoto(
                     asset: photo,
+                    initialLetter: semanticLabel.trim().isEmpty
+                        ? '?'
+                        : semanticLabel.trim().substring(0, 1).toUpperCase(),
                     semanticLabel: semanticLabel,
                     alignment: Alignment.topCenter,
                   ),

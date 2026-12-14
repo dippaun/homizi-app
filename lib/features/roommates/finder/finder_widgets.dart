@@ -171,6 +171,15 @@ class _RoundAction extends StatelessWidget {
   }
 }
 
+/// "26 · Student", with whichever part is missing left out.
+String _ageGroupLine(FinderPerson person) {
+  final age = person.seeker.age;
+  return [
+    if (age > 0) '$age',
+    if (person.group.trim().isNotEmpty) person.group.trim(),
+  ].join(' · ');
+}
+
 class RoommateStackCard extends StatelessWidget {
   const RoommateStackCard({
     required this.person,
@@ -220,8 +229,9 @@ class RoommateStackCard extends StatelessWidget {
             ),
       chips: [
         HomiziPhotoChip('${index + 1}/$total'),
-        HomiziPhotoChip('${person.seeker.age} · ${person.group}'),
-        HomiziPhotoChip(person.field),
+        if (_ageGroupLine(person).isNotEmpty)
+          HomiziPhotoChip(_ageGroupLine(person)),
+        if (person.field.trim().isNotEmpty) HomiziPhotoChip(person.field),
         if (finderLifestyleChips(person).isNotEmpty)
           HomiziPhotoChip(
             finderLifestyleChips(person).first,

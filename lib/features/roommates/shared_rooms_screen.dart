@@ -432,9 +432,18 @@ class _NewRoomiesState extends ConsumerState<_NewRoomies> {
                   onTap: () =>
                       context.push(RoutePaths.roommatePerson(person.id)),
                   chips: [
-                    HomiziCardChip(
-                      '${person.seeker.age} · ${person.seeker.profession}',
-                    ),
+                    if ([
+                      if (person.seeker.age > 0) '${person.seeker.age}',
+                      if (person.seeker.profession.trim().isNotEmpty)
+                        person.seeker.profession.trim(),
+                    ].isNotEmpty)
+                      HomiziCardChip(
+                        [
+                          if (person.seeker.age > 0) '${person.seeker.age}',
+                          if (person.seeker.profession.trim().isNotEmpty)
+                            person.seeker.profession.trim(),
+                        ].join(' · '),
+                      ),
                   ],
                   qualityIcons: roommateQualitySymbols(person),
                 );

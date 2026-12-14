@@ -60,7 +60,9 @@ class _RoommatePreviewScreenState extends ConsumerState<RoommatePreviewScreen> {
       );
     }
     final score = FinderScore(
-      percent: person.seeker.score.clamp(0, 100),
+      percent: person.seeker.score > 0
+          ? person.seeker.score.clamp(0, 100)
+          : null,
       topReasons: const [],
       missing: const [],
       parts: const [],

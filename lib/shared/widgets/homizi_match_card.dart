@@ -33,7 +33,8 @@ const homiziPersonPhotoFallbacks = <String>[
 /// Stable stand-in so the same home or person always gets the same photo.
 String homiziFallbackPhoto(String seed, {bool person = false}) {
   if (person) {
-    return placeholderAvatarFor(seed);
+    // No stock faces: a person without a photo shows their initial.
+    return '';
   }
   const bank = homiziHomePhotoFallbacks;
   if (bank.isEmpty) {
@@ -266,13 +267,14 @@ class HomiziMatchCard extends StatelessWidget {
     );
   }
 
+  String _letter() =>
+      title.trim().isEmpty ? '?' : title.trim().substring(0, 1).toUpperCase();
+
   Widget _photo(BuildContext context) {
     final seed = photoSeed ?? title;
     final frames = homiziCardPhotos(photos, seed: seed, person: person);
     if (person && frames.isEmpty) {
-      final letter = title.trim().isEmpty
-          ? '?'
-          : title.trim().substring(0, 1).toUpperCase();
+      final letter = _letter();
       return ColoredBox(
         color: HomiziColors.accentWash,
         child: Center(
@@ -293,6 +295,7 @@ class HomiziMatchCard extends StatelessWidget {
         key: index == 0 ? photoKey : null,
         asset: frames[index],
         fallbackAsset: fallback,
+        initialLetter: person ? _letter() : null,
         semanticLabel: label,
         alignment: person ? const Alignment(0, -0.3) : Alignment.center,
       );
@@ -304,6 +307,7 @@ class HomiziMatchCard extends StatelessWidget {
         if (frames.isEmpty)
           ListingPhoto(
             fallbackAsset: fallback,
+            initialLetter: person ? _letter() : null,
             semanticLabel: label,
             alignment: person ? const Alignment(0, -0.3) : Alignment.center,
           )

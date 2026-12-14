@@ -295,6 +295,7 @@ Map<String, dynamic> _rowFromCard(Map<String, dynamic> card) {
     'bio': card['about'],
     'food': lifestyle['food'],
     'smoking': lifestyle['smoking'],
+    'drinking': lifestyle['drinking'],
     'sleep': lifestyle['sleep'] ?? lifestyle['sleep_schedule'],
     'guests': lifestyle['guests'],
     'wfh': lifestyle['wfh'] ?? lifestyle['work_from_home'],
@@ -316,22 +317,20 @@ List<Map<String, dynamic>> _list(Object? raw) {
 RoommateSeeker _seeker(Map<String, dynamic> row) {
   final aadhaar = _flag(row['aadhaar_verified']);
   final face = _flag(row['face_verified']);
-  final verified = _flag(row['verified']);
   return RoommateSeeker(
     id: row['user_id']?.toString() ?? '',
-    name: _text(row['display_name'], 'Roommate'),
+    // A missing name, role or age stays empty and is hidden, never invented.
+    name: _text(row['display_name'], ''),
     age: _int(row['age']) ?? 0,
     profession: _text(row['profession'], ''),
     photoRef: _photo(row['photo_url']?.toString()),
     likesYou: _flag(row['likes_you']),
-    seekingRole: _text(row['seeking_role'], 'roommate'),
+    seekingRole: _text(row['seeking_role'], ''),
     score: _int(row['score']) ?? 0,
     bio: _text(row['public_bio'] ?? row['bio'] ?? row['about'], ''),
-    trust: UserBadges(
-      aadhaarVerified: aadhaar,
-      faceVerified: face,
-      profileComplete: verified && !aadhaar && !face,
-    ),
+    // "Profile complete" was worked out here from a flag. Only the saved
+    // identity checks show now.
+    trust: UserBadges(aadhaarVerified: aadhaar, faceVerified: face),
     traits: RoommateTraits(
       city: _text(row['city'], ''),
       localities: [
@@ -347,6 +346,7 @@ RoommateSeeker _seeker(Map<String, dynamic> row) {
       gender: _text(row['gender'], ''),
       food: _optional(row['food']),
       smoking: _optional(row['smoking']),
+      drinking: _optional(row['drinking']),
       sleep: _optional(row['sleep']),
       guests: _optional(row['guests']),
       wfh: _optional(row['wfh']),

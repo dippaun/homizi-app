@@ -38,8 +38,10 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
   final _bio = TextEditingController();
   final _localities = TextEditingController();
   final _occupancy = TextEditingController();
-  int _budgetMin = InrRangeScale.presetMin;
-  int _budgetMax = InrRangeScale.presetMax;
+  // Null until the person sets it. A preset is never shown as theirs and
+  // never saved.
+  int? _budgetMin;
+  int? _budgetMax;
   final _propertyTypes = <String>{};
   final _lifestyle = <String>{};
   VerificationStatus _status = VerificationStatus.notStarted;
@@ -89,16 +91,10 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
       _name.text = profile.displayName;
       _occupation.text = profile.occupation;
       _bio.text = profile.bio;
-      final budget = clampOrdered(
-        start: profile.preferences.budgetMinInr,
-        end: profile.preferences.budgetMaxInr,
-        min: InrRangeScale.min,
-        max: InrRangeScale.max,
-        fallbackStart: InrRangeScale.presetMin,
-        fallbackEnd: InrRangeScale.presetMax,
-      );
-      _budgetMin = budget.start;
-      _budgetMax = budget.end;
+      final savedMin = profile.preferences.budgetMinInr;
+      final savedMax = profile.preferences.budgetMaxInr;
+      _budgetMin = savedMin?.clamp(InrRangeScale.min, InrRangeScale.max);
+      _budgetMax = savedMax?.clamp(InrRangeScale.min, InrRangeScale.max);
       _localities.text = profile.preferences.localities.join(', ');
       _occupancy.text = profile.preferences.occupancy?.toString() ?? '';
       setState(() {
@@ -233,37 +229,9 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
     }
   }
 
-  Future<void> _mockVerify() async {
-    setState(() => _busy = true);
-    try {
-      final status = await ref
-          .read(accountGatewayProvider)
-          .requestMockVerification();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _busy = false;
-        _status = status;
-        _note = mockVerificationMessage;
-      });
-    } on AccountFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _busy = false;
-        _note = error.message;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     reloadWhenUserChanges(ref, () => unawaited(_load()));
-    final canQueue =
-        _status == VerificationStatus.notStarted ||
-        _status == VerificationStatus.rejected;
     final name = _name.text.trim();
     final demo = ref.watch(appConfigProvider).demoSkipLogin;
     const signInCopy = 'Sign in to create your tenant profile.';
@@ -329,7 +297,7 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                                 children: [
                                   const Text('Budget', style: handoffLabel),
                                   Text(
-                                    '${formatInr(_budgetMin)}–${formatInr(_budgetMax)}',
+                                    _budgetText(),
                                     style: handoffBody.copyWith(
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -462,16 +430,22 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                         min: InrRangeScale.min,
                         max: InrRangeScale.max,
                         step: InrRangeScale.step,
-                        start: _budgetMin,
-                        end: _budgetMax,
+                        start: _budgetMin ?? InrRangeScale.min,
+                        end: _budgetMax ?? InrRangeScale.max,
                         formatValue: formatInr,
                         minSemantics: 'Budget minimum (INR)',
                         maxSemantics: 'Budget maximum (INR)',
                         sliderKey: const Key('tenant-budget-slider'),
                         valueKey: const Key('tenant-budget-value'),
+                        // Only the end the person moved is saved. The other end
+                        // stays empty.
                         onChanged: (start, end) => setState(() {
-                          _budgetMin = start;
-                          _budgetMax = end;
+                          if (start != (_budgetMin ?? InrRangeScale.min)) {
+                            _budgetMin = start;
+                          }
+                          if (end != (_budgetMax ?? InrRangeScale.max)) {
+                            _budgetMax = end;
+                          }
                         }),
                       ),
                       if (_budgetError != null)
@@ -600,23 +574,6 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                           key: const Key('tenant-profile-note'),
                           message: homiziText(context, _note!),
                         ),
-                      const SizedBox(height: 12),
-                      const SizedBox(height: 8),
-                      FilledButton.tonal(
-                        onPressed: _busy || !canQueue
-                            ? null
-                            : () => unawaited(_mockVerify()),
-                        child: Text(
-                          homiziText(context, 'Start mock verification'),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        homiziText(
-                          context,
-                          'This does not call a verification provider and does not upload a document. The server only moves the status to mock pending.',
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -625,6 +582,22 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
         ),
       ),
     );
+  }
+
+  /// What the person set, or a plain "Not set".
+  String _budgetText() {
+    final min = _budgetMin;
+    final max = _budgetMax;
+    if (min != null && max != null) {
+      return '${formatInr(min)}–${formatInr(max)}';
+    }
+    if (max != null) {
+      return 'Up to ${formatInr(max)}';
+    }
+    if (min != null) {
+      return 'From ${formatInr(min)}';
+    }
+    return 'Not set';
   }
 
   void _clearFieldErrors() {
