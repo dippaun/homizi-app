@@ -3,7 +3,7 @@
 -- this test pins both facts so a later edit that adds text or shifts a score
 -- shows up here. No SQL migration goes with this change.
 begin;
-create extension if not exists pgtap;
+create extension if not exists pgtap with schema extensions;
 select plan(11);
 
 -- private.fit_result: fixed inputs, fixed outputs (checked against the live
@@ -32,8 +32,8 @@ select ok(not exists (
   'fit_result factors carry no reason text');
 
 -- flat_fit_as against a real home: the credits a friendly reason is built from.
-select tests.create_supabase_user('s47_host');
-select tests.create_supabase_user('s47_tenant');
+select tests.create_supabase_user('s47_host', 's47_host@example.test', '+910000000471');
+select tests.create_supabase_user('s47_tenant', 's47_tenant@example.test', '+910000000472');
 insert into public.role_tenant (user_id, search_city, looking_for, budget_max_inr, preferred_localities)
 values (tests.get_supabase_uid('s47_tenant'), 'Pune', array['entire_home'], 25000, array['Kothrud']);
 
@@ -41,9 +41,10 @@ create temp table s47_ids as
 select gen_random_uuid() id, 'Kothrud' loc, 14500 rent
 union all select gen_random_uuid(), 'Baner', 26000;
 
-insert into public.properties (id, host_user_id, title, locality, city, property_type, furnishing, rent_inr, status)
+insert into public.properties (id, host_user_id, title, locality, city, property_type, furnishing, rent_inr,
+                               maintenance_inr, status, published_at, published_until)
 select id, tests.get_supabase_uid('s47_host'), 'S47 ' || loc, loc, 'Pune', 'apartment'::public.property_type,
-       (enum_range(null::public.furnishing))[1], rent, 'published'
+       'semi_furnished'::public.furnishing, rent, 0, 'published', now(), now() + interval '30 days'
   from s47_ids;
 
 create temp table s47_fit as
