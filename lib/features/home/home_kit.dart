@@ -17,6 +17,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/home/best_pick.dart';
+import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 
@@ -918,6 +919,7 @@ class KitListingCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    OfficeCommuteLine(listing: listing, compact: true),
                   ],
                 ),
               ),

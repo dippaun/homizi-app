@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_from_location.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -216,12 +217,24 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
           ],
           if (_typeIt) ...[
             const SizedBox(height: 16),
-            KitTextField(
+            PlaceAutocompleteField(
               fieldKey: const Key('location-city-input'),
-              label: 'Your city',
+              labelText: homiziText(context, 'Your city'),
               controller: _typed,
+              stackedLabel: true,
+              pickOnly: true,
+              allowTyped: true,
               textCapitalization: TextCapitalization.words,
+              includedPrimaryTypes: const ['(cities)'],
+              nearbyLocalities: catalogCitySuggestions(),
+              prefixIcon: const Icon(Icons.location_city_outlined),
               onChanged: (_) {
+                if (_message != null) {
+                  setState(() => _message = null);
+                }
+              },
+              onSelected: (place) {
+                _typed.text = catalogCityName(pickedCityName(place));
                 if (_message != null) {
                   setState(() => _message = null);
                 }

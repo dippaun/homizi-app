@@ -408,15 +408,22 @@ class LocationStep extends StatelessWidget {
           wizardAnchor(
             context,
             'building',
-            TextField(
-              key: const Key('listing-building'),
+            PlaceAutocompleteField(
+              fieldKey: const Key('listing-building'),
               controller: building,
-              textCapitalization: TextCapitalization.words,
-              decoration: listingFieldDecoration(
+              labelText: homiziText(
                 context,
                 'Tower / building name (optional)',
-                Icons.apartment_outlined,
               ),
+              stackedLabel: true,
+              allowTyped: true,
+              textCapitalization: TextCapitalization.words,
+              prefixIcon: const Icon(Icons.apartment_outlined),
+              includedPrimaryTypes: const ['establishment'],
+              biasPoint: bias,
+              onSelected: (place) {
+                building.text = shortBuildingName(place.label);
+              },
             ),
           ),
           const SizedBox(height: 12),

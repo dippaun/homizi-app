@@ -531,6 +531,13 @@ class _PlanStepperState extends State<PlanStepper> {
       case 'date':
         final raw = shown?.toString() ?? '';
         return homiziDayIso(raw) ?? (raw.isEmpty ? null : raw);
+      case 'place':
+        if (shown is Map) {
+          final area = shown['area']?.toString().trim() ?? '';
+          return area.isEmpty ? null : Map<String, Object?>.from(shown);
+        }
+        final typed = shown?.toString().trim() ?? '';
+        return typed.isEmpty ? null : typed;
       default:
         if (shown == null) {
           return null;
@@ -878,7 +885,8 @@ class _PlanStepperState extends State<PlanStepper> {
           'textarea' => _text(field, lines: 4),
           'time' => _time(field),
           'phone' => _phone(field),
-          'email' || 'place' => _text(field, lines: 1),
+          'email' => _text(field, lines: 1),
+          'place' => _place(field),
           'kyc' => _later(field, 'Verify later'),
           'photo' => _later(field, 'Add a photo later'),
           _ => _text(field, lines: 1),
@@ -1249,6 +1257,45 @@ class _PlanStepperState extends State<PlanStepper> {
           ],
         ),
       ],
+    );
+  }
+
+  /// Office or college place: Google suggestions (India). A pick sends the
+  /// place id and coordinates with the name, so commute can be measured from
+  /// the first card. Typed text is still accepted when nothing matches.
+  Widget _place(RegistrationField field) {
+    final shown = _shown(field);
+    final text = shown is Map
+        ? (shown['area']?.toString() ?? '')
+        : (shown?.toString() ?? '');
+    final controller = _controller(field.key, text);
+    final city = _cityForAreas();
+    return PlaceAutocompleteField(
+      fieldKey: Key('plan-place-${field.key}'),
+      controller: controller,
+      labelText: field.label,
+      hintText: 'Search your office or college',
+      helperText: field.help,
+      stackedLabel: true,
+      pickOnly: true,
+      allowTyped: true,
+      prefixIcon: const Icon(Icons.work_outline_rounded),
+      biasPoint: city.isEmpty ? null : cityCentreFor(city),
+      textCapitalization: TextCapitalization.words,
+      onChanged: (value) => _edit(field, value),
+      onSelected: (place) {
+        final label = place.label.trim();
+        if (place.manual || !place.hasCoordinates) {
+          _edit(field, label);
+          return;
+        }
+        _edit(field, <String, Object?>{
+          'area': label,
+          'place_id': place.placeId,
+          'latitude': place.latitude,
+          'longitude': place.longitude,
+        });
+      },
     );
   }
 

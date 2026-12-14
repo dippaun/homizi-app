@@ -15,6 +15,8 @@ import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
+import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/office/saved_office_field.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/requirements/search_setup.dart';
@@ -293,7 +295,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       genderPreference: _gender,
       occupancyPreference: _occupancyPreference,
       professions: List<String>.from(_professions),
-      workLocation: _work.text,
+      workLocation:
+          ref.read(officeRepositoryProvider).primary?.label ?? _work.text,
       commute: _commute.text,
       guestsPolicies: List<String>.from(_guests),
       amenities: _amenities.toList(),
@@ -1100,23 +1103,9 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        TextField(
-          key: const Key('requirement-work'),
-          controller: _work,
-          decoration: InputDecoration(
-            labelText: homiziText(context, 'Work or college location'),
-            hintText: homiziText(context, 'Indiranagar'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('requirement-commute'),
-          controller: _commute,
-          decoration: InputDecoration(
-            labelText: homiziText(context, 'Commute you can do'),
-            hintText: homiziText(context, 'Metro, under 40 minutes'),
-          ),
-        ),
+        // The one saved office or college (sign-up, Profile, Office screen).
+        // Shown, never asked again; a new person picks it here once.
+        const SavedOfficeField(key: Key('requirement-work')),
       ],
     );
   }

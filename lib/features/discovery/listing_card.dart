@@ -17,6 +17,7 @@ import 'package:homizi/features/discovery/verification_chip.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/listings/published_search.dart';
+import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 
 class ListingCard extends ConsumerWidget {
@@ -88,24 +89,32 @@ class ListingCard extends ConsumerWidget {
             verified: true,
           ),
       ],
-      footer: Row(
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          HostAvatar(
-            name: listing.hostDisplayName,
-            photoRef: listing.hostAvatarUrl,
-            radius: 16,
+          OfficeCommuteLine(listing: listing),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              HostAvatar(
+                name: listing.hostDisplayName,
+                photoRef: listing.hostAvatarUrl,
+                radius: 16,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  listing.hostDisplayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PosterKindBadge(kind: listingPosterKind(listing)),
+            ],
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              listing.hostDisplayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(width: 8),
-          PosterKindBadge(kind: listingPosterKind(listing)),
         ],
       ),
       actions: [

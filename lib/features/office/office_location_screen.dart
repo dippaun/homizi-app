@@ -10,6 +10,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/office/commute_reask.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/personalize/personalization.dart';
@@ -44,6 +45,11 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(maybeAskCommuteAgain(context, ref));
+      }
+    });
   }
 
   @override

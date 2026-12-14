@@ -24,6 +24,7 @@ import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/priority_keys.dart';
 import 'package:homizi/features/more/more_requests.dart';
+import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
@@ -145,6 +146,7 @@ void resetUserCaches(Ref ref) {
     ..invalidate(officeRepositoryProvider)
     ..invalidate(savedOfficeProvider)
     ..invalidate(officeRevisionProvider)
+    ..invalidate(officeCommuteProvider)
     ..invalidate(profileCreateStoreProvider)
     ..invalidate(recentlyViewedProvider)
     ..invalidate(recentSearchesProvider)

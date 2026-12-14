@@ -170,6 +170,37 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
     );
   }
 
+  /// A street picked from suggestions fills the pincode (and an empty
+  /// locality or city). The pin on the map moves only when none is set yet.
+  void _streetPicked(PlaceSuggestion place, ListingDraft draft) {
+    final formatted = (place.address ?? '').trim();
+    final route = formatted.isNotEmpty ? formatted : place.label.trim();
+    final pin = (place.postalCode ?? '').trim().isNotEmpty
+        ? place.postalCode!.trim()
+        : (RegExp(r'\b\d{6}\b').firstMatch(route)?.group(0) ?? '');
+    if (route.isNotEmpty) {
+      _street.text = route.length <= 160
+          ? route
+          : route.substring(0, 160).trimRight();
+    }
+    final locality = (place.locality ?? '').trim();
+    final city = (place.city ?? '').trim();
+    if (_locality.text.trim().isEmpty && locality.isNotEmpty) {
+      _locality.text = locality;
+    }
+    if (_city.text.trim().isEmpty && city.isNotEmpty) {
+      _city.text = city;
+    }
+    if (pin.isNotEmpty) {
+      _pin.text = pin;
+    }
+    final unpinned = draft.latitude == null || draft.longitude == null;
+    _emit(
+      latitude: unpinned ? place.latitude : draft.latitude,
+      longitude: unpinned ? place.longitude : draft.longitude,
+    );
+  }
+
   String? _searchCity(ListingDraft draft) {
     final city = draft.city.trim().isNotEmpty
         ? draft.city.trim()
@@ -235,16 +266,17 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
               : _locality.text.trim(),
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('poster-street'),
+        PlaceAutocompleteField(
+          fieldKey: const Key('poster-street'),
           controller: _street,
+          labelText: homiziText(context, 'Street'),
           textCapitalization: TextCapitalization.sentences,
-          decoration: postFieldDecoration(
-            context,
-            'Street',
-            Icons.signpost_outlined,
-          ),
+          allowTyped: true,
+          biasPoint: bias,
+          restrictToCity: _searchCity(draft),
+          prefixIcon: const Icon(Icons.signpost_outlined),
           onChanged: (value) => _emit(street: value),
+          onSelected: (place) => _streetPicked(place, draft),
         ),
         const SizedBox(height: 12),
         CityLocalityField(

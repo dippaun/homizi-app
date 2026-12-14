@@ -14,6 +14,7 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
+import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 
@@ -412,21 +413,28 @@ class _SwipeCard extends StatelessWidget {
           onPressed: busy ? null : onChat,
         ),
       ],
-      footer: Row(
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Text(
-              listing.hostDisplayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
+          OfficeCommuteLine(listing: listing, compact: true),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  listing.hostDisplayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: HomiziColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              PosterKindBadge(kind: listingPosterKind(listing)),
+            ],
           ),
-          const SizedBox(width: 8),
-          PosterKindBadge(kind: listingPosterKind(listing)),
         ],
       ),
     );
