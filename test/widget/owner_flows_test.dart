@@ -109,6 +109,9 @@ void main() {
     expect(find.text('Draft'), findsOneWidget);
     expect(find.text('Phone verified'), findsWidgets);
 
+    // Pause now sits in the More sheet of the listing card.
+    await tester.tap(find.byKey(const Key('more-demo-own-koramangala')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pause-demo-own-koramangala')));
     await tester.pumpAndSettle();
     expect(find.text('Listing paused.'), findsOneWidget);
@@ -266,9 +269,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.byKey(const Key('leads-demo-own-koramangala')),
+      find.byKey(const Key('more-demo-own-koramangala')),
       400,
     );
+    await tester.tap(find.byKey(const Key('more-demo-own-koramangala')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('leads-demo-own-koramangala')));
     await tester.pumpAndSettle();
 

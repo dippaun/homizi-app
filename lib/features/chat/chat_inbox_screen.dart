@@ -208,6 +208,9 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: _FilterChips(
+                          labels: _hostInbox
+                              ? const ['All', 'Unread', 'Read']
+                              : const ['All', 'Flatmates', 'Owners'],
                           selected: _filter,
                           counts: _counts(visible),
                           onSelected: (value) =>
@@ -287,7 +290,20 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     );
   }
 
+  /// Owners, PG owners and brokers talk to tenants about their listings.
+  /// Their inbox sorts by unread, not by flatmate vs owner.
+  bool get _hostInbox {
+    final role = ref.watch(currentRoleProvider);
+    return role == HomiziRole.host ||
+        role == HomiziRole.broker ||
+        pgOwnerActive(ref.watch(pgOwnerModeProvider));
+  }
+
   List<int> _counts(List<ConversationPreview> visible) {
+    if (_hostInbox) {
+      final unread = visible.where((row) => row.unread > 0).length;
+      return [visible.length, unread, visible.length - unread];
+    }
     final mates = visible.where(_roommateChat).length;
     return [visible.length, mates, visible.length - mates];
   }
@@ -307,16 +323,32 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
         if (!_roommateChat(row)) row,
     ];
     // UI kit (E3): one white card of rows, filtered by the chips above.
-    final rows = switch (_filter) {
-      1 => roommates,
-      2 => flats,
-      _ => [...roommates, ...flats],
-    };
-    final empty = switch (_filter) {
-      1 => 'Message someone from their profile to start one.',
-      2 => 'Message an owner, broker or PG from their listing.',
-      _ => 'Message an owner from a listing, or a flatmate from their profile.',
-    };
+    final host = _hostInbox;
+    final rows = host
+        ? switch (_filter) {
+            1 => [
+              for (final row in visible)
+                if (row.unread > 0) row,
+            ],
+            2 => [
+              for (final row in visible)
+                if (row.unread == 0) row,
+            ],
+            _ => visible,
+          }
+        : switch (_filter) {
+            1 => roommates,
+            2 => flats,
+            _ => [...roommates, ...flats],
+          };
+    final empty = host
+        ? 'Tenants who message you about a listing show up here.'
+        : switch (_filter) {
+            1 => 'Message someone from their profile to start one.',
+            2 => 'Message an owner, broker or PG from their listing.',
+            _ =>
+              'Message an owner from a listing, or a flatmate from their profile.',
+          };
     return ListView(
       key: const Key('chat-inbox-list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -325,6 +357,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
           FadeUp(
             child: _EmptyChats(
               filter: _filter,
+              host: host,
               searching: searching,
               message: searching ? 'No chats match this search.' : empty,
             ),
@@ -577,16 +610,16 @@ class _UnreadBadge extends StatelessWidget {
 
 class _FilterChips extends StatelessWidget {
   const _FilterChips({
+    required this.labels,
     required this.selected,
     required this.counts,
     required this.onSelected,
   });
 
+  final List<String> labels;
   final int selected;
   final List<int> counts;
   final ValueChanged<int> onSelected;
-
-  static const _labels = ['All', 'Flatmates', 'Owners'];
 
   @override
   Widget build(BuildContext context) {
@@ -594,7 +627,7 @@ class _FilterChips extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (var i = 0; i < _labels.length; i++)
+        for (var i = 0; i < labels.length; i++)
           PressScale(
             child: GestureDetector(
               key: Key('chat-filter-$i'),
@@ -630,7 +663,7 @@ class _FilterChips extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      homiziText(context, _labels[i]),
+                      homiziText(context, labels[i]),
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -718,11 +751,13 @@ class _SearchPill extends StatelessWidget {
 class _EmptyChats extends StatelessWidget {
   const _EmptyChats({
     required this.filter,
+    required this.host,
     required this.searching,
     required this.message,
   });
 
   final int filter;
+  final bool host;
   final bool searching;
   final String message;
 
@@ -730,6 +765,8 @@ class _EmptyChats extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = searching
         ? 'Nothing found'
+        : host
+        ? (filter == 1 ? 'Nothing unread' : 'No tenant chats yet')
         : switch (filter) {
             1 => 'No flatmate chats yet',
             2 => 'No owner chats yet',
@@ -759,7 +796,15 @@ class _EmptyChats extends StatelessWidget {
               textAlign: TextAlign.center,
               style: handoffLabel.copyWith(fontSize: 13.5, height: 1.5),
             ),
-            if (!searching) ...[
+            if (!searching && host) ...[
+              const SizedBox(height: 18),
+              PrimaryButton(
+                key: const Key('chat-empty-listings'),
+                label: homiziText(context, 'Open my listings'),
+                onPressed: () => context.go(RoutePaths.ownerDashboard),
+              ),
+            ],
+            if (!searching && !host) ...[
               const SizedBox(height: 18),
               Row(
                 children: [

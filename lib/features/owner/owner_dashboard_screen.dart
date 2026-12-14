@@ -319,6 +319,102 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     }
   }
 
+  /// Every other listing action, in one sheet.
+  Future<void> _moreActions() async {
+    final listing = widget.listing;
+    final scheme = Theme.of(context).colorScheme;
+    Widget tile(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback onTap, {
+      bool danger = false,
+    }) {
+      return ListTile(
+        key: Key('$key-${listing.id}'),
+        leading: Icon(icon, color: danger ? scheme.error : HomiziColors.ink),
+        title: Text(
+          homiziText(context, label),
+          style: TextStyle(color: danger ? scheme.error : HomiziColors.ink),
+        ),
+        onTap: () {
+          Navigator.of(context).pop();
+          onTap();
+        },
+      );
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tile(
+                'stats',
+                Icons.bar_chart,
+                'Stats',
+                () => context.push(RoutePaths.listingStats(listing.id)),
+              ),
+              tile('leads', Icons.inbox_outlined, 'Leads', () {
+                unawaited(_showLeads());
+              }),
+              tile('viewers', Icons.visibility_outlined, 'Viewers', () {
+                unawaited(_showViewers());
+              }),
+              tile(
+                'photos',
+                Icons.photo_library_outlined,
+                'Photos',
+                () => context.push(RoutePaths.photoManager),
+              ),
+              tile(
+                'visits',
+                Icons.event_outlined,
+                'Visits',
+                () => context.push(RoutePaths.hostVisits),
+              ),
+              if (canPauseListing(listing.status))
+                tile('pause', Icons.pause_circle_outline, 'Pause', () {
+                  unawaited(_act('pause'));
+                }),
+              if (canResumeListing(listing.status))
+                tile('resume', Icons.play_circle_outline, 'Resume', () {
+                  unawaited(_act('resume'));
+                }),
+              if (canMarkRented(listing.status))
+                tile('rented', Icons.key_outlined, 'Mark rented', () {
+                  unawaited(_act('mark_rented'));
+                }),
+              if (canRenewListing(listing.status))
+                tile('renew', Icons.autorenew, 'Renew', () {
+                  unawaited(_act('renew'));
+                }),
+              if (canDeleteDraft(listing.status))
+                tile(
+                  'delete-draft',
+                  Icons.delete_outline,
+                  'Delete draft',
+                  () => unawaited(_act('delete_draft')),
+                  danger: true,
+                ),
+              if (canRemoveListing(listing.status))
+                tile(
+                  'delete-listing',
+                  Icons.delete_outline,
+                  'Delete',
+                  () => unawaited(_confirmRemove()),
+                  danger: true,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _showTenants() async {
     setState(() => _busy = true);
     try {
@@ -402,7 +498,6 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
   @override
   Widget build(BuildContext context) {
     final listing = widget.listing;
-    final scheme = Theme.of(context).colorScheme;
     final detail = [
       if (listing.place.trim().isNotEmpty && listing.place.trim() != ',')
         listing.place.trim(),
@@ -430,11 +525,11 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            // One row of the actions owners use most; everything else is
+            // behind More, like market host apps (was 11 buttons).
+            child: Row(
               children: [
-                if (canEditListing(listing.status))
+                if (canEditListing(listing.status)) ...[
                   OutlinedButton(
                     onPressed: _busy
                         ? null
@@ -443,87 +538,26 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                           ),
                     child: Text(homiziText(context, 'Edit')),
                   ),
-                OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => context.push(RoutePaths.listingStats(listing.id)),
-                  child: Text(homiziText(context, 'Stats')),
-                ),
-                OutlinedButton(
-                  key: Key('viewers-${listing.id}'),
-                  onPressed: _busy ? null : () => unawaited(_showViewers()),
-                  child: Text(homiziText(context, 'Viewers')),
-                ),
-                OutlinedButton(
-                  key: Key('interested-${listing.id}'),
-                  onPressed: _busy ? null : () => unawaited(_showTenants()),
-                  child: Text(homiziText(context, 'Interested tenants')),
-                ),
-                OutlinedButton(
-                  key: Key('leads-${listing.id}'),
-                  onPressed: _busy ? null : () => unawaited(_showLeads()),
-                  child: Text(homiziText(context, 'Leads')),
-                ),
-                OutlinedButton(
-                  key: Key('photos-${listing.id}'),
-                  onPressed: _busy
-                      ? null
-                      : () => context.push(RoutePaths.photoManager),
-                  child: Text(homiziText(context, 'Photos')),
-                ),
-                OutlinedButton(
-                  key: Key('visits-${listing.id}'),
-                  onPressed: _busy
-                      ? null
-                      : () => context.push(RoutePaths.hostVisits),
-                  child: Text(homiziText(context, 'Visits')),
-                ),
-                if (canPauseListing(listing.status))
-                  OutlinedButton(
-                    key: Key('pause-${listing.id}'),
-                    onPressed: _busy ? null : () => unawaited(_act('pause')),
-                    child: Text(homiziText(context, 'Pause')),
-                  ),
-                if (canResumeListing(listing.status))
-                  OutlinedButton(
-                    key: Key('resume-${listing.id}'),
-                    onPressed: _busy ? null : () => unawaited(_act('resume')),
-                    child: Text(homiziText(context, 'Resume')),
-                  ),
-                if (canMarkRented(listing.status))
-                  OutlinedButton(
-                    key: Key('rented-${listing.id}'),
-                    onPressed: _busy
-                        ? null
-                        : () => unawaited(_act('mark_rented')),
-                    child: Text(homiziText(context, 'Mark rented')),
-                  ),
-                if (canRenewListing(listing.status))
-                  OutlinedButton(
-                    key: Key('renew-${listing.id}'),
-                    onPressed: _busy ? null : () => unawaited(_act('renew')),
-                    child: Text(homiziText(context, 'Renew')),
-                  ),
-                if (canDeleteDraft(listing.status))
-                  TextButton(
-                    key: Key('delete-draft-${listing.id}'),
-                    onPressed: _busy
-                        ? null
-                        : () => unawaited(_act('delete_draft')),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: FilledButton(
+                    key: Key('interested-${listing.id}'),
+                    onPressed: _busy ? null : () => unawaited(_showTenants()),
                     child: Text(
-                      homiziText(context, 'Delete draft'),
-                      style: TextStyle(color: scheme.error),
+                      homiziText(context, 'Interested tenants'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                if (canRemoveListing(listing.status))
-                  TextButton(
-                    key: Key('delete-listing-${listing.id}'),
-                    onPressed: _busy ? null : () => unawaited(_confirmRemove()),
-                    child: Text(
-                      homiziText(context, 'Delete'),
-                      style: TextStyle(color: scheme.error),
-                    ),
-                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  key: Key('more-${listing.id}'),
+                  tooltip: homiziText(context, 'More'),
+                  onPressed: _busy ? null : () => unawaited(_moreActions()),
+                  icon: const Icon(Icons.more_horiz),
+                ),
               ],
             ),
           ),

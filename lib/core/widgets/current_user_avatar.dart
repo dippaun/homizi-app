@@ -142,13 +142,9 @@ String currentUserName(WidgetRef ref, String contact) {
   return saved.length >= 2 ? saved : currentUserLabel(contact);
 }
 
-String currentUserLabel(String contact) {
-  final local = contact.split('@').first.trim();
-  if (local.isEmpty) {
-    return 'You';
-  }
-  return local;
-}
+/// Shown until the person saves a name. Never the email or phone: an
+/// address like "qa+tenant" is not a name and is private.
+String currentUserLabel(String contact) => 'there';
 
 /// Signed-in profile photo for tab headers.
 ///

@@ -1628,7 +1628,14 @@ Future<_ProfileFacts> _readFacts(
   if (!supabaseReady()) {
     final media = await mediaRead;
     return _ProfileFacts(
-      role: const _ProfileRole('tenant', 'Tenant'),
+      // The active role decides the page, even before the server answers.
+      role: _roleFor(
+        wire: wire,
+        pg: pg,
+        identity: const {},
+        homes: const [],
+        owner: const {},
+      ),
       name: '',
       subtitle: '',
       media: media,
@@ -1640,7 +1647,13 @@ Future<_ProfileFacts> _readFacts(
   if (id == null) {
     final media = await mediaRead;
     return _ProfileFacts(
-      role: const _ProfileRole('tenant', ''),
+      role: _roleFor(
+        wire: wire,
+        pg: pg,
+        identity: const {},
+        homes: const [],
+        owner: const {},
+      ),
       name: '',
       subtitle: '',
       media: media,
