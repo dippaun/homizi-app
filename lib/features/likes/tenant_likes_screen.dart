@@ -15,6 +15,7 @@ import 'package:homizi/core/widgets/split_section.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/chat/request_visit_action.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -72,7 +73,7 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
   Widget build(BuildContext context) {
     final liked = _likedCount(ref);
     final matched = _matchCount(ref);
-    final likedYou = ref.watch(likedYouProvider).asData?.value.length ?? 0;
+    final likedYou = ref.watch(likedYouAllProvider).asData?.value.length ?? 0;
     return MinTouchScope(
       child: HandoffScaffold(
         scaffoldKey: const Key('tenant-likes-screen'),
@@ -728,23 +729,48 @@ class _LiveMatchesPane extends ConsumerWidget {
                 _PhotoGrid(
                   children: [
                     for (final pair in homes)
-                      HandoffPhotoCard(
-                        title: pair.name,
-                        subtitle: pair.home?.title ?? pair.city,
-                        image:
-                            _fillPhoto(pair.photoRef) ??
-                            _initialTile(pair.name),
-                        onTap: () => unawaited(
-                          openProfileChat(
-                            context,
-                            ref,
-                            otherUserId: pair.otherUserId,
-                            name: pair.name,
-                            avatarUrl: pair.photoRef,
-                            listingId: pair.home?.id,
-                            listingTitle: pair.home?.title,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          HandoffPhotoCard(
+                            title: pair.name,
+                            subtitle: pair.home?.title ?? pair.city,
+                            image:
+                                _fillPhoto(pair.photoRef) ??
+                                _initialTile(pair.name),
+                            onTap: () => unawaited(
+                              openProfileChat(
+                                context,
+                                ref,
+                                otherUserId: pair.otherUserId,
+                                name: pair.name,
+                                avatarUrl: pair.photoRef,
+                                listingId: pair.home?.id,
+                                listingTitle: pair.home?.title,
+                              ),
+                            ),
                           ),
-                        ),
+                          // Only when this person owns the home you liked.
+                          if (pair.home != null &&
+                              pair.home!.hostUserId == pair.otherUserId)
+                            TextButton(
+                              key: Key('request-visit-${pair.otherUserId}'),
+                              onPressed: () => unawaited(
+                                requestVisitFromMatch(
+                                  context,
+                                  ref,
+                                  matchId: pair.id,
+                                  name: pair.name,
+                                  title: pair.home?.title,
+                                  otherUserId: pair.otherUserId,
+                                  avatar: pair.photoRef,
+                                ),
+                              ),
+                              child: Text(
+                                homiziText(context, 'Request a visit'),
+                              ),
+                            ),
+                        ],
                       ),
                   ],
                 ),

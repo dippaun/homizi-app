@@ -16,9 +16,11 @@ import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/domain/thread_state.dart';
 import 'package:homizi/features/chat/host_greeting.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
+import 'package:homizi/features/chat/request_visit_action.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/chat/visit_from_direct_chat.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -325,8 +327,45 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
     }
   }
 
+  /// The match with the owner of a home you showed interest in. Set only
+  /// when you matched with that owner, which is when a visit can be asked.
+  String? get _visitMatchId {
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    if (graph == null || _demoPerson || widget.offerVisits) {
+      return null;
+    }
+    final home = graph.homeBetween(widget.otherUserId);
+    if (home == null || home.hostUserId != widget.otherUserId) {
+      return null;
+    }
+    return graph.activeMatchIds[widget.otherUserId];
+  }
+
+  Future<void> _askForVisit(String matchId) async {
+    if (_busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await requestVisitFromMatch(
+        context,
+        ref,
+        matchId: matchId,
+        name: widget.otherName,
+        title: widget.listingTitle,
+        otherUserId: widget.otherUserId,
+        avatar: widget.avatarUrl,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final visitMatchId = _visitMatchId;
     final name = containsContactText(widget.otherName)
         ? 'Chat'
         : widget.otherName;
@@ -462,6 +501,21 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                               : () => unawaited(_offerVisitTimes()),
                           icon: const Icon(Icons.event_available_outlined),
                           label: Text(homiziText(context, 'Offer visit times')),
+                        ),
+                      ),
+                    ),
+                  if (visitMatchId != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          key: const Key('request-visit-direct'),
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(_askForVisit(visitMatchId)),
+                          icon: const Icon(Icons.event_available_outlined),
+                          label: Text(homiziText(context, 'Request a visit')),
                         ),
                       ),
                     ),

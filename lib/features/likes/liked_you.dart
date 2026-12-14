@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One person who liked you and is still waiting for your answer.
@@ -16,6 +18,7 @@ class LikedYou {
     required this.city,
     required this.host,
     required this.likedAt,
+    this.homeTitle = '',
   });
 
   factory LikedYou.fromRow(Map<String, dynamic> row) {
@@ -38,7 +41,68 @@ class LikedYou {
   /// An owner who liked your requirement, not a flatmate.
   final bool host;
   final DateTime? likedAt;
+
+  /// The home of yours they liked. Empty for a flatmate or requirement like.
+  final String homeTitle;
 }
+
+/// Everyone waiting on your answer: the people `list_liked_me` returns, plus
+/// the people who liked one of your homes (an interest on your listing).
+/// Anyone you already matched with or liked back is left out.
+List<LikedYou> mergeLikedYou(
+  List<LikedYou> fromServer,
+  SocialSnapshot graph,
+  String viewerCity,
+) {
+  final merged = [...fromServer];
+  final seen = {for (final row in fromServer) row.userId};
+  final iLiked = {
+    for (final like in graph.likes)
+      if (like.actorId == graph.selfId && like.targetType == 'user')
+        like.targetId,
+  };
+  for (final interest in graph.incomingInterests(viewerCity)) {
+    final person = interest.person;
+    if (person.id.isEmpty ||
+        person.id == graph.selfId ||
+        seen.contains(person.id) ||
+        iLiked.contains(person.id) ||
+        graph.activeMatchIds.containsKey(person.id)) {
+      continue;
+    }
+    seen.add(person.id);
+    final photo = (person.photoRef ?? '').trim();
+    merged.add(
+      LikedYou(
+        userId: person.id,
+        name: person.name.trim(),
+        avatarUrl: photo.startsWith('http') ? photo : '',
+        city: person.city.trim(),
+        host: false,
+        likedAt: interest.like.createdAt,
+        homeTitle: interest.home?.title.trim() ?? '',
+      ),
+    );
+  }
+  merged.sort((a, b) {
+    final left = a.likedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final right = b.likedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    return right.compareTo(left);
+  });
+  return merged;
+}
+
+/// The list the Liked you tab and its count show.
+final likedYouAllProvider = Provider.autoDispose<AsyncValue<List<LikedYou>>>((
+  ref,
+) {
+  final base = ref.watch(likedYouProvider);
+  final graph = ref.watch(socialGraphProvider).asData?.value;
+  final city = ref.watch(feedCityProvider);
+  return base.whenData(
+    (rows) => graph == null ? rows : mergeLikedYou(rows, graph, city),
+  );
+});
 
 /// People who liked you (`list_liked_me`), newest first. Empty when signed
 /// out or when the server has no list yet.
@@ -116,7 +180,7 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
 
   @override
   Widget build(BuildContext context) {
-    final people = ref.watch(likedYouProvider);
+    final people = ref.watch(likedYouAllProvider);
     final now = DateTime.now();
     return people.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -136,7 +200,9 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
             final person = open[index];
-            final who = person.host
+            final who = person.homeTitle.isNotEmpty
+                ? 'Liked your home, ${person.homeTitle}'
+                : person.host
                 ? 'An owner liked your requirement'
                 : 'Liked you as a flatmate';
             final place = person.city.isEmpty ? '' : ' · ${person.city}';
@@ -173,7 +239,9 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            person.name,
+                            person.name.isEmpty
+                                ? homiziText(context, 'Someone')
+                                : person.name,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 15.5,

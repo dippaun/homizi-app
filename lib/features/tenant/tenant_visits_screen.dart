@@ -7,6 +7,10 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/chat/request_visit_action.dart';
+import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
@@ -56,8 +60,89 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
     }
   }
 
+  /// Homes you matched with, where the owner can be asked for a visit.
+  List<SocialPair> _visitable() {
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    if (graph == null) {
+      return const [];
+    }
+    return [
+      for (final pair in graph.activeMatches(ref.watch(feedCityProvider)))
+        if (pair.home != null && pair.home!.hostUserId == pair.otherUserId)
+          pair,
+    ];
+  }
+
+  Future<void> _ask(SocialPair pair) async {
+    await requestVisitFromMatch(
+      context,
+      ref,
+      matchId: pair.id,
+      name: pair.name,
+      title: pair.home?.title,
+      otherUserId: pair.otherUserId,
+      avatar: pair.photoRef,
+    );
+    if (mounted) {
+      unawaited(_load());
+    }
+  }
+
+  Widget _askCards(List<SocialPair> pairs) {
+    return Column(
+      key: const Key('tenant-visits-ask'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          homiziText(context, 'Ask for a visit'),
+          style: handoffBody.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        for (final pair in pairs)
+          HandoffSection(
+            sectionKey: Key('tenant-visit-ask-${pair.otherUserId}'),
+            child: Row(
+              children: [
+                const Icon(Icons.event_available_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, pair.home!.title),
+                        style: handoffBody.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        homiziText(
+                          context,
+                          pair.home!.place.isEmpty
+                              ? 'Matched with ${pair.name}'
+                              : '${pair.home!.place} · matched with ${pair.name}',
+                        ),
+                        style: handoffLabel,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: Key('tenant-visit-request-${pair.otherUserId}'),
+                  onPressed: () => unawaited(_ask(pair)),
+                  child: Text(homiziText(context, 'Request a visit')),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final askable = _visitable();
     final visits = _activity?.visits ?? const <ActivityVisit>[];
     final upcoming = <int>[];
     final past = <int>[];
@@ -83,6 +168,24 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
               title: 'Visits unavailable',
               message: _error!,
               onRetry: () => unawaited(_load()),
+            )
+          : visits.isEmpty && askable.isNotEmpty
+          ? HandoffPage(
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    'No visits yet. Ask the owner of a home you matched with for a time.',
+                  ),
+                  style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
+                ),
+                _askCards(askable),
+                HandoffSecondaryCta(
+                  buttonKey: const Key('tenant-visits-explore'),
+                  label: homiziText(context, 'Explore homes'),
+                  onPressed: () => context.go(RoutePaths.explore),
+                ),
+              ],
             )
           : visits.isEmpty
           ? EmptyState(
@@ -120,6 +223,7 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                 else
                   for (final index in shown)
                     _VisitCard(visit: visits[index], index: index),
+                if (askable.isNotEmpty) _askCards(askable),
                 const HandoffBanner(
                   tone: HandoffTone.roommate,
                   icon: Icons.lock_outline,
