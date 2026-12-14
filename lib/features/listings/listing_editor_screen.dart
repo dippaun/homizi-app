@@ -1214,6 +1214,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                 draft: result.draft,
                 verifyLater: _verifyLater,
                 serverPublished: result.publishedByServer,
+                message: result.message,
               ),
             );
         if (!mounted) {
