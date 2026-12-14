@@ -827,9 +827,9 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
             path,
             60 * 60,
             transform: const TransformOptions(
-              width: 720,
-              height: 540,
-              quality: 70,
+              width: 1080,
+              height: 810,
+              quality: 85,
             ),
           );
       return (path, url);

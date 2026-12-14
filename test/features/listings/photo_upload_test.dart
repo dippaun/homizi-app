@@ -168,7 +168,7 @@ void main() {
   test('oversized and unsupported files are refused before upload', () {
     expect(
       listingPhotoRejection(Uint8List(maxListingPhotoBytes + 1), 'image/jpeg'),
-      'Keep each photo under 5 MB.',
+      'Keep each photo under 15 MB.',
     );
     expect(
       listingPhotoRejection(Uint8List.fromList([1]), 'image/gif'),

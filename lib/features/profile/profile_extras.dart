@@ -176,6 +176,7 @@ class ProfileMediaStore {
       source: ImageSource.gallery,
       maxWidth: 2400,
       maxHeight: 2400,
+      imageQuality: 92,
     );
     return picked?.readAsBytes();
   }

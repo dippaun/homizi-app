@@ -89,11 +89,11 @@ void main() {
     expect((left.width, left.height), (200, 400));
   });
 
-  test('the profile photo is a square PNG of at most 512 pixels', () async {
-    final out = await squareAvatarPng(_jpeg(1200, 800));
+  test('the profile photo is a square PNG of at most 1024 pixels', () async {
+    final out = await squareAvatarPng(_jpeg(1600, 1200));
     final decoded = img.decodeImage(out!)!;
-    expect(decoded.width, 512);
-    expect(decoded.height, 512);
+    expect(decoded.width, 1024);
+    expect(decoded.height, 1024);
     expect(out[1], 0x50); // P of the PNG header
   });
 

@@ -25,8 +25,9 @@ class DeviceProfileImageSource implements ProfileImageSource {
       final file = await ImagePicker().pickImage(
         source: source,
         preferredCameraDevice: CameraDevice.front,
-        maxWidth: 1200,
-        imageQuality: 80,
+        maxWidth: 2400,
+        maxHeight: 2400,
+        imageQuality: 92,
       );
       if (file == null) {
         return null;

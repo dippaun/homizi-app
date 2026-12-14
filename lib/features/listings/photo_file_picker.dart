@@ -24,8 +24,10 @@ class GalleryPhotoFilePicker implements PhotoFilePicker {
     try {
       final image = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: 2000,
-        imageQuality: 85,
+        // Photos are the product: keep a sharp original, resize only for lists.
+        maxWidth: 3200,
+        maxHeight: 3200,
+        imageQuality: 92,
       );
       if (image == null) {
         return null;

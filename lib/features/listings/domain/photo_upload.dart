@@ -35,7 +35,7 @@ abstract final class PhotoTransfer {
 const listingPhotosBucket = 'listing-photos';
 
 /// Matches the bucket file size limit in the storage migration.
-const maxListingPhotoBytes = 5 * 1024 * 1024;
+const maxListingPhotoBytes = 15 * 1024 * 1024;
 
 /// JPEG, PNG, and WebP only. MP4 is refused: the private bucket stays at
 /// 5 MB, and this app has no video player, so a 20 MB video cannot be an
@@ -67,7 +67,7 @@ String storageFailureMessage(String message) {
       lower.contains('entity too large') ||
       lower.contains('file size') ||
       lower.contains('maximum allowed')) {
-    return 'Keep each photo under 5 MB.';
+    return 'Keep each photo under 15 MB.';
   }
   if (lower.contains('mime') || lower.contains('content type')) {
     return 'Use a JPEG, PNG, or WebP photo.';
@@ -179,7 +179,7 @@ void assertListingPhotoFile(Uint8List bytes, String contentType) {
     throw const PhotoUploadRejection('That photo file is empty.');
   }
   if (bytes.length > maxListingPhotoBytes) {
-    throw const PhotoUploadRejection('Keep each photo under 5 MB.');
+    throw const PhotoUploadRejection('Keep each photo under 15 MB.');
   }
   final size = imagePixelSize(bytes);
   if (size != null && !photoMeetsMinResolution(size.$1, size.$2)) {
