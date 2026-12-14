@@ -11,9 +11,9 @@ import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
-import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -38,7 +38,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
     final located = ref.watch(locatedListingsProvider);
     final listings = homeSwipeListings(
       located,
-      scores: watchListingScores(ref, [for (final row in located) row.id]),
+      scores: watchListingOrder(ref, [for (final row in located) row.id]),
     );
     // Same two empty states #250 used on Home. Liked, saved or skipped
     // same-city homes leave the deck; other cities are never included.

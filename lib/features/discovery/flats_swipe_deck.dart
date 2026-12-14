@@ -15,13 +15,13 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby.dart';
 import 'package:homizi/features/post_analyzer/property_card_data.dart';
 import 'package:homizi/features/post_analyzer/property_match_adapter.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/search_properties/best_matches_deck.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
@@ -39,7 +39,7 @@ class FlatsSwipeScreen extends ConsumerWidget {
     final listings = homeSwipeListings(
       source,
       limit: source.length,
-      scores: watchListingScores(ref, [for (final row in source) row.id]),
+      scores: watchListingOrder(ref, [for (final row in source) row.id]),
     );
     return FadeUp(
       child: Scaffold(

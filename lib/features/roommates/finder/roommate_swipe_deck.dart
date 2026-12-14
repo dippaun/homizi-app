@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/activity/activity_chip.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
@@ -340,6 +341,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
                     ),
                     reasons: reasons,
                     viewerCity: widget.viewerCity,
+                    activity: PersonActivityChip(userId: person.id),
                     onOpen: () => widget.onOpen(person),
                     onSkip: () => unawaited(_commit(_Move.skip)),
                     onInterested: () => unawaited(_commit(_Move.interested)),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/network/offline_failure.dart';
+import 'package:homizi/features/activity/activity_ping.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/domain/thread_state.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
@@ -35,6 +36,7 @@ class SupabaseThreadGateway implements ThreadGateway {
       'p_conversation_id': conversationId,
       'p_body': trimmed,
     });
+    ActivityPing.ping();
     return _load(matchId, conversationId, ThreadCopy.serverMessage);
   }
 

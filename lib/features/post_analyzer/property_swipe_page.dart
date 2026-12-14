@@ -20,13 +20,13 @@ import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
-import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/matching/match_catalog.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby_places_preview.dart';
 import 'package:homizi/features/post_analyzer/property_card_data.dart';
 import 'package:homizi/features/post_analyzer/property_match_adapter.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/shared/widgets/homizi_property_card.dart';
 
@@ -81,7 +81,7 @@ class _PropertySwipePageState extends ConsumerState<PropertySwipePage>
     );
     final source = _source(discovery.listings);
     final visible = orderListingsByCity(source, ref.watch(feedCityProvider));
-    final scores = watchListingScores(ref, [for (final row in visible) row.id]);
+    final scores = watchListingOrder(ref, [for (final row in visible) row.id]);
     final ranked = [...visible]
       ..sort((a, b) {
         final left = scores[a.id];

@@ -10,6 +10,7 @@ import 'package:homizi/core/observability/error_reporting.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/activity/activity_ping.dart';
 import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/magic_link_session.dart';
 import 'package:homizi/features/push/push_prompt.dart';
@@ -56,9 +57,19 @@ Future<void> runHomizi(AppConfig config) async {
   PushPrompt.install(push.start);
   unawaited(push.resume());
   if (config.connectsToSupabase) {
-    Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+    final client = Supabase.instance.client;
+    // Last active: at most one touch_activity() per 5 minutes.
+    ActivityPing.install(() async {
+      if (client.auth.currentUser != null) {
+        await client.rpc<dynamic>('touch_activity');
+      }
+    });
+    ActivityPing.ping();
+    client.auth.onAuthStateChange.listen((state) {
       if (state.event == AuthChangeEvent.signedIn) {
         unawaited(push.resume());
+        ActivityPing.forget();
+        ActivityPing.ping();
       }
     });
   }

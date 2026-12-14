@@ -23,10 +23,14 @@ class RoommateDeckCard extends StatefulWidget {
     this.quiet = false,
     this.viewerCity = '',
     this.matchBadge,
+    this.activity,
     super.key,
   });
 
   final FinderPerson person;
+
+  /// "Active today" / "Active this week" chip, when the caller has one.
+  final Widget? activity;
   final int? percent;
   final List<String> reasons;
   final VoidCallback onOpen;
@@ -174,6 +178,10 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                         fontSize: 28,
                       ),
                     ),
+                    if (widget.activity != null) ...[
+                      const SizedBox(height: 6),
+                      widget.activity!,
+                    ],
                     const SizedBox(height: 8),
                     Row(
                       children: [

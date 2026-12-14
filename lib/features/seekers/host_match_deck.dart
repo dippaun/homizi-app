@@ -10,6 +10,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/activity/activity_chip.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
@@ -22,6 +23,7 @@ import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/push/push_prompt.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
@@ -115,11 +117,26 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
         }
         return right.compareTo(left);
       });
+      // Server order (deck_rank): engine score plus recent activity. Seekers
+      // not seen for 30 days are left out.
+      final ranks = await ref.read(deckRankClientProvider).rank('seeker', [
+        for (final row in local)
+          if (isUuid(row.seeker.userId)) row.seeker.userId,
+      ]);
+      final ordered = applyDeckOrder(
+        local,
+        (row) => row.seeker.userId,
+        {for (final row in ranks.values) row.id: row.rankKey},
+        hidden: {
+          for (final row in ranks.values)
+            if (!row.visible) row.id,
+        },
+      );
       if (!mounted) {
         return;
       }
       setState(() {
-        _fits = local;
+        _fits = ordered;
         _loading = false;
       });
     } on Object {
@@ -343,6 +360,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
                         badgeKey: Key('match-badge-${current.seeker.userId}'),
                       ),
                 viewerCity: current.listing.city,
+                activity: PersonActivityChip(userId: current.seeker.userId),
                 reasons: const [],
                 onOpen: () => unawaited(
                   openProfileChat(
