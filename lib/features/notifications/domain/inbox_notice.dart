@@ -102,6 +102,7 @@ String noticeSentence(String type) {
     'deposit_reminder' => 'Deposit refund reminder.',
     'photo_request' => 'Someone asked for more photos on a listing.',
     'match' => 'You have a new match.',
+    'like' => 'Someone liked your profile.',
     'message' => 'New message on a match.',
     'visit_requested' => 'Someone requested a visit.',
     'visit_accepted' => 'A visit was accepted.',

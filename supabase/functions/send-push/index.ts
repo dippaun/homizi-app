@@ -1,22 +1,21 @@
 import { adminClient, env, json, secretsEqual } from "../_shared/http.ts";
 import { fcmAccessToken } from "../_shared/fcm.ts";
 
-const titles: Record<string, string> = {
-  match: "New match on HOMIZI",
-  message: "New message on HOMIZI",
-  visit_requested: "Visit update on HOMIZI",
-  visit_accepted: "Visit update on HOMIZI",
-  visit_declined: "Visit update on HOMIZI",
-  visit_cancelled: "Visit update on HOMIZI",
-};
+// Push copy comes from public.push_payload: ids in, short words out. It
+// never carries a phone number or message text, at most a first name
+// ("New message from Priya"). It also applies notification_preferences and
+// skips a message push while the receiver is active (last 2 minutes).
 
-const bodies: Record<string, string> = {
-  match: "Open HOMIZI to see the match.",
-  message: "Open the chat in HOMIZI.",
-  visit_requested: "Open HOMIZI to see the visit.",
-  visit_accepted: "Open HOMIZI to see the visit.",
-  visit_declined: "Open HOMIZI to see the visit.",
-  visit_cancelled: "Open HOMIZI to see the visit.",
+type PushCopy = {
+  send?: boolean;
+  reason?: string;
+  user_id?: string;
+  type?: string;
+  title?: string;
+  body?: string;
+  link?: string;
+  action?: string;
+  action_label?: string;
 };
 
 Deno.serve(async (req) => {
@@ -33,10 +32,8 @@ Deno.serve(async (req) => {
     return json({ ok: true, sent: false, reason: "unconfigured" });
   }
   const payload = await req.json();
-  const userId = String(payload.user_id ?? "");
-  const type = String(payload.type ?? "");
   const notificationId = String(payload.notification_id ?? "");
-  if (!titles[type] || !userId) {
+  if (!notificationId) {
     return json({ ok: true, sent: false, reason: "ignored" });
   }
   let account: { client_email: string; private_key: string; project_id: string };
@@ -46,22 +43,27 @@ Deno.serve(async (req) => {
     return json({ ok: true, sent: false, reason: "unconfigured" });
   }
   const admin = adminClient();
-  const { data: allowed } = await admin.rpc("push_allowed", {
-    p_user_id: userId,
-    p_type: type,
+  const { data: copyRaw, error } = await admin.rpc("push_payload", {
+    p_notification_id: notificationId,
   });
-  if (allowed !== true) {
-    return json({ ok: true, sent: false, reason: "preference" });
+  const copy = (copyRaw ?? {}) as PushCopy;
+  if (error || copy.send !== true || !copy.user_id || !copy.title) {
+    return json({ ok: true, sent: false, reason: copy.reason ?? "ignored" });
   }
   const { data: tokens } = await admin
     .from("device_tokens")
     .select("token")
-    .eq("user_id", userId);
+    .eq("user_id", copy.user_id);
   const rows = tokens ?? [];
   if (rows.length === 0) {
     return json({ ok: true, sent: false, reason: "no_tokens" });
   }
   const access = await fcmAccessToken(account);
+  const base = env("PUSH_APP_URL") || "https://dippaun.github.io/homizi-app";
+  const link = base.replace(/\/$/, "") + "/#" + (copy.link ?? "/notifications");
+  const actions = copy.action && copy.action_label
+    ? [{ action: copy.action, title: copy.action_label }]
+    : undefined;
   let sent = 0;
   for (const row of rows) {
     const response = await fetch(
@@ -75,8 +77,17 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           message: {
             token: row.token,
-            notification: { title: titles[type], body: bodies[type] },
-            data: { notification_id: notificationId, type },
+            notification: { title: copy.title, body: copy.body ?? "" },
+            data: {
+              notification_id: notificationId,
+              type: copy.type ?? "",
+              link: copy.link ?? "",
+              action: copy.action ?? "",
+            },
+            webpush: {
+              fcm_options: { link },
+              notification: actions ? { actions } : undefined,
+            },
           },
         }),
       },

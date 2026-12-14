@@ -21,6 +21,7 @@ import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
+import 'package:homizi/features/push/push_prompt.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
@@ -295,6 +296,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
             targetType: 'user',
           ),
         );
+        PushPrompt.afterFirstLikeOrMatch();
         refreshFits(ref.read(fitEpochProvider.notifier));
       } on Object {
         // The card still moves on. Interest can be sent again from the profile.

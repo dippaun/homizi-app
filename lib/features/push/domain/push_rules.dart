@@ -3,8 +3,9 @@
 /// and is never sent to FCM.
 String? pushCategoryForType(String type) {
   return switch (type) {
-    'match' => 'matches',
+    'match' || 'like' => 'matches',
     'message' => 'chat',
+    'listing_interest' => 'listings',
     'visit_requested' ||
     'visit_accepted' ||
     'visit_declined' ||
@@ -20,6 +21,7 @@ String pushTitleForType(String type) {
     'matches' => 'New match on HOMIZI',
     'chat' => 'New message on HOMIZI',
     'visits' => 'Visit update on HOMIZI',
+    'listings' => 'Someone liked your home',
     _ => 'HOMIZI',
   };
 }

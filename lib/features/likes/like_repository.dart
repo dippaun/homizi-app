@@ -5,6 +5,7 @@ import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
+import 'package:homizi/features/push/push_prompt.dart';
 
 /// One `create_interest` / `create_mutual_match` / `undo_last_interest` call.
 typedef LikeRpc =
@@ -157,6 +158,7 @@ class LikeRepository {
           message: interestErrorMessage(interest.error),
         );
       }
+      PushPrompt.afterFirstLikeOrMatch();
       final idempotent = _idempotent(raw);
       var matchId = interest.matchId;
       if (matchId == null && isUuid(otherUserId)) {
