@@ -1,4 +1,4 @@
--- Down for 20261215120000_one_office_source.sql. Loses nothing: the old
+-- Down for 20261214211412_one_office_source.sql. Loses nothing: the old
 -- columns were kept in step, so role_tenant.organisation_name still has every name.
 drop trigger if exists profiles_company_to_office on public.profiles;
 drop trigger if exists role_tenant_org_to_office on public.role_tenant;

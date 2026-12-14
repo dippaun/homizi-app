@@ -1,7 +1,9 @@
 # One office/college place per person (HOM-93 plan, DRAFT)
 
-Status: plan only. Nothing is applied, merged or deployed. Deep must say yes to
-each migration below. Scoring (flat_fit, flatmate_fit, seeker_fit_for_host) is
+Status: approved by Deep on 15 Dec 2026 and applied to the database
+(versions 20261214211412 and 20261214211416). The 11 offices on the old defaults
+are asked once more (member_app_state key homizi.commute_reask). Flatmate cards
+show no office-to-office distance. Scoring (flat_fit, flatmate_fit, seeker_fit_for_host) is
 not changed; it already reads the primary office row.
 
 ## 1. Audit (your database, read-only SELECTs, counts only)
@@ -84,14 +86,14 @@ place label into it.
 
 ## 3. Migrations needing Deep's yes (supabase/pending/)
 
-1. `20261215120000_one_office_source.sql`: add the column, backfill 23 names,
+1. `20261214211412_one_office_source.sql`: add the column, backfill 23 names,
    point the engine's "Company or college" field at it (asked_for unchanged,
    so sign-up asks the same questions), add `save_my_office`, replace the
    office branch of `save_linked_registration_answer`, add the mirror triggers.
-   Down: `supabase/rollback/20261215120000_one_office_source_down.sql`.
-2. `20261215121000_office_commute_cache.sql`: cache table (own rows, read-only
+   Down: `supabase/rollback/20261214211412_one_office_source_down.sql`.
+2. `20261214211416_office_commute_cache.sql`: cache table (own rows, read-only
    for the app), `commute_to_my_office`, `save_measured_commute`.
-   Down: `supabase/rollback/20261215121000_office_commute_cache_down.sql`.
+   Down: `supabase/rollback/20261214211416_office_commute_cache_down.sql`.
 
 Tests: `supabase/pending/tests/S48_one_office_source.sql` (not run; needs CI
 once the migrations are approved).
