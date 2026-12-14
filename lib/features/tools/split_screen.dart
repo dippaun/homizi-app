@@ -470,8 +470,6 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
               controller: _locality,
               labelText: homiziText(context, 'Locality'),
               stackedLabel: true,
-              pickOnly: true,
-              allowTyped: true,
               textCapitalization: TextCapitalization.words,
               prefixIcon: const Icon(Icons.place_outlined),
               nearbyLocalities: [
