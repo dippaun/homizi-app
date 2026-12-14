@@ -2195,6 +2195,34 @@ abstract final class RegistrationRepository {
   /// Saves the tenant's own yes or no to "find me as a flatmate". It writes
   /// that one flag only. What the tenant is looking for stays exactly as they
   /// answered it, because the finder lists every opted-in tenant.
+  /// Saves "About me" on the person's own role row: `role_tenant.about_me`
+  /// for a tenant, `role_owner.bio` for an owner. Returns null when saved,
+  /// else a sentence to show.
+  static Future<String?> saveAbout(String role, String text) async {
+    final id = userId;
+    final client = _client;
+    if (id == null || client == null) {
+      return 'Sign in to save About me.';
+    }
+    final (table, column) = role == 'owner'
+        ? ('role_owner', 'bio')
+        : ('role_tenant', 'about_me');
+    try {
+      await client
+          .from(table)
+          .update({column: text.isEmpty ? null : text})
+          .eq('user_id', id);
+      return null;
+    } on Object catch (error) {
+      final lower = error.toString().toLowerCase();
+      if (lower.contains('contact')) {
+        return 'Remove phone numbers, emails and links, then save.';
+      }
+      debugPrint('saveAbout: $error');
+      return 'About me did not save. Try again.';
+    }
+  }
+
   static Future<void> setRoommateSeeker(bool posted) async {
     final id = userId;
     final client = _client;

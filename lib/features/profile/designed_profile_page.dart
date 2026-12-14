@@ -402,7 +402,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       (facts.name.trim().isNotEmpty, 'Add your name'),
       (photos > 0 || facts.avatarUrl.isNotEmpty, 'Add a profile photo'),
       (photos >= 3, 'Add at least 3 photos'),
-      (facts.about.trim().isNotEmpty, 'Fill in About me'),
+      // Only tenants and owners have an About me field to fill in.
+      if (facts.role.wire == 'tenant' || facts.role.wire == 'owner')
+        (facts.about.trim().isNotEmpty, 'Fill in About me'),
       if (facts.role.wire == 'tenant') ...[
         (answered > 0, 'Answer one profile question'),
         (facts.habitRows.isNotEmpty, 'Add your habits'),
@@ -555,7 +557,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         _section('My answers'),
         _prompts(facts, editing: true),
         _section('About me'),
-        _card(facts.aboutRows),
+        _aboutEditor(facts),
+        _card([
+          for (final row in facts.aboutRows)
+            if (row.$1 != 'About me') row,
+        ]),
         if (facts.habitRows.isNotEmpty) ...[
           _section('My habits'),
           _card(facts.habitRows),
@@ -563,7 +569,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       ],
       if (facts.role.wire == 'owner' || facts.role.wire == 'broker') ...[
         _section('About me'),
-        _card(facts.aboutRows),
+        if (facts.role.wire == 'owner') _aboutEditor(facts),
+        _card([
+          for (final row in facts.aboutRows)
+            if (row.$1 != 'About me' || facts.role.wire != 'owner') row,
+        ]),
         _section('My listings'),
         for (final home in facts.listings) _home(home),
         _addListing(facts.role.wire),
@@ -660,7 +670,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             style: TextStyle(color: HomiziColors.muted, fontSize: 12),
           ),
         ),
-      if (_photoUrls(facts).isNotEmpty)
+      if (facts.role.wire != 'tenant' && _photoUrls(facts).isNotEmpty)
         Padding(
           key: facts.media.photos.length > 1
               ? const Key('profile-more-photos')
@@ -677,20 +687,84 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           child: _aboutCard(facts.about.trim()),
         ),
       if (widget.visitor) _fits(facts),
-      for (final section in facts.sections)
-        _FactReveal(
-          key: Key('profile-section-${section.title.toLowerCase()}'),
-          index: shown++,
-          child: _factCard(section),
-        ),
-      for (final prompt in facts.media.prompts) ...[
-        if (prompt.answer.trim().isNotEmpty) _promptCard(prompt),
-      ],
+      ..._interleaved(facts, () => shown++),
       if (facts.listings.isNotEmpty) ...[
         _section('Listings'),
         for (final home in facts.listings) _home(home),
       ],
     ];
+  }
+
+  /// Tenant profile order: photo 1 + prompt 1, Habits, photo 2 + prompt 2,
+  /// Work and languages, photo 3 + prompt 3, Looking for, then the rest.
+  /// Other roles keep their sections, then their answered prompts.
+  List<Widget> _interleaved(_ProfileFacts facts, int Function() next) {
+    final urls = _photoUrls(facts);
+    final prompts = [
+      for (final prompt in facts.media.prompts)
+        if (prompt.answer.trim().isNotEmpty) prompt,
+    ];
+    final sections = [...facts.sections];
+    Widget sectionCard(_FactSection section) => _FactReveal(
+      key: Key('profile-section-${section.title.toLowerCase()}'),
+      index: next(),
+      child: _factCard(section),
+    );
+    List<Widget> take(String title) {
+      final at = sections.indexWhere((s) => s.title == title);
+      if (at < 0) {
+        return const [];
+      }
+      return [sectionCard(sections.removeAt(at))];
+    }
+
+    Widget? pair(int i) {
+      final photo = i < urls.length ? urls[i] : null;
+      final prompt = i < prompts.length ? prompts[i] : null;
+      if (photo == null && prompt == null) {
+        return null;
+      }
+      return _PhotoPromptCard(
+        key: Key('profile-pair-$i'),
+        photo: photo,
+        photos: urls,
+        photoIndex: i,
+        question: prompt?.question ?? '',
+        answer: prompt?.answer.trim() ?? '',
+      );
+    }
+
+    if (facts.role.wire != 'tenant') {
+      return [
+        for (final section in sections) sectionCard(section),
+        for (final prompt in prompts)
+          _PhotoPromptCard(
+            photo: null,
+            photos: const [],
+            photoIndex: -1,
+            question: prompt.question,
+            answer: prompt.answer.trim(),
+          ),
+      ];
+    }
+    final out = <Widget>[
+      ?pair(0),
+      ...take('Habits'),
+      ?pair(1),
+      ...take('Work and languages'),
+      ?pair(2),
+      ...take('Looking for'),
+      for (final section in sections) sectionCard(section),
+    ];
+    // Anything past the third photo or prompt.
+    final extra = urls.length > prompts.length ? urls.length : prompts.length;
+    for (var i = 3; i < extra; i++) {
+      final card = pair(i);
+      if (card != null) {
+        out.add(card);
+      }
+    }
+    return out;
   }
 
   Widget _aboutCard(String about) {
@@ -1592,45 +1666,82 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return const SizedBox.shrink();
     }
     final canEdit = !widget.visitor && _edit;
-    final card = Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            question,
-            style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            (current ?? '').isEmpty ? 'Add an answer' : current!,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w700,
-              color: HomiziColors.ink,
-            ),
-          ),
-        ],
-      ),
+    // The prompt is asked the way visitors see it: its own card, with the
+    // photo in the same position (1st prompt, 1st photo, and so on).
+    final order = profilePromptQuestions.keys.toList().indexOf(key);
+    final urls = _photoUrls(facts);
+    final photo = order >= 0 && order < urls.length ? urls[order] : null;
+    final answer = (current ?? '').trim();
+    return _PhotoPromptCard(
+      key: Key('profile-prompt-card-$key'),
+      photo: photo,
+      photos: urls,
+      photoIndex: order,
+      question: question,
+      answer: answer.isEmpty ? 'Add an answer' : answer,
+      placeholder: answer.isEmpty,
+      onTap: canEdit
+          ? () => unawaited(_editPrompt(key, question, current ?? ''))
+          : null,
     );
+  }
+
+  /// "About me" in edit mode: always shown, so it can be added or changed.
+  Widget _aboutEditor(_ProfileFacts facts) {
+    final about = facts.about.trim();
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: glassCardDecoration(radius: 16),
-        child: canEdit
-            ? Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  key: Key('profile-prompt-card-$key'),
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () =>
-                      unawaited(_editPrompt(key, question, current ?? '')),
-                  child: card,
+      child: Material(
+        color: HomiziColors.clear,
+        child: InkWell(
+          key: const Key('profile-about-edit'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => unawaited(_editAbout(facts)),
+          child: Ink(
+            decoration: glassCardDecoration(radius: 16),
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    about.isEmpty
+                        ? 'Add a few lines about you: what you do, what you enjoy, how you live.'
+                        : about,
+                    style: TextStyle(
+                      color: about.isEmpty
+                          ? HomiziColors.muted
+                          : HomiziColors.ink,
+                      height: 1.35,
+                    ),
+                  ),
                 ),
-              )
-            : card,
+                const SizedBox(width: 8),
+                Icon(
+                  about.isEmpty ? Icons.add : Icons.edit_outlined,
+                  size: 18,
+                  color: HomiziColors.logoOrange,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
+  }
+
+  Future<void> _editAbout(_ProfileFacts facts) async {
+    final saved = await showHomiziSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HomiziColors.white,
+      builder: (_) =>
+          _AboutEditorSheet(role: facts.role.wire, current: facts.about.trim()),
+    );
+    if (saved == true && mounted) {
+      setState(() => _loading = true);
+      unawaited(_load());
+    }
   }
 
   /// Adds or edits one "My answers" prompt. Saves through the existing
@@ -1651,37 +1762,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       setState(() => _loading = true);
       unawaited(_load());
     }
-  }
-
-  Widget _promptCard(ProfilePromptAnswer prompt) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: DecoratedBox(
-        decoration: glassCardDecoration(radius: 16),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                prompt.question,
-                style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                prompt.answer,
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: HomiziColors.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   /// The other photos, side by side. Each keeps the shape it was cropped to.
@@ -2647,6 +2727,207 @@ class _PromptEditorSheetState extends State<_PromptEditorSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One photo and one prompt answer as a single card. The question is set
+/// at twice the size of the answer.
+class _PhotoPromptCard extends StatelessWidget {
+  const _PhotoPromptCard({
+    required this.photo,
+    required this.photos,
+    required this.photoIndex,
+    required this.question,
+    required this.answer,
+    this.placeholder = false,
+    this.onTap,
+    super.key,
+  });
+
+  final String? photo;
+  final List<String> photos;
+  final int photoIndex;
+  final String question;
+  final String answer;
+  final bool placeholder;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasText = question.trim().isNotEmpty || answer.trim().isNotEmpty;
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (photo != null)
+          GestureDetector(
+            onTap: onTap != null
+                ? null
+                : () => unawaited(
+                    openProfilePhotoViewer(
+                      context,
+                      urls: photos,
+                      start: photoIndex,
+                    ),
+                  ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.vertical(
+                top: const Radius.circular(18),
+                bottom: Radius.circular(hasText ? 0 : 18),
+              ),
+              child: AspectRatio(
+                aspectRatio: 4 / 5,
+                child: ProfilePhoto(url: photo!),
+              ),
+            ),
+          ),
+        if (hasText)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (question.trim().isNotEmpty)
+                  Text(
+                    question,
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 26,
+                      height: 1.2,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                if (answer.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    answer,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: placeholder
+                          ? HomiziColors.muted
+                          : HomiziColors.ink,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Material(
+        color: HomiziColors.clear,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Ink(decoration: glassCardDecoration(radius: 18), child: body),
+        ),
+      ),
+    );
+  }
+}
+
+/// Adds or edits "About me". Saves to the person's own role row.
+class _AboutEditorSheet extends StatefulWidget {
+  const _AboutEditorSheet({required this.role, required this.current});
+
+  final String role;
+  final String current;
+
+  @override
+  State<_AboutEditorSheet> createState() => _AboutEditorSheetState();
+}
+
+class _AboutEditorSheetState extends State<_AboutEditorSheet> {
+  late final TextEditingController _text = TextEditingController(
+    text: widget.current,
+  );
+  var _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final text = _text.text.trim();
+    final limit = widget.role == 'owner' ? 280 : 500;
+    if (text.length > limit) {
+      setState(() => _error = 'Keep it under $limit characters.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await RegistrationRepository.saveAbout(widget.role, text);
+    if (!mounted) {
+      return;
+    }
+    if (error != null) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        key: const Key('profile-about-sheet'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'About me',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              color: HomiziColors.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'No phone numbers, emails or links.',
+            style: TextStyle(color: HomiziColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('profile-about-input'),
+            controller: _text,
+            maxLines: 5,
+            maxLength: widget.role == 'owner' ? 280 : 500,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText:
+                  'Software engineer, early riser, love cooking on weekends.',
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('profile-about-save'),
+            onPressed: _busy ? null : () => unawaited(_save()),
+            child: Text(_busy ? 'Saving…' : 'Save'),
+          ),
+        ],
       ),
     );
   }
