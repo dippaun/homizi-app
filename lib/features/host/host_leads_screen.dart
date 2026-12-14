@@ -168,7 +168,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     final lead = row.lead;
     return switch (_tab) {
       1 => lead.kind != 'visit' && lead.status == 'replied',
-      2 => lead.kind == 'visit',
+      2 => lead.kind == 'visit' || ownerLeadIsBooked(lead.status),
       3 => lead.status == 'closed',
       _ => lead.kind != 'visit' && lead.status == 'new',
     };
@@ -189,7 +189,12 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
           (row) => row.lead.kind != 'visit' && row.lead.status == 'replied',
         )
         .length;
-    final visits = _rows.where((row) => row.lead.kind == 'visit').length;
+    final visits = _rows
+        .where(
+          (row) =>
+              row.lead.kind == 'visit' || ownerLeadIsBooked(row.lead.status),
+        )
+        .length;
     final closed = _rows.where((row) => row.lead.status == 'closed').length;
     final visible = _loading ? const <HostLeadRow>[] : _visible();
     return HandoffScaffold(
@@ -304,7 +309,7 @@ class _LeadTile extends StatelessWidget {
             children: [
               HandoffPill(
                 label: ownerLeadStatusLabel(lead.status),
-                tone: lead.status == 'replied'
+                tone: lead.status == 'replied' || ownerLeadIsBooked(lead.status)
                     ? HandoffTone.success
                     : HandoffTone.caution,
               ),
