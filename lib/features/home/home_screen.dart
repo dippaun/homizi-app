@@ -17,8 +17,10 @@ import 'package:homizi/features/home/home_role_section.dart';
 import 'package:homizi/features/office/commute_reask.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
+import 'package:homizi/features/roommates/roommate_home.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -66,16 +68,26 @@ class HomeScreen extends ConsumerWidget {
             body: HomiziErrorBoundary(
               child: SafeArea(
                 bottom: false,
-                child: CommuteReaskTrigger(
-                  child: KitHome(
-                    signedIn: signedIn,
-                    onNotifications: () => openAccountPath(
-                      context,
-                      ref.read(sessionProvider),
-                      RoutePaths.notifications,
-                    ),
-                  ),
-                ),
+                // Looking for a flatmate only: a Home with roommate things
+                // only (Homi House, open beds, roommates). No flats.
+                child: ref.watch(flatmateModeProvider)
+                    ? RoommateHome(
+                        onNotifications: () => openAccountPath(
+                          context,
+                          ref.read(sessionProvider),
+                          RoutePaths.notifications,
+                        ),
+                      )
+                    : CommuteReaskTrigger(
+                        child: KitHome(
+                          signedIn: signedIn,
+                          onNotifications: () => openAccountPath(
+                            context,
+                            ref.read(sessionProvider),
+                            RoutePaths.notifications,
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),
