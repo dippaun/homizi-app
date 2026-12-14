@@ -379,7 +379,9 @@ class RoommateRequirementsSavedScreen extends ConsumerWidget {
               SavedField(
                 label: 'Budget',
                 icon: Icons.currency_rupee,
-                value: '₹${ask.budgetMin} – ₹${ask.budgetMax}',
+                value: ask.budgetMin > 0
+                    ? '₹${ask.budgetMin} – ₹${ask.budgetMax}'
+                    : 'Up to ₹${ask.budgetMax}',
               ),
             if (looking.isNotEmpty)
               SavedField(
