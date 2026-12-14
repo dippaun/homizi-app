@@ -26,6 +26,28 @@ enum KitHomeKind { rooms, flats, pgs, flatmates }
 /// How the Top matches row is ordered.
 enum KitHomeSort { fit, newest, price }
 
+/// Newest published first. A home with no published date goes last and keeps
+/// the order it had.
+List<Listing> newestFirst(List<Listing> homes) {
+  final indexed = [for (var i = 0; i < homes.length; i++) (i, homes[i])]
+    ..sort((a, b) {
+      final left = a.$2.publishedAt;
+      final right = b.$2.publishedAt;
+      if (left == null && right == null) {
+        return a.$1.compareTo(b.$1);
+      }
+      if (left == null) {
+        return 1;
+      }
+      if (right == null) {
+        return -1;
+      }
+      final byDate = right.compareTo(left);
+      return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+    });
+  return [for (final entry in indexed) entry.$2];
+}
+
 bool _isPg(Listing l) => l.pg != null || l.propertyType == 'pg';
 
 bool _isRoom(Listing l) =>
@@ -77,27 +99,10 @@ class _KitHomeState extends ConsumerState<KitHome> {
       case KitHomeSort.fit:
         break;
       case KitHomeSort.newest:
-        // Newest published first. A home with no published date goes last and
-        // keeps the order it had.
-        final indexed = [for (var i = 0; i < list.length; i++) (i, list[i])]
-          ..sort((a, b) {
-            final left = a.$2.publishedAt;
-            final right = b.$2.publishedAt;
-            if (left == null && right == null) {
-              return a.$1.compareTo(b.$1);
-            }
-            if (left == null) {
-              return 1;
-            }
-            if (right == null) {
-              return -1;
-            }
-            final byDate = right.compareTo(left);
-            return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
-          });
+        final sorted = newestFirst(list);
         list
           ..clear()
-          ..addAll([for (final entry in indexed) entry.$2]);
+          ..addAll(sorted);
       case KitHomeSort.price:
         list.sort((a, b) => a.rentInr.compareTo(b.rentInr));
     }
