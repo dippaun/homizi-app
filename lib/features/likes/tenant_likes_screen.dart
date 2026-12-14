@@ -302,9 +302,13 @@ class _LikedPane extends ConsumerWidget {
                     card(
                       HandoffPhotoCard(
                         title: person.name,
-                        subtitle:
-                            '${person.field} · ${person.seeker.localityLabel}',
-                        image: _fillPhoto(person.seeker.photoRef),
+                        subtitle: [
+                          person.field.trim(),
+                          person.seeker.localityLabel.trim(),
+                        ].where((part) => part.isNotEmpty).join(' · '),
+                        image:
+                            _fillPhoto(person.seeker.photoRef) ??
+                            _initialTile(person.name),
                         badge: FlatmateFitBadge(userId: person.id),
                         onTap: () =>
                             context.push(RoutePaths.roommatePerson(person.id)),
@@ -394,9 +398,13 @@ class _MatchesPane extends ConsumerWidget {
                     card(
                       HandoffPhotoCard(
                         title: person.name,
-                        subtitle:
-                            '${person.field} · ${person.seeker.localityLabel}',
-                        image: _fillPhoto(person.seeker.photoRef),
+                        subtitle: [
+                          person.field.trim(),
+                          person.seeker.localityLabel.trim(),
+                        ].where((part) => part.isNotEmpty).join(' · '),
+                        image:
+                            _fillPhoto(person.seeker.photoRef) ??
+                            _initialTile(person.name),
                         badge: FlatmateFitBadge(userId: person.id),
                         onTap: () => unawaited(
                           openProfileChat(
@@ -405,7 +413,6 @@ class _MatchesPane extends ConsumerWidget {
                             otherUserId: person.id,
                             name: person.name,
                             avatarUrl: person.seeker.photoRef,
-                            listingTitle: person.field,
                             profilePath: RoutePaths.roommatePerson(person.id),
                           ),
                         ),
@@ -755,6 +762,24 @@ class _PhotoGrid extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A person with no photo: their initial on a brand surface, never a stock face.
+Widget _initialTile(String name) {
+  final trimmed = name.trim();
+  return ColoredBox(
+    color: HomiziColors.accentWash,
+    child: Center(
+      child: Text(
+        trimmed.isEmpty ? '?' : trimmed.substring(0, 1).toUpperCase(),
+        style: const TextStyle(
+          color: HomiziColors.accent,
+          fontSize: 38,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
 }
 
 Widget? _fillPhoto(String? ref) {

@@ -4,7 +4,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
-import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// One entry on the Roommate tab. The home card stays on the finder.
@@ -226,36 +225,45 @@ class FindRoomieButton extends StatelessWidget {
 class FindRoomiePhoto extends StatelessWidget {
   const FindRoomiePhoto({
     required this.reference,
+    this.name = '',
     this.height = 220,
     super.key,
   });
 
   final String? reference;
+  final String name;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     final path = reference?.trim() ?? '';
-    final fallback = homiziFallbackPhoto(path, person: true);
-    final child = path.startsWith('assets/')
+    final letter = name.trim().isEmpty
+        ? '?'
+        : name.trim().substring(0, 1).toUpperCase();
+    // No stock faces: the person's initial stands in for a missing photo.
+    final initial = ColoredBox(
+      color: HomiziColors.accentWash,
+      child: Center(
+        child: Text(
+          letter,
+          style: const TextStyle(
+            color: HomiziColors.accent,
+            fontSize: 56,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+    final child =
+        path.startsWith('assets/') && !path.startsWith('assets/avatars/')
         ? Image.asset(
             path,
             fit: BoxFit.cover,
             width: double.infinity,
             height: height,
-            errorBuilder: (context, error, stackTrace) => Image.asset(
-              fallback,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: height,
-            ),
+            errorBuilder: (context, error, stackTrace) => initial,
           )
-        : Image.asset(
-            fallback,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: height,
-          );
+        : initial;
     return SizedBox(height: height, width: double.infinity, child: child);
   }
 }

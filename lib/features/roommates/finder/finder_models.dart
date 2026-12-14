@@ -978,9 +978,17 @@ List<String> finderHabitLabels(FinderPerson person) {
     _drinkLabel(person.drinking),
     if ((person.traits.pets ?? '') == 'ok' || person.traits.pets == 'has')
       'Pet Friendly',
-    if (person.traits.wfh == 'home') 'Work from Home',
-    if ((person.traits.cleanliness ?? 0) >= 4) 'Clean & Organized',
+    // The saved answers, not a rule of ours that turns them into a label.
+    if ((person.traits.wfh ?? '').isNotEmpty)
+      'Work: ${_titleCase(person.traits.wfh!)}',
+    if (person.traits.cleanliness != null)
+      'Tidiness ${person.traits.cleanliness} of 5',
   ].where((label) => label.isNotEmpty).toList();
+}
+
+String _titleCase(String value) {
+  final text = value.replaceAll('_', ' ').trim();
+  return text.isEmpty ? '' : '${text[0].toUpperCase()}${text.substring(1)}';
 }
 
 String _dietLabel(String? food) => RegistrationCodec.foodChipLabel(food);

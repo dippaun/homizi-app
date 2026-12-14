@@ -80,7 +80,11 @@ class _Body extends ConsumerWidget {
           borderRadius: BorderRadius.circular(24),
           child: Stack(
             children: [
-              FindRoomiePhoto(reference: person.photoRef, height: 280),
+              FindRoomiePhoto(
+                reference: person.photoRef,
+                name: person.name,
+                height: 280,
+              ),
               Positioned(
                 top: 12,
                 right: 12,

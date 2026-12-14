@@ -23,12 +23,12 @@ void main() {
   });
 
   test(
-    'a missing photo uses a stable bundled avatar and does not invent a saved photo',
+    'a missing photo gives no stock face, so the card draws the initial',
     () {
-      final first = placeholderAvatarFor('user-meera');
-      final again = placeholderAvatarFor('user-meera');
-      expect(first, again);
-      expect(first, startsWith('assets/avatars/avatar_'));
+      expect(
+        placeholderAvatarFor('user-meera'),
+        placeholderAvatarFor('user-meera'),
+      );
       expect(
         personPortrait(
           personId: 'user-meera',
@@ -36,7 +36,14 @@ void main() {
         ),
         'https://cdn.example/me.jpg',
       );
-      expect(personPortrait(personId: 'user-meera'), first);
+      expect(personPortrait(personId: 'user-meera'), isEmpty);
+      expect(
+        personPortrait(
+          personId: 'user-meera',
+          photoRef: 'assets/avatars/avatar_02.webp',
+        ),
+        isEmpty,
+      );
     },
   );
 

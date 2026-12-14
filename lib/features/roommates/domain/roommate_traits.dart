@@ -17,6 +17,7 @@ class RoommateTraits {
     this.smoking,
     this.smokings = const [],
     this.smokingDealbreaker = false,
+    this.drinking,
     this.pets,
     this.petChoices = const [],
     this.petsDealbreaker = false,
@@ -63,6 +64,9 @@ class RoommateTraits {
   final String? smoking;
   final List<String> smokings;
   final bool smokingDealbreaker;
+
+  /// no, occasional, or yes. Display only; null when never answered.
+  final String? drinking;
 
   /// none, has, or ok.
   final String? pets;

@@ -28,9 +28,12 @@ class RoommateMatchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = person.name.trim();
-    final title = name.isEmpty
-        ? '${person.seeker.age}'
-        : '$name, ${person.seeker.age}';
+    final age = person.seeker.age;
+    final title = age <= 0
+        ? name
+        : name.isEmpty
+        ? '$age'
+        : '$name, $age';
     final place = person.seeker.localityLabel.trim();
     final field = person.field.trim();
     final subtitle = [

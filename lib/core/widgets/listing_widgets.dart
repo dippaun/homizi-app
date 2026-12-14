@@ -17,8 +17,13 @@ class ListingPhoto extends StatelessWidget {
     this.fallbackAsset,
     this.alignment = Alignment.center,
     this.heroTag,
+    this.initialLetter,
     super.key,
   });
+
+  /// A person's initial, drawn instead of a stock picture when the photo is
+  /// missing or fails to load.
+  final String? initialLetter;
 
   final String? asset;
 
@@ -159,6 +164,22 @@ class ListingPhoto extends StatelessWidget {
 
   /// A real photo when one was supplied. Otherwise a bundled home frame.
   Widget _standIn() {
+    final letter = initialLetter;
+    if (letter != null) {
+      return ColoredBox(
+        color: HomiziColors.accentWash,
+        child: Center(
+          child: Text(
+            letter,
+            style: const TextStyle(
+              color: HomiziColors.accent,
+              fontWeight: FontWeight.w700,
+              fontSize: 34,
+            ),
+          ),
+        ),
+      );
+    }
     final supplied = fallbackAsset?.trim();
     final fallback = supplied != null && photoKind(supplied) == PhotoKind.asset
         ? supplied

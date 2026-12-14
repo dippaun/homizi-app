@@ -46,7 +46,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('tenant-bio')), 'Quiet weeks.');
     expect(find.byType(RangeSlider), findsOneWidget);
     expect(find.text('Budget minimum (INR)'), findsNothing);
-    expect(find.text('₹12,000 – ₹35,000'), findsOneWidget);
+    // Nothing is set yet, so no preset is shown as the person's budget.
+    expect(find.text('Not set'), findsOneWidget);
+    expect(find.text('Start mock verification'), findsNothing);
     final slider = tester.widget<RangeSlider>(
       find.byKey(const Key('tenant-budget-slider')),
     );
@@ -75,5 +77,48 @@ void main() {
     expect(saved.preferences.localities, ['Koramangala', 'HSR']);
     expect(saved.preferences.propertyTypes, ['apartment']);
     expect(find.textContaining('Profile saved'), findsOneWidget);
+  });
+
+  testWidgets('saving without touching the budget never saves a preset', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final accounts = DemoAccountGateway();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(
+              environment: AppEnvironment.dev,
+              supabaseUrl: '',
+              supabaseAnonKey: '',
+              policyVersion: '2026-10-11-draft',
+            ),
+          ),
+          accountGatewayProvider.overrideWith((ref) => accounts),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: const TenantProfileScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('tenant-display-name')),
+      'Ananya',
+    );
+    await tester.ensureVisible(find.byKey(const Key('save-tenant-profile')));
+    await tester.tap(find.byKey(const Key('save-tenant-profile')));
+    await tester.pumpAndSettle();
+
+    final saved = await accounts.loadTenantProfile();
+    expect(saved.displayName, 'Ananya');
+    expect(saved.preferences.budgetMinInr, isNull);
+    expect(saved.preferences.budgetMaxInr, isNull);
   });
 }

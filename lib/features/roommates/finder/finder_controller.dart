@@ -640,9 +640,10 @@ FinderPerson finderPersonFromSeeker(RoommateSeeker seeker) {
   final photo = seeker.photoRef?.trim() ?? '';
   return FinderPerson(
     seeker: seeker,
-    group: profession.isEmpty ? 'Other' : profession,
-    field: profession.isEmpty ? 'Roommate' : profession,
-    drinking: '',
+    // Empty when the person never said: nothing is made up for the card.
+    group: profession,
+    field: profession,
+    drinking: seeker.traits.drinking ?? '',
     lookingFor: seeker.seekingRole,
     education: '',
     hometown: '',
