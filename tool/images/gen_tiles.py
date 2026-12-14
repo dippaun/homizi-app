@@ -50,7 +50,7 @@ for name, subject in TILES.items():
             f.write(base64.b64decode(img["data"]))
         print(f"{name}: ok")
     except urllib.error.HTTPError as e:
-        msg = e.read().decode(errors="replace")[:300].replace(KEY, "***")
+        msg = e.read().decode(errors="replace")[:1500].replace(KEY, "***")
         print(f"{name}: HTTP {e.code} {msg}")
         failed.append(name)
     except Exception as e:  # noqa: BLE001
