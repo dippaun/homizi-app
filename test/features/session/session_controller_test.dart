@@ -760,7 +760,7 @@ void main() {
     },
   );
 
-  test('test5@homizi.in with 000000 opens a demo session only', () async {
+  test('test5@homizi.in with 000000 opens the real qa+test5 account on staging', () async {
     final calls = _CountingGateway();
     final container = ProviderContainer(
       overrides: [
@@ -806,24 +806,23 @@ void main() {
       await session.signIn(contact: ' Test5@Homizi.in ', code: '000000'),
       isNull,
     );
-    expect(container.read(forceDemoModeProvider), isTrue);
-    expect(calls.signInCalls, 1);
-    expect(calls.lastContact?.displayContact, 'Test5@Homizi.in');
-    expect(calls.ensureCalls, 1);
+    // A real Supabase account, not the on-device demo.
+    expect(container.read(forceDemoModeProvider), isFalse);
+    expect(calls.qaSignInCalls, 1);
+    expect(calls.lastEmail, 'qa+test5@homizi.in');
+    expect(calls.signInCalls, 0);
     expect(calls.passwordSignInCalls, 1);
     expect(calls.emailOtpCalls, 1);
-    expect(container.read(sessionProvider).phase, SessionPhase.needsRole);
-    expect(container.read(sessionProvider).contact, 'Test5@Homizi.in');
   });
 
-  test('test5 uses the on-device gateway and does not open Supabase', () async {
+  test('test5 uses the on-device gateway when the build has no Supabase', () async {
     final container = ProviderContainer(
       overrides: [
         appConfigProvider.overrideWithValue(
           AppConfig.parse(
             rawEnvironment: 'staging',
-            supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
-            supabaseAnonKey: 'sb_publishable_example',
+            supabaseUrl: '',
+            supabaseAnonKey: '',
             policyVersion: '2026-10-11-draft',
             stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
           ),
