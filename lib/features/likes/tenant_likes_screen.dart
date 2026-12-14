@@ -35,7 +35,7 @@ import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
-enum TenantLikeSegment { likedYou, liked, matches }
+enum TenantLikeSegment { liked, matches }
 
 /// Tenant tab that replaces Chat: likes, mutual matches, and the inbox.
 class TenantLikesScreen extends ConsumerStatefulWidget {
@@ -73,7 +73,6 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
   Widget build(BuildContext context) {
     final liked = _likedCount(ref);
     final matched = _matchCount(ref);
-    final likedYou = ref.watch(likedYouAllProvider).asData?.value.length ?? 0;
     return MinTouchScope(
       child: HandoffScaffold(
         scaffoldKey: const Key('tenant-likes-screen'),
@@ -90,20 +89,18 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: CompartmentBar(
                 key: const Key('tenant-likes-segments'),
-                // Chats lives in the footer, so the top bar keeps Liked,
-                // Matches and Liked you.
+                // Two tabs for every role. Chats lives in the footer and
+                // "Liked you" is the first block of Liked, so the top bar
+                // keeps only Liked and Matches.
                 selected: switch (_segment) {
                   TenantLikeSegment.liked => 0,
                   TenantLikeSegment.matches => 1,
-                  TenantLikeSegment.likedYou => 2,
                 },
                 onSelected: (index) {
                   setState(() {
-                    _segment = switch (index) {
-                      1 => TenantLikeSegment.matches,
-                      2 => TenantLikeSegment.likedYou,
-                      _ => TenantLikeSegment.liked,
-                    };
+                    _segment = index == 1
+                        ? TenantLikeSegment.matches
+                        : TenantLikeSegment.liked;
                   });
                 },
                 items: [
@@ -119,12 +116,6 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                     label: 'Matches',
                     count: matched,
                   ),
-                  CompartmentSpec(
-                    tileKey: const Key('likes-tab-liked-you'),
-                    icon: Icons.favorite,
-                    label: 'Liked you',
-                    count: likedYou,
-                  ),
                 ],
               ),
             ),
@@ -135,7 +126,6 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                       setState(() => _segment = TenantLikeSegment.matches),
                 ),
                 TenantLikeSegment.matches => const _MatchesPane(),
-                TenantLikeSegment.likedYou => const LikedYouPane(),
               },
             ),
           ],
@@ -301,6 +291,7 @@ class _LikedPane extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
         ],
+        const LikedYouPane(embedded: true),
         SplitSection(
           sectionKey: const Key('likes-section-roommates'),
           icon: Icons.groups_outlined,
@@ -334,37 +325,38 @@ class _LikedPane extends ConsumerWidget {
               ),
           ],
         ),
-        SplitSection(
-          sectionKey: const Key('likes-section-flats'),
-          icon: Icons.apartment_outlined,
-          title: 'Flats',
-          count: homes.length,
-          tint: HomiziColors.accentWash,
-          accent: HomiziColors.logoOrange,
-          emptyLine: 'No flat likes yet. Homes you swipe right show up here.',
-          children: [
-            if (homes.isNotEmpty)
-              _PhotoGrid(
-                children: [
-                  for (final home in homes)
-                    card(
-                      HandoffPhotoCard(
-                        title: home.title,
-                        subtitle:
-                            '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
-                        image: _fillPhoto(
-                          home.photoAssets.isEmpty
-                              ? home.hostAvatarUrl
-                              : home.photoAssets.first,
+        if (!ref.watch(flatmateModeProvider))
+          SplitSection(
+            sectionKey: const Key('likes-section-flats'),
+            icon: Icons.apartment_outlined,
+            title: 'Flats',
+            count: homes.length,
+            tint: HomiziColors.accentWash,
+            accent: HomiziColors.logoOrange,
+            emptyLine: 'No flat likes yet. Homes you swipe right show up here.',
+            children: [
+              if (homes.isNotEmpty)
+                _PhotoGrid(
+                  children: [
+                    for (final home in homes)
+                      card(
+                        HandoffPhotoCard(
+                          title: home.title,
+                          subtitle:
+                              '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
+                          image: _fillPhoto(
+                            home.photoAssets.isEmpty
+                                ? home.hostAvatarUrl
+                                : home.photoAssets.first,
+                          ),
+                          badge: ListingFitBadge(listingId: home.id),
+                          onTap: () => context.push('/listing/${home.id}'),
                         ),
-                        badge: ListingFitBadge(listingId: home.id),
-                        onTap: () => context.push('/listing/${home.id}'),
                       ),
-                    ),
-                ],
-              ),
-          ],
-        ),
+                  ],
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -438,47 +430,48 @@ class _MatchesPane extends ConsumerWidget {
               ),
           ],
         ),
-        SplitSection(
-          sectionKey: const Key('match-section-flats'),
-          icon: Icons.apartment_outlined,
-          title: 'Flats',
-          count: homes.length,
-          tint: HomiziColors.accentWash,
-          accent: HomiziColors.logoOrange,
-          emptyLine:
-              'No flat matches yet. A match appears when you and the host are both interested.',
-          children: [
-            if (homes.isNotEmpty)
-              _PhotoGrid(
-                children: [
-                  for (final match in homes)
-                    card(
-                      HandoffPhotoCard(
-                        title: match.otherDisplayName,
-                        subtitle: match.listingTitle ?? 'Mutual match',
-                        image:
-                            _fillPhoto(match.avatarUrl) ??
-                            _initialTile(match.otherDisplayName),
-                        badge: match.listingId == null
-                            ? FlatmateFitBadge(userId: match.otherUserId)
-                            : ListingFitBadge(listingId: match.listingId!),
-                        onTap: () => unawaited(
-                          openProfileChat(
-                            context,
-                            ref,
-                            otherUserId: match.otherUserId,
-                            name: match.otherDisplayName,
-                            avatarUrl: match.avatarUrl,
-                            listingId: match.listingId,
-                            listingTitle: match.listingTitle,
+        if (!ref.watch(flatmateModeProvider))
+          SplitSection(
+            sectionKey: const Key('match-section-flats'),
+            icon: Icons.apartment_outlined,
+            title: 'Flats',
+            count: homes.length,
+            tint: HomiziColors.accentWash,
+            accent: HomiziColors.logoOrange,
+            emptyLine:
+                'No flat matches yet. A match appears when you and the host are both interested.',
+            children: [
+              if (homes.isNotEmpty)
+                _PhotoGrid(
+                  children: [
+                    for (final match in homes)
+                      card(
+                        HandoffPhotoCard(
+                          title: match.otherDisplayName,
+                          subtitle: match.listingTitle ?? 'Mutual match',
+                          image:
+                              _fillPhoto(match.avatarUrl) ??
+                              _initialTile(match.otherDisplayName),
+                          badge: match.listingId == null
+                              ? FlatmateFitBadge(userId: match.otherUserId)
+                              : ListingFitBadge(listingId: match.listingId!),
+                          onTap: () => unawaited(
+                            openProfileChat(
+                              context,
+                              ref,
+                              otherUserId: match.otherUserId,
+                              name: match.otherDisplayName,
+                              avatarUrl: match.avatarUrl,
+                              listingId: match.listingId,
+                              listingTitle: match.listingTitle,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-          ],
-        ),
+                  ],
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -498,7 +491,6 @@ class _LiveLikedPane extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final people = graph.outgoingPeople(city);
-    final incoming = graph.incomingPeople(city);
     final homes = graph.outgoingHomes(city);
     final matched = graph.activeMatches(city).length;
     // A home owner, PG owner or broker likes tenants, not flatmates.
@@ -526,76 +518,8 @@ class _LiveLikedPane extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
         ],
-        SplitSection(
-          sectionKey: const Key('likes-section-incoming'),
-          icon: Icons.favorite_border,
-          title: 'Liked you',
-          count: incoming.length,
-          tint: HomiziColors.accentWash,
-          accent: HomiziColors.logoOrange,
-          emptyLine: 'No one in your city has liked you yet.',
-          children: [
-            if (incoming.isNotEmpty)
-              _PhotoGrid(
-                children: [
-                  for (final person in incoming)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        HandoffPhotoCard(
-                          title: person.name,
-                          subtitle: person.city,
-                          image:
-                              _fillPhoto(person.photoRef) ??
-                              _initialTile(person.name),
-                          onTap: () => context.push(
-                            RoutePaths.roommatePerson(person.id),
-                          ),
-                        ),
-                        // Already a match: open the chat instead of a like.
-                        if (graph.activeMatchIds.containsKey(person.id))
-                          TextButton(
-                            key: Key('message-${person.id}'),
-                            onPressed: () => openProfileChat(
-                              context,
-                              ref,
-                              otherUserId: person.id,
-                              name: person.name,
-                              avatarUrl: person.photoRef,
-                            ),
-                            child: Text(homiziText(context, 'Message')),
-                          )
-                        else
-                          TextButton(
-                            key: Key('like-back-${person.id}'),
-                            onPressed: () async {
-                              final error = await ref
-                                  .read(socialGraphProvider.notifier)
-                                  .likePerson(person.id);
-                              if (!context.mounted) {
-                                return;
-                              }
-                              if (error != null) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text(error)));
-                                return;
-                              }
-                              await openProfileChat(
-                                context,
-                                ref,
-                                otherUserId: person.id,
-                                name: person.name,
-                              );
-                            },
-                            child: Text(homiziText(context, 'Like back')),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-          ],
-        ),
+        // People who liked you (and your homes), with Like back.
+        const LikedYouPane(embedded: true),
         SplitSection(
           sectionKey: Key(
             asLister ? 'likes-section-seekers' : 'likes-section-roommates',
