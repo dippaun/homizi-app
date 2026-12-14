@@ -111,6 +111,11 @@ const ownerLeadStages = [
   'closed',
 ];
 
+/// A lead past replying: a visit is booked, the deal is agreed, or it is
+/// rented. These leads belong under Visits, not New or Replied.
+bool ownerLeadIsBooked(String status) =>
+    status == 'visit_booked' || status == 'agreed' || status == 'rented';
+
 bool isOwnerLeadStatus(String status) => ownerLeadStages.contains(status);
 
 /// Printed status. The word is the status, not a colour.

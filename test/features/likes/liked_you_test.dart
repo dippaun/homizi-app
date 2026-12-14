@@ -113,5 +113,10 @@ void main() {
     ]);
     expect(ownerLeadStatusLabel('visit_booked'), 'Visit booked');
     expect(isOwnerLeadStatus('agreed'), isTrue);
+    expect(ownerLeadIsBooked('visit_booked'), isTrue);
+    expect(ownerLeadIsBooked('agreed'), isTrue);
+    expect(ownerLeadIsBooked('rented'), isTrue);
+    expect(ownerLeadIsBooked('new'), isFalse);
+    expect(ownerLeadIsBooked('replied'), isFalse);
   });
 }
