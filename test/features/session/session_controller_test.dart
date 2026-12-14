@@ -621,11 +621,15 @@ void main() {
     await session.acceptConsent();
 
     await session.signIn(contact: 'someone@example.com', code: '000000');
-    await session.signIn(contact: 'test7@homizi.in', code: '000000');
     // A qa mailbox with a wrong code is also an ordinary emailed code.
     await session.signIn(contact: 'qa+t65ten@homizi.in', code: '123456');
     expect(calls.qaSignInCalls, 0);
-    expect(calls.emailOtpCalls, 3);
+    expect(calls.emailOtpCalls, 2);
+    // test<N>@homizi.in with 000000 and no staging password opens its real
+    // qa+test<N> account instead of waiting for an email.
+    await session.signIn(contact: 'test7@homizi.in', code: '000000');
+    expect(calls.qaSignInCalls, 1);
+    expect(calls.lastEmail, 'qa+test7@homizi.in');
   });
 
   test('production never uses the qa edge function', () async {
