@@ -165,6 +165,13 @@ begin
     returning * into o;
   end if;
 
+  -- Travel mode and longest trip both answered: the one-time "ask again"
+  -- prompt (section 7) is done for good.
+  if p_transport_mode is not null and p_max_commute_minutes is not null then
+    update public.member_app_state set value = 'done'
+     where user_id = uid and key = 'homizi.commute_reask' and value <> 'done';
+  end if;
+
   return jsonb_build_object(
     'id', o.id, 'area', o.area, 'organisation_name', o.organisation_name, 'label', o.label,
     'latitude', o.latitude, 'longitude', o.longitude, 'place_id', o.place_id,
@@ -338,3 +345,19 @@ create trigger profiles_company_to_office
   after insert or update of company_name on public.profiles
   for each row execute function private.legacy_org_to_office();
 
+
+-- 7. Ask once more. 11 primary offices still hold the column defaults
+--    (two_wheeler + 30 min), so the data cannot show whether the person chose
+--    them. Deep (15 Dec 2026): ask those people their travel mode and longest
+--    trip once. The flag lives in the existing per-person table
+--    member_app_state (key homizi.commute_reask): 'pending' makes the app show
+--    a one-time prompt; save_my_office sets 'done' once both answers arrive,
+--    and the app never asks again. No new column, nothing nullable, no value
+--    invented, scoring unchanged.
+insert into public.member_app_state (user_id, key, value)
+select o.user_id, 'homizi.commute_reask', 'pending'
+  from public.account_offices o
+ where o.is_primary
+   and o.transport_mode = 'two_wheeler'
+   and o.max_commute_minutes = 30
+on conflict (user_id, key) do nothing;

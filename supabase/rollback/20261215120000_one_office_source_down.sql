@@ -14,3 +14,4 @@ drop function if exists public.save_my_office(text, text, double precision, doub
 alter table public.account_offices drop constraint if exists ao_org;
 alter table public.account_offices drop column if exists organisation_name;
 drop table if exists private.office_backfill_conflicts;
+delete from public.member_app_state where key = 'homizi.commute_reask';

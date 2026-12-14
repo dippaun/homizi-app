@@ -1,9 +1,9 @@
--- One office or college place per person. DRAFT, not run yet (the migrations
--- are pending): tests supabase/pending/20261215120000_one_office_source.sql and
--- 20261215121000_office_commute_cache.sql. Move to supabase/tests/ with them.
+-- One office or college place per person: tests
+-- supabase/migrations/20261215120000_one_office_source.sql and
+-- 20261215121000_office_commute_cache.sql.
 begin;
 create extension if not exists pgtap;
-select plan(9);
+select plan(11);
 
 select tests.create_supabase_user('s47_tenant');
 select tests.create_supabase_user('s47_host');
@@ -76,6 +76,22 @@ select throws_ok($$insert into public.office_commute_cache
   (office_id, listing_id, transport_mode, minutes, meters, office_lat, office_lng, listing_lat, listing_lng)
   values (gen_random_uuid(), '47474747-4747-4747-8747-474747474701', 'car', 5, 5, 1, 1, 1, 1)$$,
   '42501', null, 'the app cannot write the cache directly');
+
+-- 10. The one-time "ask again" flag is cleared once both answers come in.
+reset role;
+insert into public.member_app_state (user_id, key, value)
+values (tests.get_supabase_uid('s47_tenant'), 'homizi.commute_reask', 'pending')
+on conflict (user_id, key) do update set value = 'pending';
+select tests.authenticate_as('s47_tenant');
+set local role authenticated;
+select public.save_my_office(p_transport_mode => 'car');
+select is((select value from public.member_app_state
+            where user_id = tests.get_supabase_uid('s47_tenant') and key = 'homizi.commute_reask'),
+          'pending', 'one answer alone does not end the ask-again prompt');
+select public.save_my_office(p_transport_mode => 'two_wheeler', p_max_commute_minutes => 30);
+select is((select value from public.member_app_state
+            where user_id = tests.get_supabase_uid('s47_tenant') and key = 'homizi.commute_reask'),
+          'done', 'answering travel mode and longest trip ends the ask-again prompt');
 
 select * from finish();
 rollback;
