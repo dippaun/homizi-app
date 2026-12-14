@@ -19,6 +19,7 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/likes/liked_you.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
@@ -33,7 +34,7 @@ import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
-enum TenantLikeSegment { liked, matches }
+enum TenantLikeSegment { likedYou, liked, matches }
 
 /// Tenant tab that replaces Chat: likes, mutual matches, and the inbox.
 class TenantLikesScreen extends ConsumerStatefulWidget {
@@ -71,6 +72,7 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
   Widget build(BuildContext context) {
     final liked = _likedCount(ref);
     final matched = _matchCount(ref);
+    final likedYou = ref.watch(likedYouProvider).asData?.value.length ?? 0;
     return MinTouchScope(
       child: HandoffScaffold(
         scaffoldKey: const Key('tenant-likes-screen'),
@@ -87,14 +89,20 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: CompartmentBar(
                 key: const Key('tenant-likes-segments'),
-                // Chats lives in the footer, so the top bar keeps only
-                // Liked and Matches.
-                selected: _segment == TenantLikeSegment.matches ? 1 : 0,
+                // Chats lives in the footer, so the top bar keeps Liked,
+                // Matches and Liked you.
+                selected: switch (_segment) {
+                  TenantLikeSegment.liked => 0,
+                  TenantLikeSegment.matches => 1,
+                  TenantLikeSegment.likedYou => 2,
+                },
                 onSelected: (index) {
                   setState(() {
-                    _segment = index == 1
-                        ? TenantLikeSegment.matches
-                        : TenantLikeSegment.liked;
+                    _segment = switch (index) {
+                      1 => TenantLikeSegment.matches,
+                      2 => TenantLikeSegment.likedYou,
+                      _ => TenantLikeSegment.liked,
+                    };
                   });
                 },
                 items: [
@@ -110,6 +118,12 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                     label: 'Matches',
                     count: matched,
                   ),
+                  CompartmentSpec(
+                    tileKey: const Key('likes-tab-liked-you'),
+                    icon: Icons.favorite,
+                    label: 'Liked you',
+                    count: likedYou,
+                  ),
                 ],
               ),
             ),
@@ -120,6 +134,7 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                       setState(() => _segment = TenantLikeSegment.matches),
                 ),
                 TenantLikeSegment.matches => const _MatchesPane(),
+                TenantLikeSegment.likedYou => const LikedYouPane(),
               },
             ),
           ],

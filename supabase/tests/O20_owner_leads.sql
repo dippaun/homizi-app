@@ -126,8 +126,8 @@ select is(
     where kind = 'interest'
       and property_id = '88888888-8888-4888-8888-888888888701'
   ),
-  'new',
-  'an interest lead starts as new'
+  'visit_booked',
+  'an interest lead moves to visit_booked once that tenant asks for a visit'
 );
 
 select is(
@@ -346,7 +346,7 @@ select ok(
 select is(
   (
     select a.actor_id = tests.get_supabase_uid('lead_host')
-      and a.from_status = 'new'::public.owner_lead_status
+      and a.from_status = 'visit_booked'::public.owner_lead_status
       and a.to_status = 'replied'::public.owner_lead_status
       and a.changed_at is not null
     from public.owner_lead_audit a

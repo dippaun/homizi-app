@@ -185,7 +185,7 @@ class _LeadCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final status in const ['new', 'replied', 'closed'])
+                for (final status in ownerLeadStages)
                   _StatusButton(
                     leadId: lead.id,
                     status: status,
