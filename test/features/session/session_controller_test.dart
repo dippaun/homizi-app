@@ -764,88 +764,94 @@ void main() {
     },
   );
 
-  test('test5@homizi.in with 000000 opens the real qa+test5 account on staging', () async {
-    final calls = _CountingGateway();
-    final container = ProviderContainer(
-      overrides: [
-        appConfigProvider.overrideWithValue(
-          AppConfig.parse(
-            rawEnvironment: 'staging',
-            supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
-            supabaseAnonKey: 'sb_publishable_example',
-            policyVersion: '2026-10-11-draft',
-            stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
+  test(
+    'test5@homizi.in with 000000 opens the real qa+test5 account on staging',
+    () async {
+      final calls = _CountingGateway();
+      final container = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            AppConfig.parse(
+              rawEnvironment: 'staging',
+              supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
+              supabaseAnonKey: 'sb_publishable_example',
+              policyVersion: '2026-10-11-draft',
+              stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
+            ),
           ),
-        ),
-        accountGatewayProvider.overrideWithValue(calls),
-      ],
-    );
-    addTearDown(container.dispose);
-    final session = container.read(sessionProvider.notifier);
-    await session.finishBoot();
-    await session.acceptConsent();
+          accountGatewayProvider.overrideWithValue(calls),
+        ],
+      );
+      addTearDown(container.dispose);
+      final session = container.read(sessionProvider.notifier);
+      await session.finishBoot();
+      await session.acceptConsent();
 
-    expect(
-      await session.signIn(contact: 'test5@homizi.in', code: '123456'),
-      isNull,
-    );
-    expect(container.read(forceDemoModeProvider), isFalse);
-    expect(calls.emailOtpCalls, 1);
-    expect(calls.lastCode, '123456');
-    expect(calls.signInCalls, 0);
-    expect(calls.ensureCalls, 0);
-    expect(calls.passwordSignInCalls, 0);
+      expect(
+        await session.signIn(contact: 'test5@homizi.in', code: '123456'),
+        isNull,
+      );
+      expect(container.read(forceDemoModeProvider), isFalse);
+      expect(calls.emailOtpCalls, 1);
+      expect(calls.lastCode, '123456');
+      expect(calls.signInCalls, 0);
+      expect(calls.ensureCalls, 0);
+      expect(calls.passwordSignInCalls, 0);
 
-    expect(
-      await session.signIn(contact: 'test6@homizi.in', code: '000000'),
-      isNull,
-    );
-    expect(calls.ensureCalls, 1);
-    expect(calls.passwordSignInCalls, 1);
-    expect(calls.lastEmail, 'test6@homizi.in');
-    expect(calls.signInCalls, 0);
-    expect(container.read(forceDemoModeProvider), isFalse);
+      expect(
+        await session.signIn(contact: 'test6@homizi.in', code: '000000'),
+        isNull,
+      );
+      expect(calls.ensureCalls, 1);
+      expect(calls.passwordSignInCalls, 1);
+      expect(calls.lastEmail, 'test6@homizi.in');
+      expect(calls.signInCalls, 0);
+      expect(container.read(forceDemoModeProvider), isFalse);
 
-    expect(
-      await session.signIn(contact: ' Test5@Homizi.in ', code: '000000'),
-      isNull,
-    );
-    // A real Supabase account, not the on-device demo.
-    expect(container.read(forceDemoModeProvider), isFalse);
-    expect(calls.qaSignInCalls, 1);
-    expect(calls.lastEmail, 'qa+test5@homizi.in');
-    expect(calls.signInCalls, 0);
-    expect(calls.passwordSignInCalls, 1);
-    expect(calls.emailOtpCalls, 1);
-  });
+      expect(
+        await session.signIn(contact: ' Test5@Homizi.in ', code: '000000'),
+        isNull,
+      );
+      // A real Supabase account, not the on-device demo.
+      expect(container.read(forceDemoModeProvider), isFalse);
+      expect(calls.qaSignInCalls, 1);
+      expect(calls.lastEmail, 'qa+test5@homizi.in');
+      expect(calls.signInCalls, 0);
+      expect(calls.passwordSignInCalls, 1);
+      expect(calls.emailOtpCalls, 1);
+    },
+  );
 
-  test('test5 uses the on-device gateway when the build has no Supabase', () async {
-    final container = ProviderContainer(
-      overrides: [
-        appConfigProvider.overrideWithValue(
-          AppConfig.parse(
-            rawEnvironment: 'staging',
-            supabaseUrl: '',
-            supabaseAnonKey: '',
-            policyVersion: '2026-10-11-draft',
-            stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
+  test(
+    'test5 uses the on-device gateway when the build has no Supabase',
+    () async {
+      final container = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            AppConfig.parse(
+              rawEnvironment: 'staging',
+              supabaseUrl: '',
+              supabaseAnonKey: '',
+              policyVersion: '2026-10-11-draft',
+              stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
+            ),
           ),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    final session = container.read(sessionProvider.notifier);
-    await session.acceptConsent();
+        ],
+      );
+      addTearDown(container.dispose);
+      final session = container.read(sessionProvider.notifier);
+      await session.acceptConsent();
 
-    expect(
-      await session.signIn(contact: 'test5@homizi.in', code: '000000'),
-      isNull,
-    );
-    expect(container.read(forceDemoModeProvider), isTrue);
-    expect(container.read(sessionProvider).userId, isNull);
-    expect(container.read(sessionProvider).phase, SessionPhase.needsRole);
-    expect(container.read(sessionProvider).contact, 'test5@homizi.in');
-  });
+      expect(
+        await session.signIn(contact: 'test5@homizi.in', code: '000000'),
+        isNull,
+      );
+      expect(container.read(forceDemoModeProvider), isTrue);
+      expect(container.read(sessionProvider).userId, isNull);
+      expect(container.read(sessionProvider).phase, SessionPhase.needsRole);
+      expect(container.read(sessionProvider).contact, 'test5@homizi.in');
+    },
+  );
 
   test('production does not create a numbered test mailbox', () async {
     final calls = _CountingGateway();
