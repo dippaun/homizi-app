@@ -521,6 +521,10 @@ abstract final class RegistrationRepository {
     if (userId == null || _client == null) {
       return;
     }
+    final wire = RegistrationCodec.registrationRole(role) ?? role;
+    if (_plans[wire] == null) {
+      await plan(role);
+    }
     for (final entry in fields.entries) {
       if (entry.key.isEmpty || entry.value == null) {
         continue;
@@ -529,6 +533,13 @@ abstract final class RegistrationRepository {
         continue;
       }
       if (entry.value is List && (entry.value! as List).isEmpty) {
+        continue;
+      }
+      // Only send what get_registration_plan asks this role right now.
+      // The plan is refreshed by every save, so a question that opens
+      // after an earlier answer in this batch is still sent.
+      final asked = askedFieldKeys(_plans[wire]);
+      if (asked != null && !asked.contains(entry.key)) {
         continue;
       }
       try {
@@ -3091,4 +3102,28 @@ String registrationMissingLabel(String key) {
     'mobile_verified': 'Verified mobile number',
   };
   return labels[key] ?? key.replaceFirst('document:', '').replaceAll('_', ' ');
+}
+
+/// The field keys a get_registration_plan result asks, or null when there is
+/// no plan to go by. The plan already leaves out questions that are not asked
+/// for the role or do not apply to the saved answers.
+Set<String>? askedFieldKeys(Map<String, dynamic>? plan) {
+  final steps = plan?['steps'];
+  if (steps is! List) {
+    return null;
+  }
+  final keys = <String>{};
+  for (final step in steps) {
+    final fields = step is Map ? step['fields'] : null;
+    if (fields is! List) {
+      continue;
+    }
+    for (final field in fields) {
+      final key = field is Map ? field['key'] : null;
+      if (key is String && key.isNotEmpty) {
+        keys.add(key);
+      }
+    }
+  }
+  return keys.isEmpty ? null : keys;
 }

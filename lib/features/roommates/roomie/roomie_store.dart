@@ -41,10 +41,19 @@ final searchPrioritiesProvider =
 class SearchPrioritiesController extends Notifier<SearchPriorities> {
   var _touched = false;
 
+  /// Bumped on every build and account change. A read that started before
+  /// is ignored, so an older blank answer never wins.
+  var _generation = 0;
+
   @override
   SearchPriorities build() {
     // Ranks and lifestyle answers have to outlive the screen that saved them.
     ref.keepAlive();
+    // A rebuild (the session reset after a page reload invalidates this
+    // provider) starts clean. Keeping the old flag made the new read stop
+    // early, so the saved list showed as "Not ranked yet".
+    _touched = false;
+    _generation++;
     // After a page reload the signed-in session comes back a moment later.
     // Read the saved rows again once it does, so they are never asked twice.
     ref.listen(sessionProvider.select((session) => session.userId), (
@@ -55,6 +64,7 @@ class SearchPrioritiesController extends Notifier<SearchPriorities> {
         return;
       }
       _touched = false;
+      _generation++;
       super.state = const SearchPriorities();
       unawaited(_restore());
     });
@@ -64,17 +74,37 @@ class SearchPrioritiesController extends Notifier<SearchPriorities> {
   }
 
   Future<void> _restore() async {
-    final saved = await ref.read(priorityRepositoryProvider).readTenant();
-    final answers = await ref.read(priorityProfileProvider.future);
+    final generation = _generation;
+    SearchPriorities? saved;
+    try {
+      saved = await ref.read(priorityRepositoryProvider).readTenant();
+    } on Object {
+      return;
+    }
+    if (!ref.mounted || generation != _generation || saved == null) {
+      // No saved row: the list stays empty until the person adds one.
+      return;
+    }
+    var answers = const PriorityAnswers();
+    try {
+      answers = await ref.read(priorityProfileProvider.future);
+    } on Object {
+      // The saved rows still come back without the profile values.
+    }
+    if (!ref.mounted || generation != _generation) {
+      return;
+    }
+    adoptSaved(saved, answers: answers);
+  }
+
+  /// Uses a list read from the database unless one is already in use.
+  void adoptSaved(SearchPriorities saved, {PriorityAnswers? answers}) {
     if (_touched || state.saved) {
       return;
     }
-    if (saved == null) {
-      // Profile answers may fill values later, but the list stays empty
-      // until the person adds or saves a row.
-      return;
-    }
-    final merged = prioritiesWithProfile(saved, answers);
+    final merged = answers == null
+        ? saved
+        : prioritiesWithProfile(saved, answers);
     state = merged.copyWith(saved: true);
   }
 
