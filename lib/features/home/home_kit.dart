@@ -21,7 +21,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 
 /// What the round category buttons on Home filter to.
-enum KitHomeKind { rooms, flats, pgs, flatmates }
+enum KitHomeKind { rooms, flats, villas, pgs, flatmates }
 
 /// How the Top matches row is ordered.
 enum KitHomeSort { fit, newest, price }
@@ -54,9 +54,16 @@ bool _isRoom(Listing l) =>
     !_isPg(l) &&
     (l.propertyType.contains('room') || l.title.toLowerCase().contains('room'));
 
+/// A villa or independent house, shown under Villas instead of Flats.
+bool _isVilla(Listing l) =>
+    !_isPg(l) &&
+    !_isRoom(l) &&
+    const {'villa', 'independent_house', 'house'}.contains(l.propertyType);
+
 bool _inKind(Listing l, KitHomeKind kind) => switch (kind) {
   KitHomeKind.rooms => _isRoom(l),
-  KitHomeKind.flats => !_isRoom(l) && !_isPg(l),
+  KitHomeKind.flats => !_isRoom(l) && !_isPg(l) && !_isVilla(l),
+  KitHomeKind.villas => _isVilla(l),
   KitHomeKind.pgs => _isPg(l),
   KitHomeKind.flatmates => false,
 };
@@ -68,6 +75,7 @@ KitHomeKind kitKindWithHomes(List<Listing> homes) {
   for (final kind in const [
     KitHomeKind.rooms,
     KitHomeKind.flats,
+    KitHomeKind.villas,
     KitHomeKind.pgs,
   ]) {
     if (homes.any((home) => _inKind(home, kind))) {
@@ -165,6 +173,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
               for (final other in const [
                 KitHomeKind.rooms,
                 KitHomeKind.flats,
+                KitHomeKind.villas,
                 KitHomeKind.pgs,
               ])
                 if (other != kind)
@@ -399,107 +408,120 @@ class _Categories extends StatelessWidget {
     const items = [
       (KitHomeKind.rooms, Icons.bed_outlined, 'Rooms'),
       (KitHomeKind.flats, Icons.apartment_outlined, 'Flats'),
+      (KitHomeKind.villas, Icons.villa_outlined, 'Villas'),
       (KitHomeKind.pgs, Icons.night_shelter_outlined, 'PGs'),
       (KitHomeKind.flatmates, Icons.people_outline, 'Flatmates'),
     ];
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (k, icon, label) in items)
-          Semantics(
-            button: true,
-            selected: k == kind,
-            child: InkWell(
-              key: Key('home-kit-kind-${k.name}'),
-              borderRadius: BorderRadius.circular(18),
+          Expanded(
+            child: _CategoryTile(
+              kind: k,
+              icon: icon,
+              label: label,
+              selected: k == kind,
               onTap: () => onPick(k),
-              child: SizedBox(
-                width: 72,
-                child: Column(
-                  children: [
-                    // The object sits in its tile and rises out of the top
-                    // edge, like a product photo on a shelf.
-                    SizedBox(
-                      width: 72,
-                      height: 74,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.bottomCenter,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            width: 62,
-                            height: 54,
-                            decoration: BoxDecoration(
-                              color: k == kind
-                                  ? HomiziColors.primary
-                                  : HomiziColors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: k == kind
-                                    ? HomiziColors.primary
-                                    : HomiziColors.hairline,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: k == kind
-                                      ? HomiziColors.primary.withValues(
-                                          alpha: 0.35,
-                                        )
-                                      : HomiziColors.glassShadowSoft,
-                                  blurRadius: 18,
-                                  spreadRadius: -6,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 5,
-                            child: AnimatedScale(
-                              scale: k == kind ? 1.12 : 1,
-                              duration: const Duration(milliseconds: 260),
-                              curve: const Cubic(0.2, 0.8, 0.2, 1),
-                              alignment: Alignment.bottomCenter,
-                              child: Image.asset(
-                                'assets/images/category/${k.name}.webp',
-                                key: Key('home-kit-kind-image-${k.name}'),
-                                width: 74,
-                                height: 64,
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomCenter,
-                                excludeFromSemantics: true,
-                                errorBuilder: (context, error, stack) => Icon(
-                                  icon,
-                                  color: k == kind
-                                      ? HomiziColors.onPrimary
-                                      : HomiziColors.ink,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      homiziText(context, label),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: k == kind
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: k == kind
-                            ? HomiziColors.ink
-                            : HomiziColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// One category: the same white tile for every kind, with a small picture
+/// that sits in it and rises a little above the top edge. The picked one
+/// gets an orange outline and a bold label; no tile is filled.
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.kind,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final KitHomeKind kind;
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: homiziText(context, label),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: Key('home-kit-kind-${kind.name}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          children: [
+            SizedBox(
+              width: 62,
+              height: 64,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.bottomCenter,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 60,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: HomiziColors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: selected
+                            ? HomiziColors.primary
+                            : HomiziColors.hairline,
+                        width: selected ? 1.6 : 1,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: HomiziColors.glassShadowSoft,
+                          blurRadius: 14,
+                          spreadRadius: -6,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 6,
+                    child: Image.asset(
+                      'assets/images/category/${kind.name}.webp',
+                      key: Key('home-kit-kind-image-${kind.name}'),
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                      excludeFromSemantics: true,
+                      errorBuilder: (context, error, stack) =>
+                          Icon(icon, color: HomiziColors.ink),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              homiziText(context, label),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? HomiziColors.primary : HomiziColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -726,6 +748,7 @@ class _SectionHead extends StatelessWidget {
 String _kindWord(KitHomeKind kind, {bool plural = true}) => switch (kind) {
   KitHomeKind.rooms => plural ? 'rooms' : 'room',
   KitHomeKind.flats => plural ? 'flats' : 'flat',
+  KitHomeKind.villas => plural ? 'villas' : 'villa',
   KitHomeKind.pgs => plural ? 'PGs' : 'PG',
   KitHomeKind.flatmates => 'flatmates',
 };
