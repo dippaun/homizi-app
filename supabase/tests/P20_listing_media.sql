@@ -1,6 +1,6 @@
 -- Photo captions stay short and free of a phone number or email.
 -- Clients still cannot approve a photo. Another account cannot write one.
--- The private bucket stays at 5 MB and does not accept video.
+-- The private bucket stays at 15 MB (high-quality photos) and does not accept video.
 begin;
 select no_plan();
 
@@ -57,20 +57,20 @@ select ok(
 
 select is(
   (select file_size_limit from storage.buckets where id = 'listing-photos'),
-  5242880::bigint,
-  'listing photos stay limited to 5 MB'
+  15728640::bigint,
+  'listing photos stay limited to 15 MB'
 );
 
 select ok(
   (
-    select allowed_mime_types <@ array['image/jpeg', 'image/png', 'image/webp']::text[]
+    select allowed_mime_types <@ array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']::text[]
       and 'image/jpeg' = any (allowed_mime_types)
       and not ('video/mp4' = any (allowed_mime_types))
       and not ('image/gif' = any (allowed_mime_types))
     from storage.buckets
     where id = 'listing-photos'
   ),
-  'the private bucket stays jpeg png and webp'
+  'the private bucket stays photos only (jpeg, png, webp, heic)'
 );
 
 select is(
