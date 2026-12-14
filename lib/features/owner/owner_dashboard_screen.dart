@@ -17,6 +17,7 @@ import 'package:homizi/features/owner/owner_leads_sheet.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/trust/trust_badge_section.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -128,6 +129,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                     ],
                     const TrustBadgeSection(),
                     const SizedBox(height: 12),
+                    const ListingQualityCard(),
                     if (rows.isEmpty)
                       _DashboardMessage(
                         title: 'No listings yet',

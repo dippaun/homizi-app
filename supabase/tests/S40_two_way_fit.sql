@@ -78,6 +78,26 @@ select ('40000000-0000-4000-8000-0000000001' || lpad(g::text, 2, '0'))::uuid,
 from generate_series(1, 15) g;
 
 -- 1-3) Two-way fit
+-- Part 5 quality gate: fixture people and homes are complete.
+insert into public.profiles (user_id, display_name)
+select u.id, 'Asha' from auth.users u where u.email like 's40\_%@example.test'
+on conflict (user_id) do nothing;
+update public.profiles
+   set first_name = coalesce(nullif(btrim(first_name), ''), nullif(btrim(display_name), ''), 'Asha')
+ where user_id in (select u.id from auth.users u where u.email like 's40\_%@example.test');
+insert into public.profile_photos (user_id, position, storage_path)
+select u.id, 1, u.id::text || '/portrait.jpg' from auth.users u where u.email like 's40\_%@example.test'
+on conflict do nothing;
+insert into public.profile_prompts (user_id, prompt_key, answer)
+select u.id, 'sunday_at_home', 'Chai, a long walk by the river and home-cooked poha.'
+from auth.users u where u.email like 's40\_%@example.test'
+on conflict do nothing;
+insert into public.property_photos (property_id, storage_path, sort_order, photo_type, moderation_status)
+select p.id, p.id::text || '/' || g || '.jpg', g, 'living', 'approved'
+from public.properties p cross join generate_series(0, 2) g
+where p.host_user_id in (select u.id from auth.users u where u.email like 's40\_%@example.test')
+on conflict do nothing;
+
 select is(
   private.home_side_fit('[{"key":"pets","weight":4,"credit":1},{"key":"food","weight":4,"credit":0},{"key":"budget","weight":26,"credit":1}]'::jsonb),
   50, 'the home side only counts the home''s own rules');

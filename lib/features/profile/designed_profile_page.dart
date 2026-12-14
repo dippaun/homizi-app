@@ -23,6 +23,7 @@ import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
+import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
@@ -155,6 +156,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                           children: [
                             _head(facts),
+                            if (!widget.visitor) const ProfileQualityCard(),
                             if (!widget.visitor) _tabs(),
                             if (!widget.visitor && _edit)
                               ..._editBody(facts)
