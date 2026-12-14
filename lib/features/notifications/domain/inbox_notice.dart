@@ -103,6 +103,9 @@ String noticeSentence(String type) {
     'photo_request' => 'Someone asked for more photos on a listing.',
     'match' => 'You have a new match.',
     'like' => 'Someone liked your profile.',
+    'listing_expired' => 'Your listing expired. Renew it to keep it live.',
+    'match_reminder' => 'A match closes in 24 hours. Say hello or extend it.',
+    'saved_search_digest' => 'New homes match your saved search.',
     'message' => 'New message on a match.',
     'visit_requested' => 'Someone requested a visit.',
     'visit_accepted' => 'A visit was accepted.',
@@ -126,7 +129,8 @@ InboxNotice? noticeFromRow(Map<String, dynamic> row) {
   final created =
       DateTime.tryParse('${row['created_at']}') ?? DateTime.now().toUtc();
   final readRaw = row['read_at'];
-  final searchOnly = type == 'saved_search_match';
+  final searchOnly =
+      type == 'saved_search_match' || type == 'saved_search_digest';
   return InboxNotice(
     id: id,
     type: type,

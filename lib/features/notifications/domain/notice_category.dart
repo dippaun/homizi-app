@@ -2,13 +2,16 @@ enum NoticeCategory { all, matches, visits, chat, listings, system }
 
 NoticeCategory categoryForType(String type) {
   return switch (type) {
-    'match' || 'like' => NoticeCategory.matches,
+    'match' || 'like' || 'match_reminder' => NoticeCategory.matches,
     'message' => NoticeCategory.chat,
     'visit_requested' ||
     'visit_accepted' ||
     'visit_declined' ||
     'visit_cancelled' => NoticeCategory.visits,
-    'listing_interest' || 'saved_search_match' => NoticeCategory.listings,
+    'listing_interest' ||
+    'saved_search_match' ||
+    'listing_expired' ||
+    'saved_search_digest' => NoticeCategory.listings,
     _ => NoticeCategory.system,
   };
 }
