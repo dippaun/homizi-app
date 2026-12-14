@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -251,12 +252,15 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                   decoration: _box(context, 'Owner'),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  key: const Key('receipt-address'),
+                PlaceAutocompleteField(
+                  fieldKey: const Key('receipt-address'),
                   controller: _address,
-                  minLines: 2,
-                  maxLines: 3,
-                  decoration: _box(context, 'Property address'),
+                  labelText: homiziText(context, 'Property address'),
+                  stackedLabel: true,
+                  allowTyped: true,
+                  textCapitalization: TextCapitalization.words,
+                  prefixIcon: const Icon(Icons.place_outlined),
+                  onSelected: (_) {},
                 ),
                 const SizedBox(height: 12),
                 TextField(

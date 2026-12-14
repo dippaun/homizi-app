@@ -14,6 +14,7 @@ import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_role_section.dart';
+import 'package:homizi/features/office/commute_reask.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -65,12 +66,14 @@ class HomeScreen extends ConsumerWidget {
             body: HomiziErrorBoundary(
               child: SafeArea(
                 bottom: false,
-                child: KitHome(
-                  signedIn: signedIn,
-                  onNotifications: () => openAccountPath(
-                    context,
-                    ref.read(sessionProvider),
-                    RoutePaths.notifications,
+                child: CommuteReaskTrigger(
+                  child: KitHome(
+                    signedIn: signedIn,
+                    onNotifications: () => openAccountPath(
+                      context,
+                      ref.read(sessionProvider),
+                      RoutePaths.notifications,
+                    ),
                   ),
                 ),
               ),

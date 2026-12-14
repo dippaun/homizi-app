@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/location/city_from_location.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/registration/location_gate.dart';
 
-Widget _app(Widget child) =>
-    MaterialApp(theme: HomiziTheme.light(), home: child);
+Widget _app(Widget child) => ProviderScope(
+  child: MaterialApp(theme: HomiziTheme.light(), home: child),
+);
 
 SignupLocationGate _gate({
   required List<CityFromLocation> reads,

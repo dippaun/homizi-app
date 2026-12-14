@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
@@ -14,6 +15,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/otp/contact_badges.dart';
+import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/profile/avatar_actions.dart';
 import 'package:homizi/features/profile/domain/profile_contact.dart';
 import 'package:homizi/features/profile/occupation_picker.dart';
@@ -140,6 +142,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       tags: [..._internalTags, ..._tags],
       documents: _documents,
     );
+  }
+
+  /// The company or college name lives on the one office row: written
+  /// through save_my_office when the person has an office or college place.
+  Future<void> _saveOrganisation(String value) async {
+    final office = ref.read(officeRepositoryProvider).primary;
+    if (office == null) {
+      return;
+    }
+    try {
+      await RegistrationRepository.saveMyOffice(organisationName: value.trim());
+    } on Object {
+      // The profile copy still saves; a mirror trigger keeps both in step.
+    }
   }
 
   String get _fullName {
@@ -531,7 +547,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   title: 'Company',
                   initial: _company,
                   capitalization: TextCapitalization.words,
-                  apply: (value) => _company = value,
+                  apply: (value) {
+                    _company = value;
+                    unawaited(_saveOrganisation(value));
+                  },
                 ),
               ),
             ),

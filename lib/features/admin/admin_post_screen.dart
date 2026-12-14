@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/brand/homizi_mark.dart';
+import 'package:homizi/core/location/city_locality_field.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
@@ -164,13 +166,20 @@ class _ComposeState extends ConsumerState<_Compose> {
             maxLines: 6,
             decoration: const InputDecoration(labelText: 'Message'),
           ),
-          TextField(
-            key: const Key('admin-post-city'),
+          PlaceAutocompleteField(
+            fieldKey: const Key('admin-post-city'),
             controller: _city,
-            decoration: const InputDecoration(
-              labelText: 'City label (optional)',
-              helperText: 'Blank says All cities. Everyone sees it either way.',
-            ),
+            labelText: 'City label (optional)',
+            helperText: 'Blank says All cities. Everyone sees it either way.',
+            stackedLabel: true,
+            pickOnly: true,
+            allowTyped: true,
+            includedPrimaryTypes: const ['(cities)'],
+            nearbyLocalities: catalogCitySuggestions(),
+            prefixIcon: const Icon(Icons.location_city_outlined),
+            onSelected: (place) {
+              _city.text = catalogCityName(pickedCityName(place));
+            },
           ),
           SwitchListTile(
             key: const Key('admin-post-pinned'),

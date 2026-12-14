@@ -1420,7 +1420,7 @@ abstract final class RegistrationRepository {
             .update({'is_primary': false, 'show_on_profile': false})
             .eq('id', officeId);
       }
-      var primaryUsed = false;
+      Map<String, Object?>? primaryOffice;
       var wrote = false;
       for (final office in offices) {
         final officeId = office['id'];
@@ -1431,9 +1431,9 @@ abstract final class RegistrationRepository {
             area.trim().length < 2) {
           continue;
         }
-        final primary = office['is_primary'] == true && !primaryUsed;
-        if (primary) {
-          primaryUsed = true;
+        if (office['is_primary'] == true && primaryOffice == null) {
+          primaryOffice = office;
+          continue;
         }
         final place = area.trim();
         await client.from('account_offices').upsert({
@@ -1456,9 +1456,36 @@ abstract final class RegistrationRepository {
           'max_commute_minutes': RegistrationCodec.commuteMinutesFor(
             office['minutes'] is int ? office['minutes'] as int : null,
           ),
-          'is_primary': primary,
+          'is_primary': false,
           'show_on_profile': true,
         });
+        wrote = true;
+      }
+      final primary = primaryOffice;
+      if (primary != null) {
+        final primaryId = primary['id']! as String;
+        // An office that is already saved becomes the primary one; a new one
+        // is created by save_my_office itself.
+        final known = existing.any((row) => row['id']?.toString() == primaryId);
+        if (known) {
+          await client
+              .from('account_offices')
+              .update({'is_primary': true})
+              .eq('id', primaryId)
+              .eq('is_primary', false);
+        }
+        await saveMyOffice(
+          area: (primary['area']! as String).trim(),
+          placeId: primary['place_id']?.toString(),
+          latitude: (primary['latitude'] as num?)?.toDouble(),
+          longitude: (primary['longitude'] as num?)?.toDouble(),
+          transportMode: RegistrationCodec.transport(
+            primary['transport']?.toString(),
+          ),
+          maxCommuteMinutes: primary['minutes'] is int
+              ? RegistrationCodec.commuteMinutesFor(primary['minutes'] as int)
+              : null,
+        );
         wrote = true;
       }
       return wrote;
@@ -1466,6 +1493,41 @@ abstract final class RegistrationRepository {
       debugPrint('account_offices: $error');
       return false;
     }
+  }
+
+  /// The one writer for the person's office or college place
+  /// (save_my_office). Null leaves a value as it is; an empty
+  /// [organisationName] clears the name. A new place without coordinates
+  /// drops the old ones on the server. Errors are raised.
+  static Future<Map<String, dynamic>?> saveMyOffice({
+    String? area,
+    String? placeId,
+    double? latitude,
+    double? longitude,
+    String? organisationName,
+    String? transportMode,
+    int? maxCommuteMinutes,
+    bool? showOnProfile,
+  }) async {
+    final client = _client;
+    if (client == null || userId == null) {
+      return null;
+    }
+    final hasPoint = latitude != null && longitude != null;
+    final raw = await client.rpc<dynamic>(
+      'save_my_office',
+      params: {
+        'p_area': area,
+        'p_place_id': hasPoint ? placeId : null,
+        'p_latitude': hasPoint ? latitude : null,
+        'p_longitude': hasPoint ? longitude : null,
+        'p_organisation_name': organisationName,
+        'p_transport_mode': transportMode,
+        'p_max_commute_minutes': maxCommuteMinutes,
+        'p_show_on_profile': showOnProfile,
+      },
+    );
+    return raw is Map ? Map<String, dynamic>.from(raw) : null;
   }
 
   static Future<List<Map<String, dynamic>>> loadOffices() async {

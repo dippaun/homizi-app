@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/ids/local_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/location_models.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/payments/domain/payment_rules.dart';
@@ -463,29 +465,24 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            Autocomplete<String>(
-              initialValue: TextEditingValue(text: _locality.text),
-              optionsBuilder: (value) {
-                final q = value.text.trim().toLowerCase();
-                if (q.isEmpty) {
-                  return const Iterable<String>.empty();
-                }
-                return splitSeedLocalities.where(
-                  (place) => place.toLowerCase().contains(q),
-                );
-              },
-              onSelected: (value) => _locality.text = value,
-              fieldViewBuilder: (context, controller, focus, onSubmit) {
-                return TextField(
-                  key: const Key('split-locality'),
-                  controller: controller,
-                  focusNode: focus,
-                  onChanged: (value) => _locality.text = value,
-                  decoration: InputDecoration(
-                    labelText: homiziText(context, 'Locality'),
-                    prefixIcon: const Icon(Icons.place_outlined),
-                  ),
-                );
+            PlaceAutocompleteField(
+              fieldKey: const Key('split-locality'),
+              controller: _locality,
+              labelText: homiziText(context, 'Locality'),
+              stackedLabel: true,
+              pickOnly: true,
+              allowTyped: true,
+              textCapitalization: TextCapitalization.words,
+              prefixIcon: const Icon(Icons.place_outlined),
+              nearbyLocalities: [
+                for (final place in splitSeedLocalities)
+                  PlaceSuggestion(label: place),
+              ],
+              onSelected: (place) {
+                final area = (place.locality ?? '').trim();
+                _locality.text = area.isNotEmpty
+                    ? area
+                    : place.label.split(',').first.trim();
               },
             ),
             const SizedBox(height: 12),

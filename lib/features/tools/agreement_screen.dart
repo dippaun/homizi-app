@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/location/city_locality_field.dart';
+import 'package:homizi/core/location/location_models.dart';
+import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -244,13 +247,13 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
                 const SizedBox(height: 8),
                 _field(_licensor, 'Licensor (owner)', 'agreement-licensor'),
                 _field(_licensee, 'Licensee (tenant)', 'agreement-licensee'),
-                _field(
+                _place(
                   _address,
                   'Property address',
                   'agreement-address',
-                  lines: 2,
+                  city: false,
                 ),
-                _field(_city, 'City', 'agreement-city'),
+                _place(_city, 'City', 'agreement-city', city: true),
                 _field(_rent, 'Monthly rent', 'agreement-rent'),
                 _field(_deposit, 'Deposit', 'agreement-deposit'),
                 _field(_maintenance, 'Maintenance', 'agreement-maintenance'),
@@ -430,6 +433,44 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
       'Dec',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  /// Address and city use Google suggestions (India). A picked address
+  /// also fills the city when it is still empty.
+  Widget _place(
+    TextEditingController controller,
+    String label,
+    String key, {
+    required bool city,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PlaceAutocompleteField(
+        fieldKey: Key(key),
+        controller: controller,
+        labelText: homiziText(context, label),
+        stackedLabel: true,
+        pickOnly: city,
+        allowTyped: true,
+        textCapitalization: TextCapitalization.words,
+        prefixIcon: Icon(
+          city ? Icons.location_city_outlined : Icons.place_outlined,
+        ),
+        includedPrimaryTypes: city ? const ['(cities)'] : const [],
+        nearbyLocalities: city ? catalogCitySuggestions() : const [],
+        biasPoint: city ? null : cityCentreFor(_city.text),
+        onSelected: (place) {
+          if (city) {
+            controller.text = catalogCityName(pickedCityName(place));
+            return;
+          }
+          final found = (place.city ?? '').trim();
+          if (_city.text.trim().isEmpty && found.isNotEmpty) {
+            _city.text = catalogCityName(found);
+          }
+        },
+      ),
+    );
   }
 
   Widget _field(
