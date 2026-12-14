@@ -1,3 +1,5 @@
+import 'package:homizi/core/storage/member_state_store.dart';
+
 /// Active Supabase auth user. Null means a signed-out guest on this device.
 String? activeStorageUserId;
 
@@ -52,7 +54,9 @@ bool isUserScopedKey(String key) {
     return true;
   }
   return key.startsWith('flutter.homizi.') ||
-      key.startsWith('homizi.roommate.');
+      key.startsWith('homizi.roommate.') ||
+      key.startsWith('profile_view_role.') ||
+      key.startsWith('search_setup_done_');
 }
 
 /// Namespaced storage key for [base]. Device-level keys are unchanged.
@@ -69,5 +73,10 @@ String storageKey(String base) {
 
 void bindStorageUser(String? uid) {
   final trimmed = uid?.trim() ?? '';
-  activeStorageUserId = trimmed.isEmpty ? null : trimmed;
+  final next = trimmed.isEmpty ? null : trimmed;
+  if (next != activeStorageUserId) {
+    // Another person (or nobody) now: never show the last person's values.
+    MemberStateStore.clearMemory();
+  }
+  activeStorageUserId = next;
 }

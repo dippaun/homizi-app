@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:homizi/core/storage/member_state_store.dart';
 import 'package:homizi/core/storage/storage_key.dart';
 
 /// Widget tests never answer the preferences channel, so a wait hangs the suite.
@@ -44,14 +45,28 @@ const _applePrefsGetAll = BasicMessageChannel<Object?>(
 
 const _legacyPrefs = MethodChannel('plugins.flutter.io/shared_preferences');
 
-Future<String?> readDeviceString(String key) =>
-    readDeviceStringRaw(storageKey(key));
+/// Per-person keys live in the database ([MemberStateStore]); only device
+/// settings such as the theme stay on the device.
+Future<String?> readDeviceString(String key) {
+  if (_deviceStoreAnswers() && isUserScopedKey(key)) {
+    return MemberStateStore.read(key);
+  }
+  return readDeviceStringRaw(storageKey(key));
+}
 
-Future<bool> writeDeviceString(String key, String value) =>
-    writeDeviceStringRaw(storageKey(key), value);
+Future<bool> writeDeviceString(String key, String value) {
+  if (_deviceStoreAnswers() && isUserScopedKey(key)) {
+    return MemberStateStore.write(key, value);
+  }
+  return writeDeviceStringRaw(storageKey(key), value);
+}
 
-Future<void> removeDeviceString(String key) =>
-    removeDeviceStringRaw(storageKey(key));
+Future<void> removeDeviceString(String key) {
+  if (_deviceStoreAnswers() && isUserScopedKey(key)) {
+    return MemberStateStore.remove(key);
+  }
+  return removeDeviceStringRaw(storageKey(key));
+}
 
 /// Reads [key] exactly as stored. Callers that already namespaced a key use this.
 Future<String?> readDeviceStringRaw(String key) async {
