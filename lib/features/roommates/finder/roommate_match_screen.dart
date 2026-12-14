@@ -13,6 +13,8 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -110,16 +112,13 @@ class _MutualBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final you = ref.watch(currentUserPhotoProvider).asData?.value;
-    final snapshot = ref.watch(finderProvider);
-    final score = person == null
-        ? null
-        : scoreFinderPerson(
-            snapshot.requirements,
-            person!,
-            ask: snapshot.ask,
-            saved: snapshot.requirementsSaved,
-          );
-    final reasons = score?.topReasons ?? const <String>[];
+    // "Why you match" comes only from flatmate_fit: the factors where both
+    // people's saved answers fully agree. Nothing is scored in the app.
+    final fit = person == null ? null : watchFlatmateFit(ref, person!.id);
+    final reasons = <String>[
+      for (final factor in fit?.factors ?? const <FitFactor>[])
+        if (factor.state == 'full') factor.label,
+    ];
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [

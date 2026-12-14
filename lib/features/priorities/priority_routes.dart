@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,12 +12,13 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/discovery/domain/listing_match.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/priorities/priorities_screen.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_widgets.dart';
+import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
@@ -50,9 +51,13 @@ class PrioritiesSavedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(prioritySyncProvider);
-    final where = sync == PrioritySync.account
-        ? 'Saved to your HOMIZI account and on this device. Matches use it now.'
-        : 'Your order is saved on this device and matches use it now. It syncs to your account after the priorities table is applied on staging.';
+    final where = switch (sync) {
+      PrioritySync.account =>
+        'Saved to your HOMIZI account. Matches use it now.',
+      PrioritySync.failed =>
+        'Not saved to your account yet. Go back and tap Save again.',
+      _ => 'Priorities are saved on this device for this demo session.',
+    };
     return RepaintBoundary(
       key: const Key('priority-saved-shot'),
       child: Scaffold(
@@ -127,29 +132,29 @@ class _TenantSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(searchPrioritiesProvider);
-    final score = ref.watch(listingScorerProvider);
     final discovery = ref.watch(discoveryProvider);
-    final ranked = [
+    // Percents come only from flat_fit (the rules engine). A home that is
+    // still loading is left out, never scored in the app.
+    final ranked = <({Listing listing, FitResult fit})>[
       for (final listing in discovery.listings)
-        (listing: listing, match: score(listing)),
-    ]..sort((a, b) => b.match.score.compareTo(a.match.score));
-    final preview = ranked.where((row) => row.match.showBadge).take(3).toList();
-    final readiness = matchReadiness(p);
+        if (watchListingFit(ref, listing.id) case final fit?)
+          if (fit.hasScore) (listing: listing, fit: fit),
+    ]..sort((a, b) => (b.fit.score ?? 0).compareTo(a.fit.score ?? 0));
+    final preview = ranked.take(3).toList();
+    final rows = p.saved ? p.activeOrdered : const <PriorityCriterion>[];
     return ListView(
       key: const Key('priority-summary'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         _Saved(where: where),
         const SizedBox(height: 16),
-        Center(child: _ReadinessRing(percent: readiness)),
-        const SizedBox(height: 16),
         ShSection(
           child: Column(
             children: [
-              for (final c in p.activeOrdered)
+              for (final c in rows)
                 _SummaryRow(
                   rowKey: Key('priority-summary-${criterionWire(c)}'),
-                  rank: p.activeOrdered.indexOf(c) + 1,
+                  rank: rows.indexOf(c) + 1,
                   label: criterionTitle(c),
                   value: criterionValue(p, c),
                   mustHave: p.isMustHave(c),
@@ -171,23 +176,6 @@ class _TenantSummary extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final prompt in _previewPrompts(preview.map((row) => row.match)))
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: Key('priority-gap-${prompt.focus}'),
-              onPressed: () => context.push(
-                '${RoutePaths.priorities}?focus=${prompt.focus}',
-              ),
-              child: Text(
-                homiziText(context, prompt.text),
-                style: const TextStyle(
-                  color: HomiziColors.brandDeepRed,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
         if (discovery.loading && discovery.listings.isEmpty)
           Padding(
             key: const Key('priority-preview-loading'),
@@ -213,7 +201,7 @@ class _TenantSummary extends ConsumerWidget {
           )
         else
           for (final row in preview)
-            _PreviewCard(listing: row.listing, match: row.match),
+            _PreviewCard(listing: row.listing, fit: row.fit),
         const SizedBox(height: 16),
         ShGradientButton(
           buttonKey: const Key('priority-find-matches'),
@@ -456,10 +444,10 @@ class _BetterMatches extends StatelessWidget {
 }
 
 class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({required this.listing, required this.match});
+  const _PreviewCard({required this.listing, required this.fit});
 
   final Listing listing;
-  final ListingMatch match;
+  final FitResult fit;
 
   @override
   Widget build(BuildContext context) {
@@ -473,9 +461,9 @@ class _PreviewCard extends StatelessWidget {
         photos: listing.photoAssets,
         photoSeed: listing.id,
         verified: listing.listingVerified || listing.hostVerified,
-        matchPercent: match.showBadge ? match.score : null,
+        matchPercent: fit.score,
         matchKey: Key('priority-preview-match-${listing.id}'),
-        onMatchTap: () => showMatchBreakdown(context, match: match),
+        onMatchTap: () => unawaited(showWhyThisMatch(context, fit)),
         onTap: () => context.push(RoutePaths.listing(listing.id)),
         chips: [
           if (listing.specLine.isNotEmpty) HomiziCardChip(listing.specLine),
@@ -485,91 +473,4 @@ class _PreviewCard extends StatelessWidget {
       ),
     );
   }
-}
-
-List<MatchPrompt> _previewPrompts(Iterable<ListingMatch> matches) {
-  final seen = <String>{};
-  return [
-    for (final match in matches)
-      for (final prompt in match.prompts)
-        if (seen.add(prompt.focus)) prompt,
-  ];
-}
-
-class _ReadinessRing extends StatelessWidget {
-  const _ReadinessRing({required this.percent});
-
-  final int percent;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      key: const Key('priority-readiness'),
-      width: 150,
-      height: 150,
-      child: CustomPaint(
-        painter: _RingPainter(percent / 100),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                homiziText(context, 'Match readiness'),
-                style: const TextStyle(
-                  color: HomiziColors.inkSoft,
-                  fontSize: 12,
-                ),
-              ),
-              Text(
-                '$percent%',
-                style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter(this.fraction);
-
-  final double fraction;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final track = Paint()
-      ..color = HomiziColors.line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 14;
-    canvas.drawArc(rect.deflate(8), 0, math.pi * 2, false, track);
-    final arc = Paint()
-      ..shader = const SweepGradient(
-        colors: [
-          HomiziColors.brandYellow,
-          HomiziColors.logoOrange,
-          HomiziColors.success,
-        ],
-      ).createShader(rect)
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 14;
-    canvas.drawArc(
-      rect.deflate(8),
-      -math.pi / 2,
-      math.pi * 2 * fraction.clamp(0, 1),
-      false,
-      arc,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
-      oldDelegate.fraction != fraction;
 }

@@ -28,10 +28,7 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('homizi-ai-loader')), findsOneWidget);
     expect(find.textContaining('HOMIZI'), findsOneWidget);
-    expect(
-      find.text('Homizi AI is finding your perfect match…'),
-      findsOneWidget,
-    );
+    expect(find.text('Finding homes for you…'), findsOneWidget);
     expect(find.textContaining('Checking budget'), findsOneWidget);
   });
 }

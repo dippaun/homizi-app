@@ -1,10 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:homizi/core/backend/registration_repository.dart';
-import 'package:homizi/core/config/app_config_provider.dart';
-import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/priority_keys.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum PriorityPhase { loading, ready, empty, error }
 
@@ -18,10 +14,12 @@ class PriorityState {
     this.message = '',
   });
 
+  /// Nothing is ranked until the person saves an order. A starting order is
+  /// never shown as their choice.
   const PriorityState.ready()
     : phase = PriorityPhase.ready,
-      tenantOrder = tenantPriorityOrder,
-      hostOrder = hostPriorityOrder,
+      tenantOrder = const [],
+      hostOrder = const [],
       saved = false,
       synced = false,
       message = '';
@@ -86,15 +84,16 @@ class PriorityController extends Notifier<PriorityState> {
         : state.copyWith(tenantOrder: next, phase: PriorityPhase.ready);
   }
 
+  /// Opens the editor with nothing ranked. No made-up order is filled in.
   void useStartingOrder({required bool host}) {
     state = host
         ? state.copyWith(
-            hostOrder: hostPriorityOrder,
+            hostOrder: const [],
             phase: PriorityPhase.ready,
             message: '',
           )
         : state.copyWith(
-            tenantOrder: tenantPriorityOrder,
+            tenantOrder: const [],
             phase: PriorityPhase.ready,
             message: '',
           );
@@ -104,8 +103,10 @@ class PriorityController extends Notifier<PriorityState> {
     state = state.copyWith(phase: PriorityPhase.loading, message: '');
   }
 
-  /// Writes the order locally, then tries Supabase. A missing table or a
-  /// missing session keeps the on-device order.
+  /// Publishes the order to the in-app lists. The database row is written
+  /// only by [PriorityRepository] (priority_preferences + match_preferences),
+  /// which also carries the real must-haves, so nothing here sends an empty
+  /// must-have list or a starting order.
   Future<bool> save({required bool host}) async {
     final order = state.orderFor(host: host);
     if (order.isEmpty) {
@@ -119,28 +120,13 @@ class PriorityController extends Notifier<PriorityState> {
     state = state.copyWith(
       phase: PriorityPhase.ready,
       saved: true,
-      synced: false,
-      message: 'Saved on this device.',
+      message: '',
     );
-    final remote = await _pushRemote(host: host, order: order);
-    if (remote == _Remote.synced) {
-      state = state.copyWith(synced: true, message: '');
-      return true;
-    }
-    if (remote == _Remote.failed) {
-      state = state.copyWith(
-        phase: PriorityPhase.error,
-        synced: false,
-        message: 'The ranking is saved on this device. It could not sync yet.',
-      );
-      return false;
-    }
     return true;
   }
 
-  /// Sets [order], publishes it to the scorers and tries `priority_rank`.
-  /// Unlike [save], a failed sync keeps the screen ready: the full list is
-  /// also kept on the device and in `priority_preferences`.
+  /// Sets [order] and publishes it. The database write is done by
+  /// [PriorityRepository.saveTenant] / [PriorityRepository.saveHost].
   Future<bool> saveOrder({
     required bool host,
     required List<PriorityKey> order,
@@ -149,13 +135,8 @@ class PriorityController extends Notifier<PriorityState> {
         ? state.copyWith(hostOrder: order, phase: PriorityPhase.ready)
         : state.copyWith(tenantOrder: order, phase: PriorityPhase.ready);
     _publish(host: host, order: order);
-    final remote = await _pushRemote(host: host, order: order);
-    state = state.copyWith(
-      saved: true,
-      synced: remote == _Remote.synced,
-      message: '',
-    );
-    return remote == _Remote.synced;
+    state = state.copyWith(saved: true, message: '');
+    return true;
   }
 
   void _publish({required bool host, required List<PriorityKey> order}) {
@@ -167,36 +148,7 @@ class PriorityController extends Notifier<PriorityState> {
     SavedRanks.tenant = factors;
     ref.read(matchControllerProvider.notifier).applyTenantSpec(factors);
   }
-
-  Future<_Remote> _pushRemote({
-    required bool host,
-    required List<PriorityKey> order,
-  }) async {
-    final config = ref.read(appConfigProvider);
-    final forceDemo = ref.read(forceDemoModeProvider);
-    if (!config.connectsToSupabase || forceDemo) {
-      return _Remote.local;
-    }
-    try {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
-      if (userId == null || userId.isEmpty) {
-        return _Remote.local;
-      }
-      final side = host ? 'host' : 'tenant';
-      await RegistrationRepository.mirrorMatch(
-        side: side,
-        ranked: [for (final key in order) priorityWire(key)],
-        mustHave: const [],
-      );
-      return _Remote.synced;
-    } on Object {
-      return _Remote.failed;
-    }
-  }
 }
-
-enum _Remote { local, synced, failed }
 
 final priorityStateProvider =
     NotifierProvider<PriorityController, PriorityState>(PriorityController.new);

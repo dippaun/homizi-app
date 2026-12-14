@@ -478,7 +478,7 @@ class FinderController extends Notifier<FinderSnapshot> {
   void saveRequirements(FinderRequirements requirements) {
     state = state.copyWith(
       requirements: requirements,
-      savedNote: 'Requirements saved on this device.',
+      savedNote: 'Requirements saved.',
       index: 0,
     );
   }
@@ -516,7 +516,7 @@ class FinderController extends Notifier<FinderSnapshot> {
     state = state.copyWith(
       ask: ask,
       requirements: requirementsFromAsk(ask),
-      savedNote: 'Requirements saved on this device.',
+      savedNote: 'Requirements saved.',
       requirementsSaved: true,
       index: 0,
     );

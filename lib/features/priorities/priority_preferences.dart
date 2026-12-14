@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
@@ -801,8 +802,9 @@ class HostTenantPriorities {
 }
 
 // ---------------------------------------------------------------------------
-// Storage: the device first, then `priority_preferences` when that table is
-// applied. A missing table or session keeps the device copy.
+// Storage: a signed-in account reads and writes the database only
+// (priority_preferences + match_preferences). Demo sessions keep a copy
+// on the device.
 // ---------------------------------------------------------------------------
 
 abstract interface class PriorityLocal {
@@ -852,33 +854,58 @@ class SkippingPriorityRemote implements PriorityRemote {
   Future<Map<String, Object?>?> load(String side) async => null;
 }
 
+/// Reads and writes the database only.
+///
+/// * match_preferences is what the rules engine reads (flat_fit_as,
+///   mate_direction). Each factor goes to the side that accepts it
+///   ([RegistrationRepository.mirrorMatch]), with the real must-haves.
+/// * priority_preferences keeps the screen's own rows (occupancy, lifestyle,
+///   the full order) so the list comes back exactly as saved after a reload.
 class SupabasePriorityRemote implements PriorityRemote {
   const SupabasePriorityRemote();
 
   @override
   Future<bool> save(String side, Map<String, Object?> json) async {
-    try {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
-      if (userId == null || userId.isEmpty) {
-        return false;
-      }
-      await RegistrationRepository.mirrorMatch(
-        side: side,
-        ranked: json['active'] is List
-            ? json['active'] as List
-            : const <Object?>[],
-        mustHave: json['must_have'] is List
-            ? json['must_have'] as List
-            : const <Object?>[],
-        flexible: json['flexible'] is List
-            ? json['flexible'] as List
-            : const <Object?>[],
-      );
-      return true;
-    } on Object {
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
       return false;
     }
+    final row = priorityRowFromJson(json);
+    try {
+      await RegistrationRepository.mirrorMatch(
+        side: side,
+        ranked: row.ranked,
+        mustHave: row.mustHave,
+        flexible: row.flexible,
+      );
+    } on Object catch (error) {
+      debugPrint('match_preferences: $error');
+      return false;
+    }
+    try {
+      if (row.ranked.isEmpty) {
+        await client
+            .from('priority_preferences')
+            .delete()
+            .eq('user_id', userId)
+            .eq('side', side);
+      } else {
+        await client.from('priority_preferences').upsert({
+          'user_id': userId,
+          'side': side,
+          'ranked': row.ranked,
+          'must_have': row.mustHave,
+          'order_all': row.order,
+          'prefs': const <String, Object?>{},
+        });
+      }
+    } on Object catch (error) {
+      // The engine row above is what matching reads. This row only keeps
+      // the screen order, so a failure here is logged, not fatal.
+      debugPrint('priority_preferences: $error');
+    }
+    return true;
   }
 
   @override
@@ -889,24 +916,158 @@ class SupabasePriorityRemote implements PriorityRemote {
       if (userId == null || userId.isEmpty) {
         return null;
       }
+      final saved = await client
+          .from('priority_preferences')
+          .select('ranked, must_have, order_all')
+          .eq('user_id', userId)
+          .eq('side', side)
+          .maybeSingle();
+      if (saved != null) {
+        return priorityJsonFromRow(saved);
+      }
       final match = await RegistrationRepository.loadMatch(side);
       if (match == null) {
         return null;
       }
-      return {
-        'order': match['ranked'],
-        'active': match['ranked'],
-        'must_have': match['must_have'],
-        if (match['flexible'] != null) 'flexible': match['flexible'],
-      };
+      if (side == 'host') {
+        return {
+          'order': match['ranked'],
+          'active': match['ranked'],
+          'must_have': match['must_have'],
+          if (match['flexible'] != null) 'flexible': match['flexible'],
+        };
+      }
+      final mate = await RegistrationRepository.loadMatch('flatmate');
+      return tenantPriorityJsonFromEngine(tenant: match, flatmate: mate);
     } on Object {
       return null;
     }
   }
 }
 
+/// The ranked list, must-haves and full order to store, from the screen JSON.
+/// Must-haves are always ranked rows; flexible never repeats a must-have
+/// (match_preferences check mp_no_overlap).
+({
+  List<String> ranked,
+  List<String> mustHave,
+  List<String> flexible,
+  List<String> order,
+})
+priorityRowFromJson(Map<String, Object?> json) {
+  List<String> strings(Object? raw) => [
+    for (final item in (raw is List ? raw : const <Object?>[]))
+      if ('$item'.trim().isNotEmpty) '$item'.trim(),
+  ];
+  final ranked = <String>[];
+  for (final key in strings(json['active'])) {
+    if (!ranked.contains(key)) {
+      ranked.add(key);
+    }
+  }
+  final top = ranked.take(8).toList();
+  final must = <String>[];
+  for (final key in strings(json['must_have'])) {
+    if (top.contains(key) && !must.contains(key)) {
+      must.add(key);
+    }
+  }
+  final flexible = [
+    for (final key in strings(json['flexible']))
+      if (!must.contains(key)) key,
+  ];
+  final order = <String>[...top];
+  for (final key in strings(json['order'])) {
+    if (!order.contains(key)) {
+      order.add(key);
+    }
+  }
+  return (
+    ranked: top,
+    mustHave: must,
+    flexible: flexible,
+    order: order.take(8).toList(),
+  );
+}
+
+/// A priority_preferences row as the screen JSON.
+Map<String, Object?> priorityJsonFromRow(Map<String, dynamic> row) {
+  List<String> strings(Object? raw) => [
+    for (final item in (raw is List ? raw : const <Object?>[])) '$item',
+  ];
+  final ranked = strings(row['ranked']);
+  final order = <String>[...ranked];
+  for (final key in strings(row['order_all'])) {
+    if (!order.contains(key)) {
+      order.add(key);
+    }
+  }
+  return {
+    'order': order,
+    'active': ranked,
+    'must_have': strings(row['must_have']),
+  };
+}
+
+/// Older accounts only have the engine rows. Maps the tenant (home) row and
+/// the flatmate row back to the screen rows. Factors with no screen row are
+/// left out; nothing is added that the person did not rank.
+Map<String, Object?> tenantPriorityJsonFromEngine({
+  required Map<String, dynamic> tenant,
+  Map<String, dynamic>? flatmate,
+}) {
+  String? screenKey(String engine) => switch (engine) {
+    'budget' => 'budget',
+    'location' || 'commute' => 'location',
+    'move_in' => 'move_in',
+    'property_type' || 'bhk' => 'property_type',
+    'furnishing' => 'furnishing',
+    'flatmate_gender' => 'gender',
+    'smoking' || 'drinking' || 'cooking' || 'cleanliness' => 'lifestyle',
+    _ => null,
+  };
+  List<String> mapped(Iterable<Object?> raw, {required bool mate}) {
+    final out = <String>[];
+    for (final item in raw) {
+      final key = screenKey('$item');
+      if (key == null) {
+        continue;
+      }
+      final mateKey = key == 'gender' || key == 'lifestyle';
+      if (mateKey != mate || out.contains(key)) {
+        continue;
+      }
+      out.add(key);
+    }
+    return out;
+  }
+
+  List<Object?> list(Map<String, dynamic>? row, String key) {
+    final value = row?[key];
+    return value is List ? value : const <Object?>[];
+  }
+
+  final ranked = [
+    ...mapped(list(tenant, 'ranked'), mate: false),
+    ...mapped(list(flatmate, 'ranked'), mate: true),
+  ];
+  final must = [
+    ...mapped(list(tenant, 'must_have'), mate: false),
+    ...mapped(list(flatmate, 'must_have'), mate: true),
+  ];
+  return {
+    'order': ranked,
+    'active': ranked,
+    'must_have': [
+      for (final key in must)
+        if (ranked.contains(key)) key,
+    ],
+  };
+}
+
 /// Where a save landed, for the confirmation copy.
-enum PrioritySync { device, account }
+/// failed: a signed-in save that did not reach the database.
+enum PrioritySync { device, account, failed }
 
 class PriorityRepository {
   const PriorityRepository({
@@ -937,7 +1098,7 @@ class PriorityRepository {
       return PrioritySync.account;
     }
     if (!deviceCopy) {
-      return PrioritySync.device;
+      return PrioritySync.failed;
     }
     await local.write(tenantPrioritiesKey, jsonEncode(json));
     return PrioritySync.device;
@@ -958,7 +1119,7 @@ class PriorityRepository {
       return PrioritySync.account;
     }
     if (!deviceCopy) {
-      return PrioritySync.device;
+      return PrioritySync.failed;
     }
     await local.write(hostPrioritiesKey, jsonEncode(json));
     return PrioritySync.device;
