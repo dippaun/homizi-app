@@ -25,3 +25,5 @@ S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8
 The same SQL was applied again as quality_photo_account_avatar_replay (recorded in the database as 20261214133408). The repo file is `supabase/migrations/20261214220000_quality_photo_account_avatar_replay.sql`, named later so a rebuild from the repo ends with the avatar check (20261214180000 and 20261214190000 would otherwise overwrite it).
 
 `20261214230000_visit_links_liked_home.sql` and its test S46 moved to `supabase/migrations/` and `supabase/tests/` on 15 Dec 2026 (applied by Deep), as `20261214185620_visit_links_liked_home.sql`, the version recorded in the database (the min-rent pending file uses the 20261214230000 prefix).
+
+| `S48_one_office_source.sql` | `20261215120000_one_office_source.sql` and `20261215121000_office_commute_cache.sql` (HOM-93 draft, not run) |
