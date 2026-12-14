@@ -1,4 +1,4 @@
--- PENDING. NOT APPLIED. Needs Deep's yes for this exact change.
+-- Applied by Deep on 14 Dec 2026.
 --
 -- Profile photos: Remove and Move earlier/later fail with a database error
 -- today (HOM-67). Both public.remove_profile_photo and
