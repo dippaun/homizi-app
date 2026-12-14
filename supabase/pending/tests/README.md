@@ -10,7 +10,6 @@ into `supabase/tests/` in the same commit.
 | Test | Pending migration |
 |---|---|
 | `S32_private_room_credits_room_in_flats.sql` | `20261213140000_private_room_credits_room_in_flats.sql` (on hold; superseded by S33's migration) |
-| `S46_visit_links_liked_home.sql` | `20261214230000_visit_links_liked_home.sql` (HOM-80: a visit request links to the home the tenant liked, so the lead moves to Visit booked; needs Deep's yes) |
 
 
 S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8 Dec 2026 (approved).
@@ -24,3 +23,5 @@ S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8
 `20261214210000_quality_photo_account_avatar.sql` and its test S45 moved to `supabase/migrations/` (as `20261214132314_quality_photo_account_avatar.sql`, the version Deep applied) and `supabase/tests/` on 14 Dec 2026 (applied by Deep).
 
 The same SQL was applied again as quality_photo_account_avatar_replay (recorded in the database as 20261214133408). The repo file is `supabase/migrations/20261214220000_quality_photo_account_avatar_replay.sql`, named later so a rebuild from the repo ends with the avatar check (20261214180000 and 20261214190000 would otherwise overwrite it).
+
+`20261214230000_visit_links_liked_home.sql` and its test S46 moved to `supabase/migrations/` and `supabase/tests/` on 15 Dec 2026 (applied by Deep), as `20261214185620_visit_links_liked_home.sql`, the version recorded in the database (the min-rent pending file uses the 20261214230000 prefix).

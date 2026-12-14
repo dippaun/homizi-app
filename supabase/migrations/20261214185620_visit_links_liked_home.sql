@@ -18,7 +18,7 @@
 -- creates the owner's visit lead (the Visits page) for them. Their lead stage
 -- is not changed.
 --
--- Pending: apply only with Deep's yes. Nothing else changes in request_visit.
+-- Applied by Deep's yes on 14 Dec 2026 (recorded in the database as 20261214185620). Nothing else changes in request_visit.
 
 create or replace function public._link_visit_property(
   p_match public.matches,

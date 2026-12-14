@@ -1,5 +1,5 @@
 -- A visit request links to the liked home, so the lead moves to Visit booked.
--- Tests pending/20261214230000_visit_links_liked_home.sql.
+-- Tests migrations/20261214185620_visit_links_liked_home.sql.
 begin;
 create extension if not exists pgtap;
 select plan(5);
