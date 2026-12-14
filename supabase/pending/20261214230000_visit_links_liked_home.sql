@@ -14,6 +14,10 @@
 -- candidate and no like still gives null. The address is not affected:
 -- get_visit_address already refuses a locality_only home.
 --
+-- It also fills property_id on visit requests saved while it was null, which
+-- creates the owner's visit lead (the Visits page) for them. Their lead stage
+-- is not changed.
+--
 -- Pending: apply only with Deep's yes. Nothing else changes in request_visit.
 
 create or replace function public._link_visit_property(
@@ -112,3 +116,12 @@ begin
   );
 end;
 $$;
+
+-- Visit requests saved before this change with no home. Updating property_id
+-- fires owner_leads_on_visit, which adds the owner's visit lead.
+update public.visit_requests v
+   set property_id = public._link_visit_property(m, v.requester_id)
+  from public.matches m
+ where m.id = v.match_id
+   and v.property_id is null
+   and public._link_visit_property(m, v.requester_id) is not null;
