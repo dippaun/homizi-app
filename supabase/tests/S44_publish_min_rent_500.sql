@@ -8,6 +8,11 @@ select set_config('homizi.regen_sync', 'on', true);
 
 select tests.create_supabase_user('s44_tenant', 's44_tenant@example.test', '+910000000431');
 
+-- Room shares publish without ID/ownership documents only when the host is an
+-- active tenant and not an owner, PG owner or broker.
+insert into public.account_roles (user_id, role, status)
+values (tests.get_supabase_uid('s44_tenant'), 'tenant', 'active');
+
 create temp table s44_ids (id uuid);
 insert into s44_ids values (gen_random_uuid());
 
