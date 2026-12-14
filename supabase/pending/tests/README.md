@@ -17,4 +17,4 @@ S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8
 
 `20261213170000_mobile_help_text.sql` went back to `pending/` on 9 Dec 2026: Deep chose to leave staging as is.
 
-`S35_fix_profile_photo_remove_reorder.sql` and `20261213180000_fix_profile_photo_remove_reorder.sql` moved to `supabase/tests/` and `supabase/migrations/` on 14 Dec 2026 (applied by Deep).
+`S35_fix_profile_photo_remove_reorder.sql` and `20261213180000_fix_profile_photo_remove_reorder.sql` moved to `supabase/tests/` and `supabase/migrations/` on 14 Dec 2026 (applied by Deep), as `20261214200000_fix_profile_photo_remove_reorder.sql` because version 20261213180000 was already taken.

@@ -1,4 +1,7 @@
 -- Applied by Deep on 14 Dec 2026.
+-- The file was named 20261213180000 in pending/, but
+-- 20261213180000_signup_edits_location_city.sql already uses that version, so
+-- it moved to migrations/ as 20261214200000. The SQL is unchanged.
 --
 -- Profile photos: Remove and Move earlier/later fail with a database error
 -- today (HOM-67). Both public.remove_profile_photo and

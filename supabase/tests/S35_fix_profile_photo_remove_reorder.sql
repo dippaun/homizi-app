@@ -1,5 +1,5 @@
 -- S35: remove and reorder profile photos
--- (migration 20261213180000_fix_profile_photo_remove_reorder.sql).
+-- (migration 20261214200000_fix_profile_photo_remove_reorder.sql).
 -- Runs inside a transaction after the pending migration; everything rolls back.
 begin;
 
