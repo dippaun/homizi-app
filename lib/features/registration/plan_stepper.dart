@@ -1277,8 +1277,6 @@ class _PlanStepperState extends State<PlanStepper> {
       hintText: 'Search your office or college',
       helperText: field.help,
       stackedLabel: true,
-      pickOnly: true,
-      allowTyped: true,
       prefixIcon: const Icon(Icons.work_outline_rounded),
       biasPoint: city.isEmpty ? null : cityCentreFor(city),
       textCapitalization: TextCapitalization.words,
