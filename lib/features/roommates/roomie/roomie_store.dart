@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
@@ -6,6 +8,7 @@ import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/features/roommates/roomie/roomie_catalog.dart';
 import 'package:homizi/features/roommates/roomie/roomie_logic.dart';
 import 'package:homizi/features/roommates/roomie/roomie_models.dart';
+import 'package:homizi/features/session/session_controller.dart';
 
 /// Demo mode treats the viewer as verified and premium.
 /// Otherwise lifestyle details stay behind verification.
@@ -42,6 +45,19 @@ class SearchPrioritiesController extends Notifier<SearchPriorities> {
   SearchPriorities build() {
     // Ranks and lifestyle answers have to outlive the screen that saved them.
     ref.keepAlive();
+    // After a page reload the signed-in session comes back a moment later.
+    // Read the saved rows again once it does, so they are never asked twice.
+    ref.listen(sessionProvider.select((session) => session.userId), (
+      previous,
+      next,
+    ) {
+      if (previous == next) {
+        return;
+      }
+      _touched = false;
+      super.state = const SearchPriorities();
+      unawaited(_restore());
+    });
     // Saved Priorities decide the match % everywhere, after a reload too.
     Future<void>.microtask(_restore);
     return const SearchPriorities();
