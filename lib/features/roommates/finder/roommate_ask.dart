@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/matching/match_engine.dart';
+import 'package:homizi/features/roommates/finder/flatmate_wants_sync.dart';
 
 /// One thing a person can ask of a roommate, in priority order.
 enum RoommateAskId {
@@ -853,25 +854,50 @@ String _month(int month) {
   return months[month - 1];
 }
 
+/// A fresh "I want my roommate to be…" list: the person's own city, areas,
+/// budget and move-in (already saved once), every other row unanswered.
+/// Nothing is filled in from their own habits or from a starting value.
+RoommateAsk blankWant(RoommateAsk ask) {
+  return RoommateAsk(
+    order: RoommateAsk.wantOrder,
+    city: ask.city,
+    localities: ask.localities,
+    pins: ask.pins,
+    budgetMin: ask.budgetMin,
+    budgetMax: ask.budgetMax,
+    moveYear: ask.moveYear,
+    moveMonth: ask.moveMonth,
+    moveDay: ask.moveDay,
+    ownGender: ask.ownGender,
+    ownAge: ask.ownAge,
+  );
+}
+
 const roommateAskStoreKey = 'homizi.roommate.ask';
 const roommateHiddenStoreKey = 'homizi.roommate.hidden';
 
 class RoommateAskStore {
+  /// A signed-in account reads the database only: its own answers from
+  /// role_tenant and lifestyle, and "I want my roommate to be…" from
+  /// role_tenant_flatmate_wants + match_preferences. Demo sessions read the
+  /// device copy.
   static Future<RoommateAsk?> read() async {
-    final raw = await readDeviceString(roommateAskStoreKey);
-    if (raw != null && raw.isNotEmpty) {
-      final local = _decodeAsk(raw);
-      if (local != null) {
-        return local;
+    if (FlatmateWantsSync.signedIn) {
+      final remote = await LiveAccountSync.loadRoommateBrief();
+      final base = remote == null
+          ? RoommateAsk.starter
+          : RoommateAsk.fromJson(remote);
+      final want = await FlatmateWantsSync.load(blankWant(base));
+      if (remote == null && want == null) {
+        return null;
       }
+      return want == null ? base : base.copyWith(want: want);
     }
-    final remote = await LiveAccountSync.loadRoommateBrief();
-    if (remote == null) {
+    final raw = await readDeviceString(roommateAskStoreKey);
+    if (raw == null || raw.isEmpty) {
       return null;
     }
-    final parsed = RoommateAsk.fromJson(remote);
-    await writeDeviceString(roommateAskStoreKey, jsonEncode(parsed.toJson()));
-    return parsed;
+    return _decodeAsk(raw);
   }
 
   static RoommateAsk? _decodeAsk(String raw) {
@@ -893,8 +919,15 @@ class RoommateAskStore {
 
   static Future<void> write(RoommateAsk ask) async {
     final json = ask.toJson();
-    await writeDeviceString(roommateAskStoreKey, jsonEncode(json));
+    if (!FlatmateWantsSync.signedIn) {
+      await writeDeviceString(roommateAskStoreKey, jsonEncode(json));
+      return;
+    }
     await LiveAccountSync.roommateBrief(json);
+    final want = ask.want;
+    if (want != null) {
+      await FlatmateWantsSync.save(want);
+    }
   }
 
   static Future<Set<String>> readHidden() async {

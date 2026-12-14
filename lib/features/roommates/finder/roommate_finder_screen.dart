@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
@@ -14,15 +13,16 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/gender_tie_order.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/ranking/deck_rank.dart';
-import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
+import 'package:homizi/features/roommates/finder/flatmate_wants_sync.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/roommate_requirements_board.dart';
 import 'package:homizi/features/roommates/finder/roommate_swipe_deck.dart';
@@ -127,10 +127,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         final legacyFlatmate =
             looking is List &&
             looking.any((item) => item.toString() == 'flatmate');
-        final saved = await readDeviceString(roommatePostChoiceKey);
-        if (!mounted) {
-          return;
-        }
         final choice = roommateSeekerChoice(
           discoverable: flag is bool ? flag : null,
           legacyFlatmate: legacyFlatmate,
@@ -141,7 +137,8 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               : null,
           askPosted:
               savedAsk?.profilePosted == true && savedAsk?.postAsked == true,
-          deviceChoice: saved,
+          // role_tenant.discoverable_as_flatmate is the answer; no device
+          // flag is passed.
         );
         setState(() => _seeker = choice);
         if (choice == true && !ref.read(finderProvider).ask.profilePosted) {
@@ -163,7 +160,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 
   Future<void> _choosePost(bool allow, {bool alreadyAsked = false}) async {
-    await writeDeviceString(roommatePostChoiceKey, allow ? 'allow' : 'decline');
     var ask = ref
         .read(finderProvider)
         .ask
@@ -172,10 +168,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       ask = await _withMainProfile(ask);
     }
     await _persist(ask);
-    await LiveAccountSync.roommateBrief({
-      ...ask.toJson(),
-      'answersChosen': true,
-    });
+    await RegistrationRepository.setRoommateSeeker(allow);
     if (!mounted) {
       return;
     }
@@ -478,9 +471,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         Expanded(
           child: want == null || _editWant
               ? RoommateRequirementsBoard(
-                  initial:
-                      want ??
-                      snapshot.ask.copyWith(order: RoommateAsk.wantOrder),
+                  initial: want ?? blankWant(snapshot.ask),
                   saveLabel: 'Save requirements',
                   showPublish: false,
                   showBriefLink: false,
@@ -514,73 +505,13 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
 
   Future<void> _persist(RoommateAsk ask, {bool celebrate = false}) async {
     ref.read(finderProvider.notifier).saveAsk(ask);
-    await LiveAccountSync.roommateBrief({
-      ...ask.toJson(),
-      'answersChosen': true,
-    });
-    final places = ask.localityList;
-    final wants = ask.want ?? ask;
-    try {
-      await ref
-          .read(roommateProfileGatewayProvider)
-          .save(
-            RequirementDraft(
-              seekerKind: 'roommate',
-              city: ask.city,
-              locality: places.isEmpty ? '' : places.first,
-              localities: places,
-              budgetMinInr: ask.budgetMin,
-              budgetMaxInr: ask.budgetMax,
-              genderPreference: wants.gender,
-              occupancyPreference: ask.room == 'own' ? 'just_me' : 'shared',
-              foodHabits: ask.food == 'any' || ask.food == 'jain'
-                  ? (ask.food == 'jain' ? const ['veg'] : const [])
-                  : [ask.food],
-              smoking: [
-                switch (ask.smoking) {
-                  'sometimes' => 'occasionally',
-                  'regularly' => 'yes',
-                  _ => 'no',
-                },
-              ],
-              pets: ask.pets == 'has'
-                  ? const ['have_pets']
-                  : ask.pets == 'ok'
-                  ? const ['pets_ok']
-                  : const ['no_pets'],
-              moveInDate: ask.moveIn,
-              sleepSchedules: [ask.sleep],
-              cleanliness: ask.cleanliness.clamp(1, 5),
-              socialStyles: [
-                ask.noise == 'quiet'
-                    ? 'quiet'
-                    : ask.noise == 'social'
-                    ? 'social'
-                    : 'balanced',
-              ],
-              workFromHome: ask.occupation == 'wfh' || ask.schedule == 'home',
-              cooking: [ask.cooking],
-              languages: ask.languages,
-              hobbies: ask.hobbies,
-              discoverable: ask.profilePosted,
-              furnishings: [ask.furnishing],
-              leaseMonths: ask.leaseMonths,
-              roomTypes: [ask.room == 'own' ? 'private_room' : 'shared'],
-              professions: [
-                ask.occupation == 'student' ? 'student' : 'working',
-              ],
-              guestsPolicies: [
-                ask.guests == 'often'
-                    ? 'often'
-                    : ask.guests == 'sometimes'
-                    ? 'occasional'
-                    : 'no_guests',
-              ],
-              flatmateNote: 'Looking for a ${ask.lookingFor} in ${ask.city}.',
-            ),
-          );
-    } on Object {
-      // The ranked brief stays on this device.
+    await LiveAccountSync.roommateBrief(ask.toJson());
+    final want = ask.want;
+    if (want != null) {
+      // role_tenant_flatmate_wants + match_preferences (flatmate): what
+      // flatmate_fit reads. Refetch every flatmate % afterwards.
+      await FlatmateWantsSync.save(want);
+      refreshFits(ref.read(fitEpochProvider.notifier));
     }
     if (!mounted) {
       return;

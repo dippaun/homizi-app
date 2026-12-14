@@ -10,9 +10,18 @@ import 'package:homizi/features/priorities/priority_store.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 
 void main() {
-  test('reorder puts location first', () {
+  test('nothing is ranked until saved, then reorder moves rows', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
+    addTearDown(SavedRanks.clear);
+    expect(container.read(priorityStateProvider).tenantOrder, isEmpty);
+    expect(container.read(priorityStateProvider).hostOrder, isEmpty);
+    await container
+        .read(priorityStateProvider.notifier)
+        .saveOrder(
+          host: false,
+          order: const [PriorityKey.budget, PriorityKey.location],
+        );
     container
         .read(priorityStateProvider.notifier)
         .reorder(host: false, oldIndex: 0, newIndex: 1);
@@ -144,7 +153,7 @@ void main() {
 
     await pump(PriorityPhase.empty);
     expect(find.byKey(const Key('empty-state')), findsOneWidget);
-    await tester.tap(find.text('Use the starting order'));
+    await tester.tap(find.text('Add priorities'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('priority-add-more')), findsOneWidget);
     expect(find.byKey(const Key('priority-row-budget')), findsNothing);

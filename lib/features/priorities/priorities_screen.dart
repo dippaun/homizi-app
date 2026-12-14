@@ -11,6 +11,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/learned_panel.dart';
 import 'package:homizi/features/priorities/host_priority_providers.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
@@ -83,8 +84,8 @@ class PrioritiesScreen extends ConsumerWidget {
             ),
             PriorityPhase.empty => EmptyState(
               title: 'No priorities yet',
-              message: 'The starting order is ready when you want it.',
-              actionLabel: 'Use the starting order',
+              message: 'Nothing is ranked yet. Add what matters to you.',
+              actionLabel: 'Add priorities',
               onAction: () => ref
                   .read(priorityStateProvider.notifier)
                   .useStartingOrder(host: host),
@@ -465,6 +466,8 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     final draft = _draft!;
     _openFocus(draft);
     final ranked = draft.activeOrdered;
+    // A list the person never saved or reordered is shown without P numbers.
+    final showRanks = saved.saved || _edited;
     final hidden = [
       for (final c in draft.ordered)
         if (!draft.isActive(c)) c,
@@ -548,11 +551,27 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
                           'No preferences yet. Tap Add more preferences to start.',
                         ),
                       ),
+                    if (ranked.isNotEmpty && !showRanks)
+                      Padding(
+                        key: const Key('priority-unranked-note'),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          homiziText(
+                            context,
+                            'Not ranked yet. Drag these into your order, then tap Save.',
+                          ),
+                          style: const TextStyle(
+                            color: HomiziColors.inkSoft,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     for (var i = 0; i < ranked.length; i++)
                       PriorityRankRow(
                         key: ValueKey(ranked[i]),
                         wire: criterionWire(ranked[i]),
                         index: i,
+                        ranked: showRanks,
                         icon: _tenantIcon(ranked[i]),
                         title: criterionTitle(ranked[i]),
                         value: criterionValue(draft, ranked[i]),
@@ -598,6 +617,9 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         .saveOrder(host: false, order: legacyTenantOrder(next));
     final syncs = ref.read(prioritySyncProvider.notifier)..set(null);
     syncs.set(await ref.read(priorityRepositoryProvider).saveTenant(next));
+    // Every match % comes from flat_fit / flatmate_fit, which read the saved
+    // rows. Refetch so Home and the summary show the new scores.
+    refreshFits(ref.read(fitEpochProvider.notifier));
     try {
       await savePriorityProfile(ref, next);
     } on RegistrationSaveException catch (error) {
@@ -1391,7 +1413,12 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
     setState(() => _busy = true);
     final notifier = ref.read(hostTenantPrioritiesProvider.notifier);
     final syncs = ref.read(prioritySyncProvider.notifier)..set(null);
-    unawaited(notifier.save(draft).then(syncs.set));
+    unawaited(
+      notifier.save(draft).then((value) {
+        syncs.set(value);
+        refreshFits(ref.read(fitEpochProvider.notifier));
+      }),
+    );
     unawaited(
       ref
           .read(priorityStateProvider.notifier)

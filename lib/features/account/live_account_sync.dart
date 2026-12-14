@@ -20,143 +20,102 @@ abstract final class LiveAccountSync {
     }
   }
 
-  /// Full roommate brief. Mapped columns update even before `brief` exists.
+  /// The roommate brief's own answers (city, areas, budget, habits) go to
+  /// the shared profile rows. "I want my roommate to be…" is saved by
+  /// FlatmateWantsSync into role_tenant_flatmate_wants + match_preferences.
+  /// Blank answers are skipped, never written as a starting value.
   static Future<void> roommateBrief(Map<String, dynamic> json) async {
     final userId = await _userId();
     if (userId == null) {
       return;
     }
-    if (!_answersWereChosen(json)) {
-      if (json['profilePosted'] is bool) {
-        await RegistrationRepository.setRoommateSeeker(
-          json['profilePosted'] == true,
-        );
-      }
-      return;
-    }
     final city = json['city'] is String ? (json['city'] as String).trim() : '';
     final places = _places(json['localities']);
     final food = json['food'] == 'jain' ? 'veg' : json['food'];
-    final row = <String, dynamic>{
-      'user_id': userId,
-      'city': city,
-      'localities': places,
-      'discoverable': json['profilePosted'] == true,
-      'open_to_flatmates': json['profilePosted'] == true,
-      'brief': json,
-    };
-    void put(String key, Object? value) {
-      if (value != null) {
-        row[key] = value;
-      }
+    String? text(Object? raw) {
+      final value = raw?.toString().trim() ?? '';
+      return value.isEmpty ? null : value;
     }
 
-    put('budget_min_inr', _money(json['budgetMin']));
-    put('budget_max_inr', _money(json['budgetMax']));
-    put('food', _enum(food, const ['veg', 'eggetarian', 'non_veg', 'any']));
-    put(
-      'smoking',
-      _enum(json['smoking'], const ['never', 'sometimes', 'regularly']),
-    );
-    put('pets', _enum(json['pets'], const ['none', 'has', 'ok']));
-    put('sleep', _enum(json['sleep'], const ['early', 'flexible', 'night']));
-    put('cleanliness', _clean(json['cleanliness']));
-    put('guests', _enum(json['guests'], const ['rare', 'sometimes', 'often']));
-    put('wfh', _enum(json['schedule'], const ['office', 'hybrid', 'home']));
-    final languages = _places(json['languages']);
-    if (languages.isNotEmpty) {
-      row['languages'] = languages;
-    }
-    put(
-      'gender',
-      _enum(json['ownGender'], const [
-        'woman',
-        'man',
-        'nonbinary',
-        'undisclosed',
-      ]),
-    );
-    put('age', _age(json['ownAge']));
-    put(
-      'gender_preference',
-      _enum(_wantText(json, 'gender'), const ['any', 'women', 'men', 'same']),
-    );
-    put('move_in_date', _moveDate(json));
     await RegistrationRepository.mirrorTenant(
-      city: city,
-      budgetMin: _money(json['budgetMin']),
-      budgetMax: _money(json['budgetMax']),
+      city: city.isEmpty ? null : city,
+      budgetMin: _positive(json['budgetMin']),
+      budgetMax: _positive(json['budgetMax']),
       localities: places,
+      moveInDate: _moveDate(json),
     );
     await RegistrationRepository.mirrorLifestyle(
-      smoking: json['smoking']?.toString(),
-      drinking: json['drinking']?.toString(),
-      food: food?.toString(),
-      sleep: json['sleep']?.toString(),
-      guests: json['guests']?.toString(),
-      work: json['schedule']?.toString(),
+      smoking: text(json['smoking']),
+      drinking: text(json['drinking']),
+      food: text(food),
+      sleep: text(json['sleep']),
+      guests: text(json['guests']),
+      work: text(json['schedule']),
       cleanliness: _clean(json['cleanliness']),
     );
-    if (json['profilePosted'] is bool) {
+    if (json['profilePosted'] is bool && json['postAsked'] == true) {
       await RegistrationRepository.setRoommateSeeker(
         json['profilePosted'] == true,
       );
     }
   }
 
-  /// The roommate form starts with these values. They are not an answer.
-  static bool _answersWereChosen(Map<String, dynamic> json) {
-    if (json['answersChosen'] == true) {
-      return true;
-    }
-    final places = json['localities'];
-    final satellite =
-        places == 'Satellite' ||
-        (places is List && places.length == 1 && places.first == 'Satellite');
-    return !(json['city'] == 'Ahmedabad' &&
-        satellite &&
-        json['food'] == 'veg' &&
-        json['smoking'] == 'never' &&
-        json['drinking'] == 'occasional' &&
-        json['sleep'] == 'early' &&
-        json['cleanliness'] == 4 &&
-        json['budgetMax'] == 15000 &&
-        json['schedule'] == 'hybrid');
-  }
-
+  /// The person's own saved answers for the roommate screens, read from the
+  /// database: role_tenant (city, areas, budget, move-in, Post my profile)
+  /// and their lifestyle. Null when there is no tenant row yet.
   static Future<Map<String, dynamic>?> loadRoommateBrief() async {
     final userId = await _userId();
     if (userId == null) {
       return null;
     }
-    return _withSeekerFlag(null);
-  }
-
-  /// A saved yes or no on role_tenant is the answer. The banner stays hidden.
-  static Future<Map<String, dynamic>?> _withSeekerFlag(
-    Map<String, dynamic>? brief,
-  ) async {
     final tenant = await RegistrationRepository.ownTenant();
-    final posted = tenant?['discoverable_as_flatmate'];
-    if (posted is! bool) {
-      return brief;
+    if (tenant == null) {
+      return null;
     }
-    final next = <String, dynamic>{...?brief};
-    next['profilePosted'] = posted;
-    next['postAsked'] = true;
+    final next = <String, dynamic>{};
+    final posted = tenant['discoverable_as_flatmate'];
+    if (posted is bool) {
+      next['profilePosted'] = posted;
+      next['postAsked'] = true;
+    }
+    final city = tenant['search_city'];
+    if (city is String && city.trim().isNotEmpty) {
+      next['city'] = city.trim();
+    }
+    final places = _places(tenant['preferred_localities']);
+    if (places.isNotEmpty) {
+      next['localities'] = places.join(', ');
+    }
+    final min = _positive(tenant['budget_min_inr']);
+    final max = _positive(tenant['budget_max_inr']);
+    if (min != null) {
+      next['budgetMin'] = min;
+    }
+    if (max != null) {
+      next['budgetMax'] = max;
+    }
+    final rawMove = tenant['move_in_date'];
+    final moveIn = rawMove == null ? null : DateTime.tryParse('$rawMove');
+    if (moveIn != null) {
+      next['moveYear'] = moveIn.year;
+      next['moveMonth'] = moveIn.month;
+      next['moveDay'] = moveIn.day;
+    }
     final lifestyle = await RegistrationRepository.ownLifestyle();
     if (lifestyle != null) {
-      next.putIfAbsent('smoking', () => lifestyle['smoking']);
-      next.putIfAbsent('drinking', () => lifestyle['drinking']);
-      next.putIfAbsent('food', () => lifestyle['food']);
-      next.putIfAbsent('sleep', () => lifestyle['sleep_schedule']);
-      next.putIfAbsent('guests', () => lifestyle['guests']);
-      next.putIfAbsent('schedule', () => lifestyle['work_from_home']);
-      next.putIfAbsent('cooking', () => lifestyle['cooking']);
-    }
-    if ((next['city'] == null || '${next['city']}'.trim().isEmpty) &&
-        tenant?['search_city'] is String) {
-      next['city'] = tenant?['search_city'];
+      void put(String key, Object? value) {
+        if (value is String && value.trim().isNotEmpty) {
+          next[key] = value.trim();
+        }
+      }
+
+      put('smoking', lifestyle['smoking']);
+      put('drinking', lifestyle['drinking']);
+      put('food', lifestyle['food']);
+      put('sleep', lifestyle['sleep_schedule']);
+      put('guests', lifestyle['guests']);
+      put('schedule', lifestyle['work_from_home']);
+      put('cooking', lifestyle['cooking']);
     }
     return next;
   }
@@ -283,6 +242,11 @@ abstract final class LiveAccountSync {
     return const [];
   }
 
+  static int? _positive(Object? raw) {
+    final value = _money(raw);
+    return value == null || value <= 0 ? null : value;
+  }
+
   static int? _money(Object? raw) {
     if (raw is int) {
       return raw;
@@ -293,37 +257,12 @@ abstract final class LiveAccountSync {
     return null;
   }
 
-  static String? _enum(Object? raw, List<String> allowed) {
-    if (raw is! String) {
-      return null;
-    }
-    final value = raw.trim();
-    return allowed.contains(value) ? value : null;
-  }
-
   static int? _clean(Object? raw) {
     final value = _money(raw);
     if (value == null || value < 1 || value > 5) {
       return null;
     }
     return value;
-  }
-
-  static int? _age(Object? raw) {
-    final value = _money(raw);
-    if (value == null || value < 18 || value > 99) {
-      return null;
-    }
-    return value;
-  }
-
-  static String? _wantText(Map<String, dynamic> json, String key) {
-    final want = json['want'];
-    if (want is Map && want[key] is String) {
-      return want[key] as String;
-    }
-    final own = json[key];
-    return own is String ? own : null;
   }
 
   static String? _moveDate(Map<String, dynamic> json) {

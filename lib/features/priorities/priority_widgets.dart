@@ -16,10 +16,15 @@ class PriorityRankRow extends StatelessWidget {
     required this.onToggleType,
     required this.onEdit,
     this.note,
+    this.ranked = true,
   });
 
   final String wire;
   final int index;
+
+  /// False until the person saves or reorders: the row then shows no P
+  /// number, so a starting order is never presented as their choice.
+  final bool ranked;
   final IconData icon;
   final String title;
   final String value;
@@ -46,10 +51,18 @@ class PriorityRankRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 10, 2, 10),
             child: Row(
               children: [
-                PriorityBadge(
-                  rank: index + 1,
-                  badgeKey: Key('priority-rank-$wire'),
-                ),
+                if (ranked)
+                  PriorityBadge(
+                    rank: index + 1,
+                    badgeKey: Key('priority-rank-$wire'),
+                  )
+                else
+                  Icon(
+                    Icons.drag_indicator,
+                    key: Key('priority-unranked-$wire'),
+                    color: HomiziColors.muted,
+                    size: 22,
+                  ),
                 const SizedBox(width: 10),
                 Icon(icon, color: HomiziColors.logoOrange, size: 22),
                 const SizedBox(width: 8),

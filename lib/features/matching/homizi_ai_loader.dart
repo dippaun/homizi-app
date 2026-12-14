@@ -159,8 +159,8 @@ class _HomiziAiMatchLoaderState extends State<HomiziAiMatchLoader>
       ],
     };
     final title = switch (widget.kind) {
-      HomiziAiKind.homes => 'Homizi AI is finding your perfect match…',
-      HomiziAiKind.roommates => 'Homizi AI is finding your perfect roommate…',
+      HomiziAiKind.homes => 'Finding homes for you…',
+      HomiziAiKind.roommates => 'Finding roommates for you…',
     };
     return ColoredBox(
       key: const Key('homizi-ai-loader'),
@@ -237,19 +237,7 @@ class _Wordmark extends StatelessWidget {
       fontWeight: FontWeight.w800,
       letterSpacing: 1.2,
     );
-    return const Text.rich(
-      TextSpan(
-        text: 'HOMIZI ',
-        style: TextStyle(color: HomiziColors.ink),
-        children: [
-          TextSpan(
-            text: 'AI',
-            style: TextStyle(color: HomiziColors.accent),
-          ),
-        ],
-      ),
-      style: style,
-    );
+    return Text('HOMIZI', style: style.copyWith(color: HomiziColors.ink));
   }
 }
 

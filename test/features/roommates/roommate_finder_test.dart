@@ -36,7 +36,20 @@ void main() {
     final rohan = finderPeople.firstWhere(
       (person) => person.name == 'Rohan Verma',
     );
-    final viewer = FinderRequirements.initial;
+    // Test fixture only. The app itself starts with nothing filled in.
+    final viewer = FinderRequirements(
+      city: 'Ahmedabad',
+      locality: 'Satellite',
+      budgetMin: 8000,
+      budgetMax: 15000,
+      genderPreference: 'any',
+      diet: 'veg',
+      smoking: 'never',
+      drinking: 'occasional',
+      petFriendly: true,
+      moveIn: DateTime.utc(2026, 11, 20),
+      lookingFor: '2BHK',
+    );
     final high = scoreFinderPerson(viewer, aditi, saved: true);
     final low = scoreFinderPerson(viewer, rohan, saved: true);
     expect(
@@ -208,10 +221,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(
-      find.text('Homizi AI is finding your perfect roommate…'),
-      findsOneWidget,
-    );
+    expect(find.text('Finding roommates for you…'), findsOneWidget);
   });
 
   test('a saved city typo is the same city, and a blank city is not', () {

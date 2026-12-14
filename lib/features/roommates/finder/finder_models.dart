@@ -94,18 +94,21 @@ class FinderRequirements {
   final String lookingFor;
   final Set<String> groups;
 
+  /// Nothing answered yet: no city, budget, habit or date is filled in.
+  /// Real values come from the saved requirements (requirementsFromAsk).
   static final initial = FinderRequirements(
-    city: 'Ahmedabad',
-    locality: 'Satellite',
-    budgetMin: 8000,
-    budgetMax: 15000,
-    genderPreference: 'any',
-    diet: 'veg',
-    smoking: 'never',
-    drinking: 'occasional',
-    petFriendly: true,
-    moveIn: DateTime.utc(2026, 11, 20),
-    lookingFor: '2BHK',
+    city: '',
+    locality: '',
+    budgetMin: 0,
+    budgetMax: 0,
+    genderPreference: '',
+    diet: '',
+    smoking: '',
+    drinking: '',
+    petFriendly: false,
+    moveIn: DateTime.utc(1970),
+    lookingFor: '',
+    groups: const {},
   );
 
   FinderRequirements copyWith({
@@ -135,32 +138,6 @@ class FinderRequirements {
       moveIn: moveIn ?? this.moveIn,
       lookingFor: lookingFor ?? this.lookingFor,
       groups: groups ?? this.groups,
-    );
-  }
-
-  RoommateTraits toTraits() {
-    return RoommateTraits(
-      city: city,
-      localities: locality.trim().isEmpty ? const [] : [locality.trim()],
-      budgetMinInr: budgetMin,
-      budgetMaxInr: budgetMax,
-      moveIn: moveIn,
-      genderPreference: genderPreference,
-      occupancy: 'shared',
-      food: diet == 'any' ? 'any' : diet,
-      smoking: smoking == 'any' ? null : smoking,
-      smokingDealbreaker: smoking == 'never',
-      pets: petFriendly ? 'ok' : 'none',
-      sleep: 'early',
-      cleanliness: 5,
-      social: 'balanced',
-      wfh: 'hybrid',
-      cooking: 'often',
-      guests: 'rare',
-      languages: const ['English', 'Hindi', 'Gujarati'],
-      hobbies: const ['reading', 'yoga'],
-      thoughts:
-          'Looking for a friendly and respectful roommate in a clean flat.',
     );
   }
 }
