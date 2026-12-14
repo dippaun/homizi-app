@@ -28,18 +28,18 @@ class OwnerPostOutcome {
   final bool serverPublished;
 
   /// What the publish call answered, such as
-  /// "Saved as a draft. Rent must be at least ₹500".
+  /// "Saved as a draft. Rent must be at least ₹2,000".
   final String message;
 }
 
 /// The publish answer when the server kept a home as a draft because its
-/// rent is below ₹500.
-const rentTooLowRefusal = 'Rent must be at least ₹500';
+/// rent is below ₹2,000.
+const rentTooLowRefusal = 'Rent must be at least ₹2,000';
 
 /// Shown on the "Saved as a draft" screen for that case.
-const rentTooLowDraftReason = 'Rent must be at least ₹500 to publish.';
+const rentTooLowDraftReason = 'Rent must be at least ₹2,000 to publish.';
 
-/// True only when this post was saved as a draft because rent is under ₹500.
+/// True only when this post was saved as a draft because rent is under ₹2,000.
 bool draftBecauseRentTooLow(OwnerPostOutcome? outcome) {
   if (outcome == null || outcome.serverPublished) {
     return false;
