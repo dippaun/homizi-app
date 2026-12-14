@@ -6,7 +6,7 @@ const duplicateEmailMessage =
     'This email is already linked to another Homizi account';
 
 const expiredOtpMessage =
-    'That code has expired. Request a new one. Check the 6 digits from the latest message.';
+    'That code is incorrect or has expired. Check the 6 digits, or request a new code.';
 
 const incorrectOtpMessage =
     'That code is incorrect. Check the 6 digits and try again. No session was started.';

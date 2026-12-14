@@ -39,4 +39,16 @@ void main() {
   test('with no homes at all it stays on Rooms', () {
     expect(kitKindWithHomes(const []), KitHomeKind.rooms);
   });
+
+  test('a villa or independent house opens on Villas, not Flats', () {
+    expect(kitKindWithHomes([_home('v', 'villa')]), KitHomeKind.villas);
+    expect(
+      kitKindWithHomes([_home('h', 'independent_house')]),
+      KitHomeKind.villas,
+    );
+    expect(
+      kitKindWithHomes([_home('v', 'villa'), _home('a', 'apartment')]),
+      KitHomeKind.flats,
+    );
+  });
 }
