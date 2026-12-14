@@ -70,7 +70,7 @@ String listingThumbnailUrl(String ref) {
     '/storage/v1/render/image/public/',
   );
   final join = rewritten.contains('?') ? '&' : '?';
-  return '$rewritten${join}width=720&quality=70&resize=contain';
+  return '$rewritten${join}width=1080&quality=85&resize=contain';
 }
 
 const demoPhotoFiles = <String>[

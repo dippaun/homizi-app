@@ -21,8 +21,8 @@ select is(
 
 select is(
   (select file_size_limit from storage.buckets where id = 'listing-photos'),
-  5242880::bigint,
-  'listing photos are limited to 5 MB'
+  15728640::bigint,
+  'listing photos are limited to 15 MB'
 );
 
 select ok(

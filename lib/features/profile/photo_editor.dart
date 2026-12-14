@@ -11,7 +11,7 @@ import 'package:image/image.dart' as img;
 const profilePhotoMaxSide = 1600;
 
 /// Side of the square profile photo (avatar) that is stored.
-const profileAvatarSide = 512;
+const profileAvatarSide = 1024;
 
 /// One crop shape the person can pick. A null [ratio] is a free crop.
 class PhotoRatio {
@@ -91,12 +91,12 @@ Future<Uint8List?> squareAvatarPng(Uint8List bytes) async {
 
 Uint8List _jpeg(img.Image image) {
   if (!image.hasAlpha) {
-    return Uint8List.fromList(img.encodeJpg(image, quality: 90));
+    return Uint8List.fromList(img.encodeJpg(image, quality: 92));
   }
   final base = img.Image(width: image.width, height: image.height);
   img.fill(base, color: img.ColorRgb8(255, 255, 255));
   img.compositeImage(base, image);
-  return Uint8List.fromList(img.encodeJpg(base, quality: 90));
+  return Uint8List.fromList(img.encodeJpg(base, quality: 92));
 }
 
 /// Crop, zoom, pan and rotate a photo before it is saved. Pops with the
