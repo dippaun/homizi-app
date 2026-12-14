@@ -53,12 +53,15 @@ select throws_ok($$select public.save_my_office(p_latitude => 18.5)$$, '22023',
 select public.save_my_office(p_area => 'Hinjewadi Phase 1', p_place_id => 'p1',
                              p_latitude => 18.5912, p_longitude => 73.7389,
                              p_transport_mode => 'two_wheeler');
+-- private.* is not visible to the app role; compare as the owner (same user).
+reset role;
 select is((select estimated_minutes from public.commute_to_my_office(
              array['47474747-4747-4747-8747-474747474701']::uuid[])),
           private.commute_minutes(private.km(18.5912, 73.7389, 18.5590, 73.7868), 'two_wheeler'),
           'card minutes use the same formula as the Commute factor');
 
 -- 7. A measured time replaces the estimate.
+set local role authenticated;
 select public.save_measured_commute('47474747-4747-4747-8747-474747474701', 23, 6400);
 select is((select measured_minutes from public.commute_to_my_office(
              array['47474747-4747-4747-8747-474747474701']::uuid[])),
