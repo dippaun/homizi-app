@@ -341,9 +341,7 @@ abstract final class RegistrationRepository {
       _planOwner = id;
     }
     if (id == null) {
-      lastPlanError = _authUserId == null
-          ? 'Sign in to load your questions.'
-          : 'This device is signed in as a different profile. Sign in again to load your questions.';
+      lastPlanError = _authUserId == null ? 'Sign in to load your questions.' : 'This device is signed in as a different profile. Sign in again to load your questions.';
       return null;
     }
     final cacheKey = afterPost ? '$wire:after' : wire;
@@ -1497,6 +1495,83 @@ abstract final class RegistrationRepository {
     };
   }
 
+  /// Factors the database accepts per side (check constraints mp_flat_factors,
+  /// mp_mate_factors on match_preferences). The tenant row ranks the home
+  /// factors flat_fit reads; the flatmate row ranks the factors flatmate_fit
+  /// reads. A key outside its side's list makes the whole save fail.
+  static const _flatSideFactors = {
+    'budget',
+    'location',
+    'commute',
+    'move_in',
+    'property_type',
+    'bhk',
+    'furnishing',
+    'food',
+    'pets',
+    'household',
+    'amenities',
+    'verified',
+  };
+  static const _mateSideFactors = {
+    'budget',
+    'location',
+    'move_in',
+    'flatmate_gender',
+    'age',
+    'food',
+    'smoking',
+    'drinking',
+    'pets',
+    'sleep',
+    'guests',
+    'cleanliness',
+    'work_style',
+    'cooking',
+    'language',
+  };
+
+  /// Splits the Priorities screen keys into the tenant (home) row and the
+  /// flatmate row. Gender is a flatmate factor. "Lifestyle" is the row the
+  /// screen describes as smoking, drinking, food, cooking and cleaning, so it
+  /// ranks those flatmate factors. Occupancy and bathroom have no engine
+  /// factor and are not saved here.
+  static ({List<String> flat, List<String> mate}) splitTenantMatchFactors(
+    Iterable<Object?> raw,
+  ) {
+    final flat = <String>[];
+    final mate = <String>[];
+    void add(List<String> into, Set<String> allowed, String key) {
+      if (allowed.contains(key) && !into.contains(key)) {
+        into.add(key);
+      }
+    }
+
+    for (final item in raw) {
+      final key = item?.toString().trim().toLowerCase().replaceAll(' ', '_');
+      switch (key) {
+        case null:
+        case '':
+          break;
+        case 'gender' || 'gender_age' || 'flatmate_gender':
+          add(mate, _mateSideFactors, 'flatmate_gender');
+        case 'lifestyle':
+          for (final part in const [
+            'smoking',
+            'drinking',
+            'food',
+            'cooking',
+            'cleanliness',
+          ]) {
+            add(mate, _mateSideFactors, part);
+          }
+        default:
+          add(flat, _flatSideFactors, key);
+      }
+    }
+    return (flat: flat, mate: mate);
+  }
+
   static Future<void> mirrorMatch({
     required String side,
     required Iterable<Object?> ranked,
@@ -1507,6 +1582,36 @@ abstract final class RegistrationRepository {
     final client = _client;
     final storedSide = side == 'host' ? 'host' : 'tenant';
     if (id == null || client == null) {
+      return;
+    }
+    if (storedSide == 'tenant') {
+      final r = splitTenantMatchFactors(ranked);
+      final m = splitTenantMatchFactors(mustHave);
+      final f = splitTenantMatchFactors(flexible);
+      final rows = <Map<String, Object?>>[];
+      for (final entry in [
+        ('tenant', r.flat, m.flat, f.flat),
+        ('flatmate', r.mate, m.mate, f.mate),
+      ]) {
+        final (name, rank, must, flex) = entry;
+        if (rank.isEmpty && must.isEmpty) {
+          continue;
+        }
+        rows.add({
+          'user_id': id,
+          'side': name,
+          'ranked': rank,
+          'must_have': must,
+          'flexible': [
+            for (final key in flex)
+              if (!must.contains(key)) key,
+          ],
+        });
+      }
+      if (rows.isEmpty) {
+        return;
+      }
+      await client.from('match_preferences').upsert(rows);
       return;
     }
     final rankedKeys = RegistrationCodec.factors(ranked);
