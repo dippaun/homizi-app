@@ -56,13 +56,36 @@ class WhyThisMatchSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: MatchBadge(fit: fit),
           ),
+          if (fit.mustMissLine case final line?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                homiziText(context, line),
+                key: const Key('why-must-miss'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: HomiziColors.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          if (fit.estimateNote case final note?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                homiziText(context, note),
+                key: const Key('why-estimate-note'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: HomiziColors.inkSoft,
+                ),
+              ),
+            ),
           if (fit.flatmate)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 homiziText(
                   context,
-                  'Showing what you asked for. Their wishes stay private.',
+                  'Based on what you asked for. Their own wishes stay private.',
                 ),
                 key: const Key('why-flatmate-private'),
                 style: theme.textTheme.bodyMedium?.copyWith(
