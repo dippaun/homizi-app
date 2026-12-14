@@ -417,36 +417,68 @@ class _Categories extends StatelessWidget {
                 width: 72,
                 child: Column(
                   children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: k == kind
-                            ? HomiziColors.primary
-                            : HomiziColors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: k == kind
-                              ? HomiziColors.primary
-                              : HomiziColors.hairline,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: k == kind
-                                ? HomiziColors.primary.withValues(alpha: 0.35)
-                                : HomiziColors.glassShadowSoft,
-                            blurRadius: 18,
-                            spreadRadius: -6,
-                            offset: const Offset(0, 8),
+                    // The object sits in its tile and rises out of the top
+                    // edge, like a product photo on a shelf.
+                    SizedBox(
+                      width: 72,
+                      height: 74,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            width: 62,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: k == kind
+                                  ? HomiziColors.primary
+                                  : HomiziColors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: k == kind
+                                    ? HomiziColors.primary
+                                    : HomiziColors.hairline,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: k == kind
+                                      ? HomiziColors.primary.withValues(
+                                          alpha: 0.35,
+                                        )
+                                      : HomiziColors.glassShadowSoft,
+                                  blurRadius: 18,
+                                  spreadRadius: -6,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 5,
+                            child: AnimatedScale(
+                              scale: k == kind ? 1.12 : 1,
+                              duration: const Duration(milliseconds: 260),
+                              curve: const Cubic(0.2, 0.8, 0.2, 1),
+                              alignment: Alignment.bottomCenter,
+                              child: Image.asset(
+                                'assets/images/category/${k.name}.webp',
+                                key: Key('home-kit-kind-image-${k.name}'),
+                                width: 74,
+                                height: 64,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.bottomCenter,
+                                excludeFromSemantics: true,
+                                errorBuilder: (context, error, stack) => Icon(
+                                  icon,
+                                  color: k == kind
+                                      ? HomiziColors.onPrimary
+                                      : HomiziColors.ink,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
-                      ),
-                      child: Icon(
-                        icon,
-                        color: k == kind
-                            ? HomiziColors.onPrimary
-                            : HomiziColors.ink,
                       ),
                     ),
                     const SizedBox(height: 7),

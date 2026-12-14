@@ -84,6 +84,7 @@ flutter:
     - assets/avatars/
     - assets/images/home/
     - assets/images/real/
+    - assets/images/category/
 
   fonts:
     - family: PlusJakartaSans
