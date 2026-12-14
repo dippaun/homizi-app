@@ -18,7 +18,6 @@ import 'package:homizi/features/fit/gender_tie_order.dart';
 import 'package:homizi/features/matching/homizi_ai_loader.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/ranking/deck_rank.dart';
-import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
@@ -311,16 +310,14 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
 
   List<FinderPerson> _engineGenderDeck(FinderSnapshot snapshot) {
     final ids = [for (final person in snapshot.deck) person.id];
-    // Server order (deck_rank): engine score plus recent activity. People
-    // not seen for 30 days leave the deck; chats keep them.
-    final hidden = watchHiddenPeople(ref, ids);
-    final deck = [
-      for (final person in snapshot.deck)
-        if (!hidden.contains(person.id)) person,
-    ];
+    // Server order (deck_rank): engine score plus recent activity. Everyone
+    // in the city stays in the deck, whatever their %: people the server
+    // marks as quiet (not seen for 30 days, or a profile still being
+    // filled in) go to the back instead of being dropped.
+    final quiet = watchHiddenPeople(ref, ids);
     final scores = watchFlatmateOrder(ref, ids);
-    return stableEngineGenderOrder(
-      items: deck,
+    final ordered = stableEngineGenderOrder(
+      items: snapshot.deck,
       engineScore: (person) => scores[person.id],
       genderRank: (person) => genderTieRank(
         preference: snapshot.ask.gender,
@@ -328,6 +325,12 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         personGender: person.seeker.traits.gender,
       ),
     );
+    return [
+      for (final person in ordered)
+        if (!quiet.contains(person.id)) person,
+      for (final person in ordered)
+        if (quiet.contains(person.id)) person,
+    ];
   }
 
   Widget _loaded(FinderSnapshot snapshot) {
@@ -355,7 +358,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       key: const Key('roommate-scroll'),
       children: [
         if (optedOut) _OptInCard(onAllow: () => unawaited(_choosePost(true))),
-        const AlsoSearchFlatsCard(),
         Expanded(
           child: Stack(
             children: [
