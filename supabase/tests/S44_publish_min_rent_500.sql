@@ -1,5 +1,5 @@
 -- S44: publish check for rent under Rs 500
--- (migration 20261213160000_publish_min_rent_500.sql, applied on 8 Dec 2026).
+-- (migration 20261213160100_publish_min_rent_500.sql, applied on 8 Dec 2026).
 -- Runs inside a transaction; everything rolls back.
 -- Uses its own host and listing, so it does not depend on any seeded row.
 begin;
