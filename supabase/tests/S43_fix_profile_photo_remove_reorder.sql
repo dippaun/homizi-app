@@ -1,7 +1,8 @@
--- S35: remove and reorder profile photos
+-- S43 (was S35 in pending/tests): remove and reorder profile photos
 -- (migration 20261214200000_fix_profile_photo_remove_reorder.sql).
 -- Runs inside a transaction after the pending migration; everything rolls back.
 begin;
+select no_plan();
 
 create temp table s35_checks (name text, ok boolean);
 
@@ -112,7 +113,8 @@ begin
 end
 $t$;
 
-select name, case when ok then 'PASS' else 'FAIL' end result from s35_checks;
-select count(*) filter (where ok) passed, count(*) total from s35_checks;
+-- Report each check through pgTAP so supabase test db counts it.
+select ok(ok, name) from s35_checks;
+select * from finish();
 
 rollback;
