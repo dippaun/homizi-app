@@ -1,0 +1,31 @@
+name: tile-images
+# Manual only. Makes the Home tile pictures with Google's image model and
+# uploads them as a workflow artifact. Nothing is committed by this job.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Google image model
+        default: gemini-2.5-flash-image
+      only:
+        description: Comma-separated tiles to redo (blank = all)
+        default: ""
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/images/gen_tiles.py out
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          ONLY: ${{ inputs.only }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tile-images
+          path: out/
+          if-no-files-found: ignore
