@@ -9,6 +9,7 @@ into `supabase/tests/` in the same commit.
 
 | Test | Pending migration |
 |---|---|
+| `S45_quality_photo_account_avatar.sql` | `20261214210000_quality_photo_account_avatar.sql` (waiting on Deep's yes) |
 | `S32_private_room_credits_room_in_flats.sql` | `20261213140000_private_room_credits_room_in_flats.sql` (on hold; superseded by S33's migration) |
 
 
