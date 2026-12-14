@@ -14,6 +14,7 @@ import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/registration/location_gate.dart';
@@ -1483,9 +1484,19 @@ class RegistrationPlanScreen extends ConsumerWidget {
     if (!needsLocation) {
       return stepper(null);
     }
+    // A city saved on an earlier visit counts: location is asked once per
+    // account, not once per app session.
+    final serverCity = ref.watch(ownCityProvider);
+    if (serverCity.isLoading &&
+        RegistrationRepository.locationCityThisSession == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final savedCity =
+        RegistrationRepository.locationCityThisSession ??
+        ((serverCity.value ?? '').trim().isEmpty ? null : serverCity.value);
     return SignupLocationGate(
-      key: ValueKey('registration-location-$wire'),
-      savedCity: RegistrationRepository.locationCityThisSession,
+      key: ValueKey('registration-location-$wire-${savedCity ?? ''}'),
+      savedCity: savedCity,
       locationSupported: kIsWeb,
       readCity: () => readCityFromLocation(ref.read(locationServiceProvider)),
       saveCity: (city) => RegistrationRepository.saveLocationCity(city, wire),
