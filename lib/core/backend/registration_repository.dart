@@ -341,7 +341,9 @@ abstract final class RegistrationRepository {
       _planOwner = id;
     }
     if (id == null) {
-      lastPlanError = _authUserId == null ? 'Sign in to load your questions.' : 'This device is signed in as a different profile. Sign in again to load your questions.';
+      lastPlanError = _authUserId == null
+          ? 'Sign in to load your questions.'
+          : 'This device is signed in as a different profile. Sign in again to load your questions.';
       return null;
     }
     final cacheKey = afterPost ? '$wire:after' : wire;
