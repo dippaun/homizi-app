@@ -46,7 +46,7 @@ void main() {
         learned: 1.3,
         weight: 10,
       ).learnedLine,
-      'Counts more from your likes',
+      'Counts extra, going by your likes',
     );
     expect(
       const FitFactor(
@@ -60,7 +60,7 @@ void main() {
         learned: 0.7,
         weight: 4,
       ).learnedLine,
-      'Counts less',
+      'Counts a bit less, going by your likes and passes',
     );
     expect(
       const FitFactor(
@@ -112,7 +112,7 @@ void main() {
     expect(fit.bandLabel, 'Good match');
     expect(fit.factors.first.key, 'budget');
     expect(fit.factors.first.must, isTrue);
-    expect(fit.factors.first.learnedLine, 'Counts more from your likes');
+    expect(fit.factors.first.learnedLine, 'Counts extra, going by your likes');
   });
 
   testWidgets(
@@ -185,11 +185,18 @@ void main() {
     expect(find.text('You want ₹15,000 – ₹25,000'), findsOneWidget);
     expect(find.text('They have ₹18,000'), findsOneWidget);
     expect(find.text('Must-have'), findsOneWidget);
-    expect(find.text('Counts more from your likes'), findsOneWidget);
+    expect(find.text('Counts extra, going by your likes'), findsOneWidget);
     expect(find.text('Sleep'), findsOneWidget);
-    expect(find.text('Not answered'), findsWidgets);
-    expect(find.text('Assumed: like you'), findsOneWidget);
-    expect(find.text('Counts less'), findsOneWidget);
+    expect(find.text('Not counted'), findsOneWidget);
+    expect(find.text('Left out: no answer on either side'), findsOneWidget);
+    expect(
+      find.text('Based on your own habits, as you left this open'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Counts a bit less, going by your likes and passes'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Why this match sorts factors by weight and hides their wishes', (
@@ -235,7 +242,7 @@ void main() {
     );
     expect(find.text('70%'), findsWidgets);
     expect(
-      find.text('Showing what you asked for. Their wishes stay private.'),
+      find.text('Based on what you asked for. Their own wishes stay private.'),
       findsOneWidget,
     );
     final budget = tester.getTopLeft(find.text('Budget'));

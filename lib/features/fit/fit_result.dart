@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/fit/fit_reason.dart';
 
 /// One factor from `flat_fit` or `flatmate_fit`.
 class FitFactor {
@@ -17,6 +18,9 @@ class FitFactor {
     required this.learned,
     required this.weight,
     this.credit,
+    this.rawMine,
+    this.rawTheirs,
+    this.flatmate = false,
   });
 
   final String key;
@@ -34,16 +38,24 @@ class FitFactor {
   final double weight;
   final double? credit;
 
+  /// The values exactly as the engine returned them (numbers, dates, lists).
+  /// [friendlyReason] reads these; [mine] and [theirs] are display text only.
+  final Object? rawMine;
+  final Object? rawTheirs;
+
+  /// True for a flatmate_fit factor, false for a flat_fit one.
+  final bool flatmate;
+
   bool get countsMore => learned > 1.001;
 
   bool get countsLess => learned < 0.999;
 
   String? get learnedLine {
     if (countsMore) {
-      return 'Counts more from your likes';
+      return 'Counts extra, going by your likes';
     }
     if (countsLess) {
-      return 'Counts less';
+      return 'Counts a bit less, going by your likes and passes';
     }
     return null;
   }
@@ -87,6 +99,30 @@ class FitResult {
     return estimated ? '~$value%' : '$value%';
   }
 
+  /// The first must-have the engine scored under half, for example
+  /// "Misses a must-have: no pets allowed". Null when there is none or when
+  /// the reason is not known.
+  String? get mustMissLine {
+    if (!missesMust && band != 'misses_must') {
+      return null;
+    }
+    for (final factor in factors) {
+      final why = mustMissPhrase(factor);
+      if (why != null) {
+        return 'Misses a must-have: $why';
+      }
+    }
+    return null;
+  }
+
+  /// One line under the badge: the must-have miss with its reason, else the band.
+  String get summaryLine => mustMissLine ?? bandLabel;
+
+  /// Shown under the percent when the number is marked as an estimate.
+  String? get estimateNote => estimated
+      ? 'A rough number for now: not everything could be compared yet.'
+      : null;
+
   /// Band name. A must-have miss replaces the band.
   String get bandLabel {
     if (missesMust || band == 'misses_must') {
@@ -117,8 +153,13 @@ class LearnedWeight {
   final int evidence;
 
   String get line {
-    final times = formatLearnedMultiplier(multiplier);
-    return '${factorLabel(factor)} · counts $times× · from $evidence likes and passes';
+    final change = ((multiplier - 1).abs() * 100).round();
+    final how = multiplier > 1.001
+        ? 'counts $change% more'
+        : multiplier < 0.999
+        ? 'counts $change% less'
+        : 'counts the same';
+    return '${factorLabel(factor)} $how · from $evidence likes and passes';
   }
 
   String get sideLabel => side == 'flatmate' ? 'Flatmates' : 'Homes';
@@ -230,7 +271,7 @@ FitResult? fitResultFromRow(Map<dynamic, dynamic> row, {required String kind}) {
   if (id.isEmpty) {
     return null;
   }
-  final factors = _factors(row['factors']);
+  final factors = _factors(row['factors'], flatmate: kind == 'flatmate');
   factors.sort((a, b) {
     final byWeight = b.weight.compareTo(a.weight);
     if (byWeight != 0) {
@@ -309,7 +350,7 @@ String fitValueText(String key, Object? value) {
   return _human(text);
 }
 
-List<FitFactor> _factors(Object? raw) {
+List<FitFactor> _factors(Object? raw, {bool flatmate = false}) {
   final decoded = raw is String ? _decode(raw) : raw;
   if (decoded is! List) {
     return [];
@@ -335,6 +376,9 @@ List<FitFactor> _factors(Object? raw) {
         learned: _double(item['learned']) ?? 1,
         weight: _double(item['weight']) ?? 0,
         credit: _double(item['credit']),
+        rawMine: item['mine'],
+        rawTheirs: item['theirs'],
+        flatmate: flatmate,
       ),
     );
   }

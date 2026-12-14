@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/match_score.dart';
+import 'package:homizi/features/fit/fit_reason.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 
 /// One rules-engine factor: what you want, what they have, and the state.
@@ -20,6 +21,7 @@ class FactorRow extends StatelessWidget {
       'partial' => (factor.credit ?? 0.5).clamp(0.0, 1.0),
       _ => 0.0,
     };
+    final reason = gap ? null : friendlyReason(factor);
     final mineGap = gap && _notAnswered(factor.mine);
     final theirsGap = gap && _notAnswered(factor.theirs);
     return Padding(
@@ -57,26 +59,54 @@ class FactorRow extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'You want ${factor.mine}'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: mineGap ? HomiziColors.muted : HomiziColors.inkSoft,
-                    fontStyle: mineGap ? FontStyle.italic : null,
+                if (gap)
+                  Text(
+                    homiziText(
+                      context,
+                      gapReason(
+                        factor,
+                        mineMissing: mineGap,
+                        theirsMissing: theirsGap,
+                      ),
+                    ),
+                    key: Key('factor-reason-${factor.key}'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: HomiziColors.muted,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  )
+                else if (reason != null)
+                  Text(
+                    homiziText(context, reason),
+                    key: Key('factor-reason-${factor.key}'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else ...[
+                  Text(
+                    homiziText(context, 'You want ${factor.mine}'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: HomiziColors.inkSoft,
+                    ),
                   ),
-                ),
-                Text(
-                  homiziText(context, 'They have ${factor.theirs}'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theirsGap ? HomiziColors.muted : HomiziColors.ink,
-                    fontWeight: theirsGap ? FontWeight.w500 : FontWeight.w600,
-                    fontStyle: theirsGap ? FontStyle.italic : null,
+                  Text(
+                    homiziText(context, 'They have ${factor.theirs}'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+                ],
                 if (factor.inferred)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      homiziText(context, 'Assumed: like you'),
+                      homiziText(
+                        context,
+                        'Based on your own habits, as you left this open',
+                      ),
                       key: Key('factor-inferred-${factor.key}'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: HomiziColors.inkSoft,
@@ -121,7 +151,7 @@ class _StateMark extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isGapFactor(factor)) {
       return Text(
-        homiziText(context, 'Not answered'),
+        homiziText(context, 'Not counted'),
         key: Key('factor-state-${factor.key}'),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: HomiziColors.muted,
