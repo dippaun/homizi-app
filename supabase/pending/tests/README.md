@@ -9,7 +9,6 @@ into `supabase/tests/` in the same commit.
 
 | Test | Pending migration |
 |---|---|
-| `S45_quality_photo_account_avatar.sql` | `20261214210000_quality_photo_account_avatar.sql` (waiting on Deep's yes) |
 | `S32_private_room_credits_room_in_flats.sql` | `20261213140000_private_room_credits_room_in_flats.sql` (on hold; superseded by S33's migration) |
 
 
@@ -20,3 +19,5 @@ S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8
 `S43_fix_profile_photo_remove_reorder.sql (named S35 while pending)` and `20261213180000_fix_profile_photo_remove_reorder.sql` moved to `supabase/tests/` and `supabase/migrations/` on 14 Dec 2026 (applied by Deep), as `20261214200000_fix_profile_photo_remove_reorder.sql` because version 20261213180000 was already taken.
 
 `20261213160000_publish_min_rent_500.sql` moved to `supabase/migrations/` (applied on 8 Dec 2026), as `20261213160100_publish_min_rent_500.sql` because version 20261213160000 was already taken; its test is `supabase/tests/S44_publish_min_rent_500.sql`.
+
+`20261214210000_quality_photo_account_avatar.sql` and its test S45 moved to `supabase/migrations/` (as `20261214132314_quality_photo_account_avatar.sql`, the version Deep applied) and `supabase/tests/` on 14 Dec 2026 (applied by Deep).
