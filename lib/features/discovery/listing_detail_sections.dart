@@ -1493,7 +1493,7 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    homiziText(context, fit?.bandLabel ?? ''),
+                    homiziText(context, fit?.summaryLine ?? ''),
                     key: const Key('why-match-summary'),
                     style: const TextStyle(
                       fontFamily: 'PlusJakartaSans',

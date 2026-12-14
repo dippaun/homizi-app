@@ -14,6 +14,7 @@ import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_reason.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_catalog.dart';
@@ -117,7 +118,7 @@ class _MutualBody extends ConsumerWidget {
     final fit = person == null ? null : watchFlatmateFit(ref, person!.id);
     final reasons = <String>[
       for (final factor in fit?.factors ?? const <FitFactor>[])
-        if (factor.state == 'full') factor.label,
+        if (factor.state == 'full') friendlyReason(factor) ?? factor.label,
     ];
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
@@ -179,7 +180,7 @@ class _MutualBody extends ConsumerWidget {
                     context,
                     reasons.isEmpty
                         ? 'A match appears when you both say yes.'
-                        : 'You match because of the answers you each gave once.',
+                        : "Here's what lines up between you two.",
                   ),
                   textAlign: TextAlign.center,
                   style: handoffLabel,
@@ -201,7 +202,7 @@ class _MutualBody extends ConsumerWidget {
                       color: HomiziColors.success,
                     ),
                     trailing: const HandoffPill(
-                      label: 'Same',
+                      label: 'Fits',
                       tone: HandoffTone.success,
                     ),
                     divider: i != reasons.length - 1,

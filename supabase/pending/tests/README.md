@@ -9,6 +9,7 @@ into `supabase/tests/` in the same commit.
 
 | Test | Pending migration |
 |---|---|
+| `S47_friendly_match_reasons_scores_unchanged.sql` | none: friendly match reasons are Dart-only (HOM-83); this test only pins that scores and bands do not move |
 | `S32_private_room_credits_room_in_flats.sql` | `20261213140000_private_room_credits_room_in_flats.sql` (on hold; superseded by S33's migration) |
 
 
