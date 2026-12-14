@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/config/app_config_provider.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
@@ -17,18 +19,22 @@ import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
+import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
+import 'package:homizi/features/seekers/live_host_seekers.dart';
 import 'package:homizi/features/seekers/seeker_board.dart';
 import 'package:homizi/features/seekers/seeker_contact.dart';
 import 'package:homizi/features/seekers/seeker_preview_screen.dart';
 import 'package:homizi/features/seekers/seeker_score.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/kit/kit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SeekerMatchesScreen extends ConsumerStatefulWidget {
   const SeekerMatchesScreen({
@@ -63,6 +69,11 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
   var _loading = true;
   var _gatewayEmpty = false;
 
+  /// Signed in on the real database: homes, seekers and scores all come
+  /// from it. Demo mode and tests use the demo gateway instead.
+  var _live = false;
+  Map<String, LiveSeekerFit> _fits = const {};
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +86,14 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
       _error = null;
     });
     try {
+      final self = ref.read(sessionProvider).userId;
+      if (ref.read(appConfigProvider).connectsToSupabase &&
+          !ref.read(forceDemoModeProvider) &&
+          self != null &&
+          isUuid(self)) {
+        await _loadLive();
+        return;
+      }
       final page = await ref.read(seekerMatchGatewayProvider).load();
       if (!mounted) {
         return;
@@ -116,6 +135,49 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
     }
   }
 
+  /// The owner's own homes, the live seekers and the engine's scores.
+  Future<void> _loadLive() async {
+    final data = await loadLiveHostSeekers(
+      owner: ref.read(ownerGatewayProvider),
+      client: Supabase.instance.client,
+    );
+    if (!mounted) {
+      return;
+    }
+    final query = GoRouter.maybeOf(
+      context,
+    )?.routeInformationProvider.value.uri.queryParameters['listing'];
+    final ranked = ref.read(hostTenantPrioritiesProvider);
+    String? selected;
+    for (final wanted in [
+      query,
+      if (widget.topMatches && ranked.saved) ranked.propertyId,
+    ]) {
+      if (wanted != null && data.properties.any((item) => item.id == wanted)) {
+        selected = wanted;
+        break;
+      }
+    }
+    if (selected == null) {
+      for (final item in data.properties) {
+        if (item.live) {
+          selected = item.id;
+          break;
+        }
+      }
+    }
+    selected ??= data.properties.isEmpty ? null : data.properties.first.id;
+    setState(() {
+      _live = true;
+      _properties = data.properties;
+      _seekers = data.seekers;
+      _fits = data.fits;
+      _propertyId = selected;
+      _gatewayEmpty = data.properties.isEmpty;
+      _loading = false;
+    });
+  }
+
   HostProperty? get _property {
     for (final item in _properties) {
       if (item.id == _propertyId) {
@@ -133,6 +195,14 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
     final property = _property;
     final all = property == null
         ? const <ScoredSeeker>[]
+        : _live
+        ? liveScoredSeekers(
+            seekers: _seekers,
+            fits: _fits,
+            property: property,
+            filter: _filter,
+            dismissed: deck.dismissed,
+          )
         : scoreSeekers(
             seekers: _seekers,
             property: property,
@@ -148,7 +218,9 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
         ? all
         : [
             for (final row in all)
-              if (!(row.priorityMatch?.missesMustHave ?? false)) row,
+              if (!(row.priorityMatch?.missesMustHave ?? false) &&
+                  !row.missesMust)
+                row,
           ];
     final top = [
       for (final row in scored)
@@ -228,8 +300,10 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
             : _gatewayEmpty
             ? EmptyState(
                 key: const Key('seekers-empty'),
-                title: 'No matching seekers yet',
-                message: 'No discoverable briefs match your listings yet.',
+                title: _live ? 'No homes yet' : 'No matching seekers yet',
+                message: _live
+                    ? 'Post a home and the people who fit it show up here.'
+                    : 'No discoverable briefs match your listings yet.',
                 actionLabel: 'Post a listing',
                 onAction: () => context.go(RoutePaths.listingEditor),
               )
@@ -260,7 +334,9 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                           homiziText(
                             context,
                             widget.topMatches
-                                ? hostPriorities.saved
+                                ? _live
+                                      ? 'Ranked by how well each person fits this home'
+                                      : hostPriorities.saved
                                       ? 'Ranked by your priorities'
                                       : 'Ranked by your listing until you set priorities'
                                 : 'People looking for a place like yours',
@@ -295,7 +371,9 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                             onFilter: () => unawaited(_openFilter()),
                           ),
                         const SizedBox(height: 12),
-                        if (widget.topMatches && !hostPriorities.saved)
+                        if (widget.topMatches &&
+                            !_live &&
+                            !hostPriorities.saved)
                           _SetPrioritiesBanner(
                             onTap: () =>
                                 context.push(RoutePaths.hostPriorities),
@@ -323,7 +401,9 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                             child: Text(
                               homiziText(
                                 context,
-                                widget.topMatches && _topTab == 0
+                                _live && property != null && !property.live
+                                    ? 'Publish this home to see the people who fit it.'
+                                    : widget.topMatches && _topTab == 0
                                     ? 'No seeker meets every must-have yet. See Other profiles, or make a priority flexible.'
                                     : _tab == SeekerTab.shortlisted
                                     ? 'No shortlisted seekers for this home yet.'
@@ -401,6 +481,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
       profile: row.profile,
       property: property,
       fit: row.fit,
+      fromEngine: _live,
     );
     final router = GoRouter.maybeOf(context);
     if (router != null) {
@@ -664,8 +745,7 @@ class _SeekerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = row.profile;
-    final budget =
-        '${formatInr(profile.budgetMinInr)} – ${formatInr(profile.budgetMaxInr)}';
+    final budget = profile.budgetText;
     final place = profile.localities.isEmpty
         ? profile.city
         : '${profile.localities.first}, ${profile.city}';
@@ -929,10 +1009,27 @@ class _TopSeekerCard extends StatelessWidget {
         ? 'No'
         : profile.lifestyleKnown
         ? 'Yes'
-        : 'Not shared';
-    final moveIn = profile.moveInLabel.trim().isNotEmpty
-        ? profile.moveInLabel.trim()
-        : 'Not shared';
+        : '';
+    final moveIn = profile.moveInLabel.trim();
+    final room = profile.roomType.trim().isEmpty ? '' : profile.propertyLine;
+    final facts = <_Fact>[
+      if (profile.hasBudget)
+        _Fact(
+          icon: Icons.currency_rupee,
+          label: 'Budget',
+          value: profile.budgetText,
+        ),
+      if (room.isNotEmpty)
+        _Fact(icon: Icons.bed_outlined, label: 'Occupancy', value: room),
+      if (moveIn.isNotEmpty)
+        _Fact(
+          icon: Icons.calendar_month_outlined,
+          label: 'Move-in',
+          value: moveIn,
+        ),
+      if (veg.isNotEmpty)
+        _Fact(icon: Icons.eco_outlined, label: 'Vegetarian', value: veg),
+    ];
     final place = profile.localities.isEmpty
         ? profile.city
         : '${profile.localities.first}, ${profile.city}';
@@ -941,7 +1038,7 @@ class _TopSeekerCard extends StatelessWidget {
       child: HomiziMatchCard(
         cardKey: Key('seeker-card-${profile.id}'),
         title: profile.name,
-        price: formatInr(profile.budgetMaxInr),
+        price: profile.budgetText,
         locality: place,
         person: true,
         photos: [profile.photoAsset],
@@ -972,31 +1069,9 @@ class _TopSeekerCard extends StatelessWidget {
         footer: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                _Fact(
-                  icon: Icons.currency_rupee,
-                  label: 'Budget',
-                  value: formatInr(profile.budgetMaxInr),
-                ),
-                _Fact(
-                  icon: Icons.bed_outlined,
-                  label: 'Occupancy',
-                  value: profile.propertyLine,
-                ),
-                _Fact(
-                  icon: Icons.calendar_month_outlined,
-                  label: 'Move-in',
-                  value: moveIn,
-                ),
-                _Fact(
-                  icon: Icons.eco_outlined,
-                  label: 'Vegetarian',
-                  value: veg,
-                ),
-              ],
-            ),
-            if (row.priorityMatch?.missesMustHave ?? false) ...[
+            if (facts.isNotEmpty) Row(children: facts),
+            if ((row.priorityMatch?.missesMustHave ?? false) ||
+                row.missesMust) ...[
               const SizedBox(height: 6),
               Text(
                 homiziText(context, 'Misses a must-have'),

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -27,11 +26,16 @@ class SeekerPreviewArgs {
     required this.profile,
     required this.property,
     required this.fit,
+    this.fromEngine = false,
   });
 
   final SeekerPublicProfile profile;
   final HostProperty property;
   final SeekerFit fit;
+
+  /// True when [fit] is the rules engine's `seeker_fit_for_host` score.
+  /// Nothing is scored on the device then.
+  final bool fromEngine;
 }
 
 class SeekerPreviewScreen extends ConsumerStatefulWidget {
@@ -63,7 +67,7 @@ class _SeekerPreviewScreenState extends ConsumerState<SeekerPreviewScreen> {
     final deck = ref.watch(seekerDeckProvider);
     final saved = deck.shortlisted.contains(args.profile.id);
     final hostPriorities = ref.watch(hostTenantPrioritiesProvider);
-    final priorityMatch = hostPriorities.saved
+    final priorityMatch = !args.fromEngine && hostPriorities.saved
         ? scoreSeekerWithHostPriorities(
             priorities: hostPriorities,
             seeker: args.profile,
@@ -550,8 +554,7 @@ class _RequirementBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = args.profile;
-    final budget =
-        '${formatInr(profile.budgetMinInr)} – ${formatInr(profile.budgetMaxInr)}';
+    final budget = profile.budgetText;
     final budgetLine = profile.perPerson ? '$budget / person' : budget;
     final where = profile.localities.isEmpty
         ? profile.city
@@ -565,35 +568,36 @@ class _RequirementBody extends StatelessWidget {
               "Here's what ${profile.name.split(' ').first} is looking for",
           child: Column(
             children: [
-              _Fact(
-                icon: Icons.apartment,
-                label: 'Property Type',
-                value: profile.propertyLine,
-              ),
-              _Fact(
-                icon: Icons.account_balance_wallet_outlined,
-                label: 'Budget',
-                value: budgetLine,
-              ),
-              _Fact(
-                icon: Icons.place_outlined,
-                label: 'Preferred Location',
-                value: where,
-              ),
-              _Fact(
-                icon: Icons.calendar_today_outlined,
-                label: 'Move-in Date',
-                value: profile.moveInLabel.isEmpty
-                    ? 'Flexible'
-                    : profile.moveInLabel,
-              ),
-              _Fact(
-                icon: Icons.group_outlined,
-                label: 'Looking With',
-                value: profile.lookingWith.isEmpty
-                    ? profile.kindLabel
-                    : profile.lookingWith,
-              ),
+              if (profile.propertyLine.trim().isNotEmpty)
+                _Fact(
+                  icon: Icons.apartment,
+                  label: 'Property Type',
+                  value: profile.propertyLine,
+                ),
+              if (profile.hasBudget)
+                _Fact(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'Budget',
+                  value: budgetLine,
+                ),
+              if (where.trim().isNotEmpty)
+                _Fact(
+                  icon: Icons.place_outlined,
+                  label: 'Preferred Location',
+                  value: where,
+                ),
+              if (profile.moveInLabel.isNotEmpty)
+                _Fact(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Move-in Date',
+                  value: profile.moveInLabel,
+                ),
+              if (profile.lookingWith.isNotEmpty)
+                _Fact(
+                  icon: Icons.group_outlined,
+                  label: 'Looking With',
+                  value: profile.lookingWith,
+                ),
               if (engineShowsDetail(EngineDetail.stayDuration) &&
                   profile.stayLabel.isNotEmpty)
                 _Fact(
@@ -620,13 +624,13 @@ class _RequirementBody extends StatelessWidget {
             child: _ChipWrap(labels: profile.houseRules),
           ),
         ],
-        const SizedBox(height: 12),
-        _Why(args: args),
+        if (!args.fromEngine) ...[const SizedBox(height: 12), _Why(args: args)],
         if (profile.languages.isNotEmpty) ...[
           const SizedBox(height: 12),
           _Info(profile: profile),
         ],
-        if (engineShowsDetail(EngineDetail.bio)) ...[
+        if (engineShowsDetail(EngineDetail.bio) &&
+            profile.about.trim().isNotEmpty) ...[
           const SizedBox(height: 12),
           _AboutCard(profile: profile),
         ],
@@ -644,8 +648,9 @@ class _AboutBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _Info(profile: profile),
-        if (engineShowsDetail(EngineDetail.bio)) ...[
+        if (profile.languages.isNotEmpty) _Info(profile: profile),
+        if (engineShowsDetail(EngineDetail.bio) &&
+            profile.about.trim().isNotEmpty) ...[
           const SizedBox(height: 12),
           _AboutCard(profile: profile),
         ],
@@ -664,8 +669,9 @@ class _CompatibilityBody extends StatelessWidget {
     return _Section(
       icon: Icons.pie_chart_outline,
       title: 'Compatibility',
-      subtitle:
-          '${args.fit.percent}% is this seeker against your saved host priorities, or against this home when you have not saved a list. A missed must-have keeps the match under 40%: it is left off Interested Seekers, and shown under Other profiles in Top match profiles.',
+      subtitle: args.fromEngine
+          ? '${args.fit.percent}% is the rules engine score for this person against ${args.property.label}.'
+          : '${args.fit.percent}% is this seeker against your saved host priorities, or against this home when you have not saved a list. A missed must-have keeps the match under 40%: it is left off Interested Seekers, and shown under Other profiles in Top match profiles.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

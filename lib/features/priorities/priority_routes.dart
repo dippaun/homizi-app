@@ -478,7 +478,7 @@ class _PreviewCard extends StatelessWidget {
         onMatchTap: () => showMatchBreakdown(context, match: match),
         onTap: () => context.push(RoutePaths.listing(listing.id)),
         chips: [
-          HomiziCardChip('${listing.bhkLabel} · ${listing.furnishingLabel}'),
+          if (listing.specLine.isNotEmpty) HomiziCardChip(listing.specLine),
           if (listing.listingVerified || listing.hostVerified)
             const HomiziCardChip('Verified', verified: true),
         ],

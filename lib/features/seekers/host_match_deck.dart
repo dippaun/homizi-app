@@ -11,7 +11,6 @@ import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/activity/activity_chip.dart';
-import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -19,7 +18,6 @@ import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
-import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/push/push_prompt.dart';
@@ -76,12 +74,15 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
               break;
             }
           }
+          // One of the host's own homes that is not in the list above: only
+          // the id and title the engine returned are known. No place is
+          // guessed from the seeker.
           home ??= Listing(
             id: fit.listingId,
             hostUserId: ref.read(sessionProvider).userId ?? '',
             title: fit.listingTitle,
-            city: seeker.city,
-            locality: seeker.locality,
+            city: '',
+            locality: '',
             rentInr: 0,
             depositInr: 0,
             furnishing: '',
@@ -90,14 +91,9 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
             amenities: const [],
             summary: '',
           );
-        } else {
-          for (final listing in listings) {
-            if (samePlaceCity(seeker.city, listing.city)) {
-              home = listing;
-              break;
-            }
-          }
         }
+        // No engine score means no home of this host to show: the card is
+        // not built on a stand-in home from the public feed.
         if (home == null) {
           continue;
         }
@@ -183,12 +179,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
   }
 
   Future<List<Listing>> _listings() async {
-    final published = [
-      for (final home in ref.read(publishedSearchProvider)) home.listing,
-    ];
-    if (published.isNotEmpty) {
-      return published;
-    }
+    // Only the host's own homes (list_my_listings), never the public feed.
     try {
       final owned = await ref.read(ownerGatewayProvider).myListings();
       return [
@@ -402,15 +393,14 @@ FinderPerson _person(_HostRow fit) {
         budgetMaxInr: seeker.preferences.budgetMaxInr,
         moveIn: seeker.preferences.moveIn,
       ),
-      bio: seeker.occupation,
     ),
-    group: seeker.occupation.trim().isEmpty ? 'Other' : seeker.occupation,
-    field: seeker.occupation.trim().isEmpty ? 'Seeker' : seeker.occupation,
+    group: seeker.occupation,
+    field: seeker.occupation,
     drinking: '',
     lookingFor: '',
     education: '',
     hometown: '',
-    about: seeker.occupation,
+    about: '',
     gallery: [if (photo.isNotEmpty) photo],
   );
 }
@@ -456,7 +446,7 @@ HostLiveSeeker? hostSeekerFromRow({
       : (max ?? min ?? 0);
   return HostLiveSeeker(
     userId: id,
-    name: _text(profile['display_name'], fallback: 'Tenant'),
+    name: _text(profile['display_name']),
     occupation: _text(profile['occupation']),
     city: city,
     locality: locality,

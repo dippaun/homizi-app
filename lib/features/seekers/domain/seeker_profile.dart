@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/format/occupation_label.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
@@ -77,6 +79,23 @@ class SeekerPublicProfile {
     return humanOccupationLabel(raw);
   }
 
+  /// True only when the seeker gave a budget. Hide the budget line otherwise.
+  bool get hasBudget => budgetMaxInr > 0 || budgetMinInr > 0;
+
+  /// The budget as the seeker gave it. Empty when they gave none.
+  String get budgetText {
+    if (budgetMinInr > 0 && budgetMaxInr > 0) {
+      return '${formatInr(budgetMinInr)} – ${formatInr(budgetMaxInr)}';
+    }
+    if (budgetMaxInr > 0) {
+      return 'Up to ${formatInr(budgetMaxInr)}';
+    }
+    if (budgetMinInr > 0) {
+      return 'From ${formatInr(budgetMinInr)}';
+    }
+    return '';
+  }
+
   String get kindLabel =>
       seekerKind == 'roommate' ? 'Roommate' : 'Tenant / Seeker';
 
@@ -147,8 +166,13 @@ String _photoFor(String id) {
   return '';
 }
 
+/// Demo briefs exist for tests and demo mode only. The production build
+/// never reads them, so no invented education or hometown can show.
+Map<String, SeekerPublicProfile> get demoSeekerProfiles =>
+    kReleaseMode ? const {} : _demoSeekerProfiles;
+
 /// Extra public facts for demo briefs. No document numbers.
-const demoSeekerProfiles = <String, SeekerPublicProfile>{
+const _demoSeekerProfiles = <String, SeekerPublicProfile>{
   'ananya': SeekerPublicProfile(
     id: 'ananya',
     name: 'Ananya Iyer',

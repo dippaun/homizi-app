@@ -15,9 +15,9 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/commute_route_map.dart';
-import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
+import 'package:homizi/features/discovery/host_profile_facts.dart';
 import 'package:homizi/features/discovery/host_public_profile.dart';
 import 'package:homizi/features/discovery/host_public_profile_page.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
@@ -399,18 +399,20 @@ class ListingSpecRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final area = listing.areaSqft;
     final tiles = <(IconData, String, String, Key)>[
-      (
-        Icons.bed_outlined,
-        listing.bhkLabel,
-        listing.pg != null || listing.propertyType == 'pg' ? 'Type' : 'BHK',
-        const Key('listing-spec-bhk'),
-      ),
-      (
-        Icons.chair_outlined,
-        listing.furnishingLabel,
-        'Furnished',
-        const Key('listing-spec-furnishing'),
-      ),
+      if (listing.bhkLabel.isNotEmpty)
+        (
+          Icons.bed_outlined,
+          listing.bhkLabel,
+          listing.pg != null || listing.propertyType == 'pg' ? 'Type' : 'BHK',
+          const Key('listing-spec-bhk'),
+        ),
+      if (listing.furnishing.trim().isNotEmpty)
+        (
+          Icons.chair_outlined,
+          listing.furnishingLabel,
+          'Furnished',
+          const Key('listing-spec-furnishing'),
+        ),
       (
         Icons.bathtub_outlined,
         listingBathsValue(listing),
@@ -1254,11 +1256,18 @@ class ListingHostRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final homes = ref.watch(discoveryProvider).listings.where((item) {
-      return item.hostUserId == listing.hostUserId;
-    }).length;
-    final count = homes == 0 ? 1 : homes;
+    // The host's real count of live homes from the database. Nothing is shown
+    // while it is unknown.
+    final count = ref
+        .watch(hostListingCountProvider(listing.hostUserId))
+        .asData
+        ?.value;
     final listingsWord = count == 1 ? 'Listing' : 'Listings';
+    final kind = listing.hostKind.trim();
+    final meta = [
+      if (kind.isNotEmpty && kind != 'Host') kind,
+      if (count != null && count > 0) '$count $listingsWord',
+    ].join(' • ');
     return Column(
       key: const Key('listing-host'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1297,24 +1306,22 @@ class ListingHostRow extends ConsumerWidget {
                       PosterKindBadge(kind: listingPosterKind(listing)),
                     ],
                   ),
+                  // Only a real status shows. There is no "pending" record to
+                  // read, so an unverified host shows no badge.
                   if (verifiedHost) ...[
                     const SizedBox(height: 4),
                     const _VerifiedHostBadge(),
-                  ] else ...[
-                    const SizedBox(height: 4),
-                    const _PendingHostBadge(),
                   ],
-                  const SizedBox(height: 4),
-                  Text(
-                    homiziText(
-                      context,
-                      '${listing.hostKind} • $count $listingsWord',
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      homiziText(context, meta),
+                      key: const Key('listing-host-meta'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HomiziColors.muted),
                     ),
-                    key: const Key('listing-host-meta'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: HomiziColors.muted),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -1362,30 +1369,6 @@ class ListingHostRow extends ConsumerWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _PendingHostBadge extends StatelessWidget {
-  const _PendingHostBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('listing-verification-pending'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: HomiziColors.warningWash,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        homiziText(context, 'Verification pending'),
-        style: const TextStyle(
-          color: HomiziColors.warning,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
     );
   }
 }

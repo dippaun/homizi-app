@@ -23,6 +23,7 @@ class HostProperty {
     this.photoAsset = 'assets/images/real/living.webp',
     this.sample = false,
     this.justPublished = false,
+    this.live = true,
   });
 
   final String id;
@@ -40,6 +41,9 @@ class HostProperty {
   final String photoAsset;
   final bool sample;
   final bool justPublished;
+
+  /// False for a draft or paused home. Seekers are only scored on live homes.
+  final bool live;
 }
 
 /// Shown when the host has not published a home on this device.

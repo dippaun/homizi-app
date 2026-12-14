@@ -248,8 +248,9 @@ Listing listingFromPropertyRow(
     availableFromIso:
         _isoDate(row['available_from']) ??
         homiziDayIso(_featureValue(features, 'wizard:possession') ?? ''),
-    furnishing: _string(row['furnishing']) ?? 'semi_furnished',
-    propertyType: _string(row['property_type']) ?? 'apartment',
+    // A missing value stays empty and the card hides that row.
+    furnishing: _string(row['furnishing']) ?? '',
+    propertyType: _string(row['property_type']) ?? '',
     hostDisplayName: hostName.trim().isNotEmpty
         ? hostName.trim()
         : _pgName(row, features) ?? 'Host',
@@ -257,7 +258,10 @@ Listing listingFromPropertyRow(
     restrictions: grouped.restrictions,
     suitability: grouped.suitability,
     friendlyTags: grouped.friendlyTags,
-    bedrooms: bedrooms ?? _defaultBedrooms(_string(row['property_type'])),
+    bedrooms: bedrooms ?? _impliedBedrooms(_string(row['property_type'])) ?? 0,
+    bedroomsGiven:
+        bedrooms != null ||
+        _impliedBedrooms(_string(row['property_type'])) != null,
     summary:
         'Published home. The street address and contact details are not on this card.',
     hostVerified: hostVerified,
@@ -482,14 +486,16 @@ String _featureLabel(String key) => switch (key) {
   _ => key,
 };
 
-int _defaultBedrooms(String? propertyType) {
+/// Bedrooms a property type states by itself. Null when the type does not
+/// say, so nothing is guessed.
+int? _impliedBedrooms(String? propertyType) {
   return switch (propertyType) {
     'studio' => 0,
     'shared_room' || 'private_room' => 1,
     'room_in_2bhk' => 2,
     'room_in_3bhk' => 3,
     'room_in_4bhk' => 4,
-    _ => 2,
+    _ => null,
   };
 }
 

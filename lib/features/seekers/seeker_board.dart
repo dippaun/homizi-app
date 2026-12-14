@@ -8,6 +8,7 @@ import 'package:homizi/features/priorities/host_seeker_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
+import 'package:homizi/features/seekers/live_host_seekers.dart';
 import 'package:homizi/features/seekers/seeker_score.dart';
 
 class SeekerListFilter {
@@ -44,6 +45,7 @@ class ScoredSeeker {
     required this.fit,
     this.priorityMatch,
     this.report,
+    this.missesMust = false,
   });
 
   final SeekerPublicProfile profile;
@@ -55,10 +57,64 @@ class ScoredSeeker {
   /// Set when the host saved a preferred tenant profile. [fit] comes from it.
   final HostPriorityMatch? priorityMatch;
 
+  /// The engine's `misses_must` from `seeker_fit_for_host`.
+  final bool missesMust;
+
   /// "Top matches": strong and no must-have missed.
   bool get isTopMatch =>
       fit.percent >= matchStrongFloor &&
-      !(priorityMatch?.missesMustHave ?? false);
+      !(priorityMatch?.missesMustHave ?? false) &&
+      !missesMust;
+}
+
+/// Seekers for one of the owner's own homes, scored by the rules engine
+/// (`seeker_fit_for_host`). The device only filters and sorts. A seeker is
+/// listed under the home the engine scored them against.
+List<ScoredSeeker> liveScoredSeekers({
+  required List<SeekerPublicProfile> seekers,
+  required Map<String, LiveSeekerFit> fits,
+  required HostProperty property,
+  required SeekerListFilter filter,
+  required Set<String> dismissed,
+}) {
+  if (!property.live) {
+    return const [];
+  }
+  final rows = <ScoredSeeker>[];
+  for (final profile in seekers) {
+    final fit = fits[profile.userId];
+    if (fit == null ||
+        fit.listingId != property.id ||
+        dismissed.contains(profile.id)) {
+      continue;
+    }
+    if (filter.budgetFits &&
+        !(profile.hasBudget && budgetCoversRent(property, profile))) {
+      continue;
+    }
+    if (filter.profession != 'any' && profile.profession != filter.profession) {
+      continue;
+    }
+    rows.add(
+      ScoredSeeker(
+        profile: profile,
+        fit: SeekerFit(
+          percent: fit.score,
+          topReasons: const [],
+          missing: const [],
+        ),
+        missesMust: fit.missesMust,
+      ),
+    );
+  }
+  rows.sort((a, b) {
+    final byScore = b.fit.percent.compareTo(a.fit.percent);
+    if (byScore != 0) {
+      return byScore;
+    }
+    return a.profile.name.compareTo(b.profile.name);
+  });
+  return rows;
 }
 
 enum SeekerTab { all, best, shortlisted }

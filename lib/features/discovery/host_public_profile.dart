@@ -33,6 +33,7 @@ class HostProfileFacts {
     this.food,
     this.pets,
     this.cleaning,
+    this.replyMinutes,
   });
 
   final String bio;
@@ -42,6 +43,9 @@ class HostProfileFacts {
   final String? food;
   final String? pets;
   final String? cleaning;
+
+  /// Measured reply time from `reply_about_minutes`. Null when none.
+  final int? replyMinutes;
 }
 
 /// What the public profile paints. [sampleBio] is true only for demo hosts
@@ -126,6 +130,17 @@ String? hostReplyLabel(int? hours) {
   return days == 1 ? '1 day' : '$days days';
 }
 
+/// "12 min" or "2 hrs" from a measured reply time. Null when there is none.
+String? hostReplyMinutesLabel(int? minutes) {
+  if (minutes == null || minutes <= 0) {
+    return null;
+  }
+  if (minutes < 60) {
+    return '$minutes min';
+  }
+  return hostReplyLabel((minutes / 60).ceil());
+}
+
 /// Homes posted by [listing]'s host, with the opened home first.
 List<Listing> hostHomes(List<Listing> all, Listing listing) {
   final homes = <Listing>[];
@@ -164,6 +179,7 @@ HostPublicStory buildHostPublicStory({
   required bool signedIn,
   int? matchPercent,
   HostProfileFacts facts = const HostProfileFacts(),
+  int? listingCount,
 }) {
   final shown = homes.isEmpty ? <Listing>[anchor] : homes;
   final demo = hostIsDemoPersona(anchor.hostUserId);
@@ -182,7 +198,8 @@ HostPublicStory buildHostPublicStory({
       : null;
   final reply = demo
       ? (hostReplyLabel(anchor.replyWithinHours) ?? 'Same day')
-      : null;
+      : (hostReplyMinutesLabel(facts.replyMinutes) ??
+            hostReplyLabel(anchor.replyWithinHours));
   return HostPublicStory(
     name: anchor.hostDisplayName,
     occupation: anchor.hostOccupation.trim(),
@@ -190,7 +207,7 @@ HostPublicStory buildHostPublicStory({
     city: anchor.city.trim(),
     cities: cities,
     verified: anchor.hostVerified || anchor.trust.anyIdentity,
-    listingCount: shown.length,
+    listingCount: listingCount ?? shown.length,
     ratingLabel: rating,
     replyLabel: reply,
     bio: sampleBio ? _demoBio(anchor, shown, persona) : bio,
@@ -309,7 +326,10 @@ List<HostQuality> _qualities(
   if (cleaning == 'Myself' || cleaning == 'Shared cleaning') {
     add('clean');
   }
-  for (final home in homes) {
+  // Qualities of a real host come only from what they answered. A home's
+  // house rules say nothing about the person, so they are read for demo
+  // hosts only.
+  for (final home in demo ? homes : const <Listing>[]) {
     for (final rule in home.restrictions) {
       final text = rule.toLowerCase();
       if (text.contains('smok') &&

@@ -13,9 +13,10 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/discovery/host_profile_facts.dart';
 import 'package:homizi/features/discovery/host_public_profile.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
-import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_deep_page.dart';
@@ -44,23 +45,28 @@ class ListingHostPage extends ConsumerWidget {
     final homes = hostHomes(discovery.listings, listing);
     final anchor = hostAnchor(homes, listing);
     final signedIn = ref.watch(signedInProvider);
-    int? matchPercent;
-    final scored = signedIn ? ref.watch(listingScorerProvider)(anchor) : null;
-    if (scored != null && scored.showBadge) {
-      matchPercent = scored.score;
-    }
+    // The match % is the rules engine's flat_fit for the opened home, never
+    // a score worked out here.
+    final fit = signedIn ? watchListingFit(ref, anchor.id) : null;
+    final matchPercent = fit != null && fit.hasScore ? fit.score : null;
+    final facts =
+        ref.watch(hostProfileFactsProvider(anchor.hostUserId)).asData?.value ??
+        const HostProfileFacts();
+    final count = ref.watch(hostListingCountProvider(anchor.hostUserId));
     final story = buildHostPublicStory(
       anchor: anchor,
       homes: homes,
       signedIn: signedIn,
       matchPercent: matchPercent,
+      facts: facts,
+      listingCount: count.asData?.value ?? 0,
     );
     return _HostProfileView(
       story: story,
       anchor: anchor,
       homes: homes,
-      onMatch: scored != null && scored.showBadge
-          ? () => showMatchBreakdown(context, match: scored)
+      onMatch: fit != null && fit.hasScore
+          ? () => unawaited(showWhyThisMatch(context, fit))
           : null,
     );
   }
@@ -287,21 +293,26 @@ class _ProfileHeader extends StatelessWidget {
           Expanded(
             child: Row(
               children: [
-                _Stat(
-                  statKey: const Key('host-stat-listings'),
-                  value: '${story.listingCount}',
-                  label: listingsWord,
-                ),
-                _Stat(
-                  statKey: const Key('host-stat-rating'),
-                  value: story.ratingLabel ?? '—',
-                  label: 'Rating',
-                  star: story.ratingLabel != null,
-                ),
-                if (engineShowsDetail(EngineDetail.hostBusinessDetails))
+                if (story.listingCount > 0)
+                  _Stat(
+                    statKey: const Key('host-stat-listings'),
+                    value: '${story.listingCount}',
+                    label: listingsWord,
+                  ),
+                // No rating source exists, so the tile only shows for demo
+                // hosts. A reply time shows only when one was measured.
+                if (story.ratingLabel != null)
+                  _Stat(
+                    statKey: const Key('host-stat-rating'),
+                    value: story.ratingLabel!,
+                    label: 'Rating',
+                    star: true,
+                  ),
+                if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
+                    story.replyLabel != null)
                   _Stat(
                     statKey: const Key('host-stat-replies'),
-                    value: story.replyLabel ?? '—',
+                    value: story.replyLabel!,
                     label: 'Replies',
                   ),
               ],

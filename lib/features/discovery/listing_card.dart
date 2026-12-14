@@ -67,11 +67,14 @@ class ListingCard extends ConsumerWidget {
             chipKey: Key('different-city-${listing.id}'),
           ),
         HomiziCardChip('Deposit ${formatInr(listing.depositInr)}'),
-        if (pg == null)
-          HomiziCardChip('${listing.bhkLabel} · ${listing.furnishingLabel}')
-        else ...[
+        if (pg == null) ...[
+          if (listing.specLine.isNotEmpty) HomiziCardChip(listing.specLine),
+        ] else ...[
           HomiziCardChip(
-            'PG · ${listing.furnishingLabel}',
+            [
+              'PG',
+              listing.furnishingLabel,
+            ].where((part) => part.trim().isNotEmpty).join(' · '),
             chipKey: Key('listing-card-pg-${listing.id}'),
           ),
           if (pg.genderLabel.isNotEmpty) HomiziCardChip(pg.genderLabel),
