@@ -100,14 +100,27 @@ String replyWithinLabel(int hours) {
   return 'Usually replies within $shown h';
 }
 
-bool isOwnerLeadStatus(String status) =>
-    status == 'new' || status == 'replied' || status == 'closed';
+/// Lead stages, in order: a lead moves new → replied → visit booked →
+/// agreed → rented, or is closed at any point.
+const ownerLeadStages = [
+  'new',
+  'replied',
+  'visit_booked',
+  'agreed',
+  'rented',
+  'closed',
+];
+
+bool isOwnerLeadStatus(String status) => ownerLeadStages.contains(status);
 
 /// Printed status. The word is the status, not a colour.
 String ownerLeadStatusLabel(String status) {
   return switch (status) {
     'new' => 'New',
     'replied' => 'Replied',
+    'visit_booked' => 'Visit booked',
+    'agreed' => 'Agreed',
+    'rented' => 'Rented',
     'closed' => 'Closed',
     _ => 'New',
   };

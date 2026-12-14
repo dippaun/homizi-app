@@ -104,6 +104,7 @@ String noticeSentence(String type) {
     'match' => 'You have a new match.',
     'like' => 'Someone liked your profile.',
     'listing_expired' => 'Your listing expired. Renew it to keep it live.',
+    'lead_reminder' => 'Tenants are waiting for your reply on a listing.',
     'match_reminder' => 'A match closes in 24 hours. Say hello or extend it.',
     'saved_search_digest' => 'New homes match your saved search.',
     'message' => 'New message on a match.',
