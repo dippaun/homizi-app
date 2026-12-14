@@ -24,6 +24,7 @@ import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
 import 'package:homizi/features/quality/quality_card.dart';
+import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
@@ -585,6 +586,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           _card(facts.pgRows),
         ],
       ],
+      // A flatmate-only seeker can add a flat search here. The Roommate
+      // page itself shows people only.
+      const AlsoSearchFlatsCard(),
       _section('Account · only you see this'),
       _card([
         if (facts.email.isNotEmpty) ('Email', _maskEmail(facts.email)),
