@@ -440,7 +440,9 @@ class _MatchesPane extends ConsumerWidget {
                       HandoffPhotoCard(
                         title: match.otherDisplayName,
                         subtitle: match.listingTitle ?? 'Mutual match',
-                        image: _fillPhoto(match.avatarUrl),
+                        image:
+                            _fillPhoto(match.avatarUrl) ??
+                            _initialTile(match.otherDisplayName),
                         badge: match.listingId == null
                             ? FlatmateFitBadge(userId: match.otherUserId)
                             : ListingFitBadge(listingId: match.listingId!),
@@ -527,7 +529,9 @@ class _LiveLikedPane extends ConsumerWidget {
                         HandoffPhotoCard(
                           title: person.name,
                           subtitle: person.city,
-                          image: _fillPhoto(person.photoRef),
+                          image:
+                              _fillPhoto(person.photoRef) ??
+                              _initialTile(person.name),
                           onTap: () => context.push(
                             RoutePaths.roommatePerson(person.id),
                           ),
@@ -596,7 +600,9 @@ class _LiveLikedPane extends ConsumerWidget {
                     HandoffPhotoCard(
                       title: person.name,
                       subtitle: person.city,
-                      image: _fillPhoto(person.photoRef),
+                      image:
+                          _fillPhoto(person.photoRef) ??
+                          _initialTile(person.name),
                       onTap: () =>
                           context.push(RoutePaths.roommatePerson(person.id)),
                     ),
@@ -673,7 +679,8 @@ class _LiveMatchesPane extends ConsumerWidget {
                     HandoffPhotoCard(
                       title: pair.name,
                       subtitle: pair.city,
-                      image: _fillPhoto(pair.photoRef),
+                      image:
+                          _fillPhoto(pair.photoRef) ?? _initialTile(pair.name),
                       onTap: () => unawaited(
                         openProfileChat(
                           context,
@@ -709,7 +716,9 @@ class _LiveMatchesPane extends ConsumerWidget {
                       HandoffPhotoCard(
                         title: pair.name,
                         subtitle: pair.home?.title ?? pair.city,
-                        image: _fillPhoto(pair.photoRef),
+                        image:
+                            _fillPhoto(pair.photoRef) ??
+                            _initialTile(pair.name),
                         onTap: () => unawaited(
                           openProfileChat(
                             context,

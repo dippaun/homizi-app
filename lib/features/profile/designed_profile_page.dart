@@ -2117,8 +2117,20 @@ String _timeOf(Object? raw) {
   return text.length >= 5 ? text.substring(0, 5) : text;
 }
 
-String _countOf(Object? raw, String unit) =>
-    raw is num ? '${raw.round()} $unit' : '';
+String _countOf(Object? raw, String unit) {
+  if (raw is! num) {
+    return '';
+  }
+  final n = raw.round();
+  if (n != 1) {
+    return '$n $unit';
+  }
+  final one = switch (unit) {
+    'people' => 'person',
+    _ => unit.endsWith('s') ? unit.substring(0, unit.length - 1) : unit,
+  };
+  return '1 $one';
+}
 
 String _allowedOf(Object? raw) => raw == true
     ? 'Allowed'
@@ -2297,7 +2309,7 @@ List<_FactSection> _sectionsFor(Map<String, dynamic> card, List<String> roles) {
         ('Company', _text(owner['company']) ?? ''),
         ('Prefers', _listOf(owner['preferred_tenants'])),
         ('Replies', _sentence(_text(owner['response_time']))),
-        ('Contact hours', _text(owner['contact_hours']) ?? ''),
+        ('Contact hours', _sentence(_text(owner['contact_hours']))),
       ]),
     );
   }
@@ -2522,6 +2534,9 @@ String _readable(String wire) {
   }
   if (value == 'published') {
     return 'Live';
+  }
+  if (value == 'pg') {
+    return 'PG';
   }
   final words = value.replaceAll('_', ' ');
   return '${words[0].toUpperCase()}${words.substring(1)}';
