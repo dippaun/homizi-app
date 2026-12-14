@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_property_choice.dart';
+import 'package:homizi/features/post_property/saved_post_draft.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -23,11 +24,31 @@ class PostPropertyChooserScreen extends ConsumerStatefulWidget {
 class _PostPropertyChooserScreenState
     extends ConsumerState<PostPropertyChooserScreen> {
   PostPropertyChoice? _choice;
+  var _tapped = false;
 
   @override
   void initState() {
     super.initState();
     _choice = choiceForRole(ref.read(currentRoleProvider));
+    unawaited(_showSavedChoice());
+  }
+
+  /// An unfinished listing keeps the type it was started as, so the first
+  /// step shows it picked instead of asking again.
+  Future<void> _showSavedChoice() async {
+    final draft = await ref.read(savedPostDraftProvider.future);
+    if (!mounted || _tapped || draft == null) {
+      return;
+    }
+    final saved = postChoiceOfDraft(draft);
+    if (saved != null) {
+      setState(() => _choice = saved);
+    }
+  }
+
+  void _pick(PostPropertyChoice choice) {
+    _tapped = true;
+    setState(() => _choice = choice);
   }
 
   Future<void> _continue() async {
@@ -122,7 +143,7 @@ class _PostPropertyChooserScreenState
               title: 'Post as Owner',
               description: 'Whole home. 1RK to 4BHK, rent the full flat.',
               selected: _choice == PostPropertyChoice.owner,
-              onTap: () => setState(() => _choice = PostPropertyChoice.owner),
+              onTap: () => _pick(PostPropertyChoice.owner),
             ),
           if (!tenant)
             _ChoiceCard(
@@ -133,7 +154,7 @@ class _PostPropertyChooserScreenState
               description:
                   'List properties on behalf of a builder, developer or real-estate agency.',
               selected: _choice == PostPropertyChoice.partner,
-              onTap: () => setState(() => _choice = PostPropertyChoice.partner),
+              onTap: () => _pick(PostPropertyChoice.partner),
             ),
           _ChoiceCard(
             cardKey: const Key('post-choice-shared'),
@@ -142,7 +163,7 @@ class _PostPropertyChooserScreenState
             title: 'Post as Shared Room / Full House',
             description: 'A room in my home. I live here and want a flatmate.',
             selected: _choice == PostPropertyChoice.shared,
-            onTap: () => setState(() => _choice = PostPropertyChoice.shared),
+            onTap: () => _pick(PostPropertyChoice.shared),
           ),
           _ChoiceCard(
             cardKey: const Key('post-choice-pg'),
@@ -151,7 +172,7 @@ class _PostPropertyChooserScreenState
             title: 'Post as PG Owner',
             description: 'PG or hostel. Beds, meals and rules.',
             selected: _choice == PostPropertyChoice.pg,
-            onTap: () => setState(() => _choice = PostPropertyChoice.pg),
+            onTap: () => _pick(PostPropertyChoice.pg),
           ),
           const HandoffBanner(
             text:

@@ -54,6 +54,29 @@ bool _isRoom(Listing l) =>
     !_isPg(l) &&
     (l.propertyType.contains('room') || l.title.toLowerCase().contains('room'));
 
+bool _inKind(Listing l, KitHomeKind kind) => switch (kind) {
+  KitHomeKind.rooms => _isRoom(l),
+  KitHomeKind.flats => !_isRoom(l) && !_isPg(l),
+  KitHomeKind.pgs => _isPg(l),
+  KitHomeKind.flatmates => false,
+};
+
+/// The category Home opens on: Rooms when there are rooms, else the first
+/// kind that has homes, so the first thing a person sees is never an empty
+/// list while other homes exist. Rooms when there is nothing at all.
+KitHomeKind kitKindWithHomes(List<Listing> homes) {
+  for (final kind in const [
+    KitHomeKind.rooms,
+    KitHomeKind.flats,
+    KitHomeKind.pgs,
+  ]) {
+    if (homes.any((home) => _inKind(home, kind))) {
+      return kind;
+    }
+  }
+  return KitHomeKind.rooms;
+}
+
 /// Seeker Home from the UI kit (Dec 2026): greeting, search with a filter
 /// button, category buttons, the post-for-free banner, a sort switch, a Top
 /// matches carousel and a list of more homes. Listing cards carry no icon
@@ -71,7 +94,9 @@ class KitHome extends ConsumerStatefulWidget {
 }
 
 class _KitHomeState extends ConsumerState<KitHome> {
-  KitHomeKind _kind = KitHomeKind.rooms;
+  // Null until the person taps a category. Then Home opens on the first
+  // category that has homes.
+  KitHomeKind? _picked;
   KitHomeSort _sort = KitHomeSort.fit;
 
   void _pick(KitHomeKind kind) {
@@ -79,19 +104,13 @@ class _KitHomeState extends ConsumerState<KitHome> {
       unawaited(context.push(RoutePaths.roommate));
       return;
     }
-    setState(() => _kind = kind);
+    setState(() => _picked = kind);
   }
 
-  List<Listing> _ordered(List<Listing> all) {
+  List<Listing> _ordered(List<Listing> all, KitHomeKind kind) {
     final shown = [
       for (final l in all)
-        if (switch (_kind) {
-          KitHomeKind.rooms => _isRoom(l),
-          KitHomeKind.flats => !_isRoom(l) && !_isPg(l),
-          KitHomeKind.pgs => _isPg(l),
-          KitHomeKind.flatmates => false,
-        })
-          l,
+        if (_inKind(l, kind)) l,
     ];
     // An empty Rooms tab stays empty: it never falls back to every home.
     final list = shown;
@@ -111,7 +130,9 @@ class _KitHomeState extends ConsumerState<KitHome> {
 
   @override
   Widget build(BuildContext context) {
-    final list = _ordered(ref.watch(locatedListingsProvider));
+    final all = ref.watch(locatedListingsProvider);
+    final kind = _picked ?? kitKindWithHomes(all);
+    final list = _ordered(all, kind);
     final top = list.take(6).toList();
     final more = list.skip(6).take(6).toList();
     return ListView(
@@ -126,7 +147,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
         const _SearchRow(),
         const SizedBox(height: 20),
         if (widget.signedIn) const TodaysBestPick(),
-        _Categories(kind: _kind, onPick: _pick),
+        _Categories(kind: kind, onPick: _pick),
         const SizedBox(height: 20),
         const _PostBanner(),
         const SizedBox(height: 20),
@@ -138,7 +159,19 @@ class _KitHomeState extends ConsumerState<KitHome> {
         ),
         const SizedBox(height: 12),
         if (top.isEmpty)
-          const _Empty()
+          _Empty(
+            kind: kind,
+            others: [
+              for (final other in const [
+                KitHomeKind.rooms,
+                KitHomeKind.flats,
+                KitHomeKind.pgs,
+              ])
+                if (other != kind)
+                  (other, all.where((home) => _inKind(home, other)).length),
+            ],
+            onPick: _pick,
+          )
         else
           SizedBox(
             height: 318,
@@ -658,18 +691,64 @@ class _SectionHead extends StatelessWidget {
   }
 }
 
+String _kindWord(KitHomeKind kind, {bool plural = true}) => switch (kind) {
+  KitHomeKind.rooms => plural ? 'rooms' : 'room',
+  KitHomeKind.flats => plural ? 'flats' : 'flat',
+  KitHomeKind.pgs => plural ? 'PGs' : 'PG',
+  KitHomeKind.flatmates => 'flatmates',
+};
+
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({
+    required this.kind,
+    required this.others,
+    required this.onPick,
+  });
+
+  final KitHomeKind kind;
+
+  /// The other categories and how many homes each has in this city.
+  final List<(KitHomeKind, int)> others;
+  final ValueChanged<KitHomeKind> onPick;
 
   @override
   Widget build(BuildContext context) {
+    final withHomes = [
+      for (final other in others)
+        if (other.$2 > 0) other,
+    ];
     return Container(
       key: const Key('home-kit-empty'),
       padding: const EdgeInsets.all(20),
       decoration: kitCardDecoration(),
-      child: Text(
-        homiziText(context, 'No homes of this kind here yet.'),
-        style: const TextStyle(color: HomiziColors.muted),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            homiziText(context, 'No homes of this kind here yet.'),
+            style: const TextStyle(color: HomiziColors.muted),
+          ),
+          if (withHomes.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final other in withHomes)
+                  ActionChip(
+                    key: Key('home-kit-empty-${other.$1.name}'),
+                    label: Text(
+                      homiziText(
+                        context,
+                        'Show ${other.$2} ${_kindWord(other.$1, plural: other.$2 != 1)}',
+                      ),
+                    ),
+                    onPressed: () => onPick(other.$1),
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

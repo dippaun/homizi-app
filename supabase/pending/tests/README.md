@@ -10,6 +10,7 @@ into `supabase/tests/` in the same commit.
 | Test | Pending migration |
 |---|---|
 | `S32_private_room_credits_room_in_flats.sql` | `20261213140000_private_room_credits_room_in_flats.sql` (on hold; superseded by S33's migration) |
+| `S46_visit_links_liked_home.sql` | `20261214230000_visit_links_liked_home.sql` (HOM-80: a visit request links to the home the tenant liked, so the lead moves to Visit booked; needs Deep's yes) |
 
 
 S33 and its migration moved to `supabase/tests/` and `supabase/migrations/` on 8 Dec 2026 (approved).

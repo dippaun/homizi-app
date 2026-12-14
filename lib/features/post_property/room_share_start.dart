@@ -11,6 +11,7 @@ import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/post_property/post_property_chooser_screen.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/post_property/post_resume.dart';
+import 'package:homizi/features/post_property/saved_post_draft.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -25,8 +26,32 @@ class RoomShareStart extends ConsumerStatefulWidget {
 }
 
 class _RoomShareStartState extends ConsumerState<RoomShareStart> {
-  // Nothing is picked until the person taps one.
+  // Nothing is picked until the person taps one, unless they already have an
+  // unfinished listing: then the type they saved is shown picked.
   String? _kind;
+  var _tapped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_showSavedKind());
+  }
+
+  Future<void> _showSavedKind() async {
+    final draft = await ref.read(savedPostDraftProvider.future);
+    if (!mounted || _tapped || draft == null) {
+      return;
+    }
+    final saved = roomShareKindOfDraft(draft);
+    if (saved != null) {
+      setState(() => _kind = saved);
+    }
+  }
+
+  void _pick(String kind) {
+    _tapped = true;
+    setState(() => _kind = kind);
+  }
 
   Future<void> _continue() async {
     final kind = _kind;
@@ -92,21 +117,21 @@ class _RoomShareStartState extends ConsumerState<RoomShareStart> {
                 label: 'Shared room',
                 icon: Icons.groups_outlined,
                 selected: _kind == 'shared',
-                onTap: () => setState(() => _kind = 'shared'),
+                onTap: () => _pick('shared'),
               ),
               OptionTile(
                 key: const Key('room-share-private'),
                 label: 'Private room',
                 icon: Icons.meeting_room_outlined,
                 selected: _kind == 'private',
-                onTap: () => setState(() => _kind = 'private'),
+                onTap: () => _pick('private'),
               ),
               OptionTile(
                 key: const Key('room-share-full'),
                 label: 'Full house',
                 icon: Icons.home_outlined,
                 selected: _kind == 'full',
-                onTap: () => setState(() => _kind = 'full'),
+                onTap: () => _pick('full'),
               ),
             ],
           ),

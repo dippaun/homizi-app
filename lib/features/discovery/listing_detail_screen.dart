@@ -19,6 +19,7 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/chat/request_visit_action.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/discovery_providers.dart';
@@ -688,6 +689,22 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     landmark: _address.landmark,
                     gate: gate,
                     matchId: match?.matchId,
+                    awaitingMatch:
+                        match == null &&
+                        discovery.likedIds.contains(listing.id),
+                    onRequestVisit: match == null || ownListing
+                        ? null
+                        : () => unawaited(
+                            requestVisitFromMatch(
+                              context,
+                              ref,
+                              matchId: match.matchId,
+                              name: match.otherDisplayName,
+                              title: listing.title,
+                              otherUserId: listing.hostUserId,
+                              avatar: listing.hostAvatarUrl,
+                            ),
+                          ),
                     onMessage: () => unawaited(
                       openProfileChat(
                         context,

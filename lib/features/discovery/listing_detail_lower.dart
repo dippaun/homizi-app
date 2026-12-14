@@ -21,6 +21,8 @@ class ListingLowerSection extends StatelessWidget {
     required this.gate,
     required this.matchId,
     required this.onMessage,
+    this.onRequestVisit,
+    this.awaitingMatch = false,
     super.key,
   });
 
@@ -33,6 +35,12 @@ class ListingLowerSection extends StatelessWidget {
   final ContactGate gate;
   final String? matchId;
   final VoidCallback onMessage;
+
+  /// Asks the owner for a visit. Set once the owner and you have matched.
+  final VoidCallback? onRequestVisit;
+
+  /// You showed interest and the owner has not liked you back yet.
+  final bool awaitingMatch;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +62,24 @@ class ListingLowerSection extends StatelessWidget {
           matchId: matchId,
         ),
         const SizedBox(height: 16),
+        if (onRequestVisit != null) ...[
+          HandoffCta(
+            buttonKey: const Key('request-visit-listing'),
+            label: homiziText(context, 'Request a visit'),
+            icon: Icons.event_available_outlined,
+            onPressed: onRequestVisit,
+          ),
+          const SizedBox(height: 10),
+        ] else if (awaitingMatch) ...[
+          const HandoffBanner(
+            key: Key('request-visit-waiting'),
+            text:
+                'You can ask for a visit once the owner likes you back and you match.',
+            tone: HandoffTone.roommate,
+            icon: Icons.event_available_outlined,
+          ),
+          const SizedBox(height: 10),
+        ],
         ListingMessageButton(
           buttonKey: Key('open-chat-${matchId ?? listing.id}'),
           onPressed: onMessage,
