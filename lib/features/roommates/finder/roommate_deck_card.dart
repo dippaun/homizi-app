@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/format/occupation_label.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
@@ -57,6 +59,12 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _enter;
 
+  /// Every saved photo and answer for this person, read from the database
+  /// (profile_media). Tapping the photo steps through them, Hinge style.
+  List<String> _photos = const [];
+  List<ProfilePromptAnswer> _prompts = const [];
+  var _index = 0;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +72,7 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
       vsync: this,
       duration: const Duration(milliseconds: 640),
     )..forward();
+    _loadMedia();
   }
 
   @override
@@ -71,7 +80,45 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.person.id != widget.person.id) {
       _enter.forward(from: 0);
+      _photos = const [];
+      _prompts = const [];
+      _index = 0;
+      _loadMedia();
     }
+  }
+
+  Future<void> _loadMedia() async {
+    final id = widget.person.id;
+    final store = ProfileMediaStore.tryLive();
+    if (store == null || !isUuid(id)) {
+      return;
+    }
+    final media = await store.load(userId: id);
+    if (!mounted || widget.person.id != id) {
+      return;
+    }
+    setState(() {
+      _photos = [for (final photo in media.photos) ?store.urlFor(photo.path)];
+      _prompts = [
+        for (final prompt in media.prompts)
+          if (prompt.answer.trim().isNotEmpty) prompt,
+      ];
+      _index = 0;
+    });
+  }
+
+  /// One page per saved photo.
+  int get _pages => _photos.isEmpty ? 1 : _photos.length;
+
+  void _step(TapUpDetails details, double width) {
+    if (_pages < 2) {
+      widget.onOpen();
+      return;
+    }
+    final back = details.localPosition.dx < width / 3;
+    setState(() {
+      _index = (back ? _index - 1 : _index + 1).clamp(0, _pages - 1);
+    });
   }
 
   @override
@@ -83,10 +130,16 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
   @override
   Widget build(BuildContext context) {
     final person = widget.person;
-    final portrait = savedPersonPhoto(
-      photoRef: person.seeker.photoRef,
-      gallery: person.gallery,
-    );
+    final portrait = _photos.isNotEmpty
+        ? _photos[_index.clamp(0, _photos.length - 1)]
+        : savedPersonPhoto(
+            photoRef: person.seeker.photoRef,
+            gallery: person.gallery,
+          );
+    // An answer shows on every photo after the first, one per photo.
+    final prompt = _index > 0 && _index - 1 < _prompts.length
+        ? _prompts[_index - 1]
+        : (_photos.length < 2 && _prompts.isNotEmpty ? _prompts.first : null);
     final otherCity = differentCityNote(person.traits.city, widget.viewerCity);
     final profession = !engineShowsDetail(EngineDetail.occupation)
         ? ''
@@ -138,10 +191,14 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                 ),
               )
             else
-              ListingPhoto(
-                asset: portrait,
-                semanticLabel: person.name,
-                alignment: Alignment.topCenter,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: ListingPhoto(
+                  key: ValueKey('roommate-photo-${person.id}-$_index'),
+                  asset: portrait,
+                  semanticLabel: person.name,
+                  alignment: Alignment.topCenter,
+                ),
               ),
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -157,6 +214,94 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                 ),
               ),
             ),
+            if (!widget.quiet && _pages > 1)
+              Positioned.fill(
+                bottom: 260,
+                child: LayoutBuilder(
+                  builder: (context, box) => GestureDetector(
+                    key: Key('roommate-photo-tap-${person.id}'),
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: (details) => _step(details, box.maxWidth),
+                  ),
+                ),
+              ),
+            if (_pages > 1)
+              Positioned(
+                top: 10,
+                left: 12,
+                right: 12,
+                child: Row(
+                  key: Key('roommate-photo-bars-${person.id}'),
+                  children: [
+                    for (var i = 0; i < _pages; i++)
+                      Expanded(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          height: 3,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: i == _index
+                                ? HomiziColors.white
+                                : const Color(0x66FFFFFF),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (prompt != null && !widget.quiet)
+              Positioned(
+                left: 16,
+                right: 16,
+                top: 28,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: DecoratedBox(
+                    key: ValueKey('roommate-prompt-${person.id}-${prompt.key}'),
+                    decoration: BoxDecoration(
+                      color: HomiziColors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33172033),
+                          blurRadius: 18,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            homiziText(context, prompt.question),
+                            style: const TextStyle(
+                              color: HomiziColors.muted,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            prompt.answer,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              color: HomiziColors.ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               left: 12,
               right: 12,

@@ -5,6 +5,7 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/home/host_today.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
@@ -24,9 +25,15 @@ class HomeRoleSection extends ConsumerWidget {
     final role = ref.watch(currentRoleProvider);
     final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
     if (pgOwner || role == HomiziRole.host || role == HomiziRole.broker) {
-      return HomeMyListings(
-        broker: role == HomiziRole.broker,
-        showLeads: role == HomiziRole.host || role == HomiziRole.broker,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HostTodayCard(broker: role == HomiziRole.broker, pg: pgOwner),
+          HomeMyListings(
+            broker: role == HomiziRole.broker,
+            showLeads: role == HomiziRole.host || role == HomiziRole.broker,
+          ),
+        ],
       );
     }
     return const SizedBox.shrink();
