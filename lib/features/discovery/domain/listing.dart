@@ -150,6 +150,7 @@ class Listing {
     required this.amenities,
     required this.summary,
     this.bedrooms = 2,
+    this.bedroomsGiven = true,
     this.maintenanceInr = 0,
     this.brokerageInr = 0,
     this.occupancyMax = 1,
@@ -208,6 +209,10 @@ class Listing {
   final List<String> amenities;
   final String summary;
   final int bedrooms;
+
+  /// False when the home never said how many bedrooms it has. [bedrooms]
+  /// is then 0 and no BHK is shown.
+  final bool bedroomsGiven;
 
   /// Bundled demo photos, or absolute https URLs from the seed catalog.
   final List<String> photoAssets;
@@ -307,7 +312,7 @@ class Listing {
     if (propertyType == 'pg' || pg != null) {
       return 'PG';
     }
-    if (propertyType == 'studio' || bedrooms <= 0) {
+    if (propertyType == 'studio' || (bedroomsGiven && bedrooms <= 0)) {
       return 'Studio';
     }
     if (propertyType == 'shared_room') {
@@ -325,8 +330,17 @@ class Listing {
     if (propertyType == 'room_in_4bhk') {
       return '1 room in 4BHK';
     }
+    if (!bedroomsGiven) {
+      return '';
+    }
     return '$bedrooms BHK';
   }
+
+  /// "2 BHK · Furnished", leaving out any part the home did not give.
+  String get specLine => [
+    bhkLabel,
+    furnishingLabel,
+  ].where((part) => part.trim().isNotEmpty).join(' · ');
 
   String get furnishingLabel => switch (furnishing) {
     'unfurnished' => 'Unfurnished',
@@ -359,6 +373,7 @@ class Listing {
       amenities: amenities,
       summary: summary,
       bedrooms: bedrooms,
+      bedroomsGiven: bedroomsGiven,
       photoAssets: photoAssets,
       hostAvatarUrl: hostAvatarUrl,
       hostVerified: hostVerified,

@@ -71,15 +71,33 @@ class _KitHomeState extends ConsumerState<KitHome> {
         })
           l,
     ];
-    final list = shown.isEmpty && _kind == KitHomeKind.rooms ? [...all] : shown;
+    // An empty Rooms tab stays empty: it never falls back to every home.
+    final list = shown;
     switch (_sort) {
       case KitHomeSort.fit:
         break;
       case KitHomeSort.newest:
-        final reversed = list.reversed.toList();
+        // Newest published first. A home with no published date goes last and
+        // keeps the order it had.
+        final indexed = [for (var i = 0; i < list.length; i++) (i, list[i])]
+          ..sort((a, b) {
+            final left = a.$2.publishedAt;
+            final right = b.$2.publishedAt;
+            if (left == null && right == null) {
+              return a.$1.compareTo(b.$1);
+            }
+            if (left == null) {
+              return 1;
+            }
+            if (right == null) {
+              return -1;
+            }
+            final byDate = right.compareTo(left);
+            return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+          });
         list
           ..clear()
-          ..addAll(reversed);
+          ..addAll([for (final entry in indexed) entry.$2]);
       case KitHomeSort.price:
         list.sort((a, b) => a.rentInr.compareTo(b.rentInr));
     }
