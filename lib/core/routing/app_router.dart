@@ -43,6 +43,7 @@ import 'package:homizi/features/explore/recently_viewed_screen.dart';
 import 'package:homizi/features/explore/saved_searches_screen.dart';
 import 'package:homizi/features/find_roomie/find_roomie_routes.dart';
 import 'package:homizi/features/home/home_screen.dart';
+import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/host/host_intent.dart';
 import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/host/host_visits_screen.dart';
@@ -154,7 +155,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final toRoommate =
           session.phase == SessionPhase.ready &&
               ref.read(flatmateModeProvider) &&
-              isFlatBrowsePath(path)
+              isFlatBrowsePath(path) &&
+              // Home has its own roommate version (people and Homi Houses).
+              path != RoutePaths.home
           ? RoutePaths.roommate
           : null;
       if (ref.read(signOutHomeProvider)) {
@@ -902,6 +905,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       ...roommateFinderRoutes(),
+      ...homiHouseRoutes(),
       ...findRoomieRoutes(),
       ...sharedHomeRoutes(),
       GoRoute(

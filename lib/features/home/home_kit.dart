@@ -225,6 +225,17 @@ class _KitHomeState extends ConsumerState<KitHome> {
   }
 }
 
+/// The Home greeting (photo, hello, name, bell), for other Home pages.
+class KitGreeting extends StatelessWidget {
+  const KitGreeting({super.key, this.onNotifications});
+
+  final VoidCallback? onNotifications;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Greeting(onNotifications: onNotifications);
+}
+
 class _Greeting extends ConsumerWidget {
   const _Greeting({this.onNotifications});
 

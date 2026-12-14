@@ -1,0 +1,674 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/glass_surface.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/homi_house/homi_house_models.dart';
+import 'package:homizi/features/homi_house/homi_house_plan.dart';
+import 'package:homizi/features/homi_house/homi_house_repository.dart';
+import 'package:homizi/features/homi_house/homi_house_routes.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
+
+/// One Homi House: the plan with a pin on every bed, the code for members,
+/// and bed changes for the person who made it. With no [houseId] it shows
+/// the signed-in person's own house, or the create / join page.
+class HomiHouseScreen extends ConsumerStatefulWidget {
+  const HomiHouseScreen({this.houseId, super.key});
+
+  final String? houseId;
+
+  @override
+  ConsumerState<HomiHouseScreen> createState() => _HomiHouseScreenState();
+}
+
+class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
+  HomiHouse? _fresh;
+  var _editing = false;
+  var _busy = false;
+
+  AsyncValue<HomiHouse?> get _house => widget.houseId == null
+      ? ref.watch(myHomiHouseProvider)
+      : ref.watch(homiHouseProvider(widget.houseId!));
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _run(Future<HomiHouse?> Function() call, {String? done}) async {
+    if (_busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final house = await call();
+      if (!mounted) {
+        return;
+      }
+      setState(() => _fresh = house ?? _fresh);
+      ref.invalidate(myHomiHouseProvider);
+      if (done != null) {
+        _say(done);
+      }
+    } on HomiHouseFailure catch (error) {
+      _say(error.message);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _onBed(HomiHouse house, HomiBed bed) async {
+    final me = ref.read(sessionProvider).userId;
+    final member = house.isMember(me) || house.joinCode != null;
+    final owner = house.isOwner(me);
+    final who = bed.occupant;
+    final repo = ref.read(homiHouseRepositoryProvider);
+    final action = await showHomiziSheet<String>(
+      context: context,
+      builder: (sheet) => _BedSheet(
+        house: house,
+        bed: bed,
+        mine: who != null && who.userId == me,
+        canTake: member && who == null,
+        canRemove: owner && _editing && who == null,
+      ),
+    );
+    if (!mounted || action == null) {
+      return;
+    }
+    switch (action) {
+      case 'profile':
+        if (who != null) {
+          unawaited(context.push('/roommate/person/${who.userId}'));
+        }
+      case 'take':
+        await _run(() => repo.takeBed(bed.id), done: 'This is your bed now.');
+      case 'leave_bed':
+        await _run(() => repo.leaveBed(house.id), done: 'You left the bed.');
+      case 'remove':
+        await _run(() => repo.removeBed(bed.id), done: 'Bed removed.');
+      case 'ask':
+        unawaited(context.push('/roommate/person/${house.ownerUserId}'));
+    }
+  }
+
+  Future<void> _leave(HomiHouse house, bool owner) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(
+          owner ? 'Delete this Homi House?' : 'Leave this Homi House?',
+        ),
+        content: Text(
+          owner
+              ? 'You made this house. Leaving deletes it for everyone in it.'
+              : 'Your bed opens up for someone new.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Stay'),
+          ),
+          TextButton(
+            key: const Key('homi-leave-confirm'),
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text(owner ? 'Delete' : 'Leave'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) {
+      return;
+    }
+    try {
+      await ref.read(homiHouseRepositoryProvider).leave(house.id);
+      ref.invalidate(myHomiHouseProvider);
+      if (mounted) {
+        context.go(HomiHouseRoutes.left);
+      }
+    } on HomiHouseFailure catch (error) {
+      _say(error.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = _house;
+    final house = _fresh ?? async.asData?.value;
+    return Scaffold(
+      key: const Key('homi-house-screen'),
+      backgroundColor: HomiziColors.soft,
+      appBar: AppBar(
+        backgroundColor: HomiziColors.soft,
+        leading: const HomiziBackButton(),
+        title: const Text('Homi House'),
+      ),
+      body: async.isLoading && house == null
+          ? const Center(child: CircularProgressIndicator())
+          : async.hasError && house == null
+          ? _Message(
+              title: 'The house did not load',
+              text: async.error is HomiHouseFailure
+                  ? (async.error! as HomiHouseFailure).message
+                  : 'Check your connection and try again.',
+            )
+          : house == null
+          ? (widget.houseId == null
+                ? const HomiHouseStart()
+                : const _Message(
+                    title: 'This house is not shown',
+                    text: 'The person who made it may have hidden it.',
+                  ))
+          : _body(house),
+    );
+  }
+
+  Widget _body(HomiHouse house) {
+    final me = ref.watch(sessionProvider).userId;
+    final owner = house.isOwner(me);
+    final member = house.isMember(me) || house.joinCode != null;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+      children: [
+        Text(
+          house.name,
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: HomiziColors.ink,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          [
+            house.layoutLabel,
+            if (house.locality != null) house.locality!,
+            house.city,
+          ].join(' · '),
+          style: const TextStyle(color: HomiziColors.muted),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Tag(
+              icon: Icons.bed_outlined,
+              text: house.bedsOpen == 0
+                  ? 'All ${house.bedsTotal} beds taken'
+                  : '${house.bedsOpen} of ${house.bedsTotal} beds open',
+              strong: house.bedsOpen > 0,
+            ),
+            if (house.rentPerBedInr != null)
+              _Tag(
+                icon: Icons.currency_rupee,
+                text: '${formatInr(house.rentPerBedInr!)} a bed',
+              ),
+            _Tag(
+              icon: Icons.groups_outlined,
+              text: '${house.occupants.length} living here',
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        DecoratedBox(
+          decoration: kitCardDecoration(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+            child: Column(
+              children: [
+                HomiHousePlan(
+                  key: const Key('homi-house-plan'),
+                  house: house,
+                  editing: _editing,
+                  highlightUserId: me,
+                  onBed: (bed) => unawaited(_onBed(house, bed)),
+                  onAddBed: (room) => unawaited(
+                    _run(
+                      () =>
+                          ref.read(homiHouseRepositoryProvider).addBed(room.id),
+                      done: 'Bed added to ${room.label}.',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  member
+                      ? 'Tap a face to see who sleeps there. Tap an open bed to take it.'
+                      : 'Faces are the people living here. Orange pins are open beds.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: HomiziColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
+        ),
+        if (owner) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('homi-edit-beds'),
+                  onPressed: () => setState(() => _editing = !_editing),
+                  icon: Icon(_editing ? Icons.check : Icons.bed_outlined),
+                  label: Text(_editing ? 'Done' : 'Add or remove beds'),
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (house.joinCode != null) ...[
+          const SizedBox(height: 16),
+          _CodeCard(code: house.joinCode!),
+        ],
+        const SizedBox(height: 16),
+        _People(house: house, me: me),
+        if (owner) ...[
+          const SizedBox(height: 12),
+          DecoratedBox(
+            decoration: kitCardDecoration(),
+            child: SwitchListTile(
+              key: const Key('homi-listed'),
+              value: house.listed,
+              activeThumbColor: HomiziColors.primary,
+              title: const Text('Show to people looking for a room'),
+              subtitle: const Text(
+                'They see the plan, the faces and the open beds. Never the code.',
+              ),
+              onChanged: _busy
+                  ? null
+                  : (on) => unawaited(
+                      _run(
+                        () => ref
+                            .read(homiHouseRepositoryProvider)
+                            .setListed(house.id, on),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+        if (!member && house.bedsOpen > 0) ...[
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            key: const Key('homi-ask'),
+            onPressed: () => unawaited(
+              context.push('/roommate/person/${house.ownerUserId}'),
+            ),
+            icon: const Icon(Icons.waving_hand_outlined),
+            label: const Text('Ask for an open bed'),
+          ),
+        ],
+        if (member) ...[
+          const SizedBox(height: 20),
+          TextButton(
+            key: const Key('homi-leave'),
+            onPressed: () => unawaited(_leave(house, owner)),
+            child: Text(
+              owner ? 'Delete this Homi House' : 'Leave this Homi House',
+              style: const TextStyle(color: HomiziColors.error),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Create or join, for a person with no house yet.
+class HomiHouseStart extends StatelessWidget {
+  const HomiHouseStart({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      key: const Key('homi-house-start'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+      children: [
+        const Text(
+          'Your virtual Homi House',
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: HomiziColors.ink,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Put your flat on HOMIZI as a plan. Everyone who lives there gets a pin on their bed, so a new roommate sees exactly where they would stay and with whom.',
+          style: TextStyle(color: HomiziColors.muted, height: 1.4),
+        ),
+        const SizedBox(height: 16),
+        HomiHousePlan(house: sampleOpenHouses().first),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          key: const Key('homi-create'),
+          onPressed: () => context.push(HomiHouseRoutes.create),
+          icon: const Icon(Icons.add_home_outlined),
+          label: const Text('I have a flat: create my house'),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          key: const Key('homi-join'),
+          onPressed: () => context.push(HomiHouseRoutes.join),
+          icon: const Icon(Icons.vpn_key_outlined),
+          label: const Text('I have a code: join a house'),
+        ),
+      ],
+    );
+  }
+}
+
+class _BedSheet extends StatelessWidget {
+  const _BedSheet({
+    required this.house,
+    required this.bed,
+    required this.mine,
+    required this.canTake,
+    required this.canRemove,
+  });
+
+  final HomiHouse house;
+  final HomiBed bed;
+  final bool mine;
+  final bool canTake;
+  final bool canRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = bed.occupant;
+    final room = house.rooms.firstWhere(
+      (r) => r.beds.any((b) => b.id == bed.id),
+      orElse: () => house.rooms.first,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (who != null)
+                PersonPhoto(
+                  name: who.name,
+                  photoRef: who.avatarPath,
+                  diameter: 56,
+                )
+              else
+                const CircleAvatar(
+                  radius: 28,
+                  backgroundColor: HomiziColors.accentWash,
+                  child: Icon(Icons.bed_outlined, color: HomiziColors.primary),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      who == null ? 'Open bed' : (mine ? 'Your bed' : who.name),
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: HomiziColors.ink,
+                      ),
+                    ),
+                    Text(
+                      '${room.label}, bed ${bed.position}',
+                      style: const TextStyle(color: HomiziColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (who != null && !mine)
+            FilledButton(
+              key: const Key('homi-bed-profile'),
+              onPressed: () => Navigator.of(context).pop('profile'),
+              child: Text('View ${who.firstName}\'s profile'),
+            ),
+          if (mine)
+            OutlinedButton(
+              key: const Key('homi-bed-leave'),
+              onPressed: () => Navigator.of(context).pop('leave_bed'),
+              child: const Text('Leave this bed'),
+            ),
+          if (canTake)
+            FilledButton(
+              key: const Key('homi-bed-take'),
+              onPressed: () => Navigator.of(context).pop('take'),
+              child: const Text('This is my bed'),
+            ),
+          if (who == null && !canTake && !canRemove)
+            FilledButton(
+              key: const Key('homi-bed-ask'),
+              onPressed: () => Navigator.of(context).pop('ask'),
+              child: const Text('Ask for this bed'),
+            ),
+          if (canRemove) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('homi-bed-remove'),
+              onPressed: () => Navigator.of(context).pop('remove'),
+              child: const Text('Remove this bed'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CodeCard extends StatelessWidget {
+  const _CodeCard({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const Key('homi-code-card'),
+      decoration: kitCardDecoration(),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'House code',
+                    style: TextStyle(color: HomiziColors.muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    code,
+                    key: const Key('homi-code'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 26,
+                      letterSpacing: 4,
+                      fontWeight: FontWeight.w800,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                  const Text(
+                    'Share it only with people who live in this flat.',
+                    style: TextStyle(color: HomiziColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            IconButton.filledTonal(
+              key: const Key('homi-code-copy'),
+              tooltip: 'Copy code',
+              onPressed: () {
+                unawaited(Clipboard.setData(ClipboardData(text: code)));
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Code copied.')));
+              },
+              icon: const Icon(Icons.copy),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _People extends StatelessWidget {
+  const _People({required this.house, required this.me});
+
+  final HomiHouse house;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    final people = house.occupants;
+    if (people.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return DecoratedBox(
+      decoration: kitCardDecoration(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Living here',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                color: HomiziColors.ink,
+              ),
+            ),
+            for (final room in house.rooms)
+              for (final bed in room.beds)
+                if (bed.occupant != null)
+                  ListTile(
+                    key: Key('homi-person-${bed.occupant!.userId}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: PersonPhoto(
+                      name: bed.occupant!.name,
+                      photoRef: bed.occupant!.avatarPath,
+                      diameter: 40,
+                    ),
+                    title: Text(
+                      bed.occupant!.userId == me ? 'You' : bed.occupant!.name,
+                    ),
+                    subtitle: Text('${room.label}, bed ${bed.position}'),
+                    trailing: bed.occupant!.userId == me
+                        ? null
+                        : const Icon(Icons.chevron_right),
+                    onTap: bed.occupant!.userId == me
+                        ? null
+                        : () => context.push(
+                            '/roommate/person/${bed.occupant!.userId}',
+                          ),
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.icon, required this.text, this.strong = false});
+
+  final IconData icon;
+  final String text;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: strong ? HomiziColors.accentWash : HomiziColors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: HomiziColors.hairline),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: strong ? HomiziColors.primary : HomiziColors.ink,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              text,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: HomiziColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.title, required this.text});
+
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: HomiziColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
