@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -6,6 +7,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_payload.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
+import 'package:homizi/features/session/session_controller.dart';
 
 /// A home published from this device. Search reads [listing].
 class PublishedHome {
@@ -25,7 +27,17 @@ class PublishedSearch extends Notifier<List<PublishedHome>> {
   List<PublishedHome> build() => const [];
 
   void remember(ListingDraft draft, {bool hostVerified = true}) {
-    final home = publishedHomeFromDraft(draft, hostVerified: hostVerified);
+    // The poster is the signed-in person, never a sample owner.
+    final userId = ref.read(sessionProvider).userId ?? '';
+    final name = ref.read(ownPublicNameProvider).value ?? '';
+    final photo = ref.read(currentUserPhotoProvider).value?.url ?? '';
+    final home = publishedHomeFromDraft(
+      draft,
+      hostVerified: hostVerified,
+      hostUserId: userId,
+      hostName: name,
+      hostAvatarUrl: photo,
+    );
     if (home == null) {
       return;
     }
@@ -52,6 +64,9 @@ final publishedSearchProvider =
 PublishedHome? publishedHomeFromDraft(
   ListingDraft draft, {
   bool hostVerified = true,
+  String hostUserId = '',
+  String hostName = '',
+  String hostAvatarUrl = '',
 }) {
   final id = draft.id;
   if (id == null || id.isEmpty) {
@@ -71,7 +86,7 @@ PublishedHome? publishedHomeFromDraft(
     cost: RentingCost.fromDraft(draft),
     listing: Listing(
       id: id,
-      hostUserId: 'demo-host-rohan',
+      hostUserId: hostUserId.isEmpty ? 'demo-host-rohan' : hostUserId,
       title: draft.title.trim().isEmpty ? 'Untitled home' : draft.title.trim(),
       city: draft.city.trim(),
       locality: draft.locality.trim(),
@@ -79,7 +94,9 @@ PublishedHome? publishedHomeFromDraft(
       depositInr: deposit < 0 ? 0 : deposit,
       furnishing: draft.furnishing,
       propertyType: storedPropertyType(draft),
-      hostDisplayName: 'Rohan S.',
+      hostDisplayName: hostUserId.isEmpty
+          ? 'Rohan S.'
+          : (hostName.isEmpty ? 'You' : hostName),
       amenities: [for (final key in draft.amenities) listingAmenityLabel(key)],
       summary: _summary(draft),
       bedrooms: _bedrooms(draft.configuration),
@@ -103,7 +120,9 @@ PublishedHome? publishedHomeFromDraft(
               assetForPhoto(photo).isNotEmpty)
             assetForPhoto(photo),
       ],
-      hostAvatarUrl: 'assets/avatars/avatar_01.webp',
+      hostAvatarUrl: hostUserId.isEmpty
+          ? 'assets/avatars/avatar_01.webp'
+          : hostAvatarUrl,
       hostVerified: hostVerified,
       hostOccupation: [
         for (final key in occupationChoices(draft.preferredOccupation))
