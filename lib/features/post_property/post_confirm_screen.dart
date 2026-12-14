@@ -8,6 +8,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -19,11 +20,48 @@ class OwnerPostOutcome {
     required this.draft,
     required this.verifyLater,
     required this.serverPublished,
+    this.message = '',
   });
 
   final ListingDraft draft;
   final bool verifyLater;
   final bool serverPublished;
+
+  /// What the publish call answered, such as
+  /// "Saved as a draft. Rent must be at least ₹500".
+  final String message;
+}
+
+/// The publish answer when the server kept a home as a draft because its
+/// rent is below ₹500.
+const rentTooLowRefusal = 'Rent must be at least ₹500';
+
+/// Shown on the "Saved as a draft" screen for that case.
+const rentTooLowDraftReason = 'Rent must be at least ₹500 to publish.';
+
+/// True only when this post was saved as a draft because rent is under ₹500.
+bool draftBecauseRentTooLow(OwnerPostOutcome? outcome) {
+  if (outcome == null || outcome.serverPublished) {
+    return false;
+  }
+  return outcome.message.contains(rentTooLowRefusal);
+}
+
+/// The existing editor for this saved home, opened on top of the
+/// confirmation so Back returns to it.
+String editDraftLocation(ListingDraft draft) {
+  final id = draft.id?.trim() ?? '';
+  final params = <String>[
+    if (id.isNotEmpty) 'id=${Uri.encodeQueryComponent(id)}',
+  ];
+  if (draft.listingIntent == 'pg' || draft.posterKind == posterPg) {
+    params.add('pg=1');
+  } else if (draft.listedBy == 'broker' || draft.posterKind == posterBroker) {
+    params.add('broker=1');
+  }
+  return params.isEmpty
+      ? RoutePaths.listingEditor
+      : '${RoutePaths.listingEditor}?${params.join('&')}';
 }
 
 class OwnerPostOutcomeController extends Notifier<OwnerPostOutcome?> {
@@ -137,6 +175,28 @@ class OwnerPostedScreen extends ConsumerWidget {
           if (place.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(place, textAlign: TextAlign.center, style: handoffLabel),
+          ],
+          if (draftBecauseRentTooLow(outcome)) ...[
+            const SizedBox(height: 12),
+            Text(
+              homiziText(context, rentTooLowDraftReason),
+              key: const Key('post-draft-rent-reason'),
+              textAlign: TextAlign.center,
+              style: handoffLabel.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: HomiziColors.logoOrange,
+              ),
+            ),
+            if (draft != null)
+              Center(
+                child: TextButton.icon(
+                  key: const Key('post-draft-edit-rent'),
+                  onPressed: () => context.push(editDraftLocation(draft)),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(homiziText(context, 'Edit rent')),
+                ),
+              ),
           ],
           const SizedBox(height: 12),
           Text(
