@@ -108,7 +108,7 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
         title: const Text('Create your Homi House'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
         children: [
           const Text(
             'Size of the flat',
@@ -259,7 +259,7 @@ class _HomiHouseJoinScreenState extends ConsumerState<HomiHouseJoinScreen> {
         title: const Text('Join a Homi House'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
           const Text(
             'Ask a flatmate for the house code. It is in their Homi House.',

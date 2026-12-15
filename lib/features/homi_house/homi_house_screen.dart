@@ -178,7 +178,7 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
     final owner = house.isOwner(me);
     final member = house.isMember(me) || house.joinCode != null;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
       children: [
         Text(
           house.name,
@@ -338,7 +338,7 @@ class HomiHouseStart extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const Key('homi-house-start'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
         const Text(
           'Your virtual Homi House',
