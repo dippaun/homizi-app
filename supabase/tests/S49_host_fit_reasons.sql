@@ -72,6 +72,12 @@ select tests.get_supabase_uid('s49_seeker') as a,
        tests.get_supabase_uid('s49_hidden') as h,
        tests.get_supabase_uid('s49_far') as f;
 grant select on s49_ids to authenticated;
+-- The engine's own score, read before the role switch (private is closed to the app).
+create temp table s49_flat as
+select f.score from private.flat_fit_as(
+  tests.get_supabase_uid('s49_seeker'),
+  array['48484848-4848-4848-8848-484848484801'::uuid]) f;
+grant select on s49_flat to authenticated;
 
 select tests.authenticate_as('s49_host');
 set local role authenticated;
@@ -95,7 +101,7 @@ select is(
   0::bigint, 'and nothing is missing the other way');
 select is(
   (select score from public.seeker_fit_reasons_for_host(array[(select a from s49_ids)])),
-  (select f.score from private.flat_fit_as((select a from s49_ids), array['48484848-4848-4848-8848-484848484801'::uuid]) f),
+  (select score from s49_flat),
   'the score is the seeker''s own flat_fit score for the home');
 
 -- 2. Reasons have the flat_fit factor shape --------------------------------
