@@ -61,11 +61,11 @@ update public.role_tenant set visible_to_hosts = false
 -- The host has one home in Ahmedabad and says no pets, no non-veg.
 insert into public.properties (
   id, host_user_id, title, locality, city, property_type, furnishing, rent_inr,
-  status, pets_allowed, non_veg_allowed
+  status, pets_allowed, non_veg_allowed, available_from
 ) values
   ('48484848-4848-4848-8848-484848484801', tests.get_supabase_uid('s49_host'),
    'S49 Bodakdev flat', 'Bodakdev', 'Ahmedabad', 'apartment', 'furnished', 20000,
-   'published', false, false);
+   'published', false, false, '2027-01-09');
 
 create temp table s49_ids as
 select tests.get_supabase_uid('s49_seeker') as a,

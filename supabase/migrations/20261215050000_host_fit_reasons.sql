@@ -160,5 +160,8 @@ $fn$;
 revoke all on function public.seeker_fit_reasons_for_host(uuid[]) from public, anon;
 grant execute on function public.seeker_fit_reasons_for_host(uuid[]) to authenticated;
 
+revoke all on function private.host_safe_factors(jsonb, boolean) from public, anon, authenticated;
+revoke all on function private.host_view_factors(uuid, uuid) from public, anon, authenticated;
+
 comment on function public.seeker_fit_reasons_for_host(uuid[]) is
   'HOM-86: seeker_fit_for_host plus owner-safe factors (state, credit, weight_tier, host_rule, values) so an owner sees why a seeker fits their home. Scores are read from seeker_fit_for_host, never recomputed.';
