@@ -16,6 +16,7 @@ import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
@@ -879,11 +880,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       }
       final asHost = host.asData?.value;
       if (asHost != null && asHost.result.hasScore) {
-        return _fitShell(
-          asHost.result.score ?? 0,
-          const [],
-          forHome: asHost.listingTitle,
-        );
+        if ((asHost.result.score ?? 0) > 0 ||
+            asHost.result.factors.isNotEmpty) {
+          return HostFitCard(fit: asHost);
+        }
+        return _fitShell(0, const [], forHome: asHost.listingTitle);
       }
     }
     final fit = facts.role.wire == 'tenant' ? watchFlatmateFit(ref, id) : null;

@@ -726,7 +726,9 @@ class _Why extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reasons = args.fit.topReasons.take(3).join(', ');
+    final reasons = args.fit.topReasons
+        .take(3)
+        .join(args.fromEngine ? '; ' : ', ');
     final sentence = reasons.isEmpty
         ? '${args.profile.name} is discoverable for ${args.property.label}.'
         : 'Matches your ${args.property.label}: $reasons.';

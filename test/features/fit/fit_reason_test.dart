@@ -63,27 +63,27 @@ void main() {
       );
       expect(
         friendlyReason(_f('location', 'partial', ['Kothrud'], 'Baner')),
-        'In Baner, not one of your picks',
+        'In Baner, a little outside your chosen areas',
       );
       expect(
         friendlyReason(_f('commute', 'full', 30, 20)),
-        'About 20 min from your office',
+        'About 20 minutes from your office',
       );
       expect(
         friendlyReason(_f('commute', 'partial', 30, 35)),
-        'Just 5 min over your commute limit',
+        'Just 5 minutes more than your commute limit',
       );
       expect(
         friendlyReason(_f('commute', 'miss', 30, 55)),
-        '25 min over your commute limit',
+        "25 minutes more than you'd like to travel",
       );
       expect(
         friendlyReason(_f('move_in', 'full', '2027-01-15', '2026-12-22')),
-        'Ready in time for your move-in',
+        'Ready when you want to move in',
       );
       expect(
         friendlyReason(_f('move_in', 'partial', '2027-01-15', '2027-02-05')),
-        'A bit late: ready 21 days after your date',
+        'Ready 21 days after your date, a little late for you',
       );
     });
 
@@ -96,25 +96,25 @@ void main() {
       );
       expect(
         friendlyReason(_f('property_type', 'miss', ['entire_home'], 'pg')),
-        "A PG, not what you're after",
+        "A PG, but you're after something different",
       );
       expect(
         friendlyReason(_f('bhk', 'partial', ['2bhk'], 3, credit: 0.75)),
-        '3 BHK, a room bigger than you asked',
+        '3 BHK, one room bigger than you wanted',
       );
       expect(
         friendlyReason(
           _f('furnishing', 'full', ['semi_furnished'], 'furnished'),
         ),
-        'Comes furnished, more than you asked for',
+        'Comes furnished, a nice extra',
       );
       expect(
         friendlyReason(_f('food', 'miss', 'non_veg', false)),
-        'No non-veg allowed here',
+        "This home doesn't allow non-veg",
       );
       expect(
         friendlyReason(_f('pets', 'miss', 'dog', false)),
-        'No pets allowed, and you have a dog',
+        "This home doesn't allow pets, and you have a dog",
       );
       expect(
         friendlyReason(_f('pets', 'full', 'dog', true)),
@@ -124,7 +124,7 @@ void main() {
         friendlyReason(
           _f('household', 'miss', 'single', ['family'], must: true),
         ),
-        "Prefers families, and you're single",
+        "The owner prefers families, and you're single",
       );
       expect(
         friendlyReason(
@@ -136,7 +136,7 @@ void main() {
         friendlyReason(
           _f('amenities', 'partial', ['wifi', 'gym'], null, credit: 0.5),
         ),
-        'Has 1 of the 2 amenities you want',
+        "Has 1 of the 2 amenities you're after",
       );
     });
   });
@@ -243,7 +243,7 @@ void main() {
       expect(friendlyReason(gap), isNull);
       expect(
         gapReason(gap, mineMissing: false, theirsMissing: false),
-        'Left out: you said any works',
+        'You said anything works',
       );
       expect(
         gapReason(
@@ -251,7 +251,7 @@ void main() {
           mineMissing: false,
           theirsMissing: true,
         ),
-        "Left out: this home doesn't say",
+        "The owner hasn't said yet",
       );
     });
 
@@ -274,9 +274,9 @@ void main() {
           },
         ],
       }, kind: 'listing')!;
-      expect(fit.mustMissLine, 'Misses a must-have: no pets allowed');
-      expect(fit.summaryLine, 'Misses a must-have: no pets allowed');
-      expect(fit.bandLabel, 'Misses a must-have');
+      expect(fit.mustMissLine, "Doesn't meet a must-have: no pets allowed");
+      expect(fit.summaryLine, "Doesn't meet a must-have: no pets allowed");
+      expect(fit.bandLabel, "Doesn't meet a must-have");
       expect(fit.estimateNote, isNotNull);
       expect(fit.percentLabel, '~49%');
     });
@@ -322,7 +322,7 @@ void main() {
   test('other states used in the copy sheet', () {
     expect(
       friendlyReason(_f('parking', 'partial', 'both', 'bike', credit: 0.3)),
-      'Only bike parking, you wanted car and bike',
+      'Only bike parking, and you wanted a car and bike spot',
     );
     expect(
       friendlyReason(_f('parking', 'full', 'car', 'both')),
@@ -334,29 +334,29 @@ void main() {
     );
     expect(
       friendlyReason(_f('move_in', 'miss', '2027-01-15', '2027-03-15')),
-      'Too late: ready 59 days after your date',
+      'Ready 59 days after your date, too late for you',
     );
     expect(
       friendlyReason(_f('bhk', 'partial', ['2bhk'], 1, credit: 0.4)),
-      '1 BHK, a room smaller than you asked',
+      '1 BHK, one room smaller than you wanted',
     );
     expect(
       friendlyReason(_f('bhk', 'miss', ['2bhk'], 4)),
-      '4 BHK, you asked for 2 BHK',
+      '4 BHK, and you wanted 2 BHK',
     );
     expect(
       friendlyReason(
         _f('furnishing', 'partial', ['furnished'], 'unfurnished', credit: 0.5),
       ),
-      'Only unfurnished, a step below what you asked',
+      'Only unfurnished, a step below what you wanted',
     );
     expect(
       friendlyReason(_f('amenities', 'full', ['wifi', 'gym', 'lift'], null)),
-      'Has all 3 amenities you want',
+      "Has all 3 amenities you're after",
     );
     expect(
       friendlyReason(_f('amenities', 'miss', ['wifi', 'gym'], null, credit: 0)),
-      'None of the 2 amenities you want',
+      "None of the 2 amenities you're after",
     );
     expect(
       friendlyReason(_f('verified', 'miss', null, false)),

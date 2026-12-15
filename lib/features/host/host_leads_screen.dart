@@ -7,6 +7,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -320,6 +321,11 @@ class _LeadTile extends StatelessWidget {
           Text(
             homiziText(context, ownerLeadResponseLabel(lead)),
             style: handoffLabel,
+          ),
+          const SizedBox(height: 6),
+          HostFitReasonLines(
+            userId: lead.personUserId,
+            forListingId: lead.propertyId,
           ),
           const SizedBox(height: 10),
           Row(

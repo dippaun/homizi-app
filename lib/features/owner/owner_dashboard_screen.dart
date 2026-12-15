@@ -11,6 +11,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/range_field.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_leads_sheet.dart';
@@ -439,6 +440,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
               return _InterestedTenantsSheet(
                 people: people,
                 controller: controller,
+                listingId: widget.listing.id,
               );
             },
           );
@@ -573,10 +575,12 @@ class _InterestedTenantsSheet extends StatefulWidget {
   const _InterestedTenantsSheet({
     required this.people,
     required this.controller,
+    required this.listingId,
   });
 
   final List<InterestedTenant> people;
   final ScrollController controller;
+  final String listingId;
 
   @override
   State<_InterestedTenantsSheet> createState() =>
@@ -650,7 +654,10 @@ class _InterestedTenantsSheetState extends State<_InterestedTenantsSheet> {
               else
                 for (final person in visible) ...[
                   const SizedBox(height: 12),
-                  _InterestedTenantTile(person: person),
+                  _InterestedTenantTile(
+                    person: person,
+                    listingId: widget.listingId,
+                  ),
                 ],
             ],
           ),
@@ -661,9 +668,10 @@ class _InterestedTenantsSheetState extends State<_InterestedTenantsSheet> {
 }
 
 class _InterestedTenantTile extends ConsumerWidget {
-  const _InterestedTenantTile({required this.person});
+  const _InterestedTenantTile({required this.person, required this.listingId});
 
   final InterestedTenant person;
+  final String listingId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -690,6 +698,10 @@ class _InterestedTenantTile extends ConsumerWidget {
         for (final tag in person.lifestyle.take(1)) HomiziCardChip(tag),
       ],
       lines: [if (person.about.isNotEmpty) person.about],
+      footer: HostFitReasonLines(
+        userId: person.userId,
+        forListingId: listingId,
+      ),
       actions: [
         if (matched)
           HomiziCardAction(

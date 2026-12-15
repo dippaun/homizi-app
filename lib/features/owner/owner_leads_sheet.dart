@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -175,6 +176,11 @@ class _LeadCard extends StatelessWidget {
             Text(
               key: Key('lead-response-${lead.id}'),
               homiziText(context, ownerLeadResponseLabel(lead)),
+            ),
+            const SizedBox(height: 6),
+            HostFitReasonLines(
+              userId: lead.personUserId,
+              forListingId: lead.propertyId,
             ),
             if (latest != null) ...[
               const SizedBox(height: 4),

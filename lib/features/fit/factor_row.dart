@@ -49,6 +49,13 @@ class FactorRow extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (factor.host && factor.hostRule)
+                      _Pill(
+                        key: Key('factor-rule-${factor.key}'),
+                        text: 'Your rule',
+                        color: HomiziColors.error,
+                        wash: HomiziColors.errorWash,
+                      ),
                     if (factor.must)
                       _Pill(
                         key: Key('factor-must-${factor.key}'),
@@ -84,6 +91,19 @@ class FactorRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   )
+                else if (factor.host)
+                  Text(
+                    homiziText(context, switch (factor.state) {
+                      'full' => 'A good fit for your home',
+                      'partial' => 'Part of what they want',
+                      _ => 'Not what they want',
+                    }),
+                    key: Key('factor-reason-${factor.key}'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: HomiziColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
                 else ...[
                   Text(
                     homiziText(context, 'You want ${factor.mine}'),
@@ -105,7 +125,7 @@ class FactorRow extends StatelessWidget {
                     child: Text(
                       homiziText(
                         context,
-                        'Based on your own habits, as you left this open',
+                        'Based on your own habits, since you left this open',
                       ),
                       key: Key('factor-inferred-${factor.key}'),
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -222,8 +242,8 @@ bool _notAnswered(String value) => value.trim() == _notAnsweredText;
 /// side is shown as "Not answered".
 bool isGapFactor(FitFactor factor) =>
     factor.state == 'gap' ||
-    _notAnswered(factor.mine) ||
-    _notAnswered(factor.theirs);
+    (!factor.host &&
+        (_notAnswered(factor.mine) || _notAnswered(factor.theirs)));
 
 Color _tone(String state) {
   return switch (state) {
