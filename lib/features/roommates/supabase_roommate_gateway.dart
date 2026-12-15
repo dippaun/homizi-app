@@ -1,6 +1,6 @@
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
-import 'package:homizi/core/media/photo_source.dart';
+import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/features/likes/like_repository.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
@@ -380,8 +380,12 @@ RoommateScore _score(Map<String, dynamic> row) {
   );
 }
 
+/// A person's photo. The server sends a storage path in the avatars
+/// bucket (`<user>/avatar-….jpg`); it becomes the public URL here. Before,
+/// only full URLs and bundled photos were kept, so every real roommate
+/// showed initials.
 String? _photo(String? value) {
-  return photoRefForDisplay(value);
+  return displayAvatarRef(value);
 }
 
 String? _optional(Object? value) {

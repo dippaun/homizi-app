@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
@@ -390,13 +391,7 @@ class _PersonCard extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(20),
                 ),
-                child: SizedBox(
-                  height: 140,
-                  child: PersonPhoto(
-                    name: person.name,
-                    photoRef: person.seeker.photoRef,
-                  ),
-                ),
+                child: SizedBox(height: 140, child: _CardPhoto(person: person)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
@@ -428,6 +423,43 @@ class _PersonCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The person's photo filling the top of the card, sharp at the screen's
+/// pixel density; their initials when they have no photo.
+class _CardPhoto extends StatelessWidget {
+  const _CardPhoto({required this.person});
+
+  final FinderPerson person;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = displayAvatarRef(person.seeker.photoRef);
+    if (url == null || !url.startsWith('http')) {
+      return ColoredBox(
+        color: HomiziColors.accentWash,
+        child: Center(
+          child: PersonPhoto(
+            name: person.name,
+            photoRef: person.seeker.photoRef,
+            diameter: 96,
+          ),
+        ),
+      );
+    }
+    final width = (150 * MediaQuery.devicePixelRatioOf(context)).round();
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+      cacheWidth: width,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => ColoredBox(
+        color: HomiziColors.accentWash,
+        child: Center(child: PersonPhoto(name: person.name, diameter: 96)),
       ),
     );
   }

@@ -180,6 +180,17 @@ Map<String, int> watchFlatmateOrder(WidgetRef ref, Iterable<String> ids) {
   return {for (final row in ranks.values) row.id: row.rankKey};
 }
 
+/// True once the server's people order for [ids] has answered (or failed),
+/// so a deck is never shown in one order and then reshuffled.
+bool watchFlatmateOrderSettled(WidgetRef ref, Iterable<String> ids) {
+  final query = deckRankQuery('flatmate', ids);
+  if (query.ids.isEmpty) {
+    return true;
+  }
+  final state = ref.watch(deckRankProvider(query));
+  return !state.isLoading || state.hasValue || state.hasError;
+}
+
 /// People the server hides from decks (not seen for 30 days).
 Set<String> watchHiddenPeople(WidgetRef ref, Iterable<String> ids) {
   final ranks = _watchRanks(ref, 'flatmate', ids);

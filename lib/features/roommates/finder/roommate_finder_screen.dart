@@ -101,6 +101,12 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   /// Null until the saved answer is read. False only when that answer is no.
   bool? _seeker;
 
+  /// The deck order once it was first shown. Later loads keep it: people
+  /// already in it stay where they were, new people join at the end, so a
+  /// card never jumps or changes under the finger.
+  List<String>? _shownOrder;
+  String? _orderCity;
+
   @override
   void initState() {
     super.initState();
@@ -308,14 +314,21 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     );
   }
 
-  List<FinderPerson> _engineGenderDeck(FinderSnapshot snapshot) {
-    final ids = [for (final person in snapshot.deck) person.id];
+  /// Null while the server's order is still on its way (show a loader).
+  List<FinderPerson>? _engineGenderDeck(FinderSnapshot snapshot) {
+    // Ask the server once for everyone listed, not for what is left in the
+    // deck: a swipe then never starts a new request or a new order.
+    final ids = [for (final person in snapshot.listed) person.id];
+    final settled = watchFlatmateOrderSettled(ref, ids);
     // Server order (deck_rank): engine score plus recent activity. Everyone
     // in the city stays in the deck, whatever their %: people the server
     // marks as quiet (not seen for 30 days, or a profile still being
     // filled in) go to the back instead of being dropped.
     final quiet = watchHiddenPeople(ref, ids);
     final scores = watchFlatmateOrder(ref, ids);
+    if (!settled && _shownOrder == null) {
+      return null;
+    }
     final ordered = stableEngineGenderOrder(
       items: snapshot.deck,
       engineScore: (person) => scores[person.id],
@@ -325,12 +338,30 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         personGender: person.seeker.traits.gender,
       ),
     );
-    return [
+    final fresh = [
       for (final person in ordered)
         if (!quiet.contains(person.id)) person,
       for (final person in ordered)
         if (quiet.contains(person.id)) person,
     ];
+    final kept = _shownOrder;
+    if (kept == null) {
+      _shownOrder = [for (final person in fresh) person.id];
+      return fresh;
+    }
+    final byId = {for (final person in fresh) person.id: person};
+    final result = [
+      for (final id in kept)
+        if (byId[id] != null) byId[id]!,
+      for (final person in fresh)
+        if (!kept.contains(person.id)) person,
+    ];
+    _shownOrder = [
+      ...kept,
+      for (final p in result)
+        if (!kept.contains(p.id)) p.id,
+    ];
+    return result;
   }
 
   Widget _loaded(FinderSnapshot snapshot) {
@@ -348,7 +379,19 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 
   Widget _find(FinderSnapshot snapshot) {
-    final deck = _engineGenderDeck(snapshot);
+    // A new city is a new deck.
+    if (_orderCity != snapshot.city) {
+      _orderCity = snapshot.city;
+      _shownOrder = null;
+    }
+    final ranked = _engineGenderDeck(snapshot);
+    if (ranked == null) {
+      return const Center(
+        key: Key('roommate-deck-ordering'),
+        child: CircularProgressIndicator(),
+      );
+    }
+    final deck = ranked;
     final optedOut = _signedIn && _seeker == false;
     final savedCity = snapshot.viewerReady ? snapshot.city.trim() : '';
     final subtitle = savedCity.isEmpty
@@ -379,7 +422,11 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
                     onOpen: (person) => _open(person),
                     onReview: () =>
                         ref.read(finderProvider.notifier).resetDeck(),
-                    onPreferences: () => setState(() => _wants = true),
+                    // New priorities give a new order.
+                    onPreferences: () => setState(() {
+                      _wants = true;
+                      _shownOrder = null;
+                    }),
                   ),
                 ),
               ),
