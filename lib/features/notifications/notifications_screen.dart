@@ -618,6 +618,15 @@ class _NoticeTile extends ConsumerWidget {
                           unawaited(_extend(context, ref, matchId)),
                       child: Text(homiziText(context, 'Extend 3 days')),
                     ),
+                  if (notice.type == 'homi_invite')
+                    TextButton(
+                      key: Key('open-homi-invite-from-notice-${notice.id}'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: () => context.go(RoutePaths.home),
+                      child: Text(homiziText(context, 'See invite')),
+                    ),
                   if (notice.type == 'saved_search_match' ||
                       notice.type == 'saved_search_digest')
                     TextButton(

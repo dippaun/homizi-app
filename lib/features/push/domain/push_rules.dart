@@ -3,7 +3,7 @@
 /// and is never sent to FCM.
 String? pushCategoryForType(String type) {
   return switch (type) {
-    'match' || 'like' || 'match_reminder' => 'matches',
+    'match' || 'like' || 'match_reminder' || 'homi_invite' => 'matches',
     'message' => 'chat',
     'listing_interest' ||
     'listing_expired' ||
@@ -19,6 +19,9 @@ String? pushCategoryForType(String type) {
 
 /// Copy sent to the device. Ids only; no name, phone, or address.
 String pushTitleForType(String type) {
+  if (type == 'homi_invite') {
+    return 'You are invited to a bed in a Homi House';
+  }
   return switch (pushCategoryForType(type)) {
     'matches' => 'New match on HOMIZI',
     'chat' => 'New message on HOMIZI',
@@ -29,6 +32,9 @@ String pushTitleForType(String type) {
 }
 
 String pushBodyForType(String type) {
+  if (type == 'homi_invite') {
+    return 'Accept or decline on your Home.';
+  }
   return switch (pushCategoryForType(type)) {
     'matches' => 'Open HOMIZI to see the match.',
     'chat' => 'Open the chat in HOMIZI.',
