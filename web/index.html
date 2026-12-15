@@ -125,6 +125,12 @@
     #homizi-update p {
       margin: 0;
     }
+    #homizi-update button.later {
+      background: transparent;
+      color: #FFFFFF;
+      padding: 10px 8px;
+      margin-left: auto;
+    }
     #homizi-update button {
       background: #F75620;
       color: #141414;
@@ -158,48 +164,110 @@
   </script>
   <div id="homizi-update" hidden role="status">
     <p>A new version of HOMIZI is available.</p>
+    <button type="button" id="homizi-update-later" class="later">Later</button>
     <button type="button" id="homizi-update-action">Update</button>
   </div>
   <script>
     (function () {
       var banner = document.getElementById('homizi-update');
       var button = document.getElementById('homizi-update-action');
+      var later = document.getElementById('homizi-update-later');
       if (!banner || !button || !('serviceWorker' in navigator)) {
         return;
       }
-      var prompted = false;
-      var watching = false;
-      function showPrompt() {
-        if (prompted) {
+      // Flutter's build fills this in with the id of this build, for example
+      // "3589570612" followed by a comment. A local build has none, and then
+      // the prompt stays off. A template string, because the comment contains
+      // an apostrophe.
+      var BUILD_ID = `{{flutter_service_worker_version}}`;
+      var found = /"([0-9]+)"/.exec(BUILD_ID);
+      var running = found ? found[1] : null;
+      var SEEN_KEY = 'homizi-update-handled';
+      var shownFor = null;
+      var checking = false;
+      function handled(version) {
+        try {
+          return window.localStorage.getItem(SEEN_KEY) === version;
+        } catch (err) {
+          return false;
+        }
+      }
+      function markHandled(version) {
+        try {
+          window.localStorage.setItem(SEEN_KEY, version);
+        } catch (err) {}
+      }
+      // The build id that is deployed right now, read from the network.
+      function deployedBuild() {
+        return fetch('flutter_bootstrap.js', { cache: 'no-store' })
+          .then(function (res) { return res.ok ? res.text() : ''; })
+          .then(function (text) {
+            var m = /serviceWorkerVersion:\s*"([^"]+)"/.exec(text);
+            return m ? m[1] : null;
+          });
+      }
+      // Shows the prompt only when the deployed build differs from this one,
+      // and not again for a build that was dismissed or already updated to.
+      function check() {
+        if (!running || checking) {
           return;
         }
-        prompted = true;
-        banner.hidden = false;
+        checking = true;
+        deployedBuild().then(function (deployed) {
+          checking = false;
+          if (!deployed || deployed === running) {
+            banner.hidden = true;
+            return;
+          }
+          if (handled(deployed)) {
+            return;
+          }
+          shownFor = deployed;
+          banner.hidden = false;
+        }).catch(function () {
+          checking = false;
+        });
+      }
+      if (later) {
+        later.addEventListener('click', function () {
+          if (shownFor) {
+            markHandled(shownFor);
+          }
+          banner.hidden = true;
+        });
       }
       button.addEventListener('click', function () {
-        navigator.serviceWorker.getRegistration().then(function (reg) {
-          var waiting = reg && reg.waiting;
-          if (waiting && waiting.postMessage) {
-            waiting.postMessage({ type: 'SKIP_WAITING' });
-          }
+        if (shownFor) {
+          markHandled(shownFor);
+        }
+        button.disabled = true;
+        // Refresh the browser's own copy of the app files first, so the
+        // reload cannot be served the old build from the HTTP cache.
+        var fresh = ['./', 'main.dart.js'].map(function (name) {
+          return fetch(name, { cache: 'reload' })
+            .then(function (res) { return res.arrayBuffer(); })
+            .catch(function () {});
+        });
+        Promise.all(fresh).then(function () {
           window.location.reload();
         });
       });
       var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (hadController) {
-          showPrompt();
+          check();
           return;
         }
         hadController = true;
       });
+      var watching = false;
       function watch(reg) {
         if (!reg || watching) {
           return;
         }
         watching = true;
         if (reg.waiting && navigator.serviceWorker.controller) {
-          showPrompt();
+          check();
         }
         reg.addEventListener('updatefound', function () {
           var worker = reg.installing;
@@ -208,7 +276,7 @@
           }
           worker.addEventListener('statechange', function () {
             if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-              showPrompt();
+              check();
             }
           });
         });
@@ -222,6 +290,7 @@
         navigator.serviceWorker.register('flutter_service_worker.js')
           .then(watch)
           .catch(function () {});
+        setTimeout(check, 4000);
       });
       look();
       var tries = 0;
@@ -232,10 +301,13 @@
           clearInterval(timer);
         }
       }, 500);
+      // A tab left open for hours still notices a new deploy.
+      setInterval(check, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState !== 'visible') {
           return;
         }
+        check();
         navigator.serviceWorker.getRegistration().then(function (reg) {
           if (reg && reg.update) {
             reg.update();

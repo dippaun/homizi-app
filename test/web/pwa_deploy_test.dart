@@ -42,6 +42,10 @@ void main() {
     expect(index, contains('id="homizi-update"'));
     expect(index, contains('A new version of HOMIZI is available.'));
     expect(index, contains('serviceWorker'));
+    // The prompt compares the running build with the deployed one.
+    expect(index, contains('serviceWorkerVersion'));
+    expect(index, contains('homizi-update-handled'));
+    expect(index, contains('id="homizi-update-later"'));
     expect(index, contains('delete-account'));
     expect(index, contains("#/' + rest"));
     expect(index, contains('homizi-update[hidden]'));
