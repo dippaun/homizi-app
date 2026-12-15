@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/split_section.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -288,6 +289,13 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
                       fontSize: 12.5,
                     ),
                   ),
+                  if (person.homeTitle.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    HostFitReasonLines(
+                      userId: person.userId,
+                      showHomeCaption: true,
+                    ),
+                  ],
                 ],
               ),
             ),

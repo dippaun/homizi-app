@@ -21,6 +21,9 @@ class FitFactor {
     this.rawMine,
     this.rawTheirs,
     this.flatmate = false,
+    this.host = false,
+    this.hostRule = false,
+    this.gapSide,
   });
 
   final String key;
@@ -46,16 +49,28 @@ class FitFactor {
   /// True for a flatmate_fit factor, false for a flat_fit one.
   final bool flatmate;
 
+  /// True for a factor from seeker_fit_reasons_for_host: an owner reading why
+  /// a seeker fits their home. [rawMine] is already cut down by the database
+  /// to what an owner may see, and [rawTheirs] is the owner's own home value.
+  final bool host;
+
+  /// Host rows only: the owner set this rule (household, or pets / non-veg
+  /// when the owner said no). Only these are ever called "your rules".
+  final bool hostRule;
+
+  /// Host gap rows only: `seeker`, `home`, `both`, `rule` or `unknown`.
+  final String? gapSide;
+
   bool get countsMore => learned > 1.001;
 
   bool get countsLess => learned < 0.999;
 
   String? get learnedLine {
     if (countsMore) {
-      return 'Counts extra, going by your likes';
+      return 'Matters more to you, going by what you like';
     }
     if (countsLess) {
-      return 'Counts a bit less, going by your likes and passes';
+      return "Matters a little less to you, going by what you've passed on";
     }
     return null;
   }
@@ -91,6 +106,9 @@ class FitResult {
 
   bool get flatmate => kind == 'flatmate';
 
+  /// An owner's view of a seeker (seeker_fit_reasons_for_host).
+  bool get host => kind == 'seeker';
+
   String get percentLabel {
     final value = score;
     if (value == null) {
@@ -100,16 +118,26 @@ class FitResult {
   }
 
   /// The first must-have the engine scored under half, for example
-  /// "Misses a must-have: no pets allowed". Null when there is none or when
-  /// the reason is not known.
+  /// "Doesn't meet a must-have: no pets allowed". For an owner it is the first
+  /// of the owner's own rules the seeker does not meet, whatever the band.
+  /// Null when there is none or when the reason is not known.
   String? get mustMissLine {
+    if (host) {
+      for (final factor in factors) {
+        final why = hostRuleMissPhrase(factor);
+        if (why != null) {
+          return "Doesn't meet one of your rules: $why";
+        }
+      }
+      return null;
+    }
     if (!missesMust && band != 'misses_must') {
       return null;
     }
     for (final factor in factors) {
       final why = mustMissPhrase(factor);
       if (why != null) {
-        return 'Misses a must-have: $why';
+        return "Doesn't meet a must-have: $why";
       }
     }
     return null;
@@ -119,14 +147,13 @@ class FitResult {
   String get summaryLine => mustMissLine ?? bandLabel;
 
   /// Shown under the percent when the number is marked as an estimate.
-  String? get estimateNote => estimated
-      ? 'A rough number for now: not everything could be compared yet.'
-      : null;
+  String? get estimateNote =>
+      estimated ? 'An early number: some answers are still missing.' : null;
 
   /// Band name. A must-have miss replaces the band.
   String get bandLabel {
     if (missesMust || band == 'misses_must') {
-      return 'Misses a must-have';
+      return host ? 'Misses something they need' : "Doesn't meet a must-have";
     }
     return switch (band) {
       'great' => 'Great match',
@@ -271,7 +298,11 @@ FitResult? fitResultFromRow(Map<dynamic, dynamic> row, {required String kind}) {
   if (id.isEmpty) {
     return null;
   }
-  final factors = _factors(row['factors'], flatmate: kind == 'flatmate');
+  final factors = _factors(
+    row['factors'],
+    flatmate: kind == 'flatmate',
+    host: kind == 'seeker',
+  );
   factors.sort((a, b) {
     final byWeight = b.weight.compareTo(a.weight);
     if (byWeight != 0) {
@@ -350,7 +381,11 @@ String fitValueText(String key, Object? value) {
   return _human(text);
 }
 
-List<FitFactor> _factors(Object? raw, {bool flatmate = false}) {
+List<FitFactor> _factors(
+  Object? raw, {
+  bool flatmate = false,
+  bool host = false,
+}) {
   final decoded = raw is String ? _decode(raw) : raw;
   if (decoded is! List) {
     return [];
@@ -374,11 +409,21 @@ List<FitFactor> _factors(Object? raw, {bool flatmate = false}) {
         must: item['must'] == true,
         inferred: item['inferred'] == true,
         learned: _double(item['learned']) ?? 1,
-        weight: _double(item['weight']) ?? 0,
+        // An owner only gets a coarse tier, never the seeker's exact weight.
+        weight: host
+            ? switch (_text(item['weight_tier'])) {
+                'high' => 30.0,
+                'medium' => 14.0,
+                _ => 5.0,
+              }
+            : _double(item['weight']) ?? 0,
         credit: _double(item['credit']),
         rawMine: item['mine'],
         rawTheirs: item['theirs'],
         flatmate: flatmate,
+        host: host,
+        hostRule: host && item['host_rule'] == true,
+        gapSide: host ? _text(item['gap_side']) : null,
       ),
     );
   }

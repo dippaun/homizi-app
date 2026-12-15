@@ -5,13 +5,16 @@ import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// A seeker's score against the viewer's own home, from the rules engine's
-/// `seeker_fit_for_host` (flat_fit run for the seeker). The owner then sees
-/// the same number the seeker sees on that home. Nothing is scored here.
+/// `seeker_fit_reasons_for_host` (flat_fit run for the seeker, plus the
+/// owner-safe factors behind it). The owner then sees the same number the
+/// seeker sees on that home. Nothing is scored here.
 class SeekerHostFit {
   const SeekerHostFit({
     required this.listingId,
@@ -38,34 +41,21 @@ final seekerHostFitProvider = FutureProvider.family<SeekerHostFit?, String>((
     return null;
   }
   try {
-    final raw = await Supabase.instance.client.rpc<dynamic>(
-      'seeker_fit_for_host',
-      params: {
-        'p_user_ids': [userId],
-      },
-    );
-    final rows = raw is List ? raw : const <dynamic>[];
+    final rows = await seekerFitRows(Supabase.instance.client, [userId]);
     for (final row in rows) {
-      if (row is! Map) {
-        continue;
-      }
       final listing = '${row['listing_id'] ?? ''}';
       final score = row['score'];
       if ('${row['user_id']}' != userId || !isUuid(listing) || score is! num) {
         continue;
       }
+      final result = fitResultFromRow(row, kind: 'seeker');
+      if (result == null) {
+        continue;
+      }
       return SeekerHostFit(
         listingId: listing,
         listingTitle: '${row['listing_title'] ?? ''}',
-        result: FitResult(
-          id: listing,
-          kind: 'listing',
-          score: score.round(),
-          band: '${row['band'] ?? ''}',
-          estimated: row['estimated'] == true,
-          missesMust: row['misses_must'] == true,
-          factors: const [],
-        ),
+        result: result,
       );
     }
     return null;
@@ -100,7 +90,14 @@ class ChatFitBadge extends ConsumerWidget {
     if (asHost != null &&
         asHost.result.hasScore &&
         (listing.isEmpty || listing == asHost.listingId)) {
-      return MatchBadge(fit: asHost.result, compact: true, badgeKey: badgeKey);
+      return MatchBadge(
+        fit: asHost.result,
+        compact: true,
+        badgeKey: badgeKey,
+        onTap: asHost.result.factors.isEmpty
+            ? null
+            : () => showWhyThisMatch(context, asHost.result),
+      );
     }
     if (isUuid(listing)) {
       return ListingFitBadge(

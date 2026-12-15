@@ -79,6 +79,21 @@ class WhyThisMatchSheet extends StatelessWidget {
                 ),
               ),
             ),
+          if (fit.host)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                homiziText(
+                  context,
+                  'Based on what they asked for. Their private details stay private.',
+                ),
+                key: const Key('why-host-private'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: HomiziColors.inkSoft,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           if (fit.flatmate)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

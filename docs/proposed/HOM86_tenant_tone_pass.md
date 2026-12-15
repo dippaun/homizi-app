@@ -37,7 +37,7 @@ language (already short and plain).
 | No food rules in your way | No food rules to worry about |
 | No pets allowed, and you have a dog | This home doesn't allow pets, and you have a dog |
 | No pet rules in your way | No pet rules to worry about |
-| Prefers families, and you're single | The owner would rather host families, and you're single |
+| Prefers families, and you're single | The owner prefers families, and you're single |
 | Has all 4 amenities you want | Has all 4 amenities you're after |
 | Has 2 of the 4 amenities you want | Has 2 of the 4 amenities you're after |
 | None of the 4 amenities you want | None of the 4 amenities you're after |

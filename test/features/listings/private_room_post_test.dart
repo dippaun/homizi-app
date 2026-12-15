@@ -96,6 +96,6 @@ void main() {
     );
     expect(find.byIcon(Icons.check_circle), findsNothing);
     expect(find.text('Not counted'), findsOneWidget);
-    expect(find.text("Left out: this home doesn't say"), findsOneWidget);
+    expect(find.text("The owner hasn't said yet"), findsOneWidget);
   });
 }

@@ -15,6 +15,8 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
@@ -764,6 +766,9 @@ class _SeekerCard extends StatelessWidget {
         matchKey: Key('seeker-match-${profile.id}'),
         onMatchTap: () => _openSeekerWhy(context, row),
         onTap: onOpen,
+        footer: row.engineFit == null
+            ? null
+            : HostFitReasonBlock(fit: row.engineFit!),
         chips: [
           HomiziCardChip(
             [
@@ -1070,11 +1075,15 @@ class _TopSeekerCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (facts.isNotEmpty) Row(children: facts),
+            if (row.engineFit != null) ...[
+              const SizedBox(height: 6),
+              HostFitReasonBlock(fit: row.engineFit!),
+            ],
             if ((row.priorityMatch?.missesMustHave ?? false) ||
                 row.missesMust) ...[
               const SizedBox(height: 6),
               Text(
-                homiziText(context, 'Misses a must-have'),
+                homiziText(context, 'Misses something they need'),
                 key: Key('seeker-must-miss-${profile.id}'),
                 style: const TextStyle(
                   color: HomiziColors.error,
@@ -1097,6 +1106,11 @@ class _TopSeekerCard extends StatelessWidget {
 }
 
 void _openSeekerWhy(BuildContext context, ScoredSeeker row) {
+  final engine = row.engineFit;
+  if (engine != null && engine.factors.isNotEmpty) {
+    unawaited(showWhyThisMatch(context, engine));
+    return;
+  }
   final report = row.report;
   if (report == null || !report.visible) {
     return;

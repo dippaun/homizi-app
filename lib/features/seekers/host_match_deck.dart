@@ -15,8 +15,11 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_reason.dart';
 import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -154,17 +157,10 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
       return const {};
     }
     try {
-      final raw = await Supabase.instance.client.rpc<dynamic>(
-        'seeker_fit_for_host',
-        params: {'p_user_ids': ids},
-      );
-      final rows = raw is List ? raw : const <dynamic>[];
+      final rows = await seekerFitRows(Supabase.instance.client, ids);
       final out = <String, _HostFit>{};
       for (final row in rows) {
-        if (row is! Map) {
-          continue;
-        }
-        final fit = _HostFit.fromRow(Map<String, dynamic>.from(row));
+        final fit = _HostFit.fromRow(row);
         if (fit != null) {
           out[fit.userId] = fit;
         }
@@ -349,10 +345,17 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
                         fit: current.fit!.result,
                         compact: true,
                         badgeKey: Key('match-badge-${current.seeker.userId}'),
+                        onTap: current.fit!.result.factors.isEmpty
+                            ? null
+                            : () => unawaited(
+                                showWhyThisMatch(context, current.fit!.result),
+                              ),
                       ),
                 viewerCity: current.listing.city,
                 activity: PersonActivityChip(userId: current.seeker.userId),
-                reasons: const [],
+                reasons: hostReasonLines(
+                  current.fit?.result.factors ?? const [],
+                ).fits,
                 onOpen: () => unawaited(
                   openProfileChat(
                     context,
@@ -518,15 +521,17 @@ class _HostFit {
       userId: user,
       listingId: listing,
       listingTitle: '${row['listing_title'] ?? ''}',
-      result: FitResult(
-        id: listing,
-        kind: 'listing',
-        score: score is num ? score.round() : null,
-        band: '${row['band'] ?? ''}',
-        estimated: row['estimated'] == true,
-        missesMust: row['misses_must'] == true,
-        factors: const [],
-      ),
+      result:
+          fitResultFromRow(row, kind: 'seeker') ??
+          FitResult(
+            id: listing,
+            kind: 'seeker',
+            score: score is num ? score.round() : null,
+            band: '${row['band'] ?? ''}',
+            estimated: row['estimated'] == true,
+            missesMust: row['misses_must'] == true,
+            factors: const [],
+          ),
     );
   }
 }

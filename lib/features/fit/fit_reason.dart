@@ -12,6 +12,9 @@ String? friendlyReason(FitFactor f) {
   if (f.state == 'gap') {
     return null;
   }
+  if (f.host) {
+    return _hostReason(f);
+  }
   return f.flatmate ? _flatmateReason(f) : _homeReason(f);
 }
 
@@ -21,46 +24,50 @@ String gapReason(
   required bool mineMissing,
   required bool theirsMissing,
 }) {
+  if (f.host) {
+    return _hostGapReason(f);
+  }
   final mine = f.rawMine;
   if (f.key == 'commute') {
-    return "Left out: couldn't work out the commute";
+    return "We couldn't work out the commute yet";
   }
   if (f.key == 'verified') {
-    return 'Left out: not one of your priorities';
+    return "You didn't mark this as a priority";
   }
   if (f.key == 'parking' && mine == 'none') {
-    return "Left out: you don't need parking";
+    return "You don't need parking";
   }
   if (f.key == 'household' &&
       !theirsMissing &&
       (f.rawTheirs is! List || _list(f.rawTheirs).contains('any'))) {
-    return 'Left out: this home takes any household';
+    return 'This home welcomes any household';
   }
   if (mine is String && mine.trim() == 'any') {
-    return 'Left out: you said any works';
+    return 'You said anything works';
   }
   if (mineMissing && !theirsMissing) {
-    return "Left out: you haven't answered this";
+    return "You haven't told us this yet";
   }
   if (theirsMissing && !mineMissing) {
-    return f.flatmate
-        ? "Left out: they haven't answered this"
-        : "Left out: this home doesn't say";
+    return f.flatmate ? "They haven't said yet" : "The owner hasn't said yet";
   }
   if (mineMissing && theirsMissing) {
     return f.flatmate
-        ? 'Left out: neither of you has answered'
-        : 'Left out: no answer on either side';
+        ? 'Neither of you has said yet'
+        : 'Neither side has said yet';
   }
-  return 'Left out of the score for now';
+  return 'Not counted yet';
 }
 
-/// The short "why" after "Misses a must-have:", for example "no pets allowed".
+/// The short "why" after "Doesn't meet a must-have:", for example "no pets allowed".
 /// Null unless this factor is a must-have the engine scored under half.
 String? mustMissPhrase(FitFactor f) {
   final credit = f.credit;
   if (!f.must || credit == null || credit >= 0.5 || f.state == 'gap') {
     return null;
+  }
+  if (f.host) {
+    return hostRuleMissPhrase(f);
   }
   return f.flatmate ? _flatmateMustMiss(f) : _homeMustMiss(f);
 }
@@ -97,8 +104,8 @@ String? _homeReason(FitFactor f) {
       }
       return switch (f.state) {
         'full' => 'Right in $place, one of your picks',
-        'partial' => 'In $place, not one of your picks',
-        _ => 'In $place, outside your search city',
+        'partial' => 'In $place, a little outside your chosen areas',
+        _ => "In $place, outside the city you're searching",
       };
     case 'commute':
       final limit = _int(mine);
@@ -108,11 +115,11 @@ String? _homeReason(FitFactor f) {
       }
       final over = away - limit;
       if (over <= 0) {
-        return 'About $away min from your office';
+        return 'About ${_mins(away)} from your office';
       }
       return f.state == 'partial'
-          ? 'Just $over min over your commute limit'
-          : '$over min over your commute limit';
+          ? 'Just ${_mins(over)} more than your commute limit'
+          : "${_mins(over)} more than you'd like to travel";
     case 'move_in':
       final want = _date(mine);
       final ready = _date(theirs);
@@ -121,13 +128,13 @@ String? _homeReason(FitFactor f) {
       }
       final days = ready.difference(want).inDays;
       if (days <= 0) {
-        return 'Ready in time for your move-in';
+        return 'Ready when you want to move in';
       }
       final d = _days(days);
       return switch (f.state) {
         'full' => 'Ready $d after your move-in date',
-        'partial' => 'A bit late: ready $d after your date',
-        _ => 'Too late: ready $d after your date',
+        'partial' => 'Ready $d after your date, a little late for you',
+        _ => 'Ready $d after your date, too late for you',
       };
     case 'property_type':
       final noun = _homeNoun(theirs);
@@ -137,24 +144,24 @@ String? _homeReason(FitFactor f) {
       final cap = _cap(noun);
       return f.state == 'full'
           ? "$cap, just what you're after"
-          : "$cap, not what you're after";
+          : "$cap, but you're after something different";
     case 'bhk':
       final size = _bhkOf(theirs);
       if (size == null) {
         return null;
       }
       if (f.state == 'full') {
-        return '$size, the size you asked for';
+        return '$size, just the size you wanted';
       }
       if (f.state == 'partial') {
         return (f.credit ?? 0) >= 0.6
-            ? '$size, a room bigger than you asked'
-            : '$size, a room smaller than you asked';
+            ? '$size, one room bigger than you wanted'
+            : '$size, one room smaller than you wanted';
       }
       final wanted = _list(mine).map(_bhkWord).join(' or ');
       return wanted.isEmpty
-          ? '$size, not the size you asked for'
-          : '$size, you asked for $wanted';
+          ? '$size, not the size you wanted'
+          : '$size, and you wanted $wanted';
     case 'furnishing':
       final have = _furnish(theirs);
       if (have == null) {
@@ -163,30 +170,30 @@ String? _homeReason(FitFactor f) {
       final wanted = _list(mine);
       if (f.state == 'full') {
         return wanted.contains(_text(theirs))
-            ? '${_cap(have)}, just as you asked'
-            : 'Comes $have, more than you asked for';
+            ? '${_cap(have)}, just as you wanted'
+            : 'Comes $have, a nice extra';
       }
       if (f.state == 'partial') {
         return (f.credit ?? 0) >= 0.6
             ? 'Comes $have, though you wanted unfurnished'
-            : 'Only $have, a step below what you asked';
+            : 'Only $have, a step below what you wanted';
       }
       final names = wanted.map((w) => _furnish(w) ?? w).join(' or ');
-      return '${_cap(have)}, you wanted $names';
+      return '${_cap(have)}, and you wanted $names';
     case 'food':
       if (f.state == 'miss') {
-        return 'No non-veg allowed here';
+        return "This home doesn't allow non-veg";
       }
       return _text(mine) == 'non_veg'
-          ? 'Non-veg is allowed here'
-          : 'No food rules in your way';
+          ? 'Non-veg is welcome here'
+          : 'No food rules to worry about';
     case 'pets':
       final own = _text(mine);
       if (f.state == 'miss') {
-        return 'No pets allowed, and you have ${_petNoun(own)}';
+        return "This home doesn't allow pets, and you have ${_petNoun(own)}";
       }
       return own == 'none' || own.isEmpty
-          ? 'No pet rules in your way'
+          ? 'No pet rules to worry about'
           : 'Your ${_petWord(own)} is welcome here';
     case 'household':
       final groups = _list(theirs).where((g) => g != 'any').toList();
@@ -201,7 +208,7 @@ String? _homeReason(FitFactor f) {
         return 'Welcomes ${_groupWord(match)}, like you';
       }
       final who = _joinAnd(groups.map(_groupWord).toList());
-      return "Prefers $who, and you're ${_household(_text(mine))}";
+      return "The owner prefers $who, and you're ${_household(_text(mine))}";
     case 'amenities':
       final wanted = _list(mine);
       final n = wanted.length;
@@ -211,15 +218,15 @@ String? _homeReason(FitFactor f) {
       final got = ((f.credit ?? 0) * n).round();
       if (f.state == 'full') {
         return n == 1
-            ? 'Has the ${_amenity(wanted.first)} you want'
-            : 'Has all $n amenities you want';
+            ? "Has the ${_amenity(wanted.first)} you're after"
+            : "Has all $n amenities you're after";
       }
       if (f.state == 'partial') {
-        return 'Has $got of the $n amenities you want';
+        return "Has $got of the $n amenities you're after";
       }
       return n == 1
-          ? 'No ${_amenity(wanted.first)}, which you wanted'
-          : 'None of the $n amenities you want';
+          ? 'No ${_amenity(wanted.first)}, and you wanted one'
+          : "None of the $n amenities you're after";
     case 'parking':
       final want = _parking(_text(mine));
       final have = _text(theirs);
@@ -230,8 +237,8 @@ String? _homeReason(FitFactor f) {
         return 'Parking for your $want';
       }
       return have.isEmpty || have == 'none'
-          ? 'No parking, you wanted $want'
-          : 'Only ${_parking(have)} parking, you wanted $want';
+          ? 'No parking, and you wanted a $want spot'
+          : 'Only ${_parking(have)} parking, and you wanted a $want spot';
     case 'verified':
       return f.state == 'full' ? 'Verified listing' : 'Not verified yet';
   }
@@ -242,14 +249,16 @@ String? _homeMustMiss(FitFactor f) {
   switch (f.key) {
     case 'budget':
       final spare = (_lastInt(f.rawMine) ?? 0) - (_int(f.rawTheirs) ?? 0);
-      return spare < 0 ? '${formatInr(-spare)} over budget' : 'over budget';
+      return spare < 0
+          ? '${formatInr(-spare)} over your budget'
+          : 'over your budget';
     case 'location':
-      return 'not in your picked areas';
+      return 'outside your chosen areas';
     case 'commute':
       final over = (_int(f.rawTheirs) ?? 0) - (_int(f.rawMine) ?? 0);
-      return over > 0 ? '$over min too far' : 'too far to commute';
+      return over > 0 ? '${_mins(over)} too far' : 'too far to commute';
     case 'move_in':
-      return 'ready too late';
+      return 'ready too late for you';
     case 'property_type':
       return 'not the type you want';
     case 'bhk':
@@ -263,14 +272,273 @@ String? _homeMustMiss(FitFactor f) {
     case 'household':
       final groups = _list(f.rawTheirs).where((g) => g != 'any').toList();
       return groups.isEmpty
-          ? 'house rule'
-          : 'prefers ${_joinAnd(groups.map(_groupWord).toList())}';
+          ? "the owner's house rule"
+          : 'the owner prefers ${_joinAnd(groups.map(_groupWord).toList())}';
     case 'amenities':
       return 'missing amenities you want';
     case 'verified':
-      return 'not verified';
+      return 'not verified yet';
   }
   return null;
+}
+
+// --------------------------------------------------------------- owners
+
+/// The short "why" after "Doesn't meet one of your rules:", for example
+/// "no pets". Only the owner's own rules count: household, and pets or
+/// non-veg when the owner explicitly said no. Null for everything else, so a
+/// seeker's own must-haves are never named to an owner.
+String? hostRuleMissPhrase(FitFactor f) {
+  if (!f.host || !f.hostRule || f.state != 'miss') {
+    return null;
+  }
+  switch (f.key) {
+    case 'pets':
+      return 'no pets';
+    case 'food':
+      return 'no non-veg';
+    case 'household':
+      final groups = _list(f.rawTheirs).where((g) => g != 'any').toList();
+      return groups.isEmpty
+          ? 'your house rule'
+          : 'you prefer ${_joinAnd(groups.map(_groupWord).toList())}';
+  }
+  return null;
+}
+
+/// Owner-facing lines for one seeker, built only from the states and values
+/// seeker_fit_reasons_for_host returned. [fits] are the full matches;
+/// [concerns] are the owner's own rule misses first, then partial and missed
+/// factors. Rows the engine left out are not here: the "why" sheet shows them.
+({List<String> fits, List<String> concerns}) hostReasonLines(
+  List<FitFactor> factors,
+) {
+  final fits = <String>[];
+  final rules = <String>[];
+  final concerns = <String>[];
+  for (final f in factors) {
+    if (!f.host || f.state == 'gap') {
+      continue;
+    }
+    final line = _hostReason(f);
+    if (line == null) {
+      continue;
+    }
+    if (f.state == 'full') {
+      fits.add(line);
+    } else if (hostRuleMissPhrase(f) != null) {
+      rules.add(line);
+    } else {
+      concerns.add(line);
+    }
+  }
+  return (fits: fits, concerns: [...rules, ...concerns]);
+}
+
+String _hostGapReason(FitFactor f) {
+  if (f.key == 'commute') {
+    return "We couldn't work this out yet";
+  }
+  if (f.key == 'household' && f.gapSide == 'rule') {
+    return 'Your home welcomes any household';
+  }
+  if (f.key == 'parking' && f.gapSide == 'rule') {
+    return "They don't need parking";
+  }
+  return switch (f.gapSide) {
+    'seeker' => 'Not shared yet',
+    'home' => 'Not on your listing yet',
+    'both' => 'Not shared by either of you yet',
+    _ => 'Not counted yet',
+  };
+}
+
+String? _hostReason(FitFactor f) {
+  final mine = f.rawMine;
+  final theirs = f.rawTheirs;
+  if (hostRuleMissPhrase(f) case final why?) {
+    return "Doesn't meet one of your rules: $why";
+  }
+  switch (f.key) {
+    case 'budget':
+      return switch (f.state) {
+        'full' => 'Comfortably within your rent',
+        'partial' =>
+          (f.credit ?? 0) >= 0.4
+              ? 'Their budget is a little short of your rent'
+              : 'Their budget falls short of your rent',
+        _ => 'Their budget is well short of your rent',
+      };
+    case 'location':
+      final place = _text(theirs);
+      return switch (f.state) {
+        'full' when place.isNotEmpty => 'Looking in $place, where your home is',
+        'partial' when place.isNotEmpty =>
+          'Looking in this city, but not in $place',
+        'full' => 'Looking in the area where your home is',
+        'partial' => 'Looking in this city, but in other areas',
+        _ => 'Searching in another city',
+      };
+    case 'commute':
+      return switch (f.state) {
+        'full' => 'Close enough to their work',
+        'partial' => "A little farther from work than they'd like",
+        _ => "Farther from work than they'd like",
+      };
+    case 'move_in':
+      final when = _monthYear(mine);
+      if (when == null) {
+        return null;
+      }
+      return switch (f.state) {
+        'full' => 'Plans to move in $when, right when your home is free',
+        'partial' =>
+          'Plans to move in $when, a little before your home is free',
+        _ => 'Plans to move in $when, well before your home is free',
+      };
+    case 'property_type':
+      if (f.state == 'full') {
+        return 'Looking for a home like yours';
+      }
+      final noun = _homeNoun(theirs);
+      return noun == null
+          ? 'Looking for something different from your home'
+          : 'Looking for something other than $noun';
+    case 'bhk':
+      final size = _bhkOf(theirs);
+      if (f.state == 'full') {
+        return size == null
+            ? 'Wants a size like your home'
+            : 'Wants a $size, just like yours';
+      }
+      if (f.state == 'partial') {
+        return (f.credit ?? 0) >= 0.6
+            ? 'Your home is a little bigger than they asked for'
+            : 'Your home is a little smaller than they asked for';
+      }
+      return 'Wants a different size from your home';
+    case 'furnishing':
+      final have = _furnish(theirs);
+      final wanted = _list(mine);
+      if (have == null) {
+        return null;
+      }
+      if (f.state == 'full') {
+        return wanted.contains(_text(theirs))
+            ? 'Wants it $have, just like yours'
+            : 'Your home comes $have, more than they asked for';
+      }
+      if (f.state == 'partial') {
+        return (f.credit ?? 0) >= 0.6
+            ? 'Your home comes $have, though they wanted it unfurnished'
+            : "Your home is less furnished than they'd like";
+      }
+      final names = wanted.map((w) => _furnish(w) ?? w).join(' or ');
+      return names.isEmpty
+          ? 'Wants a different setup from your home'
+          : 'Wants it $names, but yours is $have';
+    case 'food':
+      final diet = _text(mine);
+      if (f.state == 'full') {
+        if (diet == 'non_veg') {
+          return 'Eats non-veg, which your home allows';
+        }
+        final label = switch (diet) {
+          'veg' => 'Vegetarian',
+          'vegan' => 'Vegan',
+          'jain' => 'Jain',
+          _ => null,
+        };
+        if (label == null) {
+          return diet == 'eggetarian'
+              ? 'Eats eggs, and that works at your home'
+              : null;
+        }
+        return theirs == false
+            ? '$label, just as you prefer'
+            : '$label, so no clash at your home';
+      }
+      return "Eats non-veg, and your listing doesn't say it's allowed";
+    case 'pets':
+      final own = _text(mine);
+      if (f.state == 'full') {
+        return own == 'none' || own.isEmpty
+            ? 'No pets to worry about'
+            : 'Has ${_petNoun(own)}, and your home welcomes pets';
+      }
+      return "Has ${_petNoun(own)}, and your listing doesn't say pets are welcome";
+    case 'household':
+      if (f.state == 'full') {
+        final who = switch (_text(mine)) {
+          'single' => 'Single',
+          'couple' => 'A couple',
+          'family' => 'A family',
+          'friends_group' => 'A group of friends',
+          _ => null,
+        };
+        return who == null
+            ? 'Just the kind of household you prefer'
+            : '$who, just the kind of household you prefer';
+      }
+      return null;
+    case 'amenities':
+      final n = _int(mine);
+      if (n == null || n <= 0) {
+        return null;
+      }
+      final got = ((f.credit ?? 0) * n).round();
+      if (f.state == 'full') {
+        return n == 1
+            ? "Your home has the amenity they're after"
+            : "Your home has all $n amenities they're after";
+      }
+      if (f.state == 'partial') {
+        return "Your home has $got of the $n amenities they're after";
+      }
+      return n == 1
+          ? "Your home doesn't have the amenity they're after"
+          : "Your home has none of the $n amenities they're after";
+    case 'parking':
+      final want = _parking(_text(mine));
+      final have = _text(theirs);
+      if (want.isEmpty) {
+        return null;
+      }
+      if (f.state == 'full') {
+        return 'Your parking suits their $want';
+      }
+      return have.isEmpty || have == 'none'
+          ? "They'd like $want parking, and your home has none"
+          : "They'd like $want parking, and your home has ${_parking(have)} parking only";
+  }
+  return null;
+}
+
+/// "2027-01" becomes "Jan 2027". Null for anything else.
+String? _monthYear(Object? v) {
+  final m = RegExp(r'^(\d{4})-(\d{2})').firstMatch(_text(v));
+  if (m == null) {
+    return null;
+  }
+  final month = int.parse(m.group(2)!);
+  if (month < 1 || month > 12) {
+    return null;
+  }
+  const names = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${names[month - 1]} ${m.group(1)}';
 }
 
 // ------------------------------------------------------------ flatmates
@@ -517,6 +785,8 @@ DateTime? _date(Object? v) {
 }
 
 String _days(int n) => n == 1 ? '1 day' : '$n days';
+
+String _mins(int n) => n == 1 ? '1 minute' : '$n minutes';
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 

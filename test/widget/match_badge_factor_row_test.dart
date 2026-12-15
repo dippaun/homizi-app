@@ -46,7 +46,7 @@ void main() {
         learned: 1.3,
         weight: 10,
       ).learnedLine,
-      'Counts extra, going by your likes',
+      'Matters more to you, going by what you like',
     );
     expect(
       const FitFactor(
@@ -60,7 +60,7 @@ void main() {
         learned: 0.7,
         weight: 4,
       ).learnedLine,
-      'Counts a bit less, going by your likes and passes',
+      "Matters a little less to you, going by what you've passed on",
     );
     expect(
       const FitFactor(
@@ -112,7 +112,10 @@ void main() {
     expect(fit.bandLabel, 'Good match');
     expect(fit.factors.first.key, 'budget');
     expect(fit.factors.first.must, isTrue);
-    expect(fit.factors.first.learnedLine, 'Counts extra, going by your likes');
+    expect(
+      fit.factors.first.learnedLine,
+      'Matters more to you, going by what you like',
+    );
   });
 
   testWidgets(
@@ -136,7 +139,7 @@ void main() {
       expect(find.text('~82%'), findsOneWidget);
       expect(find.text('Good match'), findsOneWidget);
       expect(find.text('49%'), findsOneWidget);
-      expect(find.text('Misses a must-have'), findsOneWidget);
+      expect(find.text("Doesn't meet a must-have"), findsOneWidget);
       expect(find.text('Great match'), findsNothing);
     },
   );
@@ -185,16 +188,19 @@ void main() {
     expect(find.text('You want ₹15,000 – ₹25,000'), findsOneWidget);
     expect(find.text('They have ₹18,000'), findsOneWidget);
     expect(find.text('Must-have'), findsOneWidget);
-    expect(find.text('Counts extra, going by your likes'), findsOneWidget);
+    expect(
+      find.text('Matters more to you, going by what you like'),
+      findsOneWidget,
+    );
     expect(find.text('Sleep'), findsOneWidget);
     expect(find.text('Not counted'), findsOneWidget);
-    expect(find.text('Left out: no answer on either side'), findsOneWidget);
+    expect(find.text('Neither side has said yet'), findsOneWidget);
     expect(
-      find.text('Based on your own habits, as you left this open'),
+      find.text('Based on your own habits, since you left this open'),
       findsOneWidget,
     );
     expect(
-      find.text('Counts a bit less, going by your likes and passes'),
+      find.text("Matters a little less to you, going by what you've passed on"),
       findsOneWidget,
     );
   });

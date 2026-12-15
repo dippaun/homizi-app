@@ -1,4 +1,6 @@
 import 'package:homizi/core/matching/match_bands.dart';
+import 'package:homizi/features/fit/fit_reason.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/matching/domain/intelligent_match.dart';
 import 'package:homizi/features/matching/match_engine.dart';
@@ -46,6 +48,7 @@ class ScoredSeeker {
     this.priorityMatch,
     this.report,
     this.missesMust = false,
+    this.engineFit,
   });
 
   final SeekerPublicProfile profile;
@@ -56,6 +59,9 @@ class ScoredSeeker {
 
   /// Set when the host saved a preferred tenant profile. [fit] comes from it.
   final HostPriorityMatch? priorityMatch;
+
+  /// The engine's row with its owner-safe factors, for the "why" sheet.
+  final FitResult? engineFit;
 
   /// The engine's `misses_must` from `seeker_fit_for_host`.
   final bool missesMust;
@@ -100,10 +106,11 @@ List<ScoredSeeker> liveScoredSeekers({
         profile: profile,
         fit: SeekerFit(
           percent: fit.score,
-          topReasons: const [],
-          missing: const [],
+          topReasons: hostReasonLines(fit.result?.factors ?? const []).fits,
+          missing: hostReasonLines(fit.result?.factors ?? const []).concerns,
         ),
         missesMust: fit.missesMust,
+        engineFit: fit.result,
       ),
     );
   }

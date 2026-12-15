@@ -10,6 +10,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -305,6 +306,11 @@ class _LeadSummary extends StatelessWidget {
             '${ownerLeadKindLabel(lead.kind)} · ${ownerLeadStatusLabel(lead.status)}',
           ),
           key: Key('broker-lead-status-${lead.id}'),
+        ),
+        const SizedBox(height: 6),
+        HostFitReasonLines(
+          userId: lead.personUserId,
+          forListingId: lead.propertyId,
         ),
       ],
     );

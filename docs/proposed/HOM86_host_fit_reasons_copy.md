@@ -56,7 +56,7 @@ as `fit_reason.dart`, PR #378). There is no wording in the SQL.
 | household | fits | A couple, just the kind of household you prefer |
 | household | owner-rule miss | Doesn't meet one of your rules: you prefer bachelors |
 | amenities | fits | Your home has all 4 amenities they're after |
-| amenities | fits, one wanted | Your home has the Wi-Fi they're after |
+| amenities | fits, one wanted | Your home has 2 of the 4 amenities they're after (a count only, never a name) |
 | amenities | partial | Your home has 2 of the 4 amenities they're after |
 | amenities | miss | Your home has none of the 4 amenities they're after |
 | parking | fits | Your parking suits their bike |

@@ -1,5 +1,7 @@
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/supabase/missing_relation.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
@@ -8,20 +10,25 @@ import 'package:homizi/features/seekers/host_match_deck.dart';
 import 'package:homizi/features/seekers/host_seeker_score.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// One row of `seeker_fit_for_host`: the rules engine's score for a seeker
-/// against the host's home. Nothing here is scored on the device.
+/// One row of `seeker_fit_reasons_for_host`: the rules engine's score for a
+/// seeker against the host's home, with the owner-safe factors behind it.
+/// Nothing here is scored on the device.
 class LiveSeekerFit {
   const LiveSeekerFit({
     required this.userId,
     required this.listingId,
     required this.score,
     required this.missesMust,
+    this.result,
   });
 
   final String userId;
   final String listingId;
   final int score;
   final bool missesMust;
+
+  /// The same row with its factors, for the reasons an owner reads.
+  final FitResult? result;
 }
 
 /// The host's own homes (`list_my_listings`), the live seekers they can see
@@ -141,14 +148,8 @@ Future<LiveHostSeekers> loadLiveHostSeekers({
   ];
   if (ids.isNotEmpty) {
     try {
-      final raw = await client.rpc<dynamic>(
-        'seeker_fit_for_host',
-        params: {'p_user_ids': ids},
-      );
-      for (final row in raw is List ? raw : const <dynamic>[]) {
-        if (row is! Map) {
-          continue;
-        }
+      final rows = await seekerFitRows(client, ids);
+      for (final row in rows) {
         final user = '${row['user_id'] ?? ''}';
         final listing = '${row['listing_id'] ?? ''}';
         final score = row['score'];
@@ -160,6 +161,7 @@ Future<LiveHostSeekers> loadLiveHostSeekers({
           listingId: listing,
           score: score.round(),
           missesMust: row['misses_must'] == true,
+          result: fitResultFromRow(row, kind: 'seeker'),
         );
       }
     } on Object catch (error) {
