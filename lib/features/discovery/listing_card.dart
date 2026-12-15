@@ -37,7 +37,7 @@ class ListingCard extends ConsumerWidget {
     final busy = ref.watch(discoveryProvider).busy;
     final viewerCity = ref.watch(browsePlaceProvider).city;
     final otherCity = differentCityNote(listing.city, viewerCity);
-    final place = listingPlaceLine(listing.locality, listing.city);
+    final place = listingCardPlaceLine(listing.locality, listing.city);
     final badges = listingBadges(listing, published: publishedHome);
     final pg = listing.pg;
     final verified = listingShowsVerified(
