@@ -27,6 +27,20 @@ void main() {
     expect(pushCategoryForType('listing_expired'), 'listings');
   });
 
+  test('a Homi House invite reads plainly and is pushed under matches', () {
+    expect(
+      noticeSentence('homi_invite'),
+      'You are invited to a bed in a Homi House. Accept or decline on Home.',
+    );
+    expect(categoryForType('homi_invite'), NoticeCategory.matches);
+    expect(pushCategoryForType('homi_invite'), 'matches');
+    expect(
+      pushTitleForType('homi_invite'),
+      'You are invited to a bed in a Homi House',
+    );
+    expect(pushBodyForType('homi_invite'), 'Accept or decline on your Home.');
+  });
+
   test('a digest notice keeps only the saved search id', () {
     final notice = noticeFromRow({
       'id': 'n-1',

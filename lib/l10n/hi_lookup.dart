@@ -163,6 +163,7 @@ const hiByEnglish = <String, String>{
   'Mark all read': 'सभी को पढ़ा हुआ चिह्नित करें',
   'Mark read': 'पढ़ा हुआ चिह्नित करें',
   'Open chat': 'चैट खोलें',
+  'See invite': 'आमंत्रण देखें',
   'Loading notifications…': 'सूचनाएँ लोड हो रही हैं…',
   'Add photo': 'फ़ोटो जोड़ें',
   'Add empty slot': 'खाली स्लॉट जोड़ें',
