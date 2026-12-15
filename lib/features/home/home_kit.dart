@@ -919,7 +919,10 @@ class KitListingCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            listingPlaceLine(listing.locality, listing.city),
+                            listingCardPlaceLine(
+                              listing.locality,
+                              listing.city,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -987,7 +990,7 @@ class KitListingRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    listingPlaceLine(listing.locality, listing.city),
+                    listingCardPlaceLine(listing.locality, listing.city),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

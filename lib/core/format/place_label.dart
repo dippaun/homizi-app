@@ -54,3 +54,9 @@ String listingPlaceLine(String locality, String city) {
   final km = aboutKmFromCityCentre(locality);
   return km == null ? place : '$place · About $km km';
 }
+
+/// "Locality, City" for a home card. Cards show the commute from the
+/// person's office instead of the old distance from the city centre.
+String listingCardPlaceLine(String locality, String city) {
+  return [locality, city].where((part) => part.isNotEmpty).join(', ');
+}

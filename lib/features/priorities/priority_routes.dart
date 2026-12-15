@@ -457,7 +457,7 @@ class _PreviewCard extends StatelessWidget {
         cardKey: Key('priority-preview-${listing.id}'),
         title: listing.title,
         price: '${formatInr(listing.rentInr)}/mo',
-        locality: listingPlaceLine(listing.locality, listing.city),
+        locality: listingCardPlaceLine(listing.locality, listing.city),
         photos: listing.photoAssets,
         photoSeed: listing.id,
         verified: listing.listingVerified || listing.hostVerified,
