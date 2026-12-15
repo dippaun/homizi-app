@@ -41,7 +41,7 @@ class RoommateHome extends ConsumerWidget {
         const SizedBox(height: 18),
         _FindBar(city: city),
         const SizedBox(height: 20),
-        _MyHouseCard(house: mine.asData?.value, loading: mine.isLoading),
+        _MyHouseCard(house: mine.asData?.value),
         const SizedBox(height: 24),
         _Head(
           title: city.isEmpty ? 'Open beds' : 'Open beds in $city',
@@ -145,10 +145,9 @@ class _FindBar extends StatelessWidget {
 }
 
 class _MyHouseCard extends StatelessWidget {
-  const _MyHouseCard({required this.house, required this.loading});
+  const _MyHouseCard({required this.house});
 
   final HomiHouse? house;
-  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -193,9 +192,7 @@ class _MyHouseCard extends StatelessWidget {
                       Expanded(
                         child: FilledButton(
                           key: const Key('roommate-home-create-house'),
-                          onPressed: loading
-                              ? null
-                              : () => context.push(HomiHouseRoutes.create),
+                          onPressed: () => context.push(HomiHouseRoutes.create),
                           child: const Text('Create house'),
                         ),
                       ),
@@ -203,9 +200,7 @@ class _MyHouseCard extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton(
                           key: const Key('roommate-home-join-house'),
-                          onPressed: loading
-                              ? null
-                              : () => context.push(HomiHouseRoutes.join),
+                          onPressed: () => context.push(HomiHouseRoutes.join),
                           child: const Text('Join with code'),
                         ),
                       ),

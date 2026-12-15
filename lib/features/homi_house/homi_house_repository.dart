@@ -72,7 +72,14 @@ class HomiHouseRepository {
     if (_client!.auth.currentUser == null) {
       return null;
     }
-    return _call('my_homi_house');
+    try {
+      return await _call('my_homi_house');
+    } on HomiHouseFailure catch (error) {
+      // No house yet, or the server part is not set up: show create / join
+      // instead of retrying forever.
+      debugPrint('my_homi_house: ${error.message}');
+      return null;
+    }
   }
 
   Future<HomiHouse?> view(String houseId) async {
@@ -201,6 +208,8 @@ final openHomiHousesProvider = FutureProvider.autoDispose
 /// One house by id, for the house page.
 final homiHouseProvider = FutureProvider.autoDispose.family<HomiHouse?, String>(
   (ref, id) => ref.watch(homiHouseRepositoryProvider).view(id),
+  // A missing or hidden house is an answer, not a reason to keep retrying.
+  retry: (_, _) => null,
 );
 
 /// Sample houses for the build with no server. Fictional people.
