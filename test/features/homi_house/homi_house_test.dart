@@ -109,4 +109,47 @@ void main() {
     expect(find.byKey(const Key('homi-add-bed-3')), findsOneWidget); // hall
     expect(find.byKey(const Key('homi-add-bed-4')), findsNothing); // kitchen
   });
+
+  testWidgets('an invited person shows on their bed as Invited', (
+    tester,
+  ) async {
+    final base = sampleOpenHouses().first;
+    final open = base.beds.firstWhere((b) => b.open);
+    final house = HomiHouse.fromJson({
+      'id': 'h',
+      'name': 'x',
+      'layout': '2bhk',
+      'city': 'Pune',
+      'owner_user_id': 'o',
+      'rooms': [
+        {
+          'id': 'r1',
+          'kind': 'bedroom',
+          'label': 'Bedroom 1',
+          'position': 1,
+          'x': 0,
+          'y': 0,
+          'w': 100,
+          'h': 50,
+          'beds': [
+            {'id': open.id, 'position': 1},
+          ],
+        },
+      ],
+      'invites': [
+        {'id': 'i1', 'bed_id': open.id, 'user_id': 'u9', 'name': 'Aditi Rao'},
+      ],
+    });
+    expect(house.inviteFor(open.id)?.firstName, 'Aditi');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(width: 360, child: HomiHousePlan(house: house)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Invited'), findsOneWidget);
+    expect(find.text('Open'), findsNothing);
+  });
 }

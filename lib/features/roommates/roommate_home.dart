@@ -14,6 +14,7 @@ import 'package:homizi/features/homi_house/homi_house_models.dart';
 import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
+import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 
@@ -41,6 +42,7 @@ class RoommateHome extends ConsumerWidget {
         const SizedBox(height: 18),
         _FindBar(city: city),
         const SizedBox(height: 20),
+        const HomiInvitesCard(padding: EdgeInsets.only(bottom: 8)),
         _MyHouseCard(house: mine.asData?.value),
         const SizedBox(height: 24),
         _Head(
