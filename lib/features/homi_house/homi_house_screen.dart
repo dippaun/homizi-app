@@ -79,8 +79,10 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
         house: house,
         bed: bed,
         mine: who != null && who.userId == me,
-        canTake: member && who == null,
+        canTake: member && who == null && house.bedOf(me) == null,
         canRemove: owner && _editing && who == null,
+        canInvite: member && who == null,
+        invite: who == null ? house.inviteFor(bed.id) : null,
       ),
     );
     if (!mounted || action == null) {
@@ -99,6 +101,27 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
         await _run(() => repo.removeBed(bed.id), done: 'Bed removed.');
       case 'ask':
         unawaited(context.push('/roommate/person/${house.ownerUserId}'));
+      case 'invite':
+        final person = await showHomiziSheet<HomiPerson>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const HomiInviteSearchSheet(),
+        );
+        if (person != null && mounted) {
+          await _run(
+            () => repo.invite(bed.id, person.userId),
+            done:
+                'Invite sent to ${person.name}. Their face shows here once they accept.',
+          );
+        }
+      case 'cancel_invite':
+        final invite = house.inviteFor(bed.id);
+        if (invite != null) {
+          await _run(
+            () => repo.cancelInvite(invite.id),
+            done: 'Invite taken back.',
+          );
+        }
     }
   }
 
@@ -382,6 +405,8 @@ class _BedSheet extends StatelessWidget {
     required this.mine,
     required this.canTake,
     required this.canRemove,
+    this.canInvite = false,
+    this.invite,
   });
 
   final HomiHouse house;
@@ -389,6 +414,8 @@ class _BedSheet extends StatelessWidget {
   final bool mine;
   final bool canTake;
   final bool canRemove;
+  final bool canInvite;
+  final HomiInvite? invite;
 
   @override
   Widget build(BuildContext context) {
@@ -423,7 +450,11 @@ class _BedSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      who == null ? 'Open bed' : (mine ? 'Your bed' : who.name),
+                      who == null
+                          ? (invite != null
+                                ? '${invite!.name} is invited'
+                                : 'Open bed')
+                          : (mine ? 'Your bed' : who.name),
                       style: const TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 18,
@@ -453,13 +484,30 @@ class _BedSheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop('leave_bed'),
               child: const Text('Leave this bed'),
             ),
+          if (canInvite && invite == null) ...[
+            FilledButton.icon(
+              key: const Key('homi-bed-invite'),
+              onPressed: () => Navigator.of(context).pop('invite'),
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+              label: const Text('Add a roommate to this bed'),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (canInvite && invite != null) ...[
+            OutlinedButton(
+              key: const Key('homi-bed-cancel-invite'),
+              onPressed: () => Navigator.of(context).pop('cancel_invite'),
+              child: Text('Take back ${invite!.firstName}\'s invite'),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (canTake)
-            FilledButton(
+            OutlinedButton(
               key: const Key('homi-bed-take'),
               onPressed: () => Navigator.of(context).pop('take'),
               child: const Text('This is my bed'),
             ),
-          if (who == null && !canTake && !canRemove)
+          if (who == null && !canTake && !canRemove && !canInvite)
             FilledButton(
               key: const Key('homi-bed-ask'),
               onPressed: () => Navigator.of(context).pop('ask'),
@@ -665,6 +713,157 @@ class _Message extends StatelessWidget {
               text,
               textAlign: TextAlign.center,
               style: const TextStyle(color: HomiziColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Search HOMIZI people by name and pick one to invite for a bed.
+class HomiInviteSearchSheet extends ConsumerStatefulWidget {
+  const HomiInviteSearchSheet({super.key});
+
+  @override
+  ConsumerState<HomiInviteSearchSheet> createState() =>
+      _HomiInviteSearchSheetState();
+}
+
+class _HomiInviteSearchSheetState extends ConsumerState<HomiInviteSearchSheet> {
+  final _query = TextEditingController();
+  Timer? _wait;
+  var _results = <HomiPerson>[];
+  var _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _changed(String text) {
+    _wait?.cancel();
+    _wait = Timer(
+      const Duration(milliseconds: 350),
+      () => unawaited(_search(text)),
+    );
+  }
+
+  Future<void> _search(String text) async {
+    if (text.trim().length < 2) {
+      setState(() {
+        _results = [];
+        _error = null;
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final found = await ref
+          .read(homiHouseRepositoryProvider)
+          .searchPeople(text);
+      if (mounted && _query.text == text) {
+        setState(() {
+          _results = found;
+          _busy = false;
+          _error = found.isEmpty
+              ? 'Nobody on HOMIZI by that name, or they are already in a house.'
+              : null;
+        });
+      }
+    } on HomiHouseFailure catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = error.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: Column(
+          key: const Key('homi-invite-sheet'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Add a roommate',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: HomiziColors.ink,
+              ),
+            ),
+            const Text(
+              'Search by name. They get an invite and show on this bed once they accept.',
+              style: TextStyle(color: HomiziColors.muted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('homi-invite-search'),
+              controller: _query,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              onChanged: _changed,
+              decoration: InputDecoration(
+                hintText: 'Name on HOMIZI',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: HomiziColors.muted),
+                ),
+              ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final person in _results)
+                    ListTile(
+                      key: Key('homi-invite-person-${person.userId}'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: PersonPhoto(
+                        name: person.name,
+                        photoRef: person.avatarPath,
+                        diameter: 42,
+                      ),
+                      title: Text(person.name),
+                      subtitle: person.city == null ? null : Text(person.city!),
+                      trailing: FilledButton(
+                        onPressed: () => Navigator.of(context).pop(person),
+                        child: const Text('Invite'),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),

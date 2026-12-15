@@ -17,6 +17,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/home/best_pick.dart';
+import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
@@ -155,6 +156,9 @@ class _KitHomeState extends ConsumerState<KitHome> {
         const SizedBox(height: 18),
         const _SearchRow(),
         const SizedBox(height: 20),
+        // Someone invited this person to their Homi House.
+        if (widget.signedIn)
+          const HomiInvitesCard(padding: EdgeInsets.only(bottom: 8)),
         if (widget.signedIn) const TodaysBestPick(),
         _Categories(kind: kind, onPick: _pick),
         const SizedBox(height: 20),

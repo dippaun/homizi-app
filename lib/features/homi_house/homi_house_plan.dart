@@ -189,6 +189,7 @@ class HomiHousePlan extends StatelessWidget {
           child: _Pin(
             key: Key('homi-pin-${bed.id}'),
             bed: bed,
+            invite: bed.open ? house.inviteFor(bed.id) : null,
             size: pin,
             compact: compact,
             mine:
@@ -298,6 +299,7 @@ class _BedShape extends StatelessWidget {
 class _Pin extends StatelessWidget {
   const _Pin({
     required this.bed,
+    this.invite,
     required this.size,
     required this.compact,
     required this.mine,
@@ -306,6 +308,9 @@ class _Pin extends StatelessWidget {
   });
 
   final HomiBed bed;
+
+  /// Someone asked to take this open bed (members see it).
+  final HomiInvite? invite;
   final double size;
   final bool compact;
   final bool mine;
@@ -334,7 +339,19 @@ class _Pin extends StatelessWidget {
           ),
         ],
       ),
-      child: who == null
+      child: who == null && invite != null
+          ? Opacity(
+              opacity: 0.6,
+              child: Padding(
+                padding: const EdgeInsets.all(1),
+                child: PersonPhoto(
+                  name: invite!.name,
+                  photoRef: invite!.avatarPath,
+                  diameter: size - 2,
+                ),
+              ),
+            )
+          : who == null
           ? Icon(Icons.add, size: size * 0.55, color: HomiziColors.primary)
           : Padding(
               padding: const EdgeInsets.all(1),
@@ -362,7 +379,9 @@ class _Pin extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              who == null ? 'Open' : (mine ? 'You' : who.firstName),
+              who == null
+                  ? (invite != null ? 'Invited' : 'Open')
+                  : (mine ? 'You' : who.firstName),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -376,7 +395,9 @@ class _Pin extends StatelessWidget {
     );
     return Semantics(
       button: onTap != null,
-      label: who == null ? 'Open bed' : '${who.name}, bed',
+      label: who == null
+          ? (invite != null ? '${invite!.name} invited, bed' : 'Open bed')
+          : '${who.name}, bed',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

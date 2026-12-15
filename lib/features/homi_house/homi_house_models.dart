@@ -106,6 +106,7 @@ class HomiHouse {
     this.joinCode,
     this.listed = true,
     this.memberIds = const [],
+    this.invites = const [],
   });
 
   factory HomiHouse.fromJson(Map<String, dynamic> json) => HomiHouse(
@@ -132,6 +133,10 @@ class HomiHouse {
       for (final m in (json['members'] as List? ?? const []))
         if (m is Map && m['user_id'] != null) m['user_id'].toString(),
     ],
+    invites: [
+      for (final i in (json['invites'] as List? ?? const []))
+        if (i is Map) HomiInvite.fromJson(Map<String, dynamic>.from(i)),
+    ],
   );
 
   final String id;
@@ -147,6 +152,18 @@ class HomiHouse {
   final bool listed;
   final List<HomiRoom> rooms;
   final List<String> memberIds;
+
+  /// Pending invites (members only): who was asked for which bed.
+  final List<HomiInvite> invites;
+
+  HomiInvite? inviteFor(String bedId) {
+    for (final i in invites) {
+      if (i.bedId == bedId) {
+        return i;
+      }
+    }
+    return null;
+  }
 
   List<HomiBed> get beds => [for (final r in rooms) ...r.beds];
   int get bedsTotal => beds.length;
@@ -168,6 +185,85 @@ class HomiHouse {
     }
     return null;
   }
+}
+
+/// Someone a member asked to take a bed. Not in the house yet.
+class HomiInvite {
+  const HomiInvite({
+    required this.id,
+    required this.bedId,
+    required this.userId,
+    required this.name,
+    this.avatarPath,
+  });
+
+  factory HomiInvite.fromJson(Map<String, dynamic> json) => HomiInvite(
+    id: json['id']?.toString() ?? '',
+    bedId: json['bed_id']?.toString() ?? '',
+    userId: json['user_id']?.toString() ?? '',
+    name: (json['name']?.toString() ?? '').trim(),
+    avatarPath: (json['avatar_path']?.toString() ?? '').trim().isEmpty
+        ? null
+        : json['avatar_path'].toString().trim(),
+  );
+
+  final String id;
+  final String bedId;
+  final String userId;
+  final String name;
+  final String? avatarPath;
+
+  String get firstName => name.split(RegExp(r'\s+')).first;
+}
+
+/// An invite waiting for the signed-in person.
+class HomiIncomingInvite {
+  const HomiIncomingInvite({
+    required this.id,
+    required this.house,
+    required this.fromName,
+    this.room,
+    this.fromAvatarPath,
+  });
+
+  factory HomiIncomingInvite.fromJson(Map<String, dynamic> json) =>
+      HomiIncomingInvite(
+        id: json['id']?.toString() ?? '',
+        room: json['room']?.toString(),
+        fromName: json['from_name']?.toString() ?? 'A Homizi member',
+        fromAvatarPath: json['from_avatar_path']?.toString(),
+        house: HomiHouse.fromJson(
+          Map<String, dynamic>.from(json['house'] as Map? ?? const {}),
+        ),
+      );
+
+  final String id;
+  final String? room;
+  final String fromName;
+  final String? fromAvatarPath;
+  final HomiHouse house;
+}
+
+/// A HOMIZI person found by name, to invite.
+class HomiPerson {
+  const HomiPerson({
+    required this.userId,
+    required this.name,
+    this.avatarPath,
+    this.city,
+  });
+
+  factory HomiPerson.fromJson(Map<String, dynamic> json) => HomiPerson(
+    userId: json['user_id']?.toString() ?? '',
+    name: (json['name']?.toString() ?? '').trim(),
+    avatarPath: json['avatar_path']?.toString(),
+    city: json['city']?.toString(),
+  );
+
+  final String userId;
+  final String name;
+  final String? avatarPath;
+  final String? city;
 }
 
 const homiLayouts = ['1rk', '1bhk', '2bhk', '3bhk', '4bhk'];

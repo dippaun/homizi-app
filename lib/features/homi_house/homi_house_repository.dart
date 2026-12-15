@@ -186,7 +186,91 @@ class HomiHouseRepository {
   }
 
   Future<HomiHouse?> _sampleEdit() async => _sampleMine;
+
+  /// HOMIZI people whose name matches [query] (2 letters or more).
+  Future<List<HomiPerson>> searchPeople(String query) async {
+    final q = query.trim();
+    if (q.length < 2) {
+      return const [];
+    }
+    if (_sample) {
+      return [
+        for (final (id, name) in const [
+          ('s-aditi', 'Aditi Rao'),
+          ('s-kabir', 'Kabir Shah'),
+          ('s-meera', 'Meera Iyer'),
+        ])
+          if (name.toLowerCase().contains(q.toLowerCase()))
+            HomiPerson(userId: id, name: name, city: 'Pune'),
+      ];
+    }
+    try {
+      final raw = await _client!.rpc<dynamic>(
+        'search_homi_people',
+        params: {'p_query': q, 'p_limit': 20},
+      );
+      return [
+        if (raw is List)
+          for (final row in raw)
+            if (row is Map) HomiPerson.fromJson(Map<String, dynamic>.from(row)),
+      ];
+    } on PostgrestException catch (error) {
+      throw HomiHouseFailure(_say(error));
+    }
+  }
+
+  Future<HomiHouse?> invite(String bedId, String userId) => _sample
+      ? _sampleEdit()
+      : _call('homi_invite', {'p_bed': bedId, 'p_user': userId});
+
+  Future<HomiHouse?> cancelInvite(String inviteId) => _sample
+      ? _sampleEdit()
+      : _call('homi_cancel_invite', {'p_invite': inviteId});
+
+  /// Invites waiting for the signed-in person.
+  Future<List<HomiIncomingInvite>> myInvites() async {
+    if (_sample || _client!.auth.currentUser == null) {
+      return const [];
+    }
+    try {
+      final raw = await _client!.rpc<dynamic>('my_homi_invites');
+      return [
+        if (raw is List)
+          for (final row in raw)
+            if (row is Map)
+              HomiIncomingInvite.fromJson(Map<String, dynamic>.from(row)),
+      ];
+    } on Object catch (error) {
+      debugPrint('my_homi_invites: $error');
+      return const [];
+    }
+  }
+
+  /// Accept (join and take the bed) or decline an invite.
+  Future<HomiHouse?> respond(String inviteId, {required bool accept}) async {
+    if (_sample) {
+      return null;
+    }
+    try {
+      final raw = await _client!.rpc<dynamic>(
+        'respond_homi_invite',
+        params: {'p_invite': inviteId, 'p_accept': accept},
+      );
+      return raw is Map
+          ? HomiHouse.fromJson(Map<String, dynamic>.from(raw))
+          : null;
+    } on PostgrestException catch (error) {
+      throw HomiHouseFailure(_say(error));
+    }
+  }
 }
+
+/// Homi House invites waiting for the signed-in person.
+final myHomiInvitesProvider =
+    FutureProvider.autoDispose<List<HomiIncomingInvite>>((ref) {
+      ref.watch(sessionProvider.select((s) => s.userId));
+      return ref.watch(homiHouseRepositoryProvider).myInvites();
+    });
 
 final homiHouseRepositoryProvider = Provider<HomiHouseRepository>(
   (ref) => HomiHouseRepository(),
