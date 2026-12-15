@@ -25,6 +25,7 @@ import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
 import 'package:homizi/features/quality/quality_card.dart';
+import 'package:homizi/features/registration/plan_stepper.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -1120,36 +1121,39 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     switch (label) {
       case 'Log out':
         unawaited(confirmLogOut(context, ref));
-      case 'Switch role':
+      case 'Switch role' || 'Role':
+        // Role is changed in its own small picker, never the sign-up pages.
         unawaited(_switchRole());
+      case 'About me':
+        final facts = _facts;
+        if (facts != null) {
+          unawaited(_editAbout(facts));
+        }
       default:
-        final role = _facts?.role.wire ?? 'tenant';
-        final wire = role == 'owner'
-            ? 'owner'
-            : role == 'broker'
-            ? 'broker'
-            : role == 'pg'
-            ? 'pg_owner'
-            : 'tenant';
-        unawaited(
-          context
-              .push(
-                Uri(
-                  path: RoutePaths.registerPlan,
-                  queryParameters: {
-                    'role': wire,
-                    'after': 'profile',
-                    'focus': label,
-                  },
-                ).toString(),
-              )
-              .then((_) {
-                if (mounted) {
-                  setState(() => _loading = true);
-                  unawaited(_load());
-                }
-              }),
-        );
+        // Every other row: one popup with only that question, then back here.
+        unawaited(_editRow(label));
+    }
+  }
+
+  /// Opens the popup for one Profile row and reloads the page if it saved.
+  Future<void> _editRow(String? label) async {
+    final role = _facts?.role.wire ?? 'tenant';
+    final wire = role == 'owner'
+        ? 'owner'
+        : role == 'broker'
+        ? 'broker'
+        : role == 'pg'
+        ? 'pg_owner'
+        : 'tenant';
+    final saved = await showProfileEditSheet(
+      context,
+      ref,
+      role: wire,
+      focus: label,
+    );
+    if (saved && mounted) {
+      setState(() => _loading = true);
+      unawaited(_load());
     }
   }
 
@@ -1232,13 +1236,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
       return;
     }
+    // The new role's own questions that still have no answer open in the
+    // same popup (nothing opens when they are all answered).
     final plan = switch (picked) {
       'owner' => 'owner',
       'pg' => 'pg_owner',
       'broker' => 'broker',
       _ => 'tenant',
     };
-    await context.push('${RoutePaths.registerPlan}?role=$plan&after=profile');
+    await showProfileEditSheet(context, ref, role: plan);
     if (mounted) {
       setState(() => _loading = true);
       unawaited(_load());

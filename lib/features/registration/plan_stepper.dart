@@ -42,6 +42,7 @@ class PlanStepper extends StatefulWidget {
     this.areaCity,
     this.standaloneEdit = false,
     this.onLeaveEdit,
+    this.sheet = false,
     super.key,
   });
 
@@ -73,6 +74,11 @@ class PlanStepper extends StatefulWidget {
 
   /// Leaves a standalone edit back to where it started.
   final VoidCallback? onLeaveEdit;
+
+  /// Shown inside a bottom sheet opened from a Profile row: one compact
+  /// popup with only the tapped question and a Save button, never the
+  /// sign-up page around it. Implies [standaloneEdit].
+  final bool sheet;
 
   @override
   State<PlanStepper> createState() => _PlanStepperState();
@@ -703,6 +709,26 @@ class _PlanStepperState extends State<PlanStepper> {
   @override
   Widget build(BuildContext context) {
     final plan = _plan;
+    if (widget.sheet && (_loading || plan == null)) {
+      return SizedBox(
+        key: const Key('plan-sheet-wait'),
+        height: 180,
+        child: Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    homiziText(
+                      context,
+                      _loadError ?? 'The questions could not be loaded.',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+        ),
+      );
+    }
     if (_loading) {
       return const Scaffold(
         key: Key('plan-stepper-loading'),
@@ -764,7 +790,7 @@ class _PlanStepperState extends State<PlanStepper> {
               ),
             ],
             const SizedBox(height: 16),
-            for (final field in _cityFirst(step.fields)) ...[
+            for (final field in _sheetFields(step)) ...[
               _field(field),
               const SizedBox(height: 8),
             ],
@@ -780,12 +806,40 @@ class _PlanStepperState extends State<PlanStepper> {
     );
   }
 
+  /// The questions a step shows. In a Profile popup that is only the tapped
+  /// question, plus any question on the step that still has no saved answer
+  /// or has an error, so Save never fails on a field the person cannot see.
+  List<RegistrationField> _sheetFields(RegistrationStep step) {
+    final all = _cityFirst(step.fields);
+    if (!widget.sheet) {
+      return all;
+    }
+    final want = (widget.focusLabel ?? '').trim().toLowerCase();
+    if (want.isEmpty) {
+      return all;
+    }
+    final mapped = _profileRowFields[want] ?? const <String>[];
+    bool focused(RegistrationField field) =>
+        mapped.contains(field.key) || field.label.trim().toLowerCase() == want;
+    final picked = [
+      for (final field in all)
+        if (focused(field) ||
+            field.state != 'answered' && field.required ||
+            _errors.containsKey(field.key))
+          field,
+    ];
+    return picked.isEmpty ? all : picked;
+  }
+
   Widget _frame({
     required RegistrationPlan plan,
     required String title,
     required double progress,
     required Widget body,
   }) {
+    if (widget.sheet) {
+      return _sheetFrame(plan: plan, body: body);
+    }
     final count = plan.steps.isEmpty ? 1 : plan.steps.length;
     final index = plan.steps.isEmpty ? 0 : _index.clamp(0, count - 1);
     final label = 'Step ${index + 1} of $count';
@@ -858,6 +912,65 @@ class _PlanStepperState extends State<PlanStepper> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// One compact popup: the question, then Save. Close returns to Profile
+  /// without saving.
+  Widget _sheetFrame({required RegistrationPlan plan, required Widget body}) {
+    final media = MediaQuery.of(context);
+    return Padding(
+      key: const Key('plan-sheet'),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                key: const Key('plan-sheet-close'),
+                tooltip: homiziText(context, 'Close'),
+                onPressed: _saving ? null : _back,
+                icon: const Icon(Icons.close, color: HomiziColors.ink),
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: body,
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    key: const Key('plan-continue'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HomiziColors.primary,
+                      foregroundColor: HomiziColors.white,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                      ),
+                    ),
+                    onPressed: _saving ? null : () => unawaited(_continue()),
+                    child: Text(
+                      homiziText(context, _saving ? 'Saving' : 'Save'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1380,6 +1493,113 @@ class _PlanStepperState extends State<PlanStepper> {
   }
 }
 
+/// After `submit_role_registration` returned ok: the server now says this
+/// account is registered, so the app drops its earlier "needs finish" and
+/// reloads what depends on the answers.
+void noteRegistrationConfirmed(
+  WidgetRef ref,
+  String wire,
+  RegistrationPlan plan,
+) {
+  ref.read(registrationBypassProvider.notifier).markDone();
+  ref.invalidate(registrationGateProvider);
+  ref
+    ..invalidate(ownLookingForProvider)
+    ..invalidate(flatmateSearchAnswerProvider);
+  // The bypass above skips the gate, and the gate is what loads the saved
+  // role. Without this a new owner, broker or PG owner landed on the seeker
+  // Home and footer until Profile was opened.
+  final appWire = homiziWireForRegistrationRole(wire);
+  if (appWire != null) {
+    ref.read(sessionProvider.notifier).noteSavedRole(appWire);
+  }
+  if (wire == 'tenant') {
+    // "Find me as a flatmate" decides whether the roommate card is visible,
+    // so a change in either direction is saved.
+    final shown = plan.fieldByKey('discoverable_as_flatmate')?.shown;
+    if (shown is bool) {
+      unawaited(RegistrationRepository.setRoommateSeeker(shown));
+    }
+  }
+}
+
+/// Profile row edit: one popup with only that question and Save. Never opens
+/// the sign-up pages. With no [focus] (after a role switch) it asks only the
+/// questions the role still needs, in the same popup. Returns true when
+/// something was saved.
+Future<bool> showProfileEditSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required String role,
+  String? focus,
+}) async {
+  final wire = RegistrationCodec.registrationRole(role) ?? role;
+  final city = (focus ?? '').trim().toLowerCase() == 'city';
+  final saved = await showHomiziSheet<bool>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    backgroundColor: HomiziColors.white,
+    builder: (sheet) {
+      void close(bool done) {
+        if (Navigator.of(sheet).canPop()) {
+          Navigator.of(sheet).pop(done);
+        }
+      }
+
+      if (city) {
+        // The city comes from the device location; the same location
+        // question opens inside the popup.
+        return SizedBox(
+          key: const Key('profile-city-sheet'),
+          height: MediaQuery.of(sheet).size.height * 0.85,
+          child: ProfileCityEdit(
+            readCity: () =>
+                readCityFromLocation(ref.read(locationServiceProvider)),
+            saveCity: (value) async {
+              await RegistrationRepository.saveLocationCity(value, wire);
+            },
+            onLeave: () => close(true),
+            locationSupported: kIsWeb,
+          ),
+        );
+      }
+      return PlanStepper(
+        key: ValueKey('profile-edit-$wire-${focus ?? ''}'),
+        sheet: true,
+        standaloneEdit: true,
+        focusLabel: focus,
+        onLeaveEdit: () => close(false),
+        load: () async {
+          final raw = await RegistrationRepository.plan(wire, refresh: true);
+          if (raw == null) {
+            throw RegistrationSaveException(
+              RegistrationRepository.lastPlanError ??
+                  'The questions could not be loaded.',
+            );
+          }
+          return registrationPlanFromJson(raw);
+        },
+        save: (key, value, accepted) async {
+          final raw = await RegistrationRepository.saveAnswer(
+            role: wire,
+            fieldKey: key,
+            value: value,
+            acceptedDefault: accepted,
+          );
+          return registrationPlanFromJson(raw);
+        },
+        submit: () => RegistrationRepository.submitRegistration(wire),
+        onConfirmed: (plan) {
+          noteRegistrationConfirmed(ref, wire, plan);
+          close(true);
+        },
+      );
+    },
+  );
+  return saved ?? false;
+}
+
 /// Loads the live plan for [role] and finishes on the existing confirmation.
 class RegistrationPlanScreen extends ConsumerWidget {
   const RegistrationPlanScreen({required this.role, super.key});
@@ -1467,25 +1687,7 @@ class RegistrationPlanScreen extends ConsumerWidget {
       },
       submit: () => RegistrationRepository.submitRegistration(wire),
       onConfirmed: (plan) {
-        // submit_role_registration returned ok, so the server now says this
-        // account is registered. Drop the gate's earlier "needs finish".
-        ref.read(registrationBypassProvider.notifier).markDone();
-        ref.invalidate(registrationGateProvider);
-        ref
-          ..invalidate(ownLookingForProvider)
-          ..invalidate(flatmateSearchAnswerProvider);
-        // The bypass above skips the gate, and the gate is what loads the
-        // saved role. Without this a new owner, broker or PG owner landed
-        // on the seeker Home and footer until Profile was opened.
-        final appWire = homiziWireForRegistrationRole(wire);
-        if (appWire != null) {
-          ref.read(sessionProvider.notifier).noteSavedRole(appWire);
-        }
-        if (wire == 'tenant' &&
-            plan.fieldByKey('discoverable_as_flatmate')?.shown == true) {
-          // A yes to "find me as a flatmate" makes the card visible.
-          unawaited(RegistrationRepository.setRoommateSeeker(true));
-        }
+        noteRegistrationConfirmed(ref, wire, plan);
         final after = GoRouterState.of(context).uri.queryParameters['after'];
         if (after == 'post' && wire == 'owner') {
           final answer = plan.fieldByKey('owner_accurate_matching')?.shown;

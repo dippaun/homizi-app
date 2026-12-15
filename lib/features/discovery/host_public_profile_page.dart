@@ -22,6 +22,7 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_deep_page.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 
@@ -1323,6 +1324,29 @@ class ListingPersonProfile extends ConsumerWidget {
         graph != null &&
         graph.live &&
         graph.matchedWith(listing.hostUserId, city);
+    // Only this person's own live homes: never the viewer's listings.
+    final selfId = ref.watch(sessionProvider).userId ?? '';
+    final homes = [
+      for (final home in hostHomes(
+        ref.watch(discoveryProvider).listings,
+        listing,
+      ))
+        if (home.hostUserId == listing.hostUserId &&
+            (selfId.isEmpty || home.hostUserId != selfId))
+          OwnerListing(
+            id: home.id,
+            title: home.title,
+            locality: home.locality,
+            city: home.city,
+            rentInr: home.rentInr,
+            status: 'published',
+            chip: 'live',
+            views: 0,
+            saves: 0,
+            interests: 0,
+            visitRequests: 0,
+          ),
+    ];
     return Scaffold(
       backgroundColor: HomiziColors.soft,
       appBar: AppBar(
@@ -1340,21 +1364,7 @@ class ListingPersonProfile extends ConsumerWidget {
               city: listing.city,
               photoRef: listing.hostAvatarUrl,
               role: 'owner',
-              homes: [
-                OwnerListing(
-                  id: listing.id,
-                  title: listing.title,
-                  locality: listing.locality,
-                  city: listing.city,
-                  rentInr: listing.rentInr,
-                  status: 'published',
-                  chip: 'live',
-                  views: 0,
-                  saves: 0,
-                  interests: 0,
-                  visitRequests: 0,
-                ),
-              ],
+              homes: homes,
               matched: matched,
               onLike: () => unawaited(_likePerson(context, ref, listing)),
               onMessage: () => unawaited(

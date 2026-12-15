@@ -30,7 +30,15 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
 
   @override
   Future<SocialSnapshot> build() async {
-    ref.watch(sessionProvider.select((session) => session.userId));
+    // Rebuild when the session becomes ready too, not only when the user id
+    // appears. The id arrives first; a read made before the session was
+    // ready returned the empty, not-live graph and was never retried, so
+    // Likes showed the phone's own list instead of the database.
+    ref.watch(
+      sessionProvider.select(
+        (session) => (session.userId, session.phase == SessionPhase.ready),
+      ),
+    );
     ref.watch(appConfigProvider);
     ref.watch(forceDemoModeProvider);
     _resume ??= ResumeRefresh(() {
@@ -399,22 +407,35 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
       return {};
     }
     final client = Supabase.instance.client;
-    final profiles = await client
-        .from('member_profile')
-        .select('user_id, public_name, avatar_path, current_city')
-        .inFilter('user_id', wanted);
-    final accounts = await client
-        .from('profiles')
-        .select('user_id, display_name, avatar_path')
-        .inFilter('user_id', wanted);
+    // Each read stands alone: one table that cannot be read must not drop
+    // the whole live likes graph back to the phone's own list.
+    Future<Object?> read(String table, String columns) async {
+      try {
+        return await client
+            .from(table)
+            .select(columns)
+            .inFilter('user_id', wanted);
+      } on Object {
+        return const <Object?>[];
+      }
+    }
+
+    final profiles = await read(
+      'member_profile',
+      'user_id, public_name, avatar_path, current_city',
+    );
+    final accounts = await read(
+      'profiles',
+      'user_id, display_name, avatar_path',
+    );
     final accountById = <String, Map<String, dynamic>>{
       for (final raw in _rows(accounts))
         if (wanted.contains(_text(raw['user_id']))) _text(raw['user_id']): raw,
     };
-    final cards = await client
-        .from('roommate_card')
-        .select('user_id, public_name, avatar_path, city')
-        .inFilter('user_id', wanted);
+    final cards = await read(
+      'roommate_card',
+      'user_id, public_name, avatar_path, city',
+    );
     final cardById = <String, Map<String, dynamic>>{
       for (final raw in _rows(cards))
         if (wanted.contains(_text(raw['user_id']))) _text(raw['user_id']): raw,
@@ -486,10 +507,16 @@ class SocialGraphController extends AsyncNotifier<SocialSnapshot> {
       return {};
     }
     final client = Supabase.instance.client;
-    final rows = await client
-        .from('properties')
-        .select('id, title, locality, city, rent_inr, host_user_id')
-        .inFilter('id', wanted);
+    Object? rows;
+    try {
+      rows = await client
+          .from('properties')
+          .select('id, title, locality, city, rent_inr, host_user_id')
+          .inFilter('id', wanted);
+    } on Object {
+      // Likes still show from their interest rows without the home details.
+      rows = const <Object?>[];
+    }
     final homes = <String, SocialHome>{};
     for (final raw in _rows(rows)) {
       final home = _homeFrom(raw);
