@@ -179,10 +179,7 @@ class SupabaseExploreGateway implements ExploreGateway {
           .eq('user_id', user.id)
           .order('updated_at', ascending: false),
     );
-    final parsed = [
-      for (final raw in rows)
-        if (_saved(_map(raw)) case final search?) search,
-    ];
+    final parsed = [for (final raw in rows) ?_saved(_map(raw))];
     // All new-home counts at once, not one after another.
     final counts = await Future.wait([
       for (final search in parsed)
