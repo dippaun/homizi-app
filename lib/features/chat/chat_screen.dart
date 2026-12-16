@@ -166,11 +166,64 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       setState(() => _note = ThreadCopy.contactRejected);
       return;
     }
-    await _run(
-      () => ref.read(threadGatewayProvider).send(widget.matchId, text),
-      clearComposer: true,
-      analyticsEvent: 'message_sent',
+    if (text.trim().isEmpty) {
+      return;
+    }
+    // Show the message straight away, the way a chat app does. The server
+    // copy replaces it when the send returns; a failed send takes it out and
+    // puts the words back in the box.
+    final pending = ChatMessage(
+      id: 'pending-${DateTime.now().microsecondsSinceEpoch}',
+      senderId: '',
+      body: displayMessageBody(text),
+      createdAt: DateTime.now(),
+      mine: true,
     );
+    setState(() {
+      _thread = _thread.withMessage(pending);
+      _note = null;
+    });
+    _body.clear();
+    _jumpToEnd();
+    try {
+      final thread = await ref
+          .read(threadGatewayProvider)
+          .send(widget.matchId, text);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _thread = thread;
+        _note = thread.note;
+      });
+      unawaited(_acknowledge());
+      _jumpToEnd();
+      _bindLive();
+      unawaited(
+        ref
+            .read(analyticsGatewayProvider)
+            .log('message_sent', properties: {'match_id': widget.matchId}),
+      );
+    } on ThreadFailure catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _thread = ThreadSnapshot(
+          conversationId: _thread.conversationId,
+          messages: [
+            for (final message in _thread.messages)
+              if (message.id != pending.id) message,
+          ],
+          visits: _thread.visits,
+          note: _thread.note,
+        );
+        _note = error.message;
+      });
+      if (_body.text.isEmpty) {
+        _body.text = text;
+      }
+    }
   }
 
   Future<void> _requestVisit() async {
@@ -210,11 +263,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Future<void> _run(
-    Future<ThreadSnapshot> Function() action, {
-    bool clearComposer = false,
-    String? analyticsEvent,
-  }) async {
+  Future<void> _run(Future<ThreadSnapshot> Function() action) async {
     setState(() => _busy = true);
     try {
       final thread = await action();
@@ -226,19 +275,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _note = thread.note;
         _busy = false;
       });
-      if (clearComposer) {
-        _body.clear();
-        unawaited(_acknowledge());
-        _jumpToEnd();
-      }
       _bindLive();
-      if (analyticsEvent != null) {
-        unawaited(
-          ref
-              .read(analyticsGatewayProvider)
-              .log(analyticsEvent, properties: {'match_id': widget.matchId}),
-        );
-      }
     } on ThreadFailure catch (error) {
       if (!mounted) {
         return;

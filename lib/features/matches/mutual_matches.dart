@@ -44,7 +44,9 @@ final matchRealtimeProvider = Provider<void>((ref) {
   }
   final channel = client.channel('homizi-mutual-matches');
   void refresh() {
-    unawaited(ref.read(discoveryProvider.notifier).refresh());
+    // Quiet and shared with other changes, so Saved and Matches never flip
+    // to a loading screen because of your own like.
+    ref.read(discoveryProvider.notifier).refreshQuietly();
   }
 
   channel

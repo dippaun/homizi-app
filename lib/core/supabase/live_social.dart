@@ -13,14 +13,63 @@ const liveSocialTables = <String>[
 
 /// Emits when one of [liveSocialTables] changes.
 ///
-/// Uses the Supabase row stream, which listens on a realtime channel. A table
-/// that is not in the publication yet, or a project that has not been migrated,
-/// produces no events and does not surface an error to the screen.
+/// Listens on one realtime channel for row changes only. The older row stream
+/// first downloaded every visible row of all four tables (every published
+/// home, every message) just to learn that nothing had changed yet, and did
+/// it once per screen that listened. Every listener now shares one channel
+/// and nothing is downloaded until a row changes. A table that is not in the
+/// publication yet produces no events and no error on screen.
 Stream<void> openLiveSocialChanges(SupabaseClient client) {
-  return liveTableChanges([
-    for (final table in liveSocialTables)
-      () => client.from(table).stream(primaryKey: ['id']),
-  ]);
+  final shared = _sharedLive[client];
+  if (shared != null) {
+    return shared;
+  }
+  final stream = _liveChannelChanges(client);
+  _sharedLive[client] = stream;
+  return stream;
+}
+
+final Expando<Stream<void>> _sharedLive = Expando('liveSocial');
+var _liveChannelSerial = 0;
+
+Stream<void> _liveChannelChanges(SupabaseClient client) {
+  final controller = StreamController<void>.broadcast();
+  RealtimeChannel? channel;
+  controller.onListen = () {
+    try {
+      final opened = client.channel(
+        'homizi-live-social-${_liveChannelSerial++}',
+      );
+      for (final table in liveSocialTables) {
+        opened.onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: table,
+          callback: (_) {
+            if (!controller.isClosed) {
+              controller.add(null);
+            }
+          },
+        );
+      }
+      opened.subscribe();
+      channel = opened;
+    } on Object {
+      // Realtime is unavailable; screens still load on open and on resume.
+    }
+  };
+  controller.onCancel = () async {
+    final open = channel;
+    channel = null;
+    if (open != null) {
+      try {
+        await client.removeChannel(open);
+      } on Object {
+        // Already closed.
+      }
+    }
+  };
+  return controller.stream;
 }
 
 /// Merges row streams into one change signal, opened on first listen.

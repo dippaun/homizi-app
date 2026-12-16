@@ -24,10 +24,20 @@ class SupabaseNotificationGateway implements NotificationGateway {
   @override
   Future<InboxSnapshot> markAllRead() async {
     final current = await _fetch();
-    for (final item in current) {
-      if (item.unread) {
-        await _mark(item.id);
-      }
+    final unread = [
+      for (final item in current)
+        if (item.unread) item.id,
+    ];
+    if (unread.isNotEmpty) {
+      // One update for every unread notice, not one round trip each.
+      _requireUser();
+      final patch = notificationReadPatch(DateTime.now().toUtc());
+      await _guard(
+        () => _client
+            .from('notifications')
+            .update(patch)
+            .inFilter('id', unread),
+      );
     }
     return InboxSnapshot(items: await _fetch(), note: InboxCopy.serverMarked);
   }

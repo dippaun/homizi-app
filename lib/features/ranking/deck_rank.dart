@@ -152,12 +152,28 @@ Map<String, DeckRank>? _watchRanks(
   if (query.ids.isEmpty) {
     return null;
   }
-  final ranks = ref.watch(deckRankProvider(query)).asData?.value;
-  if (ranks == null || ranks.isEmpty) {
+  final answered = ref.watch(deckRankProvider(query)).asData?.value;
+  if (answered != null && answered.isNotEmpty) {
+    _lastRanks[kind] = answered;
+    return answered;
+  }
+  // A swipe changes the id list, which asks deck_rank again. Until it
+  // answers, keep the last order for the cards still on the deck so the
+  // deck does not reshuffle and then jump back.
+  final last = _lastRanks[kind];
+  if (last == null) {
     return null;
   }
-  return ranks;
+  final wanted = query.ids.split(',').toSet();
+  final kept = {
+    for (final entry in last.entries)
+      if (wanted.contains(entry.key)) entry.key: entry.value,
+  };
+  return kept.isEmpty ? null : kept;
 }
+
+/// Last deck_rank answer per kind, used while a new list is being ranked.
+final Map<String, Map<String, DeckRank>> _lastRanks = {};
 
 /// Order keys for homes: the server's deck_rank when it answered, else the
 /// engine's own scores. Higher comes first. Only for sorting.
