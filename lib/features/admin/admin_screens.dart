@@ -163,6 +163,7 @@ class _ViewAs extends ConsumerWidget {
                 label: Text(role.label),
                 selected: preview?.role == role,
                 selectedColor: HomiziColors.accentWash,
+                labelStyle: const TextStyle(color: HomiziColors.ink),
                 onSelected: (_) {
                   ref.read(adminPreviewProvider.notifier).start(role);
                   context.go(RoutePaths.home);
