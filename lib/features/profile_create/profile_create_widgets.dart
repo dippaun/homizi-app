@@ -109,7 +109,7 @@ class ProfileCreateButton extends StatelessWidget {
         key: const Key('profile-create-continue'),
         style: FilledButton.styleFrom(
           backgroundColor: HomiziColors.accent,
-          foregroundColor: HomiziColors.ink,
+          foregroundColor: HomiziColors.onPrimary,
           disabledBackgroundColor: HomiziColors.accent.withValues(alpha: 0.5),
           disabledForegroundColor: HomiziColors.ink,
           shape: const RoundedRectangleBorder(

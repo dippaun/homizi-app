@@ -339,7 +339,7 @@ class ListingIdentityStep extends ConsumerWidget {
                   key: const Key('host-liveness'),
                   style: FilledButton.styleFrom(
                     backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.ink,
+                    foregroundColor: HomiziColors.onPrimary,
                   ),
                   onPressed: onLiveness,
                   child: Text(homiziText(context, 'I blinked')),

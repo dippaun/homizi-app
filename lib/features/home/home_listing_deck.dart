@@ -515,7 +515,7 @@ class _CaughtUp extends StatelessWidget {
                 key: const Key('home-swipe-see-all'),
                 style: FilledButton.styleFrom(
                   backgroundColor: HomiziColors.accent,
-                  foregroundColor: HomiziColors.ink,
+                  foregroundColor: HomiziColors.onPrimary,
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: onSeeAll,

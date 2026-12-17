@@ -240,7 +240,7 @@ abstract final class HomiziTheme {
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: HomiziColors.accent,
-        foregroundColor: HomiziColors.ink,
+        foregroundColor: HomiziColors.onPrimary,
       ),
       // Press shows a highlight colour change, no ripple (HomiziMotion).
       splashFactory: NoSplash.splashFactory,
@@ -421,7 +421,7 @@ abstract final class HomiziTheme {
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: HomiziColors.accent,
-        foregroundColor: HomiziColors.ink,
+        foregroundColor: HomiziColors.onPrimary,
       ),
       // Press shows a highlight colour change, no ripple (HomiziMotion).
       splashFactory: NoSplash.splashFactory,

@@ -461,7 +461,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         key: const Key('chat-send'),
                         style: FilledButton.styleFrom(
                           backgroundColor: HomiziColors.accent,
-                          foregroundColor: HomiziColors.ink,
+                          foregroundColor: HomiziColors.onPrimary,
                           disabledBackgroundColor: HomiziColors.accentDisabled,
                           disabledForegroundColor: HomiziColors.ink,
                           minimumSize: const Size(48, 48),

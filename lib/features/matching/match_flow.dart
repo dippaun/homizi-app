@@ -179,7 +179,7 @@ class _Step extends StatelessWidget {
         children: [
           CircleAvatar(
             backgroundColor: HomiziColors.accent,
-            foregroundColor: HomiziColors.ink,
+            foregroundColor: HomiziColors.onPrimary,
             radius: 14,
             child: Text(
               number,

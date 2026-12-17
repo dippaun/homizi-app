@@ -710,7 +710,7 @@ class _ChatBody extends StatelessWidget {
         key: const Key('seeker-chat-open'),
         style: FilledButton.styleFrom(
           backgroundColor: HomiziColors.accent,
-          foregroundColor: HomiziColors.ink,
+          foregroundColor: HomiziColors.onPrimary,
         ),
         onPressed: onOpen,
         child: Text(homiziText(context, 'Message & Connect')),
@@ -903,7 +903,7 @@ class _Actions extends StatelessWidget {
                   key: const Key('seeker-message'),
                   style: FilledButton.styleFrom(
                     backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.ink,
+                    foregroundColor: HomiziColors.onPrimary,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     textStyle: const TextStyle(fontSize: 12),
                   ),

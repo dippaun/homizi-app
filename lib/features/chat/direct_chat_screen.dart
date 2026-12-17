@@ -628,7 +628,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                           key: const Key('chat-send'),
                           style: FilledButton.styleFrom(
                             backgroundColor: HomiziColors.accent,
-                            foregroundColor: HomiziColors.ink,
+                            foregroundColor: HomiziColors.onPrimary,
                             minimumSize: const Size(48, 48),
                           ),
                           onPressed: _busy || _demoPerson

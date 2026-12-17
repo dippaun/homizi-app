@@ -222,7 +222,7 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
                   key: const Key('commute-reask-save'),
                   style: FilledButton.styleFrom(
                     backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.ink,
+                    foregroundColor: HomiziColors.onPrimary,
                   ),
                   onPressed: ready ? () => unawaited(_save()) : null,
                   child: Text(homiziText(context, 'Save')),

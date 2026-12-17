@@ -74,7 +74,7 @@ class SeekerConfirmScreen extends StatelessWidget {
                   key: const Key('seeker-confirm-next'),
                   style: FilledButton.styleFrom(
                     backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.ink,
+                    foregroundColor: HomiziColors.onPrimary,
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: onAction,
