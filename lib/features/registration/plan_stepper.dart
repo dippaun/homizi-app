@@ -185,6 +185,11 @@ class _PlanStepperState extends State<PlanStepper> {
     return null;
   }
 
+  // Sign-up always asks for a face photo. The server keeps it optional so
+  // older accounts and test fixtures still finish; the stepper insists.
+  bool _mustAnswer(RegistrationField field) =>
+      field.required || (field.key == 'avatar' && field.input == 'photo');
+
   Future<void> _load({required bool resume}) async {
     try {
       final plan = await widget.load();
@@ -303,7 +308,7 @@ class _PlanStepperState extends State<PlanStepper> {
       // A suggestion is not an answer. Optional ones are left blank.
       // Required ones wait until the person picks.
       if (!touched && field.state == 'prefilled') {
-        if (field.required) {
+        if (_mustAnswer(field)) {
           setState(() {
             _plan = plan;
             _saving = false;
@@ -314,7 +319,7 @@ class _PlanStepperState extends State<PlanStepper> {
         continue;
       }
       if (!touched && field.state != 'answered') {
-        if (field.required) {
+        if (_mustAnswer(field)) {
           setState(() {
             _plan = plan;
             _saving = false;

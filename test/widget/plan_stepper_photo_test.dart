@@ -21,7 +21,7 @@ RegistrationPlan _photoPlan({String state = 'empty', Object? value}) {
             label: 'Profile photo',
             help: 'A clear face photo builds trust',
             input: 'photo',
-            required: true,
+            required: false,
             state: state,
             value: value,
             options: const [],
