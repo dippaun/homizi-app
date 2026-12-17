@@ -56,6 +56,10 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
         return;
       }
       unawaited(ref.read(finderProvider.notifier).ensureLoaded());
+      // Read likes and matches from the database each time this tab opens,
+      // so a like made on another screen or by the other account shows here
+      // without a reload.
+      ref.invalidate(socialGraphProvider);
     });
   }
 

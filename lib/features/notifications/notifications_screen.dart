@@ -83,12 +83,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         return;
       }
       final live = await loadTenantLiveNotices(ref);
+      final dismissed = await loadDismissedLiveNotices(ref);
       if (!mounted || ticket != _ticket) {
         return;
       }
       setState(() {
         _inbox = inbox;
         _live = live;
+        _hiddenLive.addAll(dismissed);
         _loading = false;
         _error = null;
       });
@@ -172,7 +174,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final live = [
       for (final item in _live)
         if (!_hiddenLive.contains(item.id))
-          if (_filter == NoticeCategory.all) item,
+          if (_filter == NoticeCategory.all || item.category == _filter) item,
     ];
     final notices = [
       for (final notice in _inbox.items)
@@ -288,9 +290,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       for (final item in live)
                         _LiveTile(
                           notice: item,
-                          onDismiss: () => setState(() {
-                            _hiddenLive.add(item.id);
-                          }),
+                          onDismiss: () {
+                            setState(() => _hiddenLive.add(item.id));
+                            if (!item.demo) {
+                              // Saved to the account so it stays dismissed
+                              // on every device and after a reload.
+                              unawaited(dismissLiveNotice(ref, item.id));
+                            }
+                          },
+                          onOpen: item.route == null
+                              ? null
+                              : () => unawaited(context.push(item.route!)),
                         ),
                       for (final notice in today)
                         Dismissible(
@@ -366,10 +376,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 }
 
 class _LiveTile extends StatelessWidget {
-  const _LiveTile({required this.notice, required this.onDismiss});
+  const _LiveTile({required this.notice, required this.onDismiss, this.onOpen});
 
   final TenantLiveNotice notice;
   final VoidCallback onDismiss;
+
+  /// Opens the home, person, Likes or Chats this alert is about.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -388,75 +401,80 @@ class _LiveTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: HomiziColors.glassEdge),
         ),
+        clipBehavior: Clip.antiAlias,
         // UI kit (G4): one compact row: icon tile, title over the detail,
         // and a quiet Sample tag with Dismiss on the right.
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconTile(
-                icon: icon,
-                meaning: iconMeaning(icon),
-                label: notice.title,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: InkWell(
+          key: Key('open-live-${notice.id}'),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconTile(
+                  icon: icon,
+                  meaning: iconMeaning(icon),
+                  label: notice.title,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, notice.title),
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        homiziText(context, notice.detail),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.35,
+                          color: HomiziColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      homiziText(context, notice.title),
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: HomiziColors.ink,
+                    if (notice.demo)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8, top: 2),
+                        child: Text(
+                          homiziText(context, 'Sample'),
+                          style: const TextStyle(
+                            color: HomiziColors.muted,
+                            fontSize: 11.5,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      homiziText(context, notice.detail),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: HomiziColors.muted,
+                    TextButton(
+                      key: Key('dismiss-live-${notice.id}'),
+                      onPressed: onDismiss,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        foregroundColor: HomiziColors.primary,
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                      child: Text(homiziText(context, 'Dismiss')),
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (notice.demo)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, top: 2),
-                      child: Text(
-                        homiziText(context, 'Sample'),
-                        style: const TextStyle(
-                          color: HomiziColors.muted,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
-                  TextButton(
-                    key: Key('dismiss-live-${notice.id}'),
-                    onPressed: onDismiss,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(44, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      foregroundColor: HomiziColors.primary,
-                      textStyle: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: Text(homiziText(context, 'Dismiss')),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

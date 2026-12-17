@@ -1,7 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/notifications/domain/notice_category.dart';
+import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// A roommate notice says "good match" only at this score or above.
+const goodRoommateMatch = 70;
 
 /// A tenant alert built from listings, roommates, likes, and messages.
 class TenantLiveNotice {
@@ -11,6 +19,8 @@ class TenantLiveNotice {
     required this.detail,
     required this.createdAt,
     this.demo = false,
+    this.category = NoticeCategory.system,
+    this.route,
   });
 
   final String id;
@@ -18,6 +28,12 @@ class TenantLiveNotice {
   final String detail;
   final DateTime createdAt;
   final bool demo;
+
+  /// The inbox tab this alert belongs to (Matches, Homes, ...).
+  final NoticeCategory category;
+
+  /// Where a tap goes: the home, the person, Likes or Chats. Null for samples.
+  final String? route;
 }
 
 /// Sample alerts so the inbox can be tried before live rows exist.
@@ -30,6 +46,7 @@ List<TenantLiveNotice> demoTenantNotices() {
       detail: 'A home was just listed in a locality you prefer.',
       createdAt: now.subtract(const Duration(minutes: 12)),
       demo: true,
+      category: NoticeCategory.listings,
     ),
     TenantLiveNotice(
       id: 'demo-live-roommate',
@@ -37,6 +54,7 @@ List<TenantLiveNotice> demoTenantNotices() {
       detail: 'A roommate profile lines up with your budget and lifestyle.',
       createdAt: now.subtract(const Duration(hours: 2)),
       demo: true,
+      category: NoticeCategory.matches,
     ),
     TenantLiveNotice(
       id: 'demo-live-interest',
@@ -44,6 +62,7 @@ List<TenantLiveNotice> demoTenantNotices() {
       detail: 'Someone liked a home you saved.',
       createdAt: now.subtract(const Duration(hours: 5)),
       demo: true,
+      category: NoticeCategory.matches,
     ),
     TenantLiveNotice(
       id: 'demo-live-message',
@@ -51,6 +70,7 @@ List<TenantLiveNotice> demoTenantNotices() {
       detail: 'You have a new message on a match.',
       createdAt: now.subtract(const Duration(days: 1)),
       demo: true,
+      category: NoticeCategory.chat,
     ),
   ];
 }
@@ -71,7 +91,7 @@ Future<List<TenantLiveNotice>> loadTenantLiveNotices(WidgetRef ref) async {
       return demoTenantNotices();
     }
     live.addAll(await _postings(client, areas));
-    live.addAll(await _roommates(client, user.id));
+    live.addAll(await _roommates(ref, user.id));
     live.addAll(await _likes(client, user.id));
     live.addAll(await _messages(client, user.id));
   } on Object {
@@ -134,38 +154,48 @@ Future<List<TenantLiveNotice>> _postings(
         title: 'New posting in your area',
         detail: place.isEmpty ? title : '$title · $place',
         createdAt: _time(row['created_at']),
+        category: NoticeCategory.listings,
+        route: RoutePaths.listing(id),
       ),
     );
   }
   return notices.take(8).toList();
 }
 
-Future<List<TenantLiveNotice>> _roommates(
-  SupabaseClient client,
-  String userId,
-) async {
-  final raw = await client
-      .from('member_profile')
-      .select('user_id, public_name, occupation_type, active_roles')
-      .limit(12);
+/// Roommates the finder really scored as a good match for this account, in
+/// its city, that it has not liked or passed yet. Before this, any 12 member
+/// rows were listed as "good match" and a tap did nothing.
+Future<List<TenantLiveNotice>> _roommates(WidgetRef ref, String userId) async {
+  final finder = ref.read(finderProvider.notifier);
+  await finder.ensureLoaded();
+  final snapshot = ref.read(finderProvider);
+  if (snapshot.sample) {
+    return const [];
+  }
+  final city = ref.read(feedCityProvider).trim();
   final notices = <TenantLiveNotice>[];
-  for (final row in _rows(raw)) {
-    final id = _text(row['user_id']);
-    if (id.isEmpty || id == userId) {
+  for (final person in snapshot.suggestions) {
+    final seeker = person.seeker;
+    if (!isUuid(seeker.id) ||
+        seeker.id == userId ||
+        seeker.score < goodRoommateMatch ||
+        snapshot.interested.contains(seeker.id) ||
+        snapshot.passed.contains(seeker.id) ||
+        (city.isNotEmpty && !samePlaceCity(city, seeker.traits.city))) {
       continue;
     }
-    final name = _text(row['public_name'] ?? row['display_name']);
-    final job = _text(row['occupation']);
+    final name = seeker.name.trim();
     notices.add(
       TenantLiveNotice(
-        id: 'roommate-$id',
+        id: 'roommate-${seeker.id}',
         title: 'New roommate with a good match',
         detail: [
           if (name.isNotEmpty) name,
-          if (job.isNotEmpty) job,
-          if (name.isEmpty && job.isEmpty) 'A roommate profile is new',
+          '${seeker.score}% match',
         ].join(' · '),
         createdAt: DateTime.now().toUtc(),
+        category: NoticeCategory.matches,
+        route: RoutePaths.flatmatePerson(seeker.id),
       ),
     );
   }
@@ -198,6 +228,8 @@ Future<List<TenantLiveNotice>> _likes(
         title: 'New interest',
         detail: 'Someone liked a home.',
         createdAt: _time(row['created_at']),
+        category: NoticeCategory.matches,
+        route: RoutePaths.likes,
       ),
     );
   }
@@ -229,6 +261,8 @@ Future<List<TenantLiveNotice>> _messages(
         title: 'New message',
         detail: 'You have a new message.',
         createdAt: _time(row['created_at']),
+        category: NoticeCategory.chat,
+        route: RoutePaths.chats,
       ),
     );
   }
@@ -253,4 +287,52 @@ DateTime _time(Object? value) {
     return DateTime.tryParse(value)?.toUtc() ?? DateTime.now().toUtc();
   }
   return DateTime.now().toUtc();
+}
+
+/// Live alerts this account dismissed, from `notice_dismissals`. Empty when
+/// the table is not there yet or the read fails, so the inbox still opens.
+Future<Set<String>> loadDismissedLiveNotices(WidgetRef ref) async {
+  final config = ref.read(appConfigProvider);
+  if (!config.connectsToSupabase || ref.read(forceDemoModeProvider)) {
+    return const {};
+  }
+  try {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) {
+      return const {};
+    }
+    final raw = await client
+        .from('notice_dismissals')
+        .select('notice_key')
+        .eq('user_id', user.id)
+        .limit(1000);
+    return {
+      for (final row in _rows(raw))
+        if (_text(row['notice_key']).isNotEmpty) _text(row['notice_key']),
+    };
+  } on Object {
+    return const {};
+  }
+}
+
+/// Saves one dismissed live alert to the account.
+Future<void> dismissLiveNotice(WidgetRef ref, String noticeKey) async {
+  final config = ref.read(appConfigProvider);
+  if (!config.connectsToSupabase || ref.read(forceDemoModeProvider)) {
+    return;
+  }
+  try {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) {
+      return;
+    }
+    await client.from('notice_dismissals').upsert({
+      'user_id': user.id,
+      'notice_key': noticeKey,
+    }, onConflict: 'user_id,notice_key');
+  } on Object {
+    // Hidden for this visit; the next load shows it again.
+  }
 }

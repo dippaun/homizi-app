@@ -749,7 +749,13 @@ class ProfileDeepPage extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  editable ? 'My listings' : 'My homes',
+                  // Someone else's profile names them: "My homes" read as the
+                  // viewer's own listings.
+                  editable
+                      ? 'My listings'
+                      : name.trim().isEmpty
+                      ? 'Their homes'
+                      : 'Homes by ${name.trim()}',
                   style: handoffSectionTitle,
                 ),
               ),
