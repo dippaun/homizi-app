@@ -122,25 +122,20 @@ class RegistrationMobileOtp extends ConsumerWidget {
             icon: const Icon(Icons.sms_outlined, size: 18),
             label: Text(homiziText(context, 'Get code by SMS')),
           ),
-          OutlinedButton.icon(
-            key: const Key('reg-mobile-whatsapp'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: HomiziColors.ink,
-              side: const BorderSide(color: HomiziColors.logoOrange),
-            ),
-            onPressed: enabled && phoneWhatsappOtp
-                ? () => _open(context, PhoneOtpChannel.whatsapp)
-                : null,
-            icon: const Icon(Icons.chat_outlined, size: 18),
-            label: Text(
-              homiziText(
-                context,
-                phoneWhatsappOtp
-                    ? 'Get code on WhatsApp'
-                    : 'WhatsApp code coming soon',
+          // WhatsApp shows only once the server can send codes there.
+          if (phoneWhatsappOtp)
+            OutlinedButton.icon(
+              key: const Key('reg-mobile-whatsapp'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: HomiziColors.ink,
+                side: const BorderSide(color: HomiziColors.logoOrange),
               ),
+              onPressed: enabled
+                  ? () => _open(context, PhoneOtpChannel.whatsapp)
+                  : null,
+              icon: const Icon(Icons.chat_outlined, size: 18),
+              label: Text(homiziText(context, 'Get code on WhatsApp')),
             ),
-          ),
         ],
       ),
     );
