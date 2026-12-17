@@ -709,7 +709,17 @@ class _PlanStepperState extends State<PlanStepper> {
       }
       return;
     }
-    context.go(RoutePaths.registerFinish);
+    _toRolePicker();
+  }
+
+  /// The plan is pushed on top of the role picker. Pop back to it, so the
+  /// picker shows again; a `go` to the same route left a spinner forever.
+  void _toRolePicker() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePaths.registerFinish);
+    }
   }
 
   @override
@@ -1700,7 +1710,13 @@ class RegistrationPlanScreen extends ConsumerWidget {
       locationSupported: kIsWeb,
       readCity: () => readCityFromLocation(ref.read(locationServiceProvider)),
       saveCity: (city) => RegistrationRepository.saveLocationCity(city, wire),
-      onBack: () => context.go(RoutePaths.registerFinish),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(RoutePaths.registerFinish);
+        }
+      },
       builder: (context, city) => stepper(city),
     );
   }
