@@ -47,6 +47,9 @@ class _RegistrationFinishScreenState
   var _page = _FinishPage.roles;
   var _place = '';
   var _resumedSavedRole = false;
+  // Set when the person comes back from the questions with Back, so the
+  // role picker shows instead of resuming straight into the questions.
+  var _backFromPlan = false;
 
   @override
   void initState() {
@@ -139,6 +142,9 @@ class _RegistrationFinishScreenState
       ...stored,
     }, pg: runsPg || ref.read(pgOwnerModeProvider).value == true);
     await context.push('${RoutePaths.registerPlan}?role=$role');
+    if (mounted && !_done) {
+      setState(() => _backFromPlan = true);
+    }
   }
 
   void _home({bool justFinished = false, String? target}) {
@@ -186,7 +192,11 @@ class _RegistrationFinishScreenState
       );
     }
     final savedRole = wizardRoleForWire(session.homiziWire);
-    if (needsFinish == true && !_done && !widget.ready && savedRole != null) {
+    if (needsFinish == true &&
+        !_done &&
+        !widget.ready &&
+        savedRole != null &&
+        !_backFromPlan) {
       if (!_resumedSavedRole) {
         _resumedSavedRole = true;
         _roles
