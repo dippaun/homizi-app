@@ -1515,37 +1515,43 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     if (widget.visitor || !_edit || facts == null) {
       return child;
     }
-    return GestureDetector(
-      key: const Key('profile-avatar'),
-      behavior: HitTestBehavior.opaque,
-      onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
-      child: SizedBox(
-        width: 92,
-        height: 92,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            child,
-            Positioned(
-              right: -2,
-              bottom: 0,
-              child: Container(
-                key: const Key('profile-avatar-camera'),
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: HomiziColors.logoOrange,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: HomiziColors.white, width: 2),
-                ),
-                child: const Icon(
-                  Icons.photo_camera,
-                  size: 15,
-                  color: HomiziColors.white,
+    return Semantics(
+      button: true,
+      label: facts.avatarUrl.isEmpty
+          ? 'Add a profile photo'
+          : 'Change profile photo',
+      child: GestureDetector(
+        key: const Key('profile-avatar'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
+        child: SizedBox(
+          width: 92,
+          height: 92,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              child,
+              Positioned(
+                right: -2,
+                bottom: 0,
+                child: Container(
+                  key: const Key('profile-avatar-camera'),
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: HomiziColors.logoOrange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: HomiziColors.white, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera,
+                    size: 15,
+                    color: HomiziColors.white,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
