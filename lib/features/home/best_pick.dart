@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -99,6 +100,16 @@ final bestPickClientProvider = Provider<BestPickClient>((ref) {
     return const EmptyBestPickClient();
   }
   return SupabaseBestPickClient(Supabase.instance.client);
+});
+
+/// Saved profile photo of the person picked for today, from member_profile.
+final bestPickFaceProvider = FutureProvider.family<String?, String>((
+  ref,
+  userId,
+) async {
+  final faces = await RegistrationRepository.faces([userId]);
+  final avatar = faces[userId]?.avatar?.trim() ?? '';
+  return avatar.isEmpty ? null : avatar;
 });
 
 final bestPickProvider = FutureProvider<BestPick?>((ref) {
@@ -220,13 +231,14 @@ class _PickHeading extends StatelessWidget {
   }
 }
 
-class _PersonPick extends StatelessWidget {
+class _PersonPick extends ConsumerWidget {
   const _PersonPick({required this.pick});
 
   final BestPick pick;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photo = ref.watch(bestPickFaceProvider(pick.target)).asData?.value;
     final name = pick.title.isEmpty
         ? homiziText(context, 'Flatmate')
         : pick.title;
@@ -244,7 +256,7 @@ class _PersonPick extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                PersonPhoto(name: name, diameter: 56),
+                PersonPhoto(name: name, photoRef: photo, diameter: 56),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

@@ -563,7 +563,25 @@ class SupabaseAccountGateway implements AccountGateway {
               cacheControl: '0',
             ),
           );
-      await RegistrationRepository.mirrorIdentity(avatarPath: url);
+      // Write the photo address straight to the identity row and check it
+      // landed. A silent miss used to show the photo once and lose it on
+      // the next load.
+      final rows = await _client
+          .from('account_identity')
+          .update({'avatar_path': url})
+          .eq('user_id', user.id)
+          .select('user_id');
+      if (rows.isEmpty) {
+        await RegistrationRepository.mirrorIdentity(avatarPath: url);
+        final saved = await _client
+            .from('account_identity')
+            .select('avatar_path')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        if (saved == null || saved['avatar_path'] != url) {
+          throw const AccountFailure('That photo could not be saved.');
+        }
+      }
     });
     return url;
   }

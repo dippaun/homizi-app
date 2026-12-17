@@ -10,6 +10,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/account/auth_contact.dart';
@@ -1271,6 +1272,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     }
     setState(() => _photoBusy = false);
     _photoNote(error);
+    if (error == null) {
+      // The tab bar, Home header and match screens read this; refresh it so
+      // they show the new photo without a reload.
+      ref.invalidate(currentUserPhotoProvider);
+    }
     await _load();
   }
 
