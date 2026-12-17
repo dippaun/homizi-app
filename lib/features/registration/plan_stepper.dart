@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -12,11 +13,16 @@ import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
+import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/account/account_gateway.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/profile/avatar_actions.dart';
 import 'package:homizi/features/registration/location_gate.dart';
 import 'package:homizi/features/registration/mobile_otp_field.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
@@ -27,6 +33,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// One sign-up page per plan step. Questions come only from
 /// [get_registration_plan]. Phone, email, photo, KYC, consent, and place
@@ -178,6 +185,11 @@ class _PlanStepperState extends State<PlanStepper> {
     return null;
   }
 
+  // Sign-up always asks for a face photo. The server keeps it optional so
+  // older accounts and test fixtures still finish; the stepper insists.
+  bool _mustAnswer(RegistrationField field) =>
+      field.required || (field.key == 'avatar' && field.input == 'photo');
+
   Future<void> _load({required bool resume}) async {
     try {
       final plan = await widget.load();
@@ -296,7 +308,7 @@ class _PlanStepperState extends State<PlanStepper> {
       // A suggestion is not an answer. Optional ones are left blank.
       // Required ones wait until the person picks.
       if (!touched && field.state == 'prefilled') {
-        if (field.required) {
+        if (_mustAnswer(field)) {
           setState(() {
             _plan = plan;
             _saving = false;
@@ -307,7 +319,7 @@ class _PlanStepperState extends State<PlanStepper> {
         continue;
       }
       if (!touched && field.state != 'answered') {
-        if (field.required) {
+        if (_mustAnswer(field)) {
           setState(() {
             _plan = plan;
             _saving = false;
@@ -888,7 +900,7 @@ class _PlanStepperState extends State<PlanStepper> {
           'email' => _text(field, lines: 1),
           'place' => _place(field),
           'kyc' => _later(field, 'Verify later'),
-          'photo' => _later(field, 'Add a photo later'),
+          'photo' => _photo(field),
           _ => _text(field, lines: 1),
         },
         if (_errors[field.key] != null)
@@ -1034,6 +1046,126 @@ class _PlanStepperState extends State<PlanStepper> {
         ),
       ],
     );
+  }
+
+  /// Sign-up asks for the profile photo here. The picked photo is cropped
+  /// round, uploaded to the avatars bucket and its address is saved as this
+  /// answer, so account_identity.avatar_path holds it and every avatar in
+  /// the app shows it.
+  Widget _photo(RegistrationField field) {
+    final shown = _shown(field)?.toString().trim() ?? '';
+    final has = shown.length >= 2;
+    final busy = _photoUploading == field.key;
+    return Column(
+      key: Key('plan-photo-${field.key}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
+        if ((field.help ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              homiziText(context, field.help!),
+              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            SizedBox(
+              width: 88,
+              height: 88,
+              child: busy
+                  ? const Center(child: CircularProgressIndicator())
+                  : _photoBytes != null
+                  ? PersonPhoto(name: 'You', bytes: _photoBytes, diameter: 88)
+                  : HostAvatar(
+                      name: 'You',
+                      photoRef: has ? displayAvatarRef(shown) : null,
+                      radius: 44,
+                    ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (!kIsWeb)
+                    OutlinedButton.icon(
+                      key: Key('plan-photo-camera-${field.key}'),
+                      onPressed: busy
+                          ? null
+                          : () => unawaited(
+                              _pickPhoto(field, ImageSource.camera),
+                            ),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(homiziText(context, 'Camera')),
+                    ),
+                  OutlinedButton.icon(
+                    key: Key('plan-photo-choose-${field.key}'),
+                    onPressed: busy
+                        ? null
+                        : () =>
+                              unawaited(_pickPhoto(field, ImageSource.gallery)),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(
+                      homiziText(
+                        context,
+                        has
+                            ? 'Change photo'
+                            : kIsWeb
+                            ? 'Choose photo'
+                            : 'Gallery',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  String? _photoUploading;
+  Uint8List? _photoBytes;
+
+  Future<void> _pickPhoto(RegistrationField field, ImageSource source) async {
+    final bytes = await pickSquareAvatar(context, source: source);
+    if (bytes == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _photoUploading = field.key;
+      _errors.remove(field.key);
+    });
+    final container = ProviderScope.containerOf(context);
+    try {
+      final url = await container
+          .read(accountGatewayProvider)
+          .saveProfilePhoto(bytes);
+      if (!mounted) {
+        return;
+      }
+      publishSavedAvatar(context, url, bytes: bytes);
+      setState(() {
+        _photoUploading = null;
+        _photoBytes = bytes;
+      });
+      _edit(field, url);
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _photoUploading = null;
+        _errors[field.key] = error is AccountFailure
+            ? error.message
+            : 'That photo could not be saved. Try again.';
+      });
+    }
   }
 
   Widget _later(RegistrationField field, String label) {
