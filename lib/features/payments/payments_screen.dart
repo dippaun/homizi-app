@@ -375,7 +375,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   key: const Key('payment-start'),
                   style: FilledButton.styleFrom(
                     backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.ink,
+                    foregroundColor: HomiziColors.onPrimary,
                     minimumSize: const Size.fromHeight(52),
                   ),
                   onPressed: _busy ? null : () => unawaited(_start()),

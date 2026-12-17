@@ -872,7 +872,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             key: const Key('seeker-filter-apply'),
             style: FilledButton.styleFrom(
               backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.ink,
+              foregroundColor: HomiziColors.onPrimary,
               minimumSize: const Size.fromHeight(48),
             ),
             onPressed: () => Navigator.of(context).pop(_draft),

@@ -837,7 +837,7 @@ class _PlanStepperState extends State<PlanStepper> {
             key: const Key('plan-continue'),
             style: FilledButton.styleFrom(
               backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.ink,
+              foregroundColor: HomiziColors.onPrimary,
               disabledBackgroundColor: HomiziColors.accent.withValues(
                 alpha: 0.5,
               ),
@@ -1195,6 +1195,15 @@ class _PlanStepperState extends State<PlanStepper> {
     );
   }
 
+  (String, String)? _legalPage(RegistrationField field) {
+    if (field.input != 'consent') return null;
+    return switch (field.key) {
+      'terms' => ('Read the Terms', RoutePaths.terms),
+      'privacy' => ('Read the Privacy Policy', RoutePaths.privacy),
+      _ => null,
+    };
+  }
+
   Widget _toggle(RegistrationField field) {
     final shown = _toggleBool(_shown(field));
     // Yes / No chips instead of a switch. An off switch on this page was
@@ -1218,6 +1227,19 @@ class _PlanStepperState extends State<PlanStepper> {
             ),
           ),
         ),
+        // A consent to the Terms or Privacy Policy links to the text, so
+        // people can read what they agree to before they tap Yes.
+        if (_legalPage(field) case final page?)
+          TextButton(
+            key: Key('plan-read-${field.key}'),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 32),
+              foregroundColor: HomiziColors.primary,
+            ),
+            onPressed: () => context.push(page.$2),
+            child: Text(homiziText(context, page.$1)),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

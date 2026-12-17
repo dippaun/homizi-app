@@ -148,7 +148,7 @@ class _DragRow extends StatelessWidget {
               CircleAvatar(
                 radius: 14,
                 backgroundColor: HomiziColors.accent,
-                foregroundColor: HomiziColors.ink,
+                foregroundColor: HomiziColors.onPrimary,
                 child: Text(
                   '${index + 1}',
                   style: const TextStyle(

@@ -321,7 +321,7 @@ class FlowContinueButton extends StatelessWidget {
         key: buttonKey,
         style: FilledButton.styleFrom(
           backgroundColor: HomiziColors.accent,
-          foregroundColor: HomiziColors.ink,
+          foregroundColor: HomiziColors.onPrimary,
           disabledBackgroundColor: HomiziColors.accentDisabled,
           disabledForegroundColor: HomiziColors.ink,
           shape: const RoundedRectangleBorder(

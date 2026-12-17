@@ -267,7 +267,7 @@ class _RankPreview extends StatelessWidget {
           CircleAvatar(
             radius: 14,
             backgroundColor: HomiziColors.accent,
-            foregroundColor: HomiziColors.ink,
+            foregroundColor: HomiziColors.onPrimary,
             child: Text(
               '$rank',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),

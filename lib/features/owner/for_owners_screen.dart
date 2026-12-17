@@ -194,7 +194,7 @@ class _OwnerStep extends StatelessWidget {
           children: [
             CircleAvatar(
               backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.ink,
+              foregroundColor: HomiziColors.onPrimary,
               child: Text(index),
             ),
             const SizedBox(width: 14),

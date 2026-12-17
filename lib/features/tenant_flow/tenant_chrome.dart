@@ -308,7 +308,7 @@ class TenantNumberedStep extends StatelessWidget {
           CircleAvatar(
             radius: 16,
             backgroundColor: HomiziColors.accent,
-            foregroundColor: HomiziColors.ink,
+            foregroundColor: HomiziColors.onPrimary,
             child: Text(
               number,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),

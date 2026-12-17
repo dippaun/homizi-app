@@ -136,7 +136,7 @@ class PrimaryButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(52),
           backgroundColor: HomiziColors.accent,
-          foregroundColor: HomiziColors.ink,
+          foregroundColor: HomiziColors.onPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
