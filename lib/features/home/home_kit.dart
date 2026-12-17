@@ -446,9 +446,9 @@ class _Categories extends StatelessWidget {
   }
 }
 
-/// One category: the same white tile for every kind, with a small picture
-/// that sits in it and rises a little above the top edge. The picked one
-/// gets an orange outline and a bold label; no tile is filled.
+/// One category: a picture with no tile behind it, sitting on the page and
+/// rising a little above the outline area. The picked one gets an orange
+/// outline and a bold label; nothing is filled.
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
     required this.kind,
@@ -489,22 +489,14 @@ class _CategoryTile extends StatelessWidget {
                     width: 60,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: HomiziColors.white,
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: selected
                             ? HomiziColors.primary
-                            : HomiziColors.hairline,
-                        width: selected ? 1.6 : 1,
+                            : Colors.transparent,
+                        width: 1.6,
                       ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: HomiziColors.glassShadowSoft,
-                          blurRadius: 14,
-                          spreadRadius: -6,
-                          offset: Offset(0, 6),
-                        ),
-                      ],
                     ),
                   ),
                   Positioned(
