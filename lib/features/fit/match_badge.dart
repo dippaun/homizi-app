@@ -34,8 +34,10 @@ class MatchBadge extends StatelessWidget {
     final colors = fitBandColors(shown);
     final percent = shown.percentLabel;
     final band = shown.bandLabel;
+    // The large badge draws a coloured ring and band name in the band's own
+    // colour, so it sits on white. On the band colour both were invisible.
     final pill = Material(
-      color: colors.background,
+      color: compact ? colors.background : HomiziColors.white,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: badgeKey ?? const Key('match-badge'),
