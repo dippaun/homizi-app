@@ -157,8 +157,16 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
                 for (final mode in _modes)
                   ChoiceChip(
                     key: Key('commute-reask-mode-${mode.$1}'),
-                    avatar: Icon(mode.$3, size: 18),
+                    avatar: Icon(
+                      mode.$3,
+                      size: 18,
+                      color: _chipInk(_mode == mode.$1),
+                    ),
                     label: Text(homiziText(context, mode.$2)),
+                    selectedColor: HomiziColors.primary,
+                    backgroundColor: HomiziColors.white,
+                    showCheckmark: false,
+                    labelStyle: _chipLabel(_mode == mode.$1),
                     selected: _mode == mode.$1,
                     onSelected: (_) => setState(() => _mode = mode.$1),
                   ),
@@ -177,8 +185,16 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
                 for (final minutes in _limits)
                   ChoiceChip(
                     key: Key('commute-reask-minutes-$minutes'),
-                    avatar: const Icon(Icons.timer_outlined, size: 18),
+                    avatar: Icon(
+                      Icons.timer_outlined,
+                      size: 18,
+                      color: _chipInk(_minutes == minutes),
+                    ),
                     label: Text('$minutes min'),
+                    selectedColor: HomiziColors.primary,
+                    backgroundColor: HomiziColors.white,
+                    showCheckmark: false,
+                    labelStyle: _chipLabel(_minutes == minutes),
                     selected: _minutes == minutes,
                     onSelected: (_) => setState(() => _minutes = minutes),
                   ),
@@ -219,3 +235,13 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
     );
   }
 }
+
+// Selected chips are solid orange with white text; the rest are white with
+// ink text, so a selected chip never shows white text on a pale fill.
+Color _chipInk(bool selected) =>
+    selected ? HomiziColors.onPrimary : HomiziColors.ink;
+
+TextStyle _chipLabel(bool selected) => TextStyle(
+  color: _chipInk(selected),
+  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+);

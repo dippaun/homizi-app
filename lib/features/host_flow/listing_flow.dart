@@ -17,9 +17,13 @@ class ListingFlow extends StatelessWidget {
     this.roomSharerMode = false,
     this.initialIntent = '',
     this.initialPrivateRoom = false,
+    this.openPhotos = false,
     this.onLeaveIntro,
     super.key,
   });
+
+  /// Opens an existing listing straight at its photos.
+  final bool openPhotos;
 
   final String? propertyId;
   final bool fresh;
@@ -61,6 +65,7 @@ class ListingFlow extends StatelessWidget {
       roomSharerMode: roomSharerMode,
       initialIntent: initialIntent,
       initialPrivateRoom: initialPrivateRoom,
+      openPhotos: openPhotos,
       onLeaveIntro: onLeaveIntro,
     );
   }

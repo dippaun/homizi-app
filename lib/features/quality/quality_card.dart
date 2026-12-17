@@ -194,10 +194,17 @@ class ListingQualityCard extends ConsumerWidget {
                         for (final key in gap.missing)
                           listingGapText(key, gap.photos),
                       ],
-                      action: 'Edit listing',
+                      action:
+                          gap.missing.length == 1 &&
+                              gap.missing.first == 'photos'
+                          ? 'Add photos'
+                          : 'Edit listing',
                       onAction: () => unawaited(
                         context.push(
-                          '${RoutePaths.listingEditor}?id=${gap.id}',
+                          gap.missing.length == 1 &&
+                                  gap.missing.first == 'photos'
+                              ? '${RoutePaths.listingEditor}?id=${gap.id}&photos=1'
+                              : '${RoutePaths.listingEditor}?id=${gap.id}',
                         ),
                       ),
                     ),

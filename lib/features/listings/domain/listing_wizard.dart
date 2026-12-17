@@ -189,6 +189,41 @@ String photoSlotTitle(String label) => switch (label) {
   _ => label,
 };
 
+/// Most photos one room section takes. Six covers a big room from every
+/// corner without one room filling the whole gallery.
+const maxPhotosPerRoom = 6;
+
+/// Orders photos room by room in [photoSequence] order, puts the chosen cover
+/// first among the Room photos and marks only the very first photo as the
+/// cover. Tenants see the gallery in this order.
+List<PhotoSlot> arrangeRoomPhotos(List<PhotoSlot> photos) {
+  final ordered = <PhotoSlot>[];
+  for (final label in photoSequence) {
+    final group = [
+      for (final photo in photos)
+        if (photo.label == label) photo,
+    ];
+    if (label == 'Room') {
+      final cover = group.indexWhere((photo) => photo.isPrimary);
+      if (cover > 0) {
+        group.insert(0, group.removeAt(cover));
+      }
+    }
+    ordered.addAll(group);
+  }
+  for (final photo in photos) {
+    if (!photoSequence.contains(photo.label)) {
+      ordered.add(photo);
+    }
+  }
+  return [
+    for (var index = 0; index < ordered.length; index++)
+      ordered[index].isPrimary == (index == 0)
+          ? ordered[index]
+          : ordered[index].copyWith(isPrimary: index == 0),
+  ];
+}
+
 /// Smallest photo the lister will publish. Sample assets have no bytes and pass.
 const minListingPhotoWidth = 720;
 const minListingPhotoHeight = 480;

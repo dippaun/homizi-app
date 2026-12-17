@@ -6,7 +6,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/tools/domain/smart_liver.dart';
@@ -78,16 +77,6 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
           ),
         );
     context.go(RoutePaths.explore);
-  }
-
-  void _confirm(SmartLiverResult result) {
-    openDemoSuccess(
-      context,
-      title: 'Smart Liver plan ready',
-      detail:
-          'Healthy rent ${formatInr(result.rentMinInr)}–${formatInr(result.rentMaxInr)}. '
-          'No money moved. This is a tip, not advice.',
-    );
   }
 
   @override
@@ -227,12 +216,6 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
                       child: Text(
                         homiziText(context, 'Search homes in this range'),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      key: const Key('smart-liver-done'),
-                      onPressed: () => _confirm(result),
-                      child: Text(homiziText(context, 'Save this tip')),
                     ),
                   ],
                 ],

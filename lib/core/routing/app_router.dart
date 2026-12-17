@@ -107,6 +107,7 @@ import 'package:homizi/features/services/staff_service_leads_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/features/settings/settings_screen.dart';
 import 'package:homizi/features/shared_home/host_shared_home_screen.dart';
 import 'package:homizi/features/shared_home/occupancy_search_screen.dart';
 import 'package:homizi/features/shared_home/shared_home_routes.dart';
@@ -574,7 +575,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.settings,
-        redirect: (context, state) => RoutePaths.profileMe,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const SettingsScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.notifications,
@@ -1098,10 +1102,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           final fresh = state.uri.queryParameters['fresh'] == '1';
           final broker = state.uri.queryParameters['broker'] == '1';
           final pg = state.uri.queryParameters['pg'] == '1';
+          final photos = state.uri.queryParameters['photos'] == '1';
           return homiziTransitionPage(
             state,
             ListingFlow(
               propertyId: id,
+              openPhotos: photos && id != null,
               fresh: fresh,
               brokerMode: broker,
               pgMode: pg,

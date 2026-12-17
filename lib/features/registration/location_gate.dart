@@ -10,7 +10,8 @@ import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Sign-up starts here for every role: the device location is read once to
-/// find the person's city. It cannot be skipped.
+/// find the person's city. It cannot be skipped: a refused location can
+/// be retried, or the city typed instead.
 ///
 /// Allowed: only the city name is saved ([saveCity]); the point is dropped.
 /// Refused or unavailable: a clear message and a retry. When a location was
@@ -241,6 +242,22 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
               },
             ),
           ],
+          // A refused location must not end sign-up: the city is still
+          // required, but the person can type it instead.
+          if (retry && !_busy) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('location-type-city'),
+                onPressed: () => setState(() {
+                  _typeIt = true;
+                  _message = null;
+                }),
+                child: Text(homiziText(context, 'Type my city instead')),
+              ),
+            ),
+          ],
         ],
       ),
       bottom: HandoffBottomBar(
@@ -251,7 +268,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
             key: const Key('location-allow'),
             style: FilledButton.styleFrom(
               backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.ink,
+              foregroundColor: HomiziColors.onPrimary,
               disabledBackgroundColor: HomiziColors.accent.withValues(
                 alpha: 0.5,
               ),

@@ -1643,12 +1643,16 @@ class PhotosStep extends StatelessWidget {
   const PhotosStep({
     required this.draft,
     required this.onPickSlot,
+    this.onRemove,
+    this.onCover,
     this.error,
     super.key,
   });
 
   final ListingDraft draft;
   final ValueChanged<String> onPickSlot;
+  final ValueChanged<PhotoSlot>? onRemove;
+  final ValueChanged<PhotoSlot>? onCover;
   final String? error;
 
   @override
@@ -1662,11 +1666,18 @@ class PhotosStep extends StatelessWidget {
           Text(
             homiziText(
               context,
-              'Minimum 3 photos. Follow the sequence. Balcony is optional.',
+              'Add photos room by room. Room, Kitchen and WC are needed, '
+              'the rest are optional. The first Room photo is the cover; '
+              'tap the star on another to swap.',
             ),
           ),
           const SizedBox(height: 12),
-          ListingPhotoBoard(draft: draft, onPick: onPickSlot),
+          ListingPhotoBoard(
+            draft: draft,
+            onPick: onPickSlot,
+            onRemove: onRemove,
+            onCover: onCover,
+          ),
           if ((error ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
