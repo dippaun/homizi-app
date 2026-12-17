@@ -1198,8 +1198,9 @@ class _PlanStepperState extends State<PlanStepper> {
   (String, String)? _legalPage(RegistrationField field) {
     if (field.input != 'consent') return null;
     return switch (field.key) {
-      'terms' => ('Read the Terms', RoutePaths.terms),
-      'privacy' => ('Read the Privacy Policy', RoutePaths.privacy),
+      'terms' || 'consent_terms' => ('Read the Terms', RoutePaths.terms),
+      'privacy' ||
+      'consent_privacy' => ('Read the Privacy Policy', RoutePaths.privacy),
       _ => null,
     };
   }

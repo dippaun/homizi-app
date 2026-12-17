@@ -32,8 +32,8 @@ void main() {
           key: 'terms',
           title: 'Terms and privacy',
           fields: [
-            _consent('terms', 'I agree to the Terms'),
-            _consent('privacy', 'I accept the Privacy Policy'),
+            _consent('consent_terms', 'I agree to the Terms'),
+            _consent('consent_privacy', 'I accept the Privacy Policy'),
             _consent('contact_sharing', 'Share my number only after a match'),
           ],
         ),
@@ -51,8 +51,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('plan-read-terms')), findsOneWidget);
-    expect(find.byKey(const Key('plan-read-privacy')), findsOneWidget);
+    expect(find.byKey(const Key('plan-read-consent_terms')), findsOneWidget);
+    expect(find.byKey(const Key('plan-read-consent_privacy')), findsOneWidget);
     expect(find.byKey(const Key('plan-read-contact_sharing')), findsNothing);
     expect(find.text('Read the Terms'), findsOneWidget);
   });
