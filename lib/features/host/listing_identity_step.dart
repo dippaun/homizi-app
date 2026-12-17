@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/host/host_onboarding.dart';
 import 'package:homizi/features/host_flow/host_flow_chrome.dart';
 import 'package:homizi/features/profile_create/profile_create_widgets.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
-import 'package:homizi/features/verification/domain/kyc_rules.dart';
 import 'package:homizi/features/verification/kyc_providers.dart';
 
 /// Step 4 of 8. Aadhaar and the selfie never block the next step.
@@ -160,7 +161,7 @@ class ListingIdentityStep extends ConsumerWidget {
                 Text(
                   homiziText(
                     context,
-                    'Aadhaar verification is coming soon. You can publish now and verify later.',
+                    'Verify your Aadhaar through Digio for a green badge. You can also publish now and verify later.',
                   ),
                   style: const TextStyle(
                     fontFamily: 'Inter',
@@ -171,19 +172,17 @@ class ListingIdentityStep extends ConsumerWidget {
                 const SizedBox(height: 8),
                 if (demoIdentity)
                   _aadhaarFields(context)
-                else ...[
-                  Text(homiziText(context, kycComingSoonCopy)),
+                else
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton(
                       key: const Key('host-open-digio'),
-                      onPressed: null,
+                      onPressed: () => context.push(RoutePaths.verifyIdentity),
                       child: Text(
-                        homiziText(context, 'Aadhaar check: coming soon'),
+                        homiziText(context, 'Verify Aadhaar with Digio'),
                       ),
                     ),
                   ),
-                ],
               ],
             ),
           ),

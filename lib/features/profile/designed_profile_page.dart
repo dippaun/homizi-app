@@ -611,6 +611,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               ? 'Choose a role'
               : 'Now: ${facts.role.label}',
         ),
+        ('Settings', 'Language, alerts, privacy'),
+        ('Help and support', 'Questions, safety, contact'),
         ('Log out', ''),
       ]),
       const SizedBox(height: 8),
@@ -1123,6 +1125,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         unawaited(confirmLogOut(context, ref));
       case 'Switch role':
         unawaited(_switchRole());
+      case 'Settings':
+        unawaited(context.push(RoutePaths.settings));
+      case 'Help and support':
+        unawaited(context.push(RoutePaths.help));
       default:
         final role = _facts?.role.wire ?? 'tenant';
         final wire = role == 'owner'
