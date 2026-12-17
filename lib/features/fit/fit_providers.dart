@@ -56,20 +56,21 @@ final learnedWeightsProvider = FutureProvider<List<LearnedWeight>>((ref) async {
   return ref.watch(fitClientProvider).learnedWeights();
 });
 
-/// The home fit already requested for [id], or null while it is loading.
+/// The home fit for [id], or null until the first answer. While a refetch
+/// runs the last score stays on screen, so cards do not flicker after a swipe.
 FitResult? watchListingFit(WidgetRef ref, String id) {
   if (!isUuid(id)) {
     return null;
   }
-  return ref.watch(listingFitProvider(id)).asData?.value;
+  return ref.watch(listingFitProvider(id)).value;
 }
 
-/// The flatmate fit already requested for [id], or null while it is loading.
+/// The flatmate fit for [id]; keeps the last score while a refetch runs.
 FitResult? watchFlatmateFit(WidgetRef ref, String id) {
   if (!isUuid(id)) {
     return null;
   }
-  return ref.watch(flatmateFitProvider(id)).asData?.value;
+  return ref.watch(flatmateFitProvider(id)).value;
 }
 
 /// Server scores for a provider. A home still loading is left out, not scored 0.
@@ -79,7 +80,7 @@ Map<String, int> listingScores(Ref ref, Iterable<String> ids) {
     if (!isUuid(id)) {
       continue;
     }
-    final score = ref.watch(listingFitProvider(id)).asData?.value?.score;
+    final score = ref.watch(listingFitProvider(id)).value?.score;
     if (score != null) {
       scores[id] = score;
     }

@@ -84,6 +84,10 @@ class DiscoveryController extends Notifier<DiscoveryState> {
 
   Future<void> refresh() => _refresh();
 
+  /// Reload in the background, without a spinner. Calls close together
+  /// (a like that also makes a match) share one reload.
+  void refreshQuietly() => _scheduleLiveRefresh();
+
   /// Keeps a home the detail screen loaded by id on the feed.
   void remember(Listing listing) {
     if (listing.id.isEmpty || state.byId(listing.id) != null) {
@@ -92,16 +96,6 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     state = state.copyWith(
       loading: false,
       listings: [listing, ...state.listings],
-    );
-  }
-
-  void _hideFromFeed(String listingId, {bool liked = false}) {
-    if (!ref.mounted || listingId.isEmpty) {
-      return;
-    }
-    state = state.copyWith(
-      likedIds: liked ? {...state.likedIds, listingId} : state.likedIds,
-      hiddenIds: {...state.hiddenIds, listingId},
     );
   }
 
@@ -143,42 +137,57 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     }
   }
 
+  /// Like a home. The card leaves the feed at once; the server write runs
+  /// behind it and a failed write puts the card back.
   Future<DiscoveryNotice> like(String listingId) async {
-    final notice = await _act(
-      listingId,
-      (gateway, listing) => gateway.likeListing(listing),
-    );
+    final listing = state.byId(listingId);
+    if (listing == null) {
+      return DiscoveryNotice.unavailable;
+    }
+    final notice = await likeNow(listing);
     if (notice.ok) {
-      _hideFromFeed(listingId, liked: true);
-      refreshFits(ref.read(fitEpochProvider.notifier));
-      unawaited(
-        ref
-            .read(analyticsGatewayProvider)
-            .log('interest_sent', properties: {'listing_id': listingId}),
-      );
+      _afterWrite(fits: true);
     }
     return notice;
   }
 
   Future<DiscoveryNotice> pass(String listingId) async {
-    final notice = await _act(
-      listingId,
-      (gateway, listing) => gateway.passListing(listing),
-    );
+    final listing = state.byId(listingId);
+    if (listing == null) {
+      return DiscoveryNotice.unavailable;
+    }
+    final notice = await passNow(listing);
     if (notice.ok) {
-      _hideFromFeed(listingId);
-      refreshFits(ref.read(fitEpochProvider.notifier));
+      _afterWrite(fits: true);
     }
     return notice;
   }
 
   Future<DiscoveryNotice> undo(String listingId) async {
-    final notice = await _act(
-      listingId,
-      (gateway, listing) => gateway.undoListing(listing),
+    final listing = state.byId(listingId);
+    if (listing == null) {
+      return DiscoveryNotice.unavailable;
+    }
+    final wasLiked = state.likedIds.contains(listingId);
+    final wasHidden = state.hiddenIds.contains(listingId);
+    final notice = await _fast(
+      listing: listing,
+      apply: (current) => current.copyWith(
+        likedIds: {...current.likedIds}..remove(listingId),
+        hiddenIds: {...current.hiddenIds}..remove(listingId),
+      ),
+      undo: (current) => current.copyWith(
+        likedIds: wasLiked
+            ? {...current.likedIds, listingId}
+            : current.likedIds,
+        hiddenIds: wasHidden
+            ? {...current.hiddenIds, listingId}
+            : current.hiddenIds,
+      ),
+      action: (gateway, item) => gateway.undoListing(item),
     );
     if (notice.ok) {
-      refreshFits(ref.read(fitEpochProvider.notifier));
+      _afterWrite(fits: true);
     }
     return notice;
   }
@@ -197,54 +206,30 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     );
   }
 
+  /// Save or unsave. The heart changes at once; a failed write flips it
+  /// back.
   Future<DiscoveryNotice> toggleSave(String listingId) async {
     final listing = state.byId(listingId);
     if (listing == null) {
       return DiscoveryNotice.unavailable;
     }
-    final saved = state.savedIds.contains(listingId);
-    final gateway = ref.read(discoveryGatewayProvider);
-    state = state.copyWith(busy: true);
-    try {
-      final message = saved
-          ? await gateway.unsaveListing(listingId)
-          : await gateway.saveListing(listing);
-      await _replaceFrom(gateway);
-      return DiscoveryNotice(message: message, ok: true);
-    } on DiscoveryFailure catch (error) {
-      if (ref.mounted) {
-        state = state.copyWith(busy: false);
-      }
-      return DiscoveryNotice(
-        message: userFacingError(error.message),
-        ok: false,
-      );
+    final notice = await toggleSaveNow(listing);
+    if (notice.ok) {
+      _afterWrite();
     }
+    return notice;
   }
 
-  Future<DiscoveryNotice> _act(
-    String listingId,
-    Future<String> Function(DiscoveryGateway gateway, Listing listing) action,
-  ) async {
-    final listing = state.byId(listingId);
-    if (listing == null) {
-      return DiscoveryNotice.unavailable;
+  /// After a write the server may add rows of its own (a match, a lead).
+  /// They arrive in a quiet reload that never shows a spinner.
+  void _afterWrite({bool fits = false}) {
+    if (!ref.mounted) {
+      return;
     }
-    final gateway = ref.read(discoveryGatewayProvider);
-    state = state.copyWith(busy: true);
-    try {
-      final message = await action(gateway, listing);
-      await _replaceFrom(gateway);
-      return DiscoveryNotice(message: message, ok: true);
-    } on DiscoveryFailure catch (error) {
-      if (ref.mounted) {
-        state = state.copyWith(busy: false);
-      }
-      return DiscoveryNotice(
-        message: userFacingError(error.message),
-        ok: false,
-      );
+    if (fits) {
+      refreshFits(ref.read(fitEpochProvider.notifier));
     }
+    _scheduleLiveRefresh();
   }
 
   Future<DiscoveryNotice> _matchAct(
@@ -315,8 +300,9 @@ class DiscoveryController extends Notifier<DiscoveryState> {
         hiddenIds: {...current.hiddenIds, id},
       ),
       undo: (current) => current.copyWith(
-        likedIds: wasLiked ? {...current.likedIds, id} : {...current.likedIds}
-          ..remove(id),
+        likedIds: wasLiked
+            ? {...current.likedIds, id}
+            : ({...current.likedIds}..remove(id)),
         hiddenIds: {...current.hiddenIds}..remove(id),
       ),
       action: (gateway, item) => gateway.passListing(item),
