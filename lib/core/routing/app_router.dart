@@ -1098,10 +1098,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           final fresh = state.uri.queryParameters['fresh'] == '1';
           final broker = state.uri.queryParameters['broker'] == '1';
           final pg = state.uri.queryParameters['pg'] == '1';
+          final photos = state.uri.queryParameters['photos'] == '1';
           return homiziTransitionPage(
             state,
             ListingFlow(
               propertyId: id,
+              openPhotos: photos && id != null,
               fresh: fresh,
               brokerMode: broker,
               pgMode: pg,

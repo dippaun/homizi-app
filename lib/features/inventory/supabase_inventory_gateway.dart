@@ -65,7 +65,9 @@ class SupabaseInventoryGateway implements InventoryGateway {
     final photoRows = await _guard(
       () => _client
           .from('property_photos')
-          .select('sort_order, photo_type, storage_path, moderation_status')
+          .select(
+            'sort_order, photo_type, storage_path, moderation_status, caption',
+          )
           .eq('property_id', propertyId)
           .order('sort_order'),
     );

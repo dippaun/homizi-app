@@ -371,7 +371,9 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                 'photos',
                 Icons.photo_library_outlined,
                 'Photos',
-                () => context.push(RoutePaths.photoManager),
+                () => context.push(
+                  '${RoutePaths.listingEditor}?id=${listing.id}&photos=1',
+                ),
               ),
               tile(
                 'visits',
