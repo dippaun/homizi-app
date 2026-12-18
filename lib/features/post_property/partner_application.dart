@@ -9,8 +9,10 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/listings/domain/photo_upload.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/post_property/post_property_choice.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const partnerApplicationKey = 'flutter.homizi.partner_application';
@@ -60,12 +62,11 @@ class PartnerApplication {
     this.operatingArea = '',
     this.about = '',
     this.verifyLater = true,
-    this.pan = const PartnerDocument(),
-    this.aadhaar = const PartnerDocument(),
     this.ownership = const PartnerDocument(),
     this.answers = const {},
     this.savedLocally = false,
     this.savedOnServer = false,
+    this.missing = const [],
   });
 
   final String applicationId;
@@ -82,14 +83,15 @@ class PartnerApplication {
   final String operatingArea;
   final String about;
   final bool verifyLater;
-  final PartnerDocument pan;
-  final PartnerDocument aadhaar;
   final PartnerDocument ownership;
 
   /// Answers the person picked for a PG registration. Empty until they choose.
   final Map<String, String> answers;
   final bool savedLocally;
   final bool savedOnServer;
+
+  /// Details the server still needs after submit. Not stored.
+  final List<String> missing;
 
   PartnerApplication copyWith({
     String? applicationId,
@@ -103,12 +105,11 @@ class PartnerApplication {
     String? operatingArea,
     String? about,
     bool? verifyLater,
-    PartnerDocument? pan,
-    PartnerDocument? aadhaar,
     PartnerDocument? ownership,
     Map<String, String>? answers,
     bool? savedLocally,
     bool? savedOnServer,
+    List<String>? missing,
   }) {
     return PartnerApplication(
       applicationId: applicationId ?? this.applicationId,
@@ -121,12 +122,11 @@ class PartnerApplication {
       operatingArea: operatingArea ?? this.operatingArea,
       about: about ?? this.about,
       verifyLater: verifyLater ?? this.verifyLater,
-      pan: pan ?? this.pan,
-      aadhaar: aadhaar ?? this.aadhaar,
       ownership: ownership ?? this.ownership,
       answers: answers ?? this.answers,
       savedLocally: savedLocally ?? this.savedLocally,
       savedOnServer: savedOnServer ?? this.savedOnServer,
+      missing: missing ?? this.missing,
     );
   }
 
@@ -146,8 +146,6 @@ class PartnerApplication {
       'operatingArea': operatingArea,
       'about': about,
       'verifyLater': verifyLater,
-      'pan': pan.toJson(),
-      'aadhaar': aadhaar.toJson(),
       'ownership': ownership.toJson(),
       'answers': answers,
       'savedOnServer': savedOnServer,
@@ -177,8 +175,6 @@ class PartnerApplication {
         operatingArea: _string(decoded['operatingArea']),
         about: _string(decoded['about']),
         verifyLater: decoded['verifyLater'] != false,
-        pan: PartnerDocument.fromJson(decoded['pan']),
-        aadhaar: PartnerDocument.fromJson(decoded['aadhaar']),
         ownership: PartnerDocument.fromJson(decoded['ownership']),
         answers: _answers(decoded['answers']),
         savedLocally: true,
@@ -267,16 +263,16 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
     );
   }
 
-  void setDocument(String kind, PartnerDocument document) {
-    state = switch (kind) {
-      'pan' => state.copyWith(pan: document),
-      'aadhaar' => state.copyWith(aadhaar: document),
-      _ => state.copyWith(ownership: document),
-    };
+  /// The ownership or authorisation proof. ID cards are never uploaded:
+  /// Aadhaar is checked through Digio only.
+  void setOwnershipDocument(PartnerDocument document) {
+    state = state.copyWith(ownership: document);
   }
 
-  /// Writes the device copy first. The server row is written only when
-  /// `property_partner_applications` already exists. A missing table is ignored.
+  /// Saves the application and waits for the answer. In live mode the
+  /// server must accept it (role rows, document, submit, active role);
+  /// otherwise [PartnerSaveFailure] says what went wrong and nothing is
+  /// shown as done. Demo mode keeps the copy on this device.
   Future<PartnerApplication> submit({required bool verifyLater}) async {
     final contact = ref.read(postContactProvider);
     final when = DateTime.now();
@@ -291,60 +287,51 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
       savedOnServer: false,
     );
     state = next;
-    unawaited(_persist(next));
-    return next;
+    final saved = await _persist(next);
+    if (ref.mounted) {
+      state = saved;
+    }
+    return saved;
   }
 
-  /// Device copy first. Storage and the server table must not block the
-  /// confirmation when they are missing.
-  Future<void> _persist(PartnerApplication application) async {
-    // Widget tests have no preferences plugin. The channel reply never
-    // arrives, so the in-memory application is the copy the test sees.
+  bool get _live {
+    final config = ref.read(appConfigProvider);
+    return config.connectsToSupabase && !ref.read(forceDemoModeProvider);
+  }
+
+  Future<PartnerApplication> _persist(PartnerApplication application) async {
+    var next = application;
+    if (_live) {
+      final still = await _saveOnServer(application);
+      next = next.copyWith(savedOnServer: true, missing: still);
+    }
+    // Widget tests have no preferences plugin; the reply never arrives.
     if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
-      if (ref.mounted && state.applicationId == application.applicationId) {
-        state = application.copyWith(savedLocally: true);
-      }
-      return;
+      return next.copyWith(savedLocally: true);
     }
     var wrote = false;
     try {
       wrote = await writeDeviceString(
         partnerApplicationKey,
-        jsonEncode(application.toJson()),
+        jsonEncode(next.toJson()),
       );
     } on Object {
       wrote = false;
     }
-    var next = application.copyWith(savedLocally: wrote);
-    final remote = await _tryServer(next);
-    next = next.copyWith(savedOnServer: remote);
-    if (remote) {
-      try {
-        await writeDeviceString(
-          partnerApplicationKey,
-          jsonEncode(next.toJson()),
-        );
-      } on Object {
-        next = next.copyWith(savedLocally: false);
-      }
-    }
-    if (ref.mounted && state.applicationId == application.applicationId) {
-      state = next;
-    }
+    return next.copyWith(savedLocally: wrote);
   }
 
-  Future<bool> _tryServer(PartnerApplication application) async {
-    final config = ref.read(appConfigProvider);
-    if (!config.connectsToSupabase || ref.read(forceDemoModeProvider)) {
-      return false;
+  /// Returns the labels of details the server still needs, shown on the
+  /// confirmation with a way to add them.
+  Future<List<String>> _saveOnServer(PartnerApplication application) async {
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
+      throw const PartnerSaveFailure('Sign in again, then send it.');
     }
+    final role = application.partnerType == 'pg' ? 'pg_owner' : 'broker';
+    final List<String> missing;
     try {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
-      if (userId == null || userId.isEmpty) {
-        return false;
-      }
-      final role = application.partnerType == 'pg' ? 'pg_owner' : 'broker';
       await RegistrationRepository.startRole(role);
       await RegistrationRepository.plan(role, refresh: true);
       await RegistrationRepository.mirrorIdentity(
@@ -359,6 +346,7 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
           agencyName: application.businessName,
           fullName: application.contact.fullName,
           phone: application.contact.mobile,
+          strict: true,
         );
       }
       if (role == 'pg_owner') {
@@ -370,13 +358,50 @@ class PartnerApplicationController extends Notifier<PartnerApplication> {
         role: role,
         docType: proof,
         storagePath: application.ownership.storagePath,
+        strict: true,
       );
-      await RegistrationRepository.submitRole(role);
-      return true;
+      missing = await RegistrationRepository.submitRole(role, strict: true);
+    } on PartnerSaveFailure {
+      rethrow;
     } on Object {
-      return false;
+      throw const PartnerSaveFailure(
+        'Your application was not saved. Check the connection and try again.',
+      );
     }
+    // The account now opens as this role.
+    try {
+      await RegistrationRepository.activateRole(role);
+    } on Object {
+      throw const PartnerSaveFailure(
+        'Your application is saved, but the role did not switch. Try again.',
+      );
+    }
+    final still = [
+      for (final key in registrationAnswerableMissing(missing))
+        registrationMissingLabel(key),
+    ];
+    if (!ref.mounted) {
+      return still;
+    }
+    final session = ref.read(sessionProvider.notifier);
+    if (role == 'broker') {
+      session.noteSavedRole('broker', replace: true);
+    } else {
+      session.noteSavedRole('host', replace: true);
+      await ref.read(pgOwnerModeProvider.notifier).enable();
+    }
+    return still;
   }
+}
+
+/// The partner application could not be saved. [message] is for the person.
+class PartnerSaveFailure implements Exception {
+  const PartnerSaveFailure(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 final partnerApplicationProvider =

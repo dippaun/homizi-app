@@ -42,13 +42,12 @@ class _BrokerFallback implements BrokerGateway {
   }
 
   @override
-  Future<void> save(BrokerProfileDraft draft) async {
+  Future<List<String>> save(BrokerProfileDraft draft) async {
     try {
-      await _remote.save(draft);
+      return await _remote.save(draft);
     } catch (error) {
       if (isDemoSignInCopy(error.toString())) {
-        await _local.save(draft);
-        return;
+        return _local.save(draft);
       }
       rethrow;
     }
@@ -74,12 +73,13 @@ class _DemoBrokerGateway implements BrokerGateway {
   Future<BrokerProfileDraft?> load() async => _draft;
 
   @override
-  Future<void> save(BrokerProfileDraft draft) async {
+  Future<List<String>> save(BrokerProfileDraft draft) async {
     final issues = draft.errors();
     if (issues.isNotEmpty) {
       throw BrokerFailure(issues.first);
     }
     _draft = draft;
+    return const [];
   }
 }
 
@@ -137,7 +137,7 @@ class SupabaseBrokerGateway implements BrokerGateway {
   }
 
   @override
-  Future<void> save(BrokerProfileDraft draft) async {
+  Future<List<String>> save(BrokerProfileDraft draft) async {
     final issues = draft.errors();
     if (issues.isNotEmpty) {
       throw BrokerFailure(issues.first);
@@ -147,18 +147,34 @@ class SupabaseBrokerGateway implements BrokerGateway {
       throw const BrokerFailure('Sign in before saving a broker profile.');
     }
     final phone = draft.phoneE164!;
-    await RegistrationRepository.startRole('broker');
-    await RegistrationRepository.plan('broker', refresh: true);
-    await RegistrationRepository.mirrorBroker(
-      agencyName: draft.agencyName,
-      reraNumber: draft.reraNumber,
-      cities: draft.cities,
-      localities: draft.localities,
-      years: draft.yearsExperience,
-      phone: phone,
-      fullName: draft.fullName,
-    );
-    await RegistrationRepository.submitRole('broker');
+    final List<String> missing;
+    try {
+      await RegistrationRepository.startRole('broker');
+      await RegistrationRepository.plan('broker', refresh: true);
+      await RegistrationRepository.mirrorBroker(
+        agencyName: draft.agencyName,
+        reraNumber: draft.reraNumber,
+        cities: draft.cities,
+        localities: draft.localities,
+        years: draft.yearsExperience,
+        phone: phone,
+        fullName: draft.fullName,
+        strict: true,
+      );
+      missing = await RegistrationRepository.submitRole('broker', strict: true);
+      // The account now opens as a broker.
+      await RegistrationRepository.activateRole('broker');
+    } on BrokerFailure {
+      rethrow;
+    } on Object {
+      throw const BrokerFailure(
+        'Your broker profile was not saved. Check the connection and try again.',
+      );
+    }
+    return [
+      for (final key in registrationAnswerableMissing(missing))
+        registrationMissingLabel(key),
+    ];
   }
 
   String _text(Object? value) => value is String ? value : '';

@@ -126,8 +126,13 @@ void main() {
     );
 
     await tester.tap(find.byKey(const Key('accept-visit-visit-incoming')));
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    // A saved acceptance ends on the confirmation page.
+    expect(find.byKey(const Key('demo-success-screen')), findsOneWidget);
+    Navigator.of(
+      tester.element(find.byKey(const Key('demo-success-screen'))),
+    ).pop();
+    await tester.pumpAndSettle();
 
     expect(find.text('99 Fictional Cross'), findsOneWidget);
     expect(

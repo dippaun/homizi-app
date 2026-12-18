@@ -36,7 +36,16 @@ Future<List<HostLeadRow>> loadHostLeadRows(OwnerGateway gateway) async {
 
 /// Every interest and visit request across the host's homes.
 class HostLeadsScreen extends ConsumerStatefulWidget {
-  const HostLeadsScreen({super.key});
+  const HostLeadsScreen({
+    super.key,
+    this.title = 'Leads and visits',
+    this.tabRoot = false,
+  });
+
+  final String title;
+
+  /// Opened from the bottom bar (PG Enquiries): no Back arrow.
+  final bool tabRoot;
 
   @override
   ConsumerState<HostLeadsScreen> createState() => _HostLeadsScreenState();
@@ -201,8 +210,8 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     return HandoffScaffold(
       scaffoldKey: const Key('host-leads-screen'),
       bar: HandoffBar(
-        title: 'Leads and visits',
-        onBack: () => handoffLeave(context),
+        title: widget.title,
+        onBack: widget.tabRoot ? null : () => handoffLeave(context),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -222,7 +231,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('host-leads-chats'),
-                  onPressed: () => context.go(RoutePaths.matches),
+                  onPressed: () => context.push(RoutePaths.chats),
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: Text(homiziText(context, 'Open chats')),
                 ),

@@ -70,6 +70,7 @@ class SupabaseSeekerMatchGateway implements SeekerMatchGateway {
           : _text(row['about_me']),
       profession: _joined(row['profession']),
       matchPercent: _int(row['match_percent']),
+      userId: row['seeker_user_id']?.toString() ?? '',
     );
   }
 

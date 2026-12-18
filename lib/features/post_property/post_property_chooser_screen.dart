@@ -7,7 +7,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
-import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_property_choice.dart';
 import 'package:homizi/features/post_property/saved_post_draft.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -56,12 +55,7 @@ class _PostPropertyChooserScreenState
     if (choice == null) {
       return;
     }
-    if (choice == PostPropertyChoice.pg) {
-      await ref.read(pgOwnerModeProvider.notifier).enable();
-    }
-    if (!mounted) {
-      return;
-    }
+    // PG mode starts only after the PG is published (listing editor).
     final path = switch (choice) {
       PostPropertyChoice.owner => RoutePaths.postOwner,
       // A broker who already applied posts a listing. Sending them back to

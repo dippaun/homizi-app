@@ -69,5 +69,7 @@ class BrokerProfileDraft {
 abstract interface class BrokerGateway {
   Future<BrokerProfileDraft?> load();
 
-  Future<void> save(BrokerProfileDraft draft);
+  /// Saves and submits the broker role. Returns the labels of details the
+  /// server still needs (empty when complete). Throws on failure.
+  Future<List<String>> save(BrokerProfileDraft draft);
 }

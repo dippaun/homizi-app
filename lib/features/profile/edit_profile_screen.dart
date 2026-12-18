@@ -795,7 +795,7 @@ class _FormRow extends StatelessWidget {
         color: HomiziColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFFE4E2DE), width: 1.5),
+          side: const BorderSide(color: HomiziColors.line, width: 1.5),
         ),
         child: InkWell(
           key: rowKey,

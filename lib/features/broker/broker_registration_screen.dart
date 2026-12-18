@@ -42,30 +42,29 @@ class _BrokerRegistrationScreenState
   var _confirmed = false;
   List<String> _errors = const [];
 
+  /// Details the server still needs, shown on the confirmation.
+  List<String> _missing = const [];
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
-    unawaited(_ensureBrokerRole());
   }
 
-  Future<void> _ensureBrokerRole() async {
+  /// After a successful Save only: the account opens as a broker.
+  Future<String?> _becomeBroker() async {
     final session = ref.read(sessionProvider);
+    if (session.homiziWire == 'broker') {
+      return null;
+    }
     if (session.phase != SessionPhase.needsRole &&
         session.phase != SessionPhase.ready) {
-      return;
+      return null;
     }
-    if (session.homiziWire == 'broker') {
-      return;
-    }
-    await ref.read(sessionProvider.notifier).selectPrimaryRole('broker');
+    return ref.read(sessionProvider.notifier).selectPrimaryRole('broker');
   }
 
   Future<void> _back() async {
-    await _ensureBrokerRole();
-    if (!mounted) {
-      return;
-    }
     final router = GoRouter.maybeOf(context);
     if (router == null) {
       return;
@@ -140,12 +139,21 @@ class _BrokerRegistrationScreenState
       _errors = const [];
     });
     try {
-      await ref.read(brokerGatewayProvider).save(draft);
+      final missing = await ref.read(brokerGatewayProvider).save(draft);
+      final roleError = await _becomeBroker();
       if (!mounted) {
+        return;
+      }
+      if (roleError != null) {
+        setState(() {
+          _busy = false;
+          _errors = [roleError];
+        });
         return;
       }
       setState(() {
         _busy = false;
+        _missing = missing;
         _confirmed = true;
       });
     } on BrokerFailure catch (error) {
@@ -398,10 +406,30 @@ class _BrokerRegistrationScreenState
               textAlign: TextAlign.center,
               style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
             ),
+            if (_missing.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                homiziText(context, 'Still to add: ${_missing.join(', ')}.'),
+                key: const Key('broker-missing'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: HomiziColors.caution,
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
+              ),
+              TextButton(
+                key: const Key('broker-add-details'),
+                onPressed: () => context.push(
+                  '${RoutePaths.registerPlan}?role=broker&after=profile',
+                ),
+                child: Text(homiziText(context, 'Add details')),
+              ),
+            ],
             const SizedBox(height: 28),
             FilledButton(
               key: const Key('broker-post-listing'),
-              onPressed: () => _open('${RoutePaths.listingEditor}?fresh=1'),
+              onPressed: () => _open('${RoutePaths.postOwner}?broker=1'),
               child: Text(homiziText(context, 'Post a listing')),
             ),
             const SizedBox(height: 8),

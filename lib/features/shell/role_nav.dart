@@ -9,12 +9,11 @@ abstract final class ShellBranch {
   static const home = 0;
   static const explore = 1;
   static const roommates = 2;
-  static const discover = 3;
-  static const matches = 4;
-  static const saved = 5;
-  static const seekers = 6;
-  static const listings = 7;
-  static const profile = 8;
+  static const matches = 3;
+  static const saved = 4;
+  static const seekers = 5;
+  static const listings = 6;
+  static const profile = 7;
 }
 
 class ShellDestination {
@@ -80,7 +79,7 @@ class ShellDestination {
       'Leads' =>
         path == RoutePaths.brokerLeads ||
             path.startsWith('${RoutePaths.brokerLeads}/'),
-      'My PG' => path == RoutePaths.postPg,
+      'My PG' => path == RoutePaths.postPg || path == RoutePaths.pgSeekers,
       'Enquiries' => path == RoutePaths.pgEnquiries,
       'Chat' || 'Chats' => isChatPath(path),
       'Likes' => path == RoutePaths.likes,
@@ -309,7 +308,7 @@ const brokerDestinations = <ShellDestination>[
   ),
 ];
 
-/// PG owner. Their PG, its join enquiries, and chats.
+/// PG owner. Their PG, its enquiries (owner leads), and chats.
 const pgOwnerDestinations = <ShellDestination>[
   ShellDestination(
     label: 'Home',
@@ -339,17 +338,10 @@ const pgOwnerDestinations = <ShellDestination>[
     label: 'Profile',
     icon: Icons.person_outline,
     selectedIcon: Icons.person,
-    path: RoutePaths.profileMe,
+    path: RoutePaths.profile,
     signedOutPath: RoutePaths.more,
   ),
 ];
-
-bool isPartnerDesk(String path) {
-  final bare = path.split('?').first;
-  return bare == RoutePaths.postPartnerHome ||
-      bare == RoutePaths.postPartnerListings ||
-      bare == RoutePaths.postPartnerEnquiries;
-}
 
 /// Home-sharer. Search Properties stays on the bar so they can still
 /// find flats, the same as a tenant, across sessions.

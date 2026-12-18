@@ -49,19 +49,16 @@ abstract final class RoutePaths {
   static const postOwner = '/post-property/owner';
   static const postPg = '/post-property/pg';
   static const pgEnquiries = '/post-property/pg/enquiries';
+  static const pgSeekers = '/post-property/pg/seekers';
   static const postRoom = '/post-property/room';
   static const postRoomList = '/post-property/room/list';
   static const postOwnerDone = '/post-property/owner/done';
   static const postPartner = '/post-property/partner';
   static const postPartnerOtp = '/post-property/partner/otp';
   static const postPartnerDone = '/post-property/partner/done';
-  static const postPartnerHome = '/post-property/partner/home';
-  static const postPartnerListings = '/post-property/partner/listings';
-  static const postPartnerEnquiries = '/post-property/partner/enquiries';
   static const postShared = '/post-property/shared';
   static const recentlyViewed = '/recently-viewed';
   static const savedSearches = '/saved-searches';
-  static const discover = '/discover';
   static const roommates = '/roommates';
 
   /// Tenant Roommate tab. [/roommates] and [/roomie] redirect here.
@@ -201,7 +198,6 @@ abstract final class RoutePaths {
   static const brokerBriefs = '/broker/briefs';
   static const brokerListings = '/broker/listings';
   static const brokerLeads = '/broker/leads';
-  static const brokerChats = '/broker/chats';
   static const brokerVisits = '/broker/visits';
 
   static String brokerBrief(String id) => '/broker/briefs/$id';
@@ -217,7 +213,6 @@ abstract final class RoutePaths {
   static const listingPreview = '/listings/preview';
   static const forOwners = '/owners';
   static const ownerDashboard = '/owner';
-  static const ownerOverview = '/owner/overview';
 
   static String listingStats(String id) => '/owner/stats/$id';
   static const report = '/safety/report';

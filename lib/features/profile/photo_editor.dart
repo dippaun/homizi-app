@@ -347,7 +347,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
             interactive: true,
             withCircleUi: widget.circle,
             baseColor: HomiziColors.ink,
-            maskColor: Colors.black.withAlpha(150),
+            maskColor: HomiziColors.shadowNight,
             radius: 4,
             progressIndicator: const CircularProgressIndicator(),
             onStatusChanged: _onStatus,
@@ -373,7 +373,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
         if (_busy)
           const Positioned.fill(
             child: ColoredBox(
-              color: Colors.black26,
+              color: HomiziColors.shadowStrong,
               child: Center(child: CircularProgressIndicator()),
             ),
           ),

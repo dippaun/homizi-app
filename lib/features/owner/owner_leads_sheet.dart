@@ -15,11 +15,15 @@ class OwnerLeadsSheet extends ConsumerStatefulWidget {
   const OwnerLeadsSheet({
     required this.leads,
     required this.controller,
+    this.onOpenChat,
     super.key,
   });
 
   final List<OwnerLead> leads;
   final ScrollController controller;
+
+  /// Opens the chat with the lead's tenant after the sheet closes.
+  final Future<void> Function(OwnerLead lead)? onOpenChat;
 
   @override
   ConsumerState<OwnerLeadsSheet> createState() => _OwnerLeadsSheetState();
@@ -74,6 +78,28 @@ class _OwnerLeadsSheetState extends ConsumerState<OwnerLeadsSheet> {
     }
   }
 
+  /// Reply marks the lead replied, then opens the chat with the tenant.
+  Future<void> _reply(OwnerLead lead) async {
+    if (lead.status != 'replied') {
+      await _setStatus(lead, 'replied');
+      if (!mounted) {
+        return;
+      }
+      final saved = _leads.any(
+        (item) => item.id == lead.id && item.status == 'replied',
+      );
+      if (!saved) {
+        return;
+      }
+    }
+    final open = widget.onOpenChat;
+    if (open == null || lead.personUserId.trim().isEmpty || !mounted) {
+      return;
+    }
+    Navigator.of(context).pop();
+    await open(lead);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -113,6 +139,11 @@ class _OwnerLeadsSheetState extends ConsumerState<OwnerLeadsSheet> {
                     lead: lead,
                     busy: _busyId == lead.id,
                     onStatus: (status) => unawaited(_setStatus(lead, status)),
+                    onReply:
+                        widget.onOpenChat == null ||
+                            lead.personUserId.trim().isEmpty
+                        ? null
+                        : () => unawaited(_reply(lead)),
                   ),
                 ],
             ],
@@ -128,11 +159,15 @@ class _LeadCard extends StatelessWidget {
     required this.lead,
     required this.busy,
     required this.onStatus,
+    this.onReply,
   });
 
   final OwnerLead lead;
   final bool busy;
   final ValueChanged<String> onStatus;
+
+  /// Null when there is no tenant account to chat with.
+  final VoidCallback? onReply;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +220,15 @@ class _LeadCard extends StatelessWidget {
             if (latest != null) ...[
               const SizedBox(height: 4),
               Text(homiziText(context, ownerLeadAuditLabel(latest))),
+            ],
+            if (onReply != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                key: Key('lead-reply-${lead.id}'),
+                onPressed: busy ? null : onReply,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(homiziText(context, 'Reply')),
+              ),
             ],
             const SizedBox(height: 12),
             Wrap(

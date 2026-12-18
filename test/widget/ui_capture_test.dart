@@ -705,15 +705,6 @@ void main() {
 
       GoRouter.of(
         tester.element(find.text('2 BHK in Satellite')),
-      ).go('/discover');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('swipe-card')), findsOneWidget);
-      expect(find.byKey(const Key('discover-like')), findsNothing);
-      await shoot(tester, 'swipe-tab');
-
-      GoRouter.of(
-        tester.element(find.byKey(const Key('swipe-card'))),
       ).go('/profile/tenant');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

@@ -277,7 +277,9 @@ void main() {
     expect(percents, {'0%'});
   });
 
-  testWidgets('another city with nobody on the deck is empty', (tester) async {
+  testWidgets('a guest is asked to sign in, not told the city is empty', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -289,10 +291,9 @@ void main() {
       ),
     );
     await _show(tester);
-    expect(find.byKey(const Key('roommate-location')), findsNothing);
     expect(find.byKey(const Key('roommate-card')), findsNothing);
-    expect(find.text('No roommate posts in your city yet'), findsWidgets);
-    expect(find.textContaining('another city'), findsNothing);
+    expect(find.text('Sign in to see roommates'), findsWidgets);
+    expect(find.text('No roommate posts in your city yet'), findsNothing);
   });
 
   testWidgets('a failed load shows an error and a retry', (tester) async {

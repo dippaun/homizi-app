@@ -6,6 +6,15 @@ import 'package:homizi/core/routing/role_gate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
+
+/// Boot finished: the role gate decides instead of showing its loader.
+class _ReadySession extends SessionController {
+  @override
+  SessionState build() =>
+      const SessionState(phase: SessionPhase.ready, policyVersion: 'v1');
+}
 
 class _Desk {
   const _Desk(this.name, this.allowed, this.allowedRole, this.wrongRoles);
@@ -70,7 +79,10 @@ Future<void> _pump(WidgetTester tester, _Desk desk, HomiziRole? role) async {
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [currentRoleProvider.overrideWithValue(role)],
+      overrides: [
+        currentRoleProvider.overrideWithValue(role),
+        sessionProvider.overrideWith(_ReadySession.new),
+      ],
       child: MaterialApp.router(
         theme: HomiziTheme.light(),
         routerConfig: router,
@@ -102,4 +114,24 @@ void main() {
       });
     }
   }
+
+  testWidgets('a booting session shows a loader, not Set your role', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: RoleGate(
+            allowed: _hostOrBroker,
+            title: 'Desk',
+            message: 'Desk is role-only.',
+            child: Text('ok'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('role-gate-loading')), findsOneWidget);
+    expect(find.text('Set your role'), findsNothing);
+  });
 }

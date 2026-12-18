@@ -251,7 +251,10 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
         titleSize: 19,
         backgroundColor: HomiziColors.soft,
         showDivider: false,
-        onBack: () => HomiziBackButton.leave(context),
+        // Top match profiles is the host's Matches tab: no Back there.
+        onBack: widget.topMatches
+            ? null
+            : () => HomiziBackButton.leave(context),
         backKey: const Key('seekers-back'),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -280,16 +283,6 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
           ],
         ),
       ),
-      bottom: const HandoffBottomBar(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Swipe left: skip', style: handoffLabel),
-            Text('Up: save', style: handoffLabel),
-            Text('Right: like', style: handoffLabel),
-          ],
-        ),
-      ),
       body: HomiziFrame(
         child: _loading
             ? const LoadingState(message: 'Finding seekers…')
@@ -307,7 +300,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                     ? 'Post a home and the people who fit it show up here.'
                     : 'No discoverable briefs match your listings yet.',
                 actionLabel: 'Post a listing',
-                onAction: () => context.go(RoutePaths.listingEditor),
+                onAction: () => context.push(RoutePaths.postProperty),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

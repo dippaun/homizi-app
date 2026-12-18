@@ -7,6 +7,8 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
 
 /// Shows [child] when the current role is allowed. Otherwise an empty state
 /// with one Back and a clear next step, so desk routes are not a dead end.
@@ -29,6 +31,17 @@ class RoleGate extends ConsumerWidget {
     final role = ref.watch(currentRoleProvider);
     if (role != null && allowed.contains(role)) {
       return child;
+    }
+    // After a reload the session is still booting: the role is not known
+    // yet, so wait instead of asking the person to set it.
+    if (role == null &&
+        ref.watch(sessionProvider.select((s) => s.phase)) ==
+            SessionPhase.booting) {
+      return const Scaffold(
+        key: Key('role-gate-loading'),
+        backgroundColor: HomiziColors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
     return Scaffold(
       key: const Key('role-gate-blocked'),

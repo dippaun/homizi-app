@@ -43,7 +43,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                 title: 'My listings',
                 detail: 'Homes you already posted for owners.',
                 // Real rows with Edit, Pause and Delete.
-                onTap: () => context.push(RoutePaths.postPartnerListings),
+                onTap: () => context.push(RoutePaths.brokerListings),
               ),
               const SizedBox(height: 12),
               _Card(
@@ -58,11 +58,13 @@ class PartnerDashboardScreen extends ConsumerWidget {
                 buttonKey: const Key('partner-list-property'),
                 label: 'List a property',
                 onPressed: () =>
-                    context.push('${RoutePaths.listStart}?broker=1'),
+                    context.push('${RoutePaths.postOwner}?broker=1'),
               ),
               TextButton(
                 key: const Key('broker-home-create-profile'),
-                onPressed: () => context.push(RoutePaths.partnerSetup),
+                onPressed: () => context.push(
+                  '${RoutePaths.registerPlan}?role=broker&after=profile',
+                ),
                 child: Text(
                   homiziText(context, 'Edit partner details'),
                   style: const TextStyle(

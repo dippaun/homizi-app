@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/location/place_chip_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/otp/indian_phone.dart';
 import 'package:homizi/features/auth/otp/indian_phone_field.dart';
 import 'package:homizi/features/auth/otp/otp_messages.dart';
@@ -297,7 +299,9 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     });
   }
 
-  Future<void> _pick(String kind) async {
+  /// Ownership or authorisation proof only. ID cards are never uploaded:
+  /// Aadhaar is checked through Digio.
+  Future<void> _pickOwnership() async {
     try {
       final picked = await ref.read(photoFilePickerProvider).pick();
       if (picked == null || !mounted) {
@@ -316,26 +320,33 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
       final path = await storePartnerDocument(
         ref: ref,
         applicationId: id.isEmpty ? 'pending' : id,
-        kind: kind,
+        kind: 'ownership',
         bytes: picked.bytes,
         contentType: type,
       );
+      if (!mounted) {
+        return;
+      }
+      final live =
+          ref.read(appConfigProvider).connectsToSupabase &&
+          !ref.read(forceDemoModeProvider);
+      if (live && path == null) {
+        setState(
+          () => _note =
+              'The document did not upload. Check the connection '
+              'and try again.',
+        );
+        return;
+      }
       ref
           .read(partnerApplicationProvider.notifier)
-          .setDocument(
-            kind,
+          .setOwnershipDocument(
             PartnerDocument(
-              label: switch (kind) {
-                'pan' => 'PAN card',
-                'aadhaar' => 'Aadhaar card',
-                _ => 'Ownership or authorisation',
-              },
+              label: 'Ownership or authorisation',
               storagePath: path ?? '',
             ),
           );
-      if (mounted) {
-        setState(() => _note = null);
-      }
+      setState(() => _note = null);
     } on PhotoPickUnavailable catch (error) {
       if (mounted) {
         setState(() => _note = error.toString());
@@ -350,18 +361,29 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     if (!mounted) {
       return;
     }
-    setState(() => _busy = true);
-    final saved = await ref
-        .read(partnerApplicationProvider.notifier)
-        .submit(verifyLater: verifyLater);
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      await ref
+          .read(partnerApplicationProvider.notifier)
+          .submit(verifyLater: verifyLater);
+    } on PartnerSaveFailure catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _note = error.message;
+        });
+      }
+      return;
+    }
     if (!mounted) {
       return;
     }
     setState(() => _busy = false);
+    // Only a saved application reaches the confirmation.
     context.go(RoutePaths.postPartnerDone);
-    if (saved.applicationId.isEmpty) {
-      return;
-    }
   }
 
   @override
@@ -472,9 +494,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
   }
 
   bool _documentsMissing(PartnerApplication draft) {
-    return !draft.pan.picked &&
-        !draft.aadhaar.picked &&
-        !draft.ownership.picked;
+    return !draft.ownership.picked;
   }
 
   Widget _typePage(String selected) {
@@ -756,27 +776,11 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
         const PostChannelOtp(),
         const SizedBox(height: 12),
         _DocRow(
-          rowKey: const Key('post-doc-pan'),
-          title: 'PAN',
-          done: draft.pan.picked,
-          stored: draft.pan.storagePath.isNotEmpty,
-          onTap: () => unawaited(_pick('pan')),
-        ),
-        const SizedBox(height: 8),
-        _DocRow(
-          rowKey: const Key('post-doc-aadhaar'),
-          title: 'Aadhaar',
-          done: draft.aadhaar.picked,
-          stored: draft.aadhaar.storagePath.isNotEmpty,
-          onTap: () => unawaited(_pick('aadhaar')),
-        ),
-        const SizedBox(height: 8),
-        _DocRow(
           rowKey: const Key('post-doc-ownership'),
           title: 'Property ownership / authorisation (optional)',
           done: draft.ownership.picked,
           stored: draft.ownership.storagePath.isNotEmpty,
-          onTap: () => unawaited(_pick('ownership')),
+          onTap: () => unawaited(_pickOwnership()),
         ),
         const SizedBox(height: 16),
         OutlinedButton(

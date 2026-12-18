@@ -348,7 +348,7 @@ class OwnerVerifyPanel extends ConsumerWidget {
             context,
             trial
                 ? 'Trial account: you can publish without these documents.'
-                : 'Upload an ID document and proof of ownership. The listing goes live only after both are uploaded.',
+                : 'Upload your PAN card and proof of ownership. The listing goes live only after both are uploaded. Aadhaar is checked only through Digio.',
           ),
           style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
         ),
@@ -360,13 +360,6 @@ class OwnerVerifyPanel extends ConsumerWidget {
           title: 'ID document (PAN)',
           done: docs.pan.isNotEmpty,
           onTap: () => unawaited(_pick(context, ref, 'pan')),
-        ),
-        const SizedBox(height: 8),
-        _Doc(
-          rowKey: const Key('post-owner-aadhaar'),
-          title: 'ID document (Aadhaar)',
-          done: docs.aadhaar.isNotEmpty,
-          onTap: () => unawaited(_pick(context, ref, 'aadhaar')),
         ),
         const SizedBox(height: 8),
         _Doc(

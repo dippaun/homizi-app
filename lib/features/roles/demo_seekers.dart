@@ -388,6 +388,8 @@ SeekerMatchPage demoSeekerPage() {
       if (seed.discoverable)
         SeekerMatch(
           requirementId: seed.id,
+          // On-device demo: the seed id is also the demo person.
+          userId: seed.id,
           displayName: seed.name,
           city: seed.city,
           localities: seed.localities,

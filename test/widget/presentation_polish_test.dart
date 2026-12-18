@@ -105,32 +105,6 @@ void main() {
   );
 
   testWidgets(
-    'discover shows photos and a sample match percent',
-    (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [sessionProvider.overrideWith(_ReadySession.new)],
-          child: const HomiziApp(),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      GoRouter.of(
-        tester.element(find.byType(Scaffold).first),
-      ).go(RoutePaths.discover);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.byKey(const Key('property-swipe-page')), findsOneWidget);
-      expect(find.textContaining('% Match'), findsWidgets);
-      expect(find.byType(PageView), findsWidgets);
-      expect(find.byKey(const Key('swipe-card')), findsOneWidget);
-      expect(find.byKey(const Key('discover-like')), findsNothing);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
-
-  testWidgets(
     'listing detail keeps a static map preview',
     (tester) async {
       await tester.pumpWidget(

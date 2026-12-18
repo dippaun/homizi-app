@@ -15,6 +15,7 @@ class OwnerListing {
     required this.interests,
     required this.visitRequests,
     this.publishedUntil,
+    this.propertyType = '',
   });
 
   final String id;
@@ -33,6 +34,9 @@ class OwnerListing {
   final int interests;
   final int visitRequests;
   final DateTime? publishedUntil;
+
+  /// `properties.property_type` when the server sends it, else empty.
+  final String propertyType;
 
   String get place => '$locality, $city';
 }
@@ -136,6 +140,7 @@ OwnerListing ownerListingFromJson(Map<String, dynamic> json) {
     interests: _asInt(json['interests']),
     visitRequests: _asInt(json['visit_requests']),
     publishedUntil: _asTimestamp(json['published_until']),
+    propertyType: json['property_type']?.toString() ?? '',
   );
 }
 

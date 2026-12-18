@@ -227,32 +227,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _requestVisit() async {
-    await _run(
+    final ok = await _run(
       () => ref
           .read(threadGatewayProvider)
           .requestVisit(widget.matchId, defaultVisitSlots(DateTime.now())),
     );
-    _demoVisitBooked();
+    if (ok) {
+      _visitDone(
+        title: 'Visit requested',
+        detail: 'The times are in the chat. The street address stays hidden.',
+      );
+    }
   }
 
   Future<void> _respond(String visitId, String status) async {
-    await _run(
+    final ok = await _run(
       () => ref.read(threadGatewayProvider).respondVisit(visitId, status),
     );
-    if (status == 'accepted') {
-      _demoVisitBooked();
+    if (ok && status == 'accepted') {
+      _visitDone(
+        title: 'Visit booked',
+        detail: 'A time is saved. The street address stays hidden.',
+      );
     }
   }
 
-  void _demoVisitBooked() {
-    if (!mounted || !demoModeOn(ref)) {
+  /// The confirmation page, only after the server saved the visit. A failed
+  /// call shows its error in the chat instead.
+  void _visitDone({required String title, required String detail}) {
+    if (!mounted) {
       return;
     }
-    openDemoSuccess(
-      context,
-      title: 'Visit booked',
-      detail: 'A time is saved. The street address stays hidden.',
-    );
+    openDemoSuccess(context, title: title, detail: detail);
   }
 
   Future<void> _propose(String visitId) async {
@@ -263,12 +269,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Future<void> _run(Future<ThreadSnapshot> Function() action) async {
+  /// True when [action] succeeded.
+  Future<bool> _run(Future<ThreadSnapshot> Function() action) async {
     setState(() => _busy = true);
     try {
       final thread = await action();
       if (!mounted) {
-        return;
+        return false;
       }
       setState(() {
         _thread = thread;
@@ -276,14 +283,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _busy = false;
       });
       _bindLive();
+      return true;
     } on ThreadFailure catch (error) {
       if (!mounted) {
-        return;
+        return false;
       }
       setState(() {
         _note = error.message;
         _busy = false;
       });
+      return false;
     }
   }
 
@@ -435,13 +444,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
                               borderSide: const BorderSide(
-                                color: Color(0xFFE4E2DE),
+                                color: HomiziColors.line,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
                               borderSide: const BorderSide(
-                                color: Color(0xFFE4E2DE),
+                                color: HomiziColors.line,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(

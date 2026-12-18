@@ -157,7 +157,8 @@ void main() {
       ).state.uri.path,
       RoutePaths.flats,
     );
-    expect(find.byType(BackButton), findsOneWidget);
+    // Homes is a tab root: no Back arrow.
+    expect(find.byType(BackButton), findsNothing);
     expect(
       tester
           .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))
