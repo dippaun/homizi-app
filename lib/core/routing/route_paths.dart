@@ -56,9 +56,6 @@ abstract final class RoutePaths {
   static const postPartner = '/post-property/partner';
   static const postPartnerOtp = '/post-property/partner/otp';
   static const postPartnerDone = '/post-property/partner/done';
-  static const postPartnerHome = '/post-property/partner/home';
-  static const postPartnerListings = '/post-property/partner/listings';
-  static const postPartnerEnquiries = '/post-property/partner/enquiries';
   static const postShared = '/post-property/shared';
   static const recentlyViewed = '/recently-viewed';
   static const savedSearches = '/saved-searches';
@@ -202,7 +199,6 @@ abstract final class RoutePaths {
   static const brokerBriefs = '/broker/briefs';
   static const brokerListings = '/broker/listings';
   static const brokerLeads = '/broker/leads';
-  static const brokerChats = '/broker/chats';
   static const brokerVisits = '/broker/visits';
 
   static String brokerBrief(String id) => '/broker/briefs/$id';

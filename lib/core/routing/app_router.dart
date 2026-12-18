@@ -25,7 +25,6 @@ import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/bootstrap/splash_screen.dart';
 import 'package:homizi/features/broker/broker_auth.dart';
 import 'package:homizi/features/broker/broker_briefs_screen.dart';
-import 'package:homizi/features/broker/broker_chats_screen.dart';
 import 'package:homizi/features/broker/broker_gates.dart';
 import 'package:homizi/features/broker/broker_leads_screen.dart';
 import 'package:homizi/features/broker/broker_listings_screen.dart';
@@ -66,8 +65,6 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/payments/payments_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/personalize/personalize_screen.dart';
-import 'package:homizi/features/post_property/partner_dashboard_screen.dart'
-    as post_partner;
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_seekers.dart';
@@ -829,27 +826,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             homiziTransitionPage(state, const PartnerSuccessScreen()),
       ),
       GoRoute(
-        path: RoutePaths.postPartnerHome,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          const post_partner.PartnerDashboardScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.postPartnerListings,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          const post_partner.PartnerListingsScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.postPartnerEnquiries,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          const post_partner.PartnerEnquiriesScreen(),
-        ),
-      ),
-      GoRoute(
         path: RoutePaths.postShared,
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
@@ -1072,19 +1048,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
           BrokerLeadScreen(leadId: state.pathParameters['leadId'] ?? ''),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.brokerChats,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          const RoleGate(
-            allowed: {HomiziRole.broker},
-            title: 'Broker chats',
-            message:
-                'Broker chats are for the broker role. Switch role to open them.',
-            child: BrokerChatsScreen(),
-          ),
         ),
       ),
       GoRoute(

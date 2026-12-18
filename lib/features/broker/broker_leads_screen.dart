@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -80,9 +79,9 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
     return Scaffold(
       key: const Key('broker-leads-screen'),
       backgroundColor: HomiziColors.soft,
+      // The broker's Leads tab: no Back arrow.
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
         title: Text(homiziText(context, 'Leads')),
       ),
       body: _loading
@@ -101,8 +100,8 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
                   Text(
                     homiziText(context, _error!),
                     key: const Key('broker-leads-error'),
-                  ),
-                if (_rows.isEmpty)
+                  )
+                else if (_rows.isEmpty)
                   Text(
                     homiziText(context, 'No leads yet.'),
                     key: const Key('broker-leads-empty'),
@@ -116,7 +115,7 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
                   ),
                 OutlinedButton(
                   key: const Key('broker-leads-listings'),
-                  onPressed: () => context.go(RoutePaths.listings),
+                  onPressed: () => context.go(RoutePaths.brokerListings),
                   child: Text(homiziText(context, 'Manage listings')),
                 ),
               ],
@@ -186,7 +185,7 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
     if (demoModeOn(ref)) {
       openDemoSuccess(
         context,
-        title: 'Request sent',
+        title: status == 'closed' ? 'Lead closed' : 'Marked replied',
         detail: 'The lead update is saved for this demo.',
       );
       return;
@@ -261,22 +260,22 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
           child: Text(homiziText(context, 'Close lead')),
         ),
         const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('broker-lead-chat'),
-          onPressed: () => unawaited(
-            openProfileChat(
-              context,
-              ref,
-              otherUserId: lead.personUserId.trim().isEmpty
-                  ? 'broker-lead-${lead.id}'
-                  : lead.personUserId,
-              name: lead.nameLabel,
-              listingId: lead.propertyId,
-              listingTitle: row.listingTitle,
+        if (lead.personUserId.trim().isNotEmpty)
+          OutlinedButton(
+            key: const Key('broker-lead-chat'),
+            onPressed: () => unawaited(
+              openProfileChat(
+                context,
+                ref,
+                otherUserId: lead.personUserId,
+                name: lead.nameLabel,
+                listingId: lead.propertyId,
+                listingTitle: row.listingTitle,
+                offerVisits: true,
+              ),
             ),
+            child: Text(homiziText(context, 'Open chat')),
           ),
-          child: Text(homiziText(context, 'Open chat')),
-        ),
       ],
     );
   }

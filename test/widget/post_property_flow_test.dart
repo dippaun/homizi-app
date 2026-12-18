@@ -202,7 +202,7 @@ void main() {
             builder: (context, state) => const PartnerSuccessScreen(),
           ),
           GoRoute(
-            path: RoutePaths.postPartnerHome,
+            path: RoutePaths.postProperty,
             builder: (context, state) =>
                 const Scaffold(body: Text('desk', key: Key('partner-desk'))),
           ),

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +8,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
-import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
@@ -103,13 +100,6 @@ class OwnerPostedScreen extends ConsumerWidget {
         backgroundColor: HomiziColors.white,
         body: Center(child: CircularProgressIndicator()),
       );
-    }
-    if (partner && !ref.watch(partnerShellProvider)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!ref.read(partnerShellProvider)) {
-          unawaited(ref.read(partnerShellProvider.notifier).markPosted());
-        }
-      });
     }
     final draft = outcome.draft;
     final title = draft.title.trim().isEmpty
@@ -367,6 +357,33 @@ class PartnerSuccessScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
           ),
+          if (application.missing.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              homiziText(
+                context,
+                'Still to add: ${application.missing.join(', ')}.',
+              ),
+              key: const Key('post-partner-missing'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: HomiziColors.caution,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
+            Center(
+              child: TextButton(
+                key: const Key('post-partner-add-details'),
+                onPressed: () => context.push(
+                  '${RoutePaths.registerPlan}?role='
+                  '${application.partnerType == 'pg' ? 'pg_owner' : 'broker'}'
+                  '&after=profile',
+                ),
+                child: Text(homiziText(context, 'Add details')),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           DecoratedBox(
             decoration: BoxDecoration(

@@ -344,13 +344,6 @@ const pgOwnerDestinations = <ShellDestination>[
   ),
 ];
 
-bool isPartnerDesk(String path) {
-  final bare = path.split('?').first;
-  return bare == RoutePaths.postPartnerHome ||
-      bare == RoutePaths.postPartnerListings ||
-      bare == RoutePaths.postPartnerEnquiries;
-}
-
 /// Home-sharer. Search Properties stays on the bar so they can still
 /// find flats, the same as a tenant, across sessions.
 const sharerDestinations = <ShellDestination>[

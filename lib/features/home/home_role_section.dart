@@ -57,7 +57,7 @@ class HomeMyListings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(ownerListingsProvider);
     final manage = broker
-        ? RoutePaths.postPartnerListings
+        ? RoutePaths.brokerListings
         : RoutePaths.ownerDashboard;
     final rows = listings.value ?? const <OwnerListing>[];
     final newLeads = showLeads
@@ -85,7 +85,11 @@ class HomeMyListings extends ConsumerWidget {
                     HomeNewLeadsBadge(
                       count: newLeads,
                       onTap: () async {
-                        await context.push(RoutePaths.hostLeads);
+                        await context.push(
+                          broker
+                              ? RoutePaths.brokerLeads
+                              : RoutePaths.hostLeads,
+                        );
                         // Replies made in Leads lower the count on return.
                         if (context.mounted) {
                           ref.invalidate(ownerNewLeadCountProvider);

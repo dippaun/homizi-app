@@ -99,8 +99,8 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
                   Text(
                     homiziText(context, _error!),
                     key: const Key('broker-briefs-error'),
-                  ),
-                if (page == null || page.seekers.isEmpty)
+                  )
+                else if (page == null || page.seekers.isEmpty)
                   Text(
                     homiziText(
                       context,
@@ -116,16 +116,17 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
                     onOpen: () => context.push(
                       RoutePaths.brokerBrief(seeker.requirementId),
                     ),
-                    onSend: () => context.go(RoutePaths.listings),
-                    onMessage: () => unawaited(
-                      openProfileChat(
-                        context,
-                        ref,
-                        otherUserId: seeker.requirementId,
-                        name: seeker.displayName,
-                        listingTitle: 'Requirement brief',
-                      ),
-                    ),
+                    onMessage: seeker.userId.isEmpty
+                        ? null
+                        : () => unawaited(
+                            openProfileChat(
+                              context,
+                              ref,
+                              otherUserId: seeker.userId,
+                              name: seeker.displayName,
+                              listingTitle: 'Requirement brief',
+                            ),
+                          ),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -138,7 +139,7 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
                 HandoffSecondaryCta(
                   buttonKey: const Key('broker-briefs-listings'),
                   label: 'Manage listings',
-                  onPressed: () => context.go(RoutePaths.listings),
+                  onPressed: () => context.go(RoutePaths.brokerListings),
                 ),
               ],
             ),
@@ -150,14 +151,14 @@ class _BriefCard extends StatelessWidget {
   const _BriefCard({
     required this.seeker,
     required this.onOpen,
-    required this.onSend,
     required this.onMessage,
   });
 
   final SeekerMatch seeker;
   final VoidCallback onOpen;
-  final VoidCallback onSend;
-  final VoidCallback onMessage;
+
+  /// Null when the seeker's account is unknown: no Message button.
+  final VoidCallback? onMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -206,21 +207,10 @@ class _BriefCard extends StatelessWidget {
             const SizedBox(height: 8),
             HandoffPill(label: budget),
           ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: HandoffSecondaryCta(
-                  label: 'Send a home',
-                  onPressed: onSend,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: HandoffCta(label: 'Message', onPressed: onMessage),
-              ),
-            ],
-          ),
+          if (onMessage != null) ...[
+            const SizedBox(height: 10),
+            HandoffCta(label: 'Message', onPressed: onMessage),
+          ],
         ],
       ),
     );
@@ -313,30 +303,21 @@ class _BrokerBriefScreenState extends ConsumerState<BrokerBriefScreen> {
           Text(homiziText(context, seeker.aboutMe)),
         ],
         const SizedBox(height: 20),
-        HandoffCta(
-          buttonKey: const Key('broker-brief-chat'),
-          label: 'Message',
-          onPressed: () => unawaited(
-            openProfileChat(
-              context,
-              ref,
-              otherUserId: seeker.requirementId,
-              name: seeker.displayName,
-              listingTitle: 'Requirement brief',
+        // Visits are asked for and agreed in the chat.
+        if (seeker.userId.isNotEmpty)
+          HandoffCta(
+            buttonKey: const Key('broker-brief-chat'),
+            label: 'Message',
+            onPressed: () => unawaited(
+              openProfileChat(
+                context,
+                ref,
+                otherUserId: seeker.userId,
+                name: seeker.displayName,
+                listingTitle: 'Requirement brief',
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        HandoffSecondaryCta(
-          buttonKey: const Key('broker-brief-visit'),
-          label: 'Schedule a visit',
-          onPressed: () => context.push(
-            Uri(
-              path: RoutePaths.brokerVisits,
-              queryParameters: {'seeker': seeker.displayName},
-            ).toString(),
-          ),
-        ),
       ],
     );
   }

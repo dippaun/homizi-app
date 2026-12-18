@@ -19,8 +19,6 @@ import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
-import 'package:homizi/features/post_property/partner_property_chats.dart';
-import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -171,12 +169,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
         unawaited(_load());
       }
     });
-    final partnerDesk =
-        ref.watch(partnerShellProvider) &&
-        ref.watch(currentRoleProvider) == HomiziRole.broker;
-    if (partnerDesk && !widget.embedded) {
-      return const PartnerPropertyChats();
-    }
     final now = DateTime.now();
     final visible = _visible;
     return MinTouchScope(

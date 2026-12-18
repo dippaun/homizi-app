@@ -1848,10 +1848,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         _isRoomShare,
                                     hideBrokerage: _isRoomShare,
                                   ),
-                                  if (broker) ...[
-                                    const SizedBox(height: 8),
-                                    const BrokerOwnerAuthorisation(),
-                                  ],
                                 ],
                                 if (_visibleStep(7))
                                   PhotosStep(

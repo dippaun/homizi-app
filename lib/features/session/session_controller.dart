@@ -1124,8 +1124,12 @@ class SessionController extends Notifier<SessionState> {
   /// Keeps a role that is already stored for this Auth user.
   ///
   /// Does not write. Sign-in can learn the role after the first snapshot.
-  void noteSavedRole(String wire) {
-    if (!isHomiziRoleWire(wire) || isHomiziRoleWire(state.homiziWire)) {
+  ///
+  /// With [replace], a role the server just made active replaces the one
+  /// this session already had (a tenant who registered as a broker).
+  void noteSavedRole(String wire, {bool replace = false}) {
+    if (!isHomiziRoleWire(wire) ||
+        (!replace && isHomiziRoleWire(state.homiziWire))) {
       return;
     }
     final accountRole = accountRoleForPrimaryWire(wire);
