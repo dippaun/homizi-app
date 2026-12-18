@@ -281,13 +281,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     key: const Key('notification-list'),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (live.isNotEmpty || today.isNotEmpty)
+                      // Real inbox notices come first, today's and earlier
+                      // ones, so an invite or a visit update is never buried
+                      // under the sample tiles, which come last.
+                      if (today.isNotEmpty)
                         const Padding(
                           padding: EdgeInsets.only(bottom: 8),
                           child: Text('TODAY', style: handoffLabel),
                         ),
-                      // Real inbox notices come first, so an invite or a visit
-                      // update is never buried under the sample tiles.
                       for (final notice in today)
                         Dismissible(
                           key: ValueKey(notice.id),
@@ -315,13 +316,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ),
                             ),
                           ),
-                        ),
-                      for (final item in live)
-                        _LiveTile(
-                          notice: item,
-                          onDismiss: () => setState(() {
-                            _hiddenLive.add(item.id);
-                          }),
                         ),
                       if (earlier.isNotEmpty) ...[
                         const Padding(
@@ -355,6 +349,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 ),
                               ),
                             ),
+                          ),
+                      ],
+                      if (live.isNotEmpty) ...[
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top: today.isEmpty && earlier.isEmpty ? 0 : 8,
+                            bottom: 8,
+                          ),
+                          child: const Text('FOR YOU', style: handoffLabel),
+                        ),
+                        for (final item in live)
+                          _LiveTile(
+                            notice: item,
+                            onDismiss: () => setState(() {
+                              _hiddenLive.add(item.id);
+                            }),
                           ),
                       ],
                     ],
