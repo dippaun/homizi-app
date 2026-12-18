@@ -26,7 +26,6 @@ void main() {
     expect(primaryHostCategory(draft.roles), 'owner');
     expect(primaryHostCategory({HostRole.broker, HostRole.roomie}), 'broker');
     expect(primaryHostCategory({HostRole.roomie}), 'flatmate');
-    expect(primaryHostCategory({HostRole.company}), 'company');
   });
 
   test('an existing tenant must confirm the rental agreement', () {
@@ -51,45 +50,6 @@ void main() {
     expect(
       hostOnboardingErrors(draft: draft, step: 3, identityComplete: true),
       isEmpty,
-    );
-  });
-
-  test('company registration is required only for a company role', () {
-    const person = HostOnboardingDraft(
-      roles: {HostRole.owner},
-      fullName: 'Amit Mehta',
-      nickname: 'Amit',
-      mobile: '9811111111',
-      email: 'amit@example.com',
-      bio: 'I rent a room in Andheri.',
-    );
-    expect(
-      hostOnboardingErrors(draft: person, step: 4, identityComplete: true),
-      isEmpty,
-    );
-    final company = person.copyWith(roles: {HostRole.company});
-    expect(
-      hostOnboardingErrors(draft: company, step: 4, identityComplete: true),
-      containsAll([
-        'Enter the company name.',
-        'Enter the company registration number.',
-      ]),
-    );
-    final ready = company.copyWith(
-      companyName: 'UrbanStay Homes',
-      registrationNo: 'U74999MH2020PTC334455',
-    );
-    expect(
-      hostOnboardingErrors(draft: ready, step: 4, identityComplete: true),
-      isEmpty,
-    );
-    expect(
-      hostOnboardingErrors(
-        draft: ready.copyWith(registrationNo: 'no'),
-        step: 4,
-        identityComplete: true,
-      ),
-      contains('Enter a valid registration number.'),
     );
   });
 

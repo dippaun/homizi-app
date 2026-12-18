@@ -1026,7 +1026,7 @@ class _SearchPropertiesScreenState
                                 key: const Key('search-find-matches'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: HomiziColors.accent,
-                                  foregroundColor: HomiziColors.ink,
+                                  foregroundColor: HomiziColors.onPrimary,
                                   minimumSize: const Size.fromHeight(52),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
@@ -1064,7 +1064,7 @@ class _SearchPropertiesScreenState
                                 key: const Key('search-continue'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: HomiziColors.accent,
-                                  foregroundColor: HomiziColors.ink,
+                                  foregroundColor: HomiziColors.onPrimary,
                                   minimumSize: const Size.fromHeight(52),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),

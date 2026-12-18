@@ -13,7 +13,6 @@ import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_prompt.dart';
 import 'package:homizi/features/personalize/personalization.dart';
-import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_reset.dart';
@@ -217,9 +216,6 @@ class _ShellNav {
       role: role,
       signedIn: ref.watch(signedInProvider),
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
-      brokerDesk:
-          (ref.watch(partnerShellProvider) && role == HomiziRole.broker) ||
-          isPartnerDesk(path),
     );
   }
 

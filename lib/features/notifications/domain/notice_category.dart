@@ -2,7 +2,11 @@ enum NoticeCategory { all, matches, visits, chat, listings, system }
 
 NoticeCategory categoryForType(String type) {
   return switch (type) {
-    'match' || 'like' || 'match_reminder' => NoticeCategory.matches,
+    'match' ||
+    'like' ||
+    'match_reminder' ||
+    'homi_invite' ||
+    'homi_invite_accepted' => NoticeCategory.matches,
     'message' => NoticeCategory.chat,
     'visit_requested' ||
     'visit_accepted' ||

@@ -27,8 +27,7 @@ class ForOwnersScreen extends ConsumerWidget {
             HandoffCta(
               buttonKey: const Key('for-owners-start'),
               label: 'List my property',
-              onPressed: () =>
-                  context.push('${RoutePaths.listingEditor}?fresh=1'),
+              onPressed: () => context.push(RoutePaths.postProperty),
             ),
             if (hasDraft) ...[
               const SizedBox(height: 8),
@@ -54,7 +53,7 @@ class ForOwnersScreen extends ConsumerWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF6B5344), Color(0xFF171A21)],
+                      colors: [HomiziColors.inkSoft, HomiziColors.ink],
                     ),
                   ),
                 ),
@@ -63,7 +62,7 @@ class ForOwnersScreen extends ConsumerWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x00171A21), Color(0xC7171A21)],
+                      colors: [HomiziColors.clear, HomiziColors.heroScrim],
                     ),
                   ),
                 ),
@@ -194,7 +193,7 @@ class _OwnerStep extends StatelessWidget {
           children: [
             CircleAvatar(
               backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.ink,
+              foregroundColor: HomiziColors.onPrimary,
               child: Text(index),
             ),
             const SizedBox(width: 14),

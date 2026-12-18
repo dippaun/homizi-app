@@ -1643,12 +1643,22 @@ class PhotosStep extends StatelessWidget {
   const PhotosStep({
     required this.draft,
     required this.onPickSlot,
+    this.onRemove,
+    this.onCover,
+    this.onUseTestPhotos,
     this.error,
     super.key,
   });
 
   final ListingDraft draft;
   final ValueChanged<String> onPickSlot;
+
+  /// Staging test mailboxes only: fills Room, Kitchen and WC with demo
+  /// photos through the same upload, because the cloud test browser cannot
+  /// open a file picker. Null everywhere else.
+  final VoidCallback? onUseTestPhotos;
+  final ValueChanged<PhotoSlot>? onRemove;
+  final ValueChanged<PhotoSlot>? onCover;
   final String? error;
 
   @override
@@ -1662,11 +1672,27 @@ class PhotosStep extends StatelessWidget {
           Text(
             homiziText(
               context,
-              'Minimum 3 photos. Follow the sequence. Balcony is optional.',
+              'Add photos room by room. Room, Kitchen and WC are needed, '
+              'the rest are optional. The first Room photo is the cover; '
+              'tap the star on another to swap.',
             ),
           ),
           const SizedBox(height: 12),
-          ListingPhotoBoard(draft: draft, onPick: onPickSlot),
+          ListingPhotoBoard(
+            draft: draft,
+            onPick: onPickSlot,
+            onRemove: onRemove,
+            onCover: onCover,
+          ),
+          if (onUseTestPhotos != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('listing-photos-test'),
+              onPressed: onUseTestPhotos,
+              icon: const Icon(Icons.science_outlined),
+              label: Text(homiziText(context, 'Use test photos')),
+            ),
+          ],
           if ((error ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(

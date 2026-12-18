@@ -105,6 +105,10 @@ String noticeSentence(String type) {
     'like' => 'Someone liked your profile.',
     'listing_expired' => 'Your listing expired. Renew it to keep it live.',
     'lead_reminder' => 'Tenants are waiting for your reply on a listing.',
+    'homi_invite' =>
+      'You are invited to a bed in a Homi House. Accept or decline on Home.',
+    'homi_invite_accepted' =>
+      'Someone took the bed you offered in your Homi House. See them on the plan.',
     'match_reminder' => 'A match closes in 24 hours. Say hello or extend it.',
     'saved_search_digest' => 'New homes match your saved search.',
     'message' => 'New message on a match.',

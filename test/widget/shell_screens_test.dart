@@ -58,7 +58,7 @@ Future<void> _pumpReady(
 Future<void> _openDiscover(WidgetTester tester) async {
   GoRouter.of(
     tester.element(find.byType(Scaffold).first),
-  ).go(RoutePaths.discover);
+  ).go(RoutePaths.matchSwipe);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }

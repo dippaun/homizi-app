@@ -15,6 +15,7 @@ import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -46,6 +47,9 @@ class _RegistrationFinishScreenState
   var _page = _FinishPage.roles;
   var _place = '';
   var _resumedSavedRole = false;
+  // Set when the person comes back from the questions with Back, so the
+  // role picker shows instead of resuming straight into the questions.
+  var _backFromPlan = false;
 
   @override
   void initState() {
@@ -138,6 +142,9 @@ class _RegistrationFinishScreenState
       ...stored,
     }, pg: runsPg || ref.read(pgOwnerModeProvider).value == true);
     await context.push('${RoutePaths.registerPlan}?role=$role');
+    if (mounted && !_done) {
+      setState(() => _backFromPlan = true);
+    }
   }
 
   void _home({bool justFinished = false, String? target}) {
@@ -185,7 +192,11 @@ class _RegistrationFinishScreenState
       );
     }
     final savedRole = wizardRoleForWire(session.homiziWire);
-    if (needsFinish == true && !_done && !widget.ready && savedRole != null) {
+    if (needsFinish == true &&
+        !_done &&
+        !widget.ready &&
+        savedRole != null &&
+        !_backFromPlan) {
       if (!_resumedSavedRole) {
         _resumedSavedRole = true;
         _roles
@@ -288,7 +299,10 @@ class _RegistrationFinishScreenState
               IconButton(
                 key: const Key('registration-role-back'),
                 tooltip: 'Back',
-                onPressed: () => context.go(RoutePaths.login),
+                // Signed in but not registered, the router sends /login
+                // straight back here, so Back did nothing. Offer to log out
+                // so another account can be used.
+                onPressed: () => unawaited(confirmLogOut(context, ref)),
                 icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
               ),
               const Expanded(

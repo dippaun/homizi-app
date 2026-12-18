@@ -475,20 +475,6 @@ void main() {
       expect(find.text('Meera K.'), findsWidgets);
       await _home(tester, container);
 
-      container.read(routerProvider).go(RoutePaths.brokerChats);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(
-        find.byKey(const Key('broker-chat-card-demo-match-lst_koramangala')),
-      );
-      await tester.pump();
-      await _until(
-        tester,
-        () => find.byKey(const Key('chat-send')).evaluate().isNotEmpty,
-      );
-      expect(find.text('Rohan M.'), findsWidgets);
-      await _home(tester, container);
-
       container.read(routerProvider).go(RoutePaths.brokerVisits);
       await tester.pump();
       await _until(
@@ -498,10 +484,6 @@ void main() {
             .evaluate()
             .isNotEmpty,
       );
-      await tester.tap(find.byKey(const Key('broker-schedule-visit')));
-      await tester.pump();
-      await tester.pump();
-      expect(find.textContaining('Visit requested for'), findsOneWidget);
       await tester.tap(
         find.byKey(const Key('broker-visit-card-demo-lead-arjun')),
       );

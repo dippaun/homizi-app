@@ -10,6 +10,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/account/auth_contact.dart';
@@ -19,12 +20,15 @@ import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
+import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -65,8 +69,13 @@ class _ListingCard {
     required this.detail,
     required this.status,
     this.meta = '',
+    this.id = '',
+    this.draft = false,
   });
 
+  /// `properties.id`: the tile opens this listing (a draft opens the editor).
+  final String id;
+  final bool draft;
   final String title;
   final String detail;
   final String status;
@@ -190,6 +199,20 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    // A role switch can finish on another page: read the profile again so
+    // the role, its sections and "Switch role" match the new role.
+    if (!widget.visitor) {
+      ref.listen(currentRoleProvider, (previous, next) {
+        if (previous != next && mounted) {
+          unawaited(_load());
+        }
+      });
+      ref.listen(pgOwnerModeProvider, (previous, next) {
+        if (previous?.value != next.value && mounted) {
+          unawaited(_load());
+        }
+      });
+    }
     final facts = _facts;
     return Scaffold(
       key: Key(widget.visitor ? 'profile-visitor' : 'profile-me'),
@@ -208,7 +231,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                           children: [
                             _head(facts),
-                            if (!widget.visitor) const ProfileQualityCard(),
+                            // Only seekers show up in people decks.
+                            if (!widget.visitor &&
+                                (facts.role.wire == 'tenant' ||
+                                    facts.role.wire.isEmpty))
+                              const ProfileQualityCard(),
                             if (!widget.visitor) _tabs(),
                             if (!widget.visitor && _edit)
                               ..._editBody(facts)
@@ -231,18 +258,23 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       height: 52,
       child: Row(
         children: [
-          IconButton(
-            key: const Key('profile-back'),
-            tooltip: 'Back',
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RoutePaths.home);
-              }
-            },
-            icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
-          ),
+          // Your own Profile is a bottom-bar tab: no Back. A visited profile
+          // keeps one.
+          if (widget.visitor)
+            IconButton(
+              key: const Key('profile-back'),
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(RoutePaths.home);
+                }
+              },
+              icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
+            )
+          else
+            const SizedBox(width: 48),
           Expanded(
             child: Text(
               widget.visitor ? facts.name : 'Profile',
@@ -567,6 +599,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           _section('My habits'),
           _card(facts.habitRows),
         ],
+        // A room-sharer's own posts, so they can open and edit them.
+        if (facts.listings.isNotEmpty) ...[
+          _section('My listings'),
+          for (final home in facts.listings) _home(home),
+        ],
       ],
       if (facts.role.wire == 'owner' || facts.role.wire == 'broker') ...[
         _section('About me'),
@@ -596,6 +633,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           _section('My PG'),
           _card(facts.pgRows),
         ],
+        _section('My listings'),
+        for (final home in facts.listings) _home(home),
+        _addListing(facts.role.wire),
       ],
       // A flatmate-only seeker can add a flat search here. The Roommate
       // page itself shows people only.
@@ -610,6 +650,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               ? 'Choose a role'
               : 'Now: ${facts.role.label}',
         ),
+        ('Settings', 'Language, alerts, privacy'),
+        ('Help and support', 'Questions, safety, contact'),
         ('Log out', ''),
       ]),
       const SizedBox(height: 8),
@@ -1024,14 +1066,47 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ),
                 onPressed: liked
                     ? null
-                    : () =>
-                          ref.read(socialGraphProvider.notifier).likePerson(id),
+                    : () => unawaited(
+                        guardVerifiedAction(
+                          context,
+                          ref,
+                          action: () => _likeVisited(id, graph),
+                        ),
+                      ),
                 icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
                 label: Text(liked ? 'Liked' : 'Like'),
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Like from a visited profile, the same as the roommate deck: the
+  /// error shows, and a like ends on the sent or match page.
+  Future<void> _likeVisited(String id, SocialSnapshot? graph) async {
+    final error = await ref.read(socialGraphProvider.notifier).likePerson(id);
+    if (!mounted) {
+      return;
+    }
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+      return;
+    }
+    final likesMe =
+        graph != null &&
+        graph.likes.any(
+          (like) =>
+              like.actorId == id &&
+              like.targetType == 'user' &&
+              like.targetId == graph.selfId,
+        );
+    unawaited(
+      context.push(
+        likesMe ? RoutePaths.roommateMatch(id) : RoutePaths.roommateSent(id),
       ),
     );
   }
@@ -1120,8 +1195,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     switch (label) {
       case 'Log out':
         unawaited(confirmLogOut(context, ref));
-      case 'Switch role':
+      case 'Switch role' || 'Role':
         unawaited(_switchRole());
+      case 'Settings':
+        unawaited(context.push(RoutePaths.settings));
+      case 'Help and support':
+        unawaited(context.push(RoutePaths.help));
       default:
         final role = _facts?.role.wire ?? 'tenant';
         final wire = role == 'owner'
@@ -1209,19 +1288,17 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       'broker' => 'broker',
       _ => 'tenant',
     };
-    final pgMode = ref.read(pgOwnerModeProvider.notifier);
-    if (picked == 'pg') {
-      await pgMode.enable();
-    } else {
-      await pgMode.disable();
-    }
-    final error = await ref
+    var error = await ref
         .read(sessionProvider.notifier)
         .selectPrimaryRole(wire);
     if (error == null && picked == 'pg') {
       // The page reads the active role from the database, so a PG owner is
       // saved there too, not only on this device.
-      await RegistrationRepository.activateRole('pg_owner');
+      try {
+        await RegistrationRepository.activateRole('pg_owner');
+      } on Object {
+        error = 'The PG owner role was not saved. Try again.';
+      }
     }
     if (!mounted) {
       return;
@@ -1230,6 +1307,16 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+      return;
+    }
+    // The PG bar follows the saved role only.
+    final pgMode = ref.read(pgOwnerModeProvider.notifier);
+    if (picked == 'pg') {
+      await pgMode.enable();
+    } else {
+      await pgMode.disable();
+    }
+    if (!mounted) {
       return;
     }
     final plan = switch (picked) {
@@ -1271,6 +1358,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     }
     setState(() => _photoBusy = false);
     _photoNote(error);
+    if (error == null) {
+      // The tab bar, Home header and match screens read this; refresh it so
+      // they show the new photo without a reload.
+      ref.invalidate(currentUserPhotoProvider);
+    }
     await _load();
   }
 
@@ -1503,37 +1595,47 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     if (widget.visitor || !_edit || facts == null) {
       return child;
     }
-    return GestureDetector(
-      key: const Key('profile-avatar'),
-      behavior: HitTestBehavior.opaque,
+    return Semantics(
+      // Its own node, so screen readers and taps reach the photo button
+      // instead of it merging into the profile strength bar.
+      container: true,
+      button: true,
       onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
-      child: SizedBox(
-        width: 92,
-        height: 92,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            child,
-            Positioned(
-              right: -2,
-              bottom: 0,
-              child: Container(
-                key: const Key('profile-avatar-camera'),
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: HomiziColors.logoOrange,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: HomiziColors.white, width: 2),
-                ),
-                child: const Icon(
-                  Icons.photo_camera,
-                  size: 15,
-                  color: HomiziColors.white,
+      label: facts.avatarUrl.isEmpty
+          ? 'Add a profile photo'
+          : 'Change profile photo',
+      child: GestureDetector(
+        key: const Key('profile-avatar'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
+        child: SizedBox(
+          width: 92,
+          height: 92,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              child,
+              Positioned(
+                right: -2,
+                bottom: 0,
+                child: Container(
+                  key: const Key('profile-avatar-camera'),
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: HomiziColors.logoOrange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: HomiziColors.white, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera,
+                    size: 15,
+                    color: HomiziColors.white,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1630,7 +1732,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               width: 26,
               height: 26,
               decoration: const BoxDecoration(
-                color: Colors.black54,
+                color: HomiziColors.heroScrim,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -1798,43 +1900,55 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 
   Widget _home(_ListingCard home) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: glassCardDecoration(radius: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            home.title,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-          if (home.detail.isNotEmpty)
+    final open = home.id.isEmpty
+        ? null
+        : () => context.push(
+            home.draft
+                ? '${RoutePaths.listingEditor}?id=${home.id}'
+                : RoutePaths.listing(home.id),
+          );
+    return GestureDetector(
+      key: Key('profile-listing-${home.id}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: open,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: glassCardDecoration(radius: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              home.detail,
-              style: const TextStyle(color: HomiziColors.muted),
-            ),
-          if (home.meta.isNotEmpty)
-            Text(
-              home.meta,
-              style: const TextStyle(color: HomiziColors.inkSoft),
-            ),
-          if (home.status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                home.status,
-                style: const TextStyle(
-                  color: HomiziColors.success,
-                  fontWeight: FontWeight.w700,
-                ),
+              home.title,
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                color: HomiziColors.ink,
               ),
             ),
-        ],
+            if (home.detail.isNotEmpty)
+              Text(
+                home.detail,
+                style: const TextStyle(color: HomiziColors.muted),
+              ),
+            if (home.meta.isNotEmpty)
+              Text(
+                home.meta,
+                style: const TextStyle(color: HomiziColors.inkSoft),
+              ),
+            if (home.status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  home.status,
+                  style: const TextStyle(
+                    color: HomiziColors.success,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1842,11 +1956,18 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   Widget _addListing(String role) {
     return OutlinedButton.icon(
       key: const Key('profile-add-listing'),
-      onPressed: () => context.push(
-        role == 'broker' ? RoutePaths.postPartner : RoutePaths.postOwner,
-      ),
+      onPressed: () => context.push(switch (role) {
+        'broker' => '${RoutePaths.postOwner}?broker=1',
+        'pg' => '${RoutePaths.postPg}?list=1',
+        _ => RoutePaths.postProperty,
+      }),
       icon: const Icon(Icons.add, color: HomiziColors.logoOrange),
-      label: Text(homiziText(context, 'What do you want to list?')),
+      label: Text(
+        homiziText(
+          context,
+          role == 'pg' ? 'Add a PG' : 'What do you want to list?',
+        ),
+      ),
     );
   }
 }
@@ -2528,19 +2649,24 @@ Future<List<_ListingCard>> _homes(
   required bool own,
 }) async {
   try {
+    const columns =
+        'id, title, locality, city, rent_inr, status, property_type';
     final rows = own
         ? await client
               .from('properties')
-              .select('title, locality, city, rent_inr, status, property_type')
+              .select(columns)
               .eq('host_user_id', id)
+              .neq('status', 'removed')
         : await client
               .from('properties')
-              .select('title, locality, city, rent_inr, status, property_type')
+              .select(columns)
               .eq('host_user_id', id)
               .eq('status', 'published');
     return [
       for (final raw in rows)
         _ListingCard(
+          id: _text(raw['id']) ?? '',
+          draft: _text(raw['status']) == 'draft',
           title: _text(raw['title']) ?? 'Listing',
           detail: [
             _text(raw['locality']),

@@ -10,8 +10,6 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/routing/app_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_providers.dart';
-import 'package:homizi/features/broker/broker_home_screen.dart';
-import 'package:homizi/features/host/host_home_screen.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/matches/matches_screen.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
@@ -159,7 +157,7 @@ void main() {
       expect(find.text('Find a place.'), findsOneWidget);
       expect(find.text('Find your people.'), findsOneWidget);
       expect(find.text('Everything for your next home'), findsNothing);
-      expect(find.byType(HostHomeScreen), findsNothing);
+      expect(find.byKey(const Key('host-home-screen')), findsNothing);
 
       container.read(routerProvider).go(RoutePaths.tenantHome);
       await tester.pump();
@@ -205,7 +203,7 @@ void main() {
       }
 
       await _role(tester, 'host', find.byKey(const Key('owner-dashboard')));
-      expect(find.byType(HostHomeScreen), findsNothing);
+      expect(find.byKey(const Key('host-home-screen')), findsNothing);
       expect(find.text('Your homes'), findsNothing);
       expect(find.text('The seeker list could not be loaded.'), findsNothing);
 
@@ -213,7 +211,6 @@ void main() {
         (RoutePaths.hostProfile, find.byKey(const Key('host-company'))),
         (RoutePaths.hostSeekers, find.byKey(const Key('host-match-deck'))),
         (RoutePaths.listStart, find.byKey(const Key('listing-start'))),
-        (RoutePaths.ownerOverview, find.byKey(const Key('owner-overview'))),
         (RoutePaths.listings, find.byKey(const Key('owner-dashboard'))),
         (RoutePaths.hostLeads, find.byKey(const Key('host-leads-screen'))),
         (RoutePaths.photoManager, find.byKey(const Key('add-listing-photo'))),
@@ -236,13 +233,12 @@ void main() {
       }
 
       await _role(tester, 'broker', find.byKey(const Key('partner-dashboard')));
-      expect(find.byType(BrokerHomeScreen), findsNothing);
+      expect(find.byKey(const Key('broker-home-screen')), findsNothing);
       expect(find.text('Your broker desk'), findsNothing);
       final brokerPaths = <(String, Finder)>[
         (RoutePaths.seekers, find.byKey(const Key('seekers-screen'))),
         (RoutePaths.listings, find.byKey(const Key('broker-listings-screen'))),
         (RoutePaths.brokerLeads, find.byKey(const Key('broker-leads-screen'))),
-        (RoutePaths.brokerChats, find.byKey(const Key('broker-chats-screen'))),
         (
           RoutePaths.brokerVisits,
           find.byKey(const Key('broker-visits-screen')),

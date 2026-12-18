@@ -81,6 +81,24 @@ void main() {
     expect(find.byKey(const Key('location-allow')), findsNothing);
   });
 
+  testWidgets('a refused location can type the city instead', (tester) async {
+    final saved = <String>[];
+    await tester.pumpWidget(
+      _app(
+        _gate(
+          reads: const [CityFromLocation(CityFromLocationStatus.notAllowed)],
+          saved: saved,
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('location-allow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('location-type-city')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('location-city-input')), findsOneWidget);
+    expect(find.text('Save city'), findsOneWidget);
+  });
+
   testWidgets('a located city is saved, and only its name is passed on', (
     tester,
   ) async {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
@@ -42,9 +43,11 @@ import 'package:homizi/features/post_property/post_confirm_screen.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/post_property/poster_address_step.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
+import 'package:homizi/features/registration/test_photo.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/ui/kit/kit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 /// Eight-section listing wizard. Drafts autosave once the server can store them.
 class ListingEditorScreen extends ConsumerStatefulWidget {
@@ -59,9 +62,13 @@ class ListingEditorScreen extends ConsumerStatefulWidget {
     this.roomSharerMode = false,
     this.initialIntent = '',
     this.initialPrivateRoom = false,
+    this.openPhotos = false,
     this.onLeaveIntro,
     super.key,
   });
+
+  /// Opens the listing straight at its photos, from My Listings "Photos".
+  final bool openPhotos;
 
   /// Owned listing to edit. Null resumes the latest draft.
   final String? propertyId;
@@ -175,9 +182,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     _flatmates = TextEditingController();
     _possession = TextEditingController();
     _highlights = TextEditingController();
-    if (widget.pgMode) {
-      unawaited(ref.read(pgOwnerModeProvider.notifier).enable());
-    }
     unawaited(_load());
     unawaited(_prefillStoredCity());
   }
@@ -282,7 +286,10 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         // Edit from a list opened the room wizard. Reopen the one the
         // listing was posted in, so a PG keeps its sharing prices and rules.
         final mode = isPgDraft(loaded) ? 'pg=1' : 'broker=1';
-        context.pushReplacement('${RoutePaths.listingEditor}?id=$wanted&$mode');
+        final photos = widget.openPhotos ? '&photos=1' : '';
+        context.pushReplacement(
+          '${RoutePaths.listingEditor}?id=$wanted&$mode$photos',
+        );
         return;
       }
       if (loaded != null) {
@@ -290,6 +297,10 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         ref.read(listingDraftProvider.notifier).update(loaded);
         _ensureDemoPhotos();
         _applyControllers(ref.read(listingDraftProvider));
+        if (widget.openPhotos) {
+          _step = 7;
+          _stage = widget.addressFirst ? 2 : 1;
+        }
       }
     } on InventoryFailure catch (error) {
       _note = error.message;
@@ -745,26 +756,91 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       setState(() => _photoError = rejection);
       return;
     }
-    final current = [
-      for (final photo in ref.read(listingDraftProvider).photos)
-        if (photo.label != label) photo,
-    ];
+    final current = ref.read(listingDraftProvider).photos;
+    final inRoom = current.where((photo) => photo.label == label).length;
+    if (inRoom >= maxPhotosPerRoom) {
+      setState(
+        () => _photoError =
+            'That room already has $maxPhotosPerRoom photos. Remove one first.',
+      );
+      return;
+    }
     final slot = PhotoSlot(
       label: label,
-      isPrimary: label == 'Room' || current.every((photo) => !photo.isPrimary),
+      isPrimary: false,
       bytes: picked.bytes,
       contentType: type,
     );
-    final ordered = <PhotoSlot>[
-      for (final name in photoSequence)
-        if (name == label)
-          slot
-        else
-          for (final photo in current)
-            if (photo.label == name) photo,
+    setState(() => _photoError = null);
+    _set(
+      (draft) => draft.copyWith(photos: arrangeRoomPhotos([...current, slot])),
+    );
+    await _autosave();
+  }
+
+  /// Staging test mailboxes only. See [offersTestPhoto].
+  bool _offersTestPhotos() {
+    String? email;
+    try {
+      email = Supabase.instance.client.auth.currentUser?.email;
+    } on Object {
+      email = null;
+    }
+    return offersTestPhoto(ref.read(appConfigProvider), email);
+  }
+
+  /// Adds one licensed demo photo to each needed room (Room, Kitchen, WC)
+  /// that is still empty, through the same draft save as a picked photo.
+  Future<void> _useTestPhotos() async {
+    const demo = {
+      'Room': 'assets/photos/bed_01.jpg',
+      'Kitchen': 'assets/photos/kitchen_01.jpg',
+      'WC': 'assets/photos/bath_01.jpg',
+    };
+    final current = ref.read(listingDraftProvider).photos;
+    final added = <PhotoSlot>[];
+    for (final entry in demo.entries) {
+      if (current.any((photo) => photo.label == entry.key)) {
+        continue;
+      }
+      final data = await rootBundle.load(entry.value);
+      added.add(
+        PhotoSlot(
+          label: entry.key,
+          isPrimary: false,
+          bytes: data.buffer.asUint8List(),
+          contentType: 'image/jpeg',
+        ),
+      );
+    }
+    if (!mounted || added.isEmpty) {
+      return;
+    }
+    setState(() => _photoError = null);
+    _set(
+      (draft) => draft.copyWith(
+        photos: arrangeRoomPhotos([...draft.photos, ...added]),
+      ),
+    );
+    await _autosave();
+  }
+
+  Future<void> _removePhoto(PhotoSlot photo) async {
+    final rest = [
+      for (final slot in ref.read(listingDraftProvider).photos)
+        if (!identical(slot, photo)) slot,
     ];
     setState(() => _photoError = null);
-    _set((draft) => draft.copyWith(photos: ordered));
+    _set((draft) => draft.copyWith(photos: arrangeRoomPhotos(rest)));
+    await _autosave();
+  }
+
+  Future<void> _makeCover(PhotoSlot photo) async {
+    final photos = [
+      for (final slot in ref.read(listingDraftProvider).photos)
+        slot.copyWith(isPrimary: identical(slot, photo)),
+    ];
+    _set((draft) => draft.copyWith(photos: arrangeRoomPhotos(photos)));
     await _autosave();
   }
 
@@ -1478,18 +1554,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 12),
-                                  PropertyPhotoUploadCard(
-                                    photoCount: draft.photos.length,
-                                    onTap: () async {
-                                      _persist();
-                                      await context.push(
-                                        RoutePaths.photoManager,
-                                      );
-                                      if (mounted) {
-                                        await _autosave();
-                                      }
-                                    },
-                                  ),
                                   const SizedBox(height: 12),
                                 ],
                                 if (widget.postFlow && _stage == 1) ...[
@@ -1508,21 +1572,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     onChanged: _onTitleEdited,
                                   ),
                                   const SizedBox(height: 12),
-                                  if (!widget.addressFirst)
-                                    PropertyPhotoUploadCard(
-                                      photoCount: draft.photos.length,
-                                      onTap: () async {
-                                        _persist();
-                                        await context.push(
-                                          RoutePaths.photoManager,
-                                        );
-                                        if (mounted) {
-                                          await _autosave();
-                                        }
-                                      },
-                                    ),
-                                  if (!widget.addressFirst)
-                                    const SizedBox(height: 12),
                                 ],
                                 if (widget.postFlow &&
                                     !widget.roomSharerMode &&
@@ -1849,10 +1898,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         _isRoomShare,
                                     hideBrokerage: _isRoomShare,
                                   ),
-                                  if (broker) ...[
-                                    const SizedBox(height: 8),
-                                    const BrokerOwnerAuthorisation(),
-                                  ],
                                 ],
                                 if (_visibleStep(7))
                                   PhotosStep(
@@ -1860,6 +1905,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     error: _photoError,
                                     onPickSlot: (label) =>
                                         unawaited(_pickSlotPhoto(label)),
+                                    onRemove: (photo) =>
+                                        unawaited(_removePhoto(photo)),
+                                    onCover: (photo) =>
+                                        unawaited(_makeCover(photo)),
+                                    onUseTestPhotos: _offersTestPhotos()
+                                        ? () => unawaited(_useTestPhotos())
+                                        : null,
                                   ),
                                 if (last && broker) ...[
                                   const SizedBox(height: 12),

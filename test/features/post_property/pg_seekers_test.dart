@@ -45,7 +45,7 @@ void main() {
   test('a PG owner has five tabs', () {
     final tabs = pgOwnerDestinations.map((item) => item.label).toList();
     expect(tabs, ['Home', 'My PG', 'Enquiries', 'Chats', 'Profile']);
-    expect(pgOwnerDestinations.last.path, '/profile/me');
+    expect(pgOwnerDestinations.last.path, '/profile');
   });
 
   test('staging tools stay off a release build', () {

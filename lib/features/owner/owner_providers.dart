@@ -40,19 +40,9 @@ class _OwnerFallback implements OwnerGateway {
 
   @override
   Future<List<OwnerListing>> myListings() async {
-    List<OwnerListing> remoteRows;
-    try {
-      remoteRows = await _remote.myListings();
-    } catch (_) {
-      // Live accounts must never see catalog/demo homes as their listings.
-      final localRows = await _local.myListings();
-      return [
-        for (final row in localRows)
-          if (_memory.publishedInDemo.contains(row.id) && !_seedListing(row.id))
-            row,
-      ];
-    }
-    remoteRows = _withoutSeed(remoteRows);
+    // Live mode: a failed read surfaces so the screen shows its Retry state
+    // instead of an empty list that looks like "no listings".
+    final remoteRows = _withoutSeed(await _remote.myListings());
     if (remoteRows.isEmpty && _memory.publishedInDemo.isEmpty) {
       return const [];
     }
@@ -94,45 +84,24 @@ class _OwnerFallback implements OwnerGateway {
   }
 
   @override
-  Future<List<OwnerLead>> leads(String propertyId) async {
-    try {
-      return await _remote.leads(propertyId);
-    } catch (_) {
-      return const [];
-    }
+  Future<List<OwnerLead>> leads(String propertyId) {
+    return _remote.leads(propertyId);
   }
 
   @override
-  Future<List<InterestedTenant>> interestedTenants(String propertyId) async {
-    try {
-      return await _remote.interestedTenants(propertyId);
-    } catch (_) {
-      return const [];
-    }
+  Future<List<InterestedTenant>> interestedTenants(String propertyId) {
+    return _remote.interestedTenants(propertyId);
   }
 
   @override
-  Future<ListingStats> stats(String propertyId) async {
-    try {
-      return await _remote.stats(propertyId);
-    } catch (_) {
-      return ListingStats(
-        propertyId: propertyId,
-        days: const [],
-        saves: 0,
-        interests: 0,
-        visitRequests: 0,
-      );
-    }
+  Future<ListingStats> stats(String propertyId) {
+    return _remote.stats(propertyId);
   }
 
   @override
-  Future<String> act(String propertyId, String action) async {
-    try {
-      return await _remote.act(propertyId, action);
-    } catch (_) {
-      return _local.act(propertyId, action);
-    }
+  Future<String> act(String propertyId, String action) {
+    // No fake success in live mode: the caller shows the error.
+    return _remote.act(propertyId, action);
   }
 
   @override
@@ -200,11 +169,7 @@ class _OwnerFallback implements OwnerGateway {
   }
 
   @override
-  Future<OwnerLead> setLeadStatus(String leadId, String status) async {
-    try {
-      return await _remote.setLeadStatus(leadId, status);
-    } catch (_) {
-      return _local.setLeadStatus(leadId, status);
-    }
+  Future<OwnerLead> setLeadStatus(String leadId, String status) {
+    return _remote.setLeadStatus(leadId, status);
   }
 }

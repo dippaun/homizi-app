@@ -10,7 +10,7 @@ import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
@@ -49,7 +49,7 @@ class FlatsSwipeScreen extends ConsumerWidget {
           automaticallyImplyLeading: false,
           backgroundColor: HomiziColors.white,
           surfaceTintColor: HomiziColors.white,
-          leading: const HomiziBackButton(),
+          // The Homes tab: no Back arrow.
           title: Text(homiziText(context, 'Explore rentals')),
         ),
         body: FlatsSwipeDeck(listings: listings, returnPath: RoutePaths.flats),
@@ -300,9 +300,13 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       if (ref == null) {
         continue;
       }
+      // Same provider and decode width as the card, so the next card paints
+      // from the cache instead of downloading again.
       final ImageProvider provider = switch (photoKind(ref)) {
-        PhotoKind.asset => AssetImage(ref),
-        PhotoKind.network => NetworkImage(listingThumbnailUrl(ref)),
+        PhotoKind.asset || PhotoKind.network => listingPhotoImage(
+          ref,
+          cacheWidth: listingPhotoCacheWidth(context),
+        ),
         _ => const AssetImage('assets/photos/living_01.webp'),
       };
       unawaited(precacheImage(provider, context));

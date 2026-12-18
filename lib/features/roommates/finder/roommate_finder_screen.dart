@@ -415,9 +415,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
                     noPeople: snapshot.listed.isEmpty,
                     viewerCity: snapshot.city,
                     onSkip: _skip,
-                    onLater: (person) async {
-                      ref.read(finderProvider.notifier).markMaybe(person.id);
-                    },
                     onInterested: _interested,
                     onOpen: (person) => _open(person),
                     onReview: () =>
@@ -559,7 +556,24 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     if (want != null) {
       // role_tenant_flatmate_wants + match_preferences (flatmate): what
       // flatmate_fit reads. Refetch every flatmate % afterwards.
-      await FlatmateWantsSync.save(want);
+      final saved = await FlatmateWantsSync.save(want);
+      if (!mounted) {
+        return;
+      }
+      if (!saved && FlatmateWantsSync.signedIn) {
+        // Never show "Preferences saved" for preferences that were not.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              homiziText(
+                context,
+                'Your preferences were not saved. Check the connection and try again.',
+              ),
+            ),
+          ),
+        );
+        return;
+      }
       refreshFits(ref.read(fitEpochProvider.notifier));
     }
     if (!mounted) {

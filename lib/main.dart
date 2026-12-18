@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/app.dart';
 import 'package:homizi/core/config/app_config.dart';
@@ -25,6 +26,11 @@ Future<void> main() async {
 Future<void> runHomizi(AppConfig config) async {
   WidgetsFlutterBinding.ensureInitialized();
   ErrorWidget.builder = homiziErrorWidget;
+  // Staging web keeps the accessibility tree on, so screen readers and the
+  // end-to-end browser checks can find every button by its label.
+  if (kIsWeb && config.environment == AppEnvironment.staging) {
+    SemanticsBinding.instance.ensureSemantics();
+  }
   final container = ProviderContainer(
     overrides: [appConfigProvider.overrideWithValue(config)],
   );

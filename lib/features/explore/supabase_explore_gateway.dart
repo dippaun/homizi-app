@@ -179,18 +179,21 @@ class SupabaseExploreGateway implements ExploreGateway {
           .eq('user_id', user.id)
           .order('updated_at', ascending: false),
     );
-    final searches = <SavedSearch>[];
-    for (final raw in rows) {
-      final search = _saved(_map(raw));
-      if (search == null) {
-        continue;
-      }
-      final count = await _guard(
-        () => _client.rpc<dynamic>(
-          'saved_search_new_count',
-          params: {'p_search_id': search.id},
+    final parsed = [for (final raw in rows) ?_saved(_map(raw))];
+    // All new-home counts at once, not one after another.
+    final counts = await Future.wait([
+      for (final search in parsed)
+        _guard(
+          () => _client.rpc<dynamic>(
+            'saved_search_new_count',
+            params: {'p_search_id': search.id},
+          ),
         ),
-      );
+    ]);
+    final searches = <SavedSearch>[];
+    for (var i = 0; i < parsed.length; i++) {
+      final search = parsed[i];
+      final count = counts[i];
       searches.add(
         SavedSearch(
           id: search.id,

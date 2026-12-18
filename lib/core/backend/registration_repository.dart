@@ -277,8 +277,9 @@ abstract final class RegistrationRepository {
           .eq('user_id', id)
           .eq('role', wire);
     } on Object catch (error) {
-      // The role row exists. The next sign-in may still open the old role.
+      // Callers show the error: the account would still open the old role.
       debugPrint('account_roles active: $error');
+      rethrow;
     }
   }
 
@@ -784,7 +785,12 @@ abstract final class RegistrationRepository {
     _planOwner = null;
   }
 
-  static Future<List<String>> submitRole(String role) async {
+  /// Submits [role]. Returns the fields the server still needs (empty when
+  /// done). With [strict], a failed call throws instead of reading as done.
+  static Future<List<String>> submitRole(
+    String role, {
+    bool strict = false,
+  }) async {
     final client = _client;
     final wire = RegistrationCodec.registrationRole(role);
     if (client == null || userId == null || wire == null) {
@@ -806,6 +812,9 @@ abstract final class RegistrationRepository {
       _plans.remove(wire);
     } on Object catch (error) {
       debugPrint('submit_role_registration: $error');
+      if (strict) {
+        rethrow;
+      }
       return const [];
     }
     return const [];
@@ -1912,6 +1921,7 @@ abstract final class RegistrationRepository {
     String? phone,
     String? fullName,
     String? brokerType,
+    bool strict = false,
     String? officeAddress,
     List<String> deals = const [],
     String? commissionModel,
@@ -2016,6 +2026,9 @@ abstract final class RegistrationRepository {
       await mirrorContacts(mobile: phone);
     } on Object catch (error) {
       debugPrint('role_broker: $error');
+      if (strict) {
+        rethrow;
+      }
       return;
     }
   }
@@ -2152,6 +2165,7 @@ abstract final class RegistrationRepository {
     required String role,
     required String docType,
     required String storagePath,
+    bool strict = false,
   }) async {
     final id = userId;
     final client = _client;
@@ -2173,6 +2187,9 @@ abstract final class RegistrationRepository {
       });
     } on Object catch (error) {
       debugPrint('role_documents: $error');
+      if (strict) {
+        rethrow;
+      }
       return;
     }
   }

@@ -532,106 +532,306 @@ class ListingTransparencyPage extends StatelessWidget {
   }
 }
 
+/// Owner photos, room by room. Each room in [photoSequence] gets its own
+/// section with every photo taken of it, an Add tile, remove on each photo
+/// and, for the Room, a star that makes that photo the listing cover.
 class ListingPhotoBoard extends StatelessWidget {
-  const ListingPhotoBoard({required this.draft, this.onPick, super.key});
+  const ListingPhotoBoard({
+    required this.draft,
+    this.onPick,
+    this.onRemove,
+    this.onCover,
+    super.key,
+  });
 
   final ListingDraft draft;
   final ValueChanged<String>? onPick;
+  final ValueChanged<PhotoSlot>? onRemove;
+  final ValueChanged<PhotoSlot>? onCover;
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.35,
+    final photos = [
+      for (final photo in draft.photos)
+        if (photo.hasImage) photo,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var index = 0; index < photoSequence.length; index++)
-          _PhotoTile(
+        for (var index = 0; index < photoSequence.length; index++) ...[
+          if (index > 0) const SizedBox(height: 12),
+          _RoomSection(
             index: index + 1,
             label: photoSequence[index],
-            photo: _photoForSlot(draft, photoSequence[index]),
+            photos: [
+              for (final photo in photos)
+                if (photo.label == photoSequence[index]) photo,
+            ],
+            cover: photos.isEmpty ? null : photos.first,
             onPick: onPick,
+            onRemove: onRemove,
+            onCover: onCover,
           ),
+        ],
       ],
     );
   }
 }
 
-PhotoSlot? _photoForSlot(ListingDraft draft, String label) {
-  for (final photo in draft.photos) {
-    if (photo.label == label) {
-      return photo;
-    }
-  }
-  return null;
-}
+const _requiredRooms = {'Room', 'Kitchen', 'WC'};
 
-class _PhotoTile extends StatelessWidget {
-  const _PhotoTile({
+class _RoomSection extends StatelessWidget {
+  const _RoomSection({
     required this.index,
     required this.label,
-    required this.photo,
+    required this.photos,
+    required this.cover,
     this.onPick,
+    this.onRemove,
+    this.onCover,
   });
 
   final int index;
   final String label;
-  final PhotoSlot? photo;
+  final List<PhotoSlot> photos;
+  final PhotoSlot? cover;
+  final ValueChanged<String>? onPick;
+  final ValueChanged<PhotoSlot>? onRemove;
+  final ValueChanged<PhotoSlot>? onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final needed = _requiredRooms.contains(label);
+    final full = photos.length >= maxPhotosPerRoom;
+    final done = photos.isNotEmpty;
+    return Container(
+      key: Key('listing-photo-room-$label'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: done ? HomiziColors.success : HomiziColors.line,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                done ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 18,
+                color: done ? HomiziColors.success : HomiziColors.muted,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  homiziText(context, '$index. ${photoSlotTitle(label)}'),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: HomiziColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              Text(
+                homiziText(
+                  context,
+                  photos.isEmpty
+                      ? (needed ? 'Needed' : 'Optional')
+                      : '${photos.length} of $maxPhotosPerRoom',
+                ),
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: photos.isEmpty && needed
+                      ? HomiziColors.primary
+                      : HomiziColors.inkSoft,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final photo in photos)
+                _RoomPhoto(
+                  photo: photo,
+                  isCover: identical(photo, cover),
+                  canCover: label == 'Room',
+                  onRemove: onRemove,
+                  onCover: onCover,
+                ),
+              if (!full)
+                _AddRoomPhoto(
+                  label: label,
+                  first: photos.isEmpty,
+                  onPick: onPick,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _thumbWidth = 100.0;
+const _thumbHeight = 80.0;
+
+class _AddRoomPhoto extends StatelessWidget {
+  const _AddRoomPhoto({required this.label, required this.first, this.onPick});
+
+  final String label;
+  final bool first;
   final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context) {
-    final optional = label == 'Balcony';
-    final title = optional
-        ? '${photoSlotTitle(label)} (optional)'
-        : photoSlotTitle(label);
     return Material(
-      color: HomiziColors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: HomiziColors.mist,
+      borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('listing-photo-slot-$label'),
         onTap: onPick == null ? null : () => onPick!(label),
+        child: SizedBox(
+          width: _thumbWidth,
+          height: _thumbHeight,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.add_a_photo_outlined,
+                color: HomiziColors.primary,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                homiziText(context, first ? 'Add photo' : 'Add more'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: HomiziColors.ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoomPhoto extends StatelessWidget {
+  const _RoomPhoto({
+    required this.photo,
+    required this.isCover,
+    required this.canCover,
+    this.onRemove,
+    this.onCover,
+  });
+
+  final PhotoSlot photo;
+  final bool isCover;
+  final bool canCover;
+  final ValueChanged<PhotoSlot>? onRemove;
+  final ValueChanged<PhotoSlot>? onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: _thumbWidth,
+        height: _thumbHeight,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (photo == null)
-              const ColoredBox(
-                color: HomiziColors.mist,
-                child: Icon(
-                  Icons.add_a_photo_outlined,
-                  color: HomiziColors.muted,
-                ),
-              )
-            else
-              ListingSlotImage(photo: photo!),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ColoredBox(
-                color: HomiziColors.night,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    homiziText(context, '$index. $title'),
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      color: HomiziColors.nightInk,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+            ListingSlotImage(photo: photo),
+            if (isCover)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: ColoredBox(
+                  color: HomiziColors.night,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Text(
+                      homiziText(context, 'Cover photo'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        color: HomiziColors.nightInk,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ),
+              )
+            else if (canCover && onCover != null)
+              Positioned(
+                left: 4,
+                top: 4,
+                child: _ThumbButton(
+                  key: const Key('listing-photo-make-cover'),
+                  icon: Icons.star_border,
+                  tooltip: 'Make this the cover photo',
+                  onTap: () => onCover!(photo),
+                ),
               ),
-            ),
+            if (onRemove != null)
+              Positioned(
+                right: 4,
+                top: 4,
+                child: _ThumbButton(
+                  key: const Key('listing-photo-remove'),
+                  icon: Icons.close,
+                  tooltip: 'Remove this photo',
+                  onTap: () => onRemove!(photo),
+                ),
+              ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThumbButton extends StatelessWidget {
+  const _ThumbButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: homiziText(context, tooltip),
+      child: Material(
+        color: HomiziColors.night,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(icon, size: 16, color: HomiziColors.nightInk),
+          ),
         ),
       ),
     );

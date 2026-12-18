@@ -52,14 +52,8 @@ class ToolsScreen extends StatelessWidget {
         body: 'Photos of the flat on day one',
         path: RoutePaths.moveInChecklist,
       ),
-      const _Tool(
-        keyName: 'tool-smart-move',
-        icon: Icons.local_shipping_outlined,
-        meaning: IconTileMeaning.money,
-        title: 'Moving help',
-        body: 'Packers, cleaning and Wi-Fi',
-        path: RoutePaths.smartMove,
-      ),
+      // Moving help (Smart Move) is hidden: it only kept a note on the
+      // device. It comes back once its requests are stored in the database.
       const _Tool(
         keyName: 'tool-smart-liver',
         icon: Icons.savings_outlined,

@@ -86,21 +86,13 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
   }
 
   Future<void> _save() async {
-    final profile = HostProfile(
-      category: _category,
-      companyName: _company.text,
-    );
+    // The category is read from the account, not picked here: the server
+    // keeps the owner row (company name) and ignores a typed category.
+    final category = hostCategories.contains(_category) ? _category : 'owner';
+    final profile = HostProfile(category: category, companyName: _company.text);
     final demo = demoModeOn(ref);
     final invalid = hostProfileSaveError(profile);
     if (invalid != null) {
-      if (demo) {
-        openDemoSuccess(
-          context,
-          title: 'Profile saved',
-          detail: 'Your host profile is ready.',
-        );
-        return;
-      }
       setState(() => _applyFormError(invalid));
       return;
     }
@@ -108,14 +100,15 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
       _busy = true;
       _companyError = null;
       _categoryError = null;
+      _note = null;
     });
     try {
       await ref.read(accountGatewayProvider).saveHostProfile(profile);
       if (!mounted) {
         return;
       }
+      setState(() => _busy = false);
       if (demo) {
-        setState(() => _busy = false);
         openDemoSuccess(
           context,
           title: 'Profile saved',
@@ -124,21 +117,11 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         return;
       }
       setState(() {
-        _busy = false;
         _note =
-            'Host profile saved as $_category. No badge is shown, and contact details stay private.';
+            'Host profile saved. No badge is shown, and contact details stay private.';
       });
     } on AccountFailure catch (error) {
       if (!mounted) {
-        return;
-      }
-      if (demo) {
-        setState(() => _busy = false);
-        openDemoSuccess(
-          context,
-          title: 'Profile saved',
-          detail: 'Your host profile is ready.',
-        );
         return;
       }
       setState(() {
@@ -213,7 +196,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                 Text(
                   homiziText(
                     context,
-                    'Host category is a claim you choose. Aadhaar and face badges come from verification. Contact details stay in the private contact record.',
+                    'Aadhaar and face badges come from verification. Contact details stay in the private contact record.',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -228,40 +211,6 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                 const SizedBox(height: 16),
                 const TrustBadgeSection(),
                 const SizedBox(height: 16),
-                KitChoiceField<String>(
-                  label: 'Host category',
-                  icon: RealLifeIcons.house,
-                  error: _categoryError,
-                  selected: _category,
-                  options: const [
-                    KitOption(
-                      value: 'owner',
-                      label: 'Owner',
-                      icon: RealLifeIcons.house,
-                    ),
-                    KitOption(
-                      value: 'broker',
-                      label: 'Broker',
-                      icon: RealLifeIcons.briefcase,
-                    ),
-                    KitOption(
-                      value: 'company',
-                      label: 'Company',
-                      icon: RealLifeIcons.office,
-                    ),
-                    KitOption(
-                      value: 'flatmate',
-                      label: 'Flatmate',
-                      icon: RealLifeIcons.sharedRoom,
-                    ),
-                    KitOption(
-                      value: 'other',
-                      label: 'Other',
-                      icon: RealLifeIcons.more,
-                    ),
-                  ],
-                  onChanged: (value) => setState(() => _category = value),
-                ),
                 KitTextField(
                   fieldKey: const Key('host-company'),
                   label: 'Company name (optional)',

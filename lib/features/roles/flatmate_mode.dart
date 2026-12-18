@@ -21,6 +21,17 @@ final ownLookingForProvider = FutureProvider<List<String>?>((ref) async {
   return null;
 });
 
+/// True when the signed-in person said they have a place to share (a
+/// home-sharer). Read from their own `role_tenant` row.
+final ownHasPlaceToShareProvider = FutureProvider<bool>((ref) async {
+  final uid = ref.watch(sessionProvider.select((session) => session.userId));
+  if (uid == null || uid.isEmpty) {
+    return false;
+  }
+  final tenant = await RegistrationRepository.ownTenant();
+  return tenant?['has_place_to_share'] == true;
+});
+
 /// True when the person looks for a flatmate and also for flats. The home
 /// search and tab show next to the Roommate page.
 final flatsAlsoProvider = Provider<bool>((ref) {
@@ -88,7 +99,20 @@ final flatmateModeProvider = Provider<bool>((ref) {
   }
   final role = ref.watch(currentRoleProvider);
   if (role == HomiziRole.roommate) {
-    return true;
+    // A home-sharer (has a place to share) gets the sharer bar and the flat
+    // search. A flatmate-only seeker keeps the people-only bar. Until the
+    // saved answers load, keep the flatmate bar so it does not flicker.
+    final sharer = ref.watch(ownHasPlaceToShareProvider);
+    final saved = ref.watch(ownLookingForProvider);
+    if (!sharer.hasValue || !saved.hasValue) {
+      return true;
+    }
+    if (sharer.value == true) {
+      return false;
+    }
+    final looking = saved.value;
+    // No saved answer yet: a roommate account searches for a flatmate.
+    return looking == null || looking.isEmpty || specFlatmateSearch(looking);
   }
   if (role != HomiziRole.tenant && role != null) {
     return false;

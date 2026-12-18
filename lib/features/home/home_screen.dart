@@ -157,8 +157,9 @@ class _HomeHeading extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(feedCityProvider).trim();
+    final role = ref.watch(currentRoleProvider);
     final host = _hostHome(
-      ref.watch(currentRoleProvider),
+      role,
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
     final heading = host
@@ -198,11 +199,13 @@ class _HomeHeading extends ConsumerWidget {
               ],
             ),
           ),
-          HandoffPill(
-            label: homiziText(context, 'Filters'),
-            icon: Icons.tune,
-            onTap: () => context.push(RoutePaths.searchStart),
-          ),
+          // Hosts list homes and sharers fill a room; neither filters flats.
+          if (!host && role != HomiziRole.roommate)
+            HandoffPill(
+              label: homiziText(context, 'Filters'),
+              icon: Icons.tune,
+              onTap: () => context.push(RoutePaths.searchStart),
+            ),
         ],
       ),
     );
@@ -606,7 +609,10 @@ class _ActionGrid extends ConsumerWidget {
           ]
         : [
             for (final action in _actions)
-              if ((action.path != RoutePaths.profileCreate || !signedIn) &&
+              // A sharer posts a room; one card for that, not two.
+              if ((action.path != RoutePaths.postProperty ||
+                      role != HomiziRole.roommate) &&
+                  (action.path != RoutePaths.profileCreate || !signedIn) &&
                   (action.path != RoutePaths.searchStart ||
                       (signedIn && seeker)) &&
                   (action.path != RoutePaths.postRoom ||

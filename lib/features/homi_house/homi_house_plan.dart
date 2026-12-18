@@ -1,14 +1,16 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/homi_house/homi_house_models.dart';
+import 'package:homizi/features/homi_house/homi_house_webgl.dart';
+import 'package:homizi/features/homi_house/homi_house_webgl_view.dart';
 
-/// The flat seen from above at a slight tilt, like a 3D model of a show
-/// flat: rooms with walls, beds in the bedrooms, and a pin standing on
-/// every bed. A taken bed's pin is the person's face; an open bed's pin
-/// says "Open". Every room, bed and person comes from the house data.
+/// The flat, with a pin on every bed. On the web this is a cutaway 3D
+/// house (orbit, walk through, overhead). Lists stay on the tilted plan,
+/// and so does any browser without WebGL.
 class HomiHousePlan extends StatelessWidget {
   const HomiHousePlan({
     required this.house,
@@ -29,10 +31,55 @@ class HomiHousePlan extends StatelessWidget {
   final ValueChanged<HomiRoom>? onAddBed;
   final bool editing;
 
-  /// A small preview for lists: no labels under the pins.
+  /// A small preview for lists: no labels under the pins, and no 3D view.
   final bool compact;
 
   /// The viewer's own pin gets an orange ring.
+  final String? highlightUserId;
+
+  @override
+  Widget build(BuildContext context) {
+    final flat = HomiHouseFlatPlan(
+      house: house,
+      onBed: onBed,
+      onAddBed: onAddBed,
+      editing: editing,
+      compact: compact,
+      highlightUserId: highlightUserId,
+    );
+    if (compact || !kIsWeb || !homiHouseWebglHost) {
+      return flat;
+    }
+    return HomiHouseWebglView(
+      house: house,
+      onBed: onBed,
+      onAddBed: onAddBed,
+      editing: editing,
+      highlightUserId: highlightUserId,
+      fallback: flat,
+    );
+  }
+}
+
+/// The flat seen from above at a slight tilt. Rooms, beds and people come
+/// from the house. A taken bed's pin is the person's face; an open bed says
+/// "Open". This is also the WebGL fallback.
+class HomiHouseFlatPlan extends StatelessWidget {
+  const HomiHouseFlatPlan({
+    required this.house,
+    this.onBed,
+    this.onAddBed,
+    this.editing = false,
+    this.compact = false,
+    this.highlightUserId,
+    super.key,
+  });
+
+  final HomiHouse house;
+  final ValueChanged<HomiBed>? onBed;
+  final ValueChanged<HomiRoom>? onAddBed;
+  final bool editing;
+  final bool compact;
   final String? highlightUserId;
 
   static const _tilt = 0.62;

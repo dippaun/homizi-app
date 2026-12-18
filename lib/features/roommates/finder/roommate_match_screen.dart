@@ -24,7 +24,22 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 
-class RoommateMatchScreen extends StatelessWidget {
+/// The person from the live finder list first (real accounts), then the
+/// sample catalog for the on-device demo.
+FinderPerson? _personFor(WidgetRef ref, String id) {
+  final snapshot = ref.watch(finderProvider);
+  for (final person in snapshot.people) {
+    if (person.id == id) {
+      return person;
+    }
+  }
+  if (snapshot.people.isEmpty) {
+    unawaited(Future.microtask(ref.read(finderProvider.notifier).ensureLoaded));
+  }
+  return finderPersonById(id);
+}
+
+class RoommateMatchScreen extends ConsumerWidget {
   const RoommateMatchScreen({
     required this.personId,
     this.mutual = true,
@@ -35,8 +50,8 @@ class RoommateMatchScreen extends StatelessWidget {
   final bool mutual;
 
   @override
-  Widget build(BuildContext context) {
-    final person = finderPersonById(personId);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final person = _personFor(ref, personId);
     final name = person?.name ?? 'your roommate';
     final first = name.trim().split(' ').first;
     final photo = personPortrait(
@@ -299,14 +314,14 @@ class _Portrait extends StatelessWidget {
   }
 }
 
-class RoommateMaybeScreen extends StatelessWidget {
+class RoommateMaybeScreen extends ConsumerWidget {
   const RoommateMaybeScreen({required this.personId, super.key});
 
   final String personId;
 
   @override
-  Widget build(BuildContext context) {
-    final person = finderPersonById(personId);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final person = _personFor(ref, personId);
     final name = person?.name ?? 'This roommate';
     final photo = personPortrait(
       personId: person?.id ?? personId,

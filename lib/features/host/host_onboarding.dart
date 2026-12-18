@@ -7,8 +7,7 @@ import 'package:homizi/features/safety/domain/contact_visibility_policy.dart';
 enum HostRole {
   owner('owner', 'Property Owner', 'Owner'),
   broker('broker', 'Broker / Agent', 'Broker'),
-  roomie('roomie', 'Existing Tenant / Roomie', 'Roomie'),
-  company('company', 'Company / Property Management', 'Company');
+  roomie('roomie', 'Existing Tenant / Roomie', 'Roomie');
 
   const HostRole(this.wire, this.title, this.chip);
 
@@ -31,7 +30,6 @@ const hostRoleDetails = <HostRole, String>{
   HostRole.broker: 'I help property owners to find tenants.',
   HostRole.roomie:
       'I already live in a rented property and want to find a compatible person to share the room or flat.',
-  HostRole.company: 'I represent a company or manage multiple properties.',
 };
 
 enum PropertyAuthKind {
@@ -170,11 +168,6 @@ const hostCategoryExamples = <HostCategoryExample>[
     role: HostRole.roomie,
     line: 'Looking for a roomie in a 2BHK',
   ),
-  HostCategoryExample(
-    name: 'UrbanStay Homes',
-    role: HostRole.company,
-    line: 'Manages rental properties in Gurgaon',
-  ),
 ];
 
 /// Illustrative broker. Identity and property checks are not the same thing.
@@ -227,8 +220,6 @@ class HostOnboardingDraft {
   final Map<PropertyAuthKind, PropertyAuthStatus> authorizations;
   final bool acceptedResponsibility;
 
-  bool get includesCompany => roles.contains(HostRole.company);
-
   HostOnboardingDraft copyWith({
     Set<HostRole>? roles,
     bool? agreementPermitsShare,
@@ -278,7 +269,6 @@ List<PropertyAuthKind> authorizationKindsFor(Set<HostRole> roles) {
     if (roles.contains(HostRole.owner)) PropertyAuthKind.ownerDocument,
     if (roles.contains(HostRole.broker)) PropertyAuthKind.brokerId,
     if (roles.contains(HostRole.roomie)) PropertyAuthKind.tenantPermission,
-    if (roles.contains(HostRole.company)) PropertyAuthKind.companyRegistration,
   ];
 }
 
@@ -313,9 +303,6 @@ String primaryHostCategory(Set<HostRole> roles) {
   }
   if (roles.contains(HostRole.broker)) {
     return 'broker';
-  }
-  if (roles.contains(HostRole.company)) {
-    return 'company';
   }
   if (roles.contains(HostRole.roomie)) {
     return 'flatmate';
@@ -401,20 +388,6 @@ List<String> hostOnboardingErrors({
     )) {
       issues.add('Choose a preferred tenant type.');
     }
-    if (draft.includesCompany) {
-      final company = draft.companyName.trim();
-      if (company.isEmpty) {
-        issues.add('Enter the company name.');
-      } else if (company.length > 120) {
-        issues.add('Company name must be 120 characters or fewer.');
-      }
-      final registration = draft.registrationNo.trim();
-      if (registration.isEmpty) {
-        issues.add('Enter the company registration number.');
-      } else if (!hostRegistrationPattern.hasMatch(registration)) {
-        issues.add('Enter a valid registration number.');
-      }
-    }
   } else if (step == 7 && !draft.acceptedResponsibility) {
     issues.add('Accept the listing rules to finish.');
   }
@@ -450,9 +423,6 @@ Map<String, Object?> hostOnboardingPublicRow(
     'subscription_plan': draft.plan.wire,
     'show_photo_to_verified': showPhotoToVerifiedUsers,
   };
-  if (draft.includesCompany && draft.companyName.trim().isNotEmpty) {
-    row['company_name'] = draft.companyName.trim();
-  }
   return row;
 }
 

@@ -160,7 +160,7 @@ class ProfileQualityCard extends ConsumerWidget {
               child: _GapCard(
                 title: 'Finish your profile to show up in decks',
                 body:
-                    'Other people see you in Find Roomie once these are done.',
+                    'Other people see you in roommate matches once these are done.',
                 rows: [for (final key in gaps) profileGapText(key)],
               ),
             ),
@@ -194,10 +194,17 @@ class ListingQualityCard extends ConsumerWidget {
                         for (final key in gap.missing)
                           listingGapText(key, gap.photos),
                       ],
-                      action: 'Edit listing',
+                      action:
+                          gap.missing.length == 1 &&
+                              gap.missing.first == 'photos'
+                          ? 'Add photos'
+                          : 'Edit listing',
                       onAction: () => unawaited(
                         context.push(
-                          '${RoutePaths.listingEditor}?id=${gap.id}',
+                          gap.missing.length == 1 &&
+                                  gap.missing.first == 'photos'
+                              ? '${RoutePaths.listingEditor}?id=${gap.id}&photos=1'
+                              : '${RoutePaths.listingEditor}?id=${gap.id}',
                         ),
                       ),
                     ),

@@ -15,7 +15,6 @@ import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
-import 'package:homizi/features/post_property/partner_dashboard_screen.dart';
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_listing.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
@@ -178,14 +177,6 @@ void main() {
     await shoot(tester, '04-partner-confirmation');
   });
 
-  testWidgets('partner dashboard', (tester) async {
-    phone(tester);
-    await tester.pumpWidget(
-      app(const PartnerDashboardScreen(), savedPartner: true),
-    );
-    await shoot(tester, '05-partner-dashboard');
-  });
-
   testWidgets('shared room', (tester) async {
     phone(tester);
     await tester.pumpWidget(app(const HostSharedHomeScreen(postChrome: true)));
@@ -274,15 +265,6 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await shoot(tester, '09-live-cost');
-  });
-
-  testWidgets('recent enquiries', (tester) async {
-    phone(tester);
-    await tester.pumpWidget(
-      app(const PartnerDashboardScreen(), savedPartner: true),
-    );
-    await tester.pump();
-    await shoot(tester, '10-recent-enquiries');
   });
 }
 

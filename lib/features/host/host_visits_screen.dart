@@ -7,6 +7,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
@@ -101,6 +102,20 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
     }
   }
 
+  /// The chat with this visitor, where visit times are offered and agreed.
+  Future<void> _openChat(HostLeadRow row) {
+    final lead = row.lead;
+    return openProfileChat(
+      context,
+      ref,
+      otherUserId: lead.personUserId,
+      name: lead.nameLabel,
+      listingId: lead.propertyId,
+      listingTitle: row.place,
+      offerVisits: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -125,7 +140,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('host-visits-chats'),
-                  onPressed: () => context.go(RoutePaths.matches),
+                  onPressed: () => context.push(RoutePaths.chats),
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: Text(homiziText(context, 'Open chats')),
                 ),
@@ -168,14 +183,31 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            FilledButton(
-                              key: Key('host-visit-reply-${row.lead.id}'),
-                              onPressed:
-                                  _busyId != null ||
-                                      row.lead.status == 'replied'
-                                  ? null
-                                  : () => unawaited(_reply(row.lead.id)),
-                              child: Text(homiziText(context, 'Mark replied')),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                if (row.lead.personUserId.trim().isNotEmpty)
+                                  OutlinedButton.icon(
+                                    key: Key('host-visit-chat-${row.lead.id}'),
+                                    onPressed: () => unawaited(_openChat(row)),
+                                    icon: const Icon(Icons.chat_bubble_outline),
+                                    label: Text(
+                                      homiziText(context, 'Open chat'),
+                                    ),
+                                  ),
+                                FilledButton(
+                                  key: Key('host-visit-reply-${row.lead.id}'),
+                                  onPressed:
+                                      _busyId != null ||
+                                          row.lead.status == 'replied'
+                                      ? null
+                                      : () => unawaited(_reply(row.lead.id)),
+                                  child: Text(
+                                    homiziText(context, 'Mark replied'),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

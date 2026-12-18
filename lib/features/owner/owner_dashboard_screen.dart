@@ -51,15 +51,15 @@ class OwnerDashboardScreen extends ConsumerWidget {
     final listings = ref.watch(ownerListingsProvider);
     return HandoffScaffold(
       scaffoldKey: const Key('owner-dashboard'),
+      // A bottom-bar tab: no Back arrow.
       bar: HandoffBar(
         title: 'Dashboard',
-        onBack: () => handoffLeave(context),
         trailing: HandoffPill(
           pillKey: const Key('owner-new-listing'),
           label: 'New listing',
           icon: Icons.add,
           tone: HandoffTone.accent,
-          onTap: () => context.push('${RoutePaths.listingEditor}?fresh=1'),
+          onTap: () => context.push(RoutePaths.postProperty),
         ),
       ),
       body: Column(
@@ -137,8 +137,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                         body:
                             'List your home free. A draft stays private until you publish.',
                         action: 'Start a listing',
-                        onAction: () =>
-                            context.push('${RoutePaths.listingEditor}?fresh=1'),
+                        onAction: () => context.push(RoutePaths.postProperty),
                       )
                     else
                       for (final listing in rows) ...[
@@ -232,7 +231,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     if (demoModeOn(ref)) {
       openDemoSuccess(
         context,
-        title: 'Listing posted',
+        title: demoListingActionTitle(action),
         detail: 'The home status is saved for this demo.',
       );
       return;
@@ -267,6 +266,17 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     final yes = await confirmListingDelete(context, widget.listing.title);
     if (yes && mounted) {
       await _act('remove');
+    }
+  }
+
+  Future<void> _confirmDeleteDraft() async {
+    final yes = await confirmListingDelete(
+      context,
+      widget.listing.title,
+      draft: true,
+    );
+    if (yes && mounted) {
+      await _act('delete_draft');
     }
   }
 
@@ -371,7 +381,9 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                 'photos',
                 Icons.photo_library_outlined,
                 'Photos',
-                () => context.push(RoutePaths.photoManager),
+                () => context.push(
+                  '${RoutePaths.listingEditor}?id=${listing.id}&photos=1',
+                ),
               ),
               tile(
                 'visits',
@@ -400,7 +412,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                   'delete-draft',
                   Icons.delete_outline,
                   'Delete draft',
-                  () => unawaited(_act('delete_draft')),
+                  () => unawaited(_confirmDeleteDraft()),
                   danger: true,
                 ),
               if (canRemoveListing(listing.status))
@@ -460,6 +472,22 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     }
   }
 
+  Future<void> _openLeadChat(OwnerLead lead) async {
+    if (!mounted) {
+      return;
+    }
+    await openProfileChat(
+      context,
+      ref,
+      otherUserId: lead.personUserId,
+      name: lead.nameLabel,
+      listingId: widget.listing.id,
+      listingTitle: widget.listing.title,
+      suggestGreeting: true,
+      offerVisits: true,
+    );
+  }
+
   Future<void> _showLeads() async {
     setState(() => _busy = true);
     try {
@@ -480,7 +508,11 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
             initialChildSize: 0.72,
             minChildSize: 0.4,
             builder: (context, controller) {
-              return OwnerLeadsSheet(leads: leads, controller: controller);
+              return OwnerLeadsSheet(
+                leads: leads,
+                controller: controller,
+                onOpenChat: _openLeadChat,
+              );
             },
           );
         },
@@ -756,16 +788,40 @@ class _InterestedTenantTile extends ConsumerWidget {
 }
 
 /// Asks before a posted listing is taken down. Returns true on Delete.
-Future<bool> confirmListingDelete(BuildContext context, String title) async {
+/// Demo confirmation title for a listing action, so it says what was done.
+String demoListingActionTitle(String action) {
+  return switch (action) {
+    'pause' => 'Listing paused',
+    'resume' => 'Listing live again',
+    'mark_rented' => 'Marked rented',
+    'renew' => 'Listing renewed',
+    'delete_draft' => 'Draft deleted',
+    'remove' => 'Listing deleted',
+    _ => 'Listing updated',
+  };
+}
+
+Future<bool> confirmListingDelete(
+  BuildContext context,
+  String title, {
+  bool draft = false,
+}) async {
   final answer = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       key: const Key('delete-listing-dialog'),
-      title: Text(homiziText(dialogContext, 'Delete this listing?')),
+      title: Text(
+        homiziText(
+          dialogContext,
+          draft ? 'Delete this draft?' : 'Delete this listing?',
+        ),
+      ),
       content: Text(
         homiziText(
           dialogContext,
-          '"$title" stops showing to tenants. Leads you already have stay in your inbox.',
+          draft
+              ? '"$title" is removed. A draft was never shown to tenants.'
+              : '"$title" stops showing to tenants. Leads you already have stay in your inbox.',
         ),
       ),
       actions: [

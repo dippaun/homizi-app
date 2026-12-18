@@ -166,40 +166,99 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       setState(() => _note = ThreadCopy.contactRejected);
       return;
     }
-    await _run(
-      () => ref.read(threadGatewayProvider).send(widget.matchId, text),
-      clearComposer: true,
-      analyticsEvent: 'message_sent',
+    if (text.trim().isEmpty) {
+      return;
+    }
+    // Show the message straight away, the way a chat app does. The server
+    // copy replaces it when the send returns; a failed send takes it out and
+    // puts the words back in the box.
+    final pending = ChatMessage(
+      id: 'pending-${DateTime.now().microsecondsSinceEpoch}',
+      senderId: '',
+      body: displayMessageBody(text),
+      createdAt: DateTime.now(),
+      mine: true,
     );
+    setState(() {
+      _thread = _thread.withMessage(pending);
+      _note = null;
+    });
+    _body.clear();
+    _jumpToEnd();
+    try {
+      final thread = await ref
+          .read(threadGatewayProvider)
+          .send(widget.matchId, text);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _thread = thread;
+        _note = thread.note;
+      });
+      unawaited(_acknowledge());
+      _jumpToEnd();
+      _bindLive();
+      unawaited(
+        ref
+            .read(analyticsGatewayProvider)
+            .log('message_sent', properties: {'match_id': widget.matchId}),
+      );
+    } on ThreadFailure catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _thread = ThreadSnapshot(
+          conversationId: _thread.conversationId,
+          messages: [
+            for (final message in _thread.messages)
+              if (message.id != pending.id) message,
+          ],
+          visits: _thread.visits,
+          note: _thread.note,
+        );
+        _note = error.message;
+      });
+      if (_body.text.isEmpty) {
+        _body.text = text;
+      }
+    }
   }
 
   Future<void> _requestVisit() async {
-    await _run(
+    final ok = await _run(
       () => ref
           .read(threadGatewayProvider)
           .requestVisit(widget.matchId, defaultVisitSlots(DateTime.now())),
     );
-    _demoVisitBooked();
+    if (ok) {
+      _visitDone(
+        title: 'Visit requested',
+        detail: 'The times are in the chat. The street address stays hidden.',
+      );
+    }
   }
 
   Future<void> _respond(String visitId, String status) async {
-    await _run(
+    final ok = await _run(
       () => ref.read(threadGatewayProvider).respondVisit(visitId, status),
     );
-    if (status == 'accepted') {
-      _demoVisitBooked();
+    if (ok && status == 'accepted') {
+      _visitDone(
+        title: 'Visit booked',
+        detail: 'A time is saved. The street address stays hidden.',
+      );
     }
   }
 
-  void _demoVisitBooked() {
-    if (!mounted || !demoModeOn(ref)) {
+  /// The confirmation page, only after the server saved the visit. A failed
+  /// call shows its error in the chat instead.
+  void _visitDone({required String title, required String detail}) {
+    if (!mounted) {
       return;
     }
-    openDemoSuccess(
-      context,
-      title: 'Visit booked',
-      detail: 'A time is saved. The street address stays hidden.',
-    );
+    openDemoSuccess(context, title: title, detail: detail);
   }
 
   Future<void> _propose(String visitId) async {
@@ -210,43 +269,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Future<void> _run(
-    Future<ThreadSnapshot> Function() action, {
-    bool clearComposer = false,
-    String? analyticsEvent,
-  }) async {
+  /// True when [action] succeeded.
+  Future<bool> _run(Future<ThreadSnapshot> Function() action) async {
     setState(() => _busy = true);
     try {
       final thread = await action();
       if (!mounted) {
-        return;
+        return false;
       }
       setState(() {
         _thread = thread;
         _note = thread.note;
         _busy = false;
       });
-      if (clearComposer) {
-        _body.clear();
-        unawaited(_acknowledge());
-        _jumpToEnd();
-      }
       _bindLive();
-      if (analyticsEvent != null) {
-        unawaited(
-          ref
-              .read(analyticsGatewayProvider)
-              .log(analyticsEvent, properties: {'match_id': widget.matchId}),
-        );
-      }
+      return true;
     } on ThreadFailure catch (error) {
       if (!mounted) {
-        return;
+        return false;
       }
       setState(() {
         _note = error.message;
         _busy = false;
       });
+      return false;
     }
   }
 
@@ -398,13 +444,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
                               borderSide: const BorderSide(
-                                color: Color(0xFFE4E2DE),
+                                color: HomiziColors.line,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
                               borderSide: const BorderSide(
-                                color: Color(0xFFE4E2DE),
+                                color: HomiziColors.line,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
@@ -424,7 +470,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         key: const Key('chat-send'),
                         style: FilledButton.styleFrom(
                           backgroundColor: HomiziColors.accent,
-                          foregroundColor: HomiziColors.ink,
+                          foregroundColor: HomiziColors.onPrimary,
                           disabledBackgroundColor: HomiziColors.accentDisabled,
                           disabledForegroundColor: HomiziColors.ink,
                           minimumSize: const Size(48, 48),

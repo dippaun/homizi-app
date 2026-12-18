@@ -25,6 +25,7 @@ import 'package:homizi/features/auth/otp/otp_attempt.dart';
 import 'package:homizi/features/auth/otp/otp_messages.dart';
 import 'package:homizi/features/auth/otp/phone_otp_channel.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/session/demo_session_store.dart';
@@ -1123,8 +1124,12 @@ class SessionController extends Notifier<SessionState> {
   /// Keeps a role that is already stored for this Auth user.
   ///
   /// Does not write. Sign-in can learn the role after the first snapshot.
-  void noteSavedRole(String wire) {
-    if (!isHomiziRoleWire(wire) || isHomiziRoleWire(state.homiziWire)) {
+  ///
+  /// With [replace], a role the server just made active replaces the one
+  /// this session already had (a tenant who registered as a broker).
+  void noteSavedRole(String wire, {bool replace = false}) {
+    if (!isHomiziRoleWire(wire) ||
+        (!replace && isHomiziRoleWire(state.homiziWire))) {
       return;
     }
     final accountRole = accountRoleForPrimaryWire(wire);
@@ -1170,6 +1175,14 @@ class SessionController extends Notifier<SessionState> {
   }
 
   Future<void> signOut() async {
+    // The PG owner bar belongs to the person leaving, not to this browser.
+    try {
+      await ref
+          .read(pgOwnerModeProvider.notifier)
+          .clearForSignOut(signedInAccount: (state.userId ?? '').isNotEmpty);
+    } on Object {
+      // A missing store keeps the in-memory false.
+    }
     ref.read(demoLoginActiveProvider.notifier).off();
     await ref.read(demoSessionStoreProvider).clear();
     // The last test profile (typed contact, name) belongs to the person who

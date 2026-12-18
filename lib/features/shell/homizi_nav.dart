@@ -10,7 +10,6 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
-import 'package:homizi/features/post_property/partner_shell.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/requirements/search_setup.dart';
@@ -64,14 +63,9 @@ class HomiziBottomNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(signedInProvider);
-    final partnerLive =
-        ref.watch(partnerShellProvider) &&
-        ref.watch(currentRoleProvider) == HomiziRole.broker;
     final pgOwner = pgOwnerActive(ref.watch(pgOwnerModeProvider));
     final destinations = pgOwner
         ? pgOwnerDestinations
-        : partnerLive || isPartnerDesk(path)
-        ? brokerDestinations
         : destinationsFor(
             ref.watch(currentRoleProvider),
             signedIn: signedIn,

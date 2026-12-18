@@ -6,7 +6,6 @@ import 'package:homizi/core/routing/app_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/demo_account_gateway.dart';
-import 'package:homizi/features/host/host_home_screen.dart';
 import 'package:homizi/features/host/host_intent.dart';
 import 'package:homizi/features/profile/host_profile_screen.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
@@ -194,7 +193,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key('owner-dashboard')), findsOneWidget);
-      expect(find.byType(HostHomeScreen), findsNothing);
+      expect(find.byKey(const Key('host-home-screen')), findsNothing);
       expect(find.text('Your homes'), findsNothing);
       expect(find.textContaining('NoBroker'), findsNothing);
       expect(find.textContaining('99acres'), findsNothing);

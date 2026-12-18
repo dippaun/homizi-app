@@ -23,11 +23,11 @@ class BrokerListingsScreen extends ConsumerWidget {
     return HandoffScaffold(
       scaffoldKey: const Key('broker-listings-screen'),
       bar: HandoffBar(
+        // The broker's Listings tab: no Back arrow.
         title: count == null ? 'My listings' : 'My listings · $count',
-        onBack: () => handoffLeave(context),
         trailing: TextButton(
           key: const Key('broker-new-listing'),
-          onPressed: () => context.push('${RoutePaths.listingEditor}?fresh=1'),
+          onPressed: () => context.push('${RoutePaths.postOwner}?broker=1'),
           child: const Text(
             '+ Add',
             style: TextStyle(
@@ -52,8 +52,7 @@ class BrokerListingsScreen extends ConsumerWidget {
             return _Message(
               text: 'No listings yet. A draft stays private until you publish.',
               action: 'New listing',
-              onAction: () =>
-                  context.push('${RoutePaths.listingEditor}?fresh=1'),
+              onAction: () => context.push('${RoutePaths.postOwner}?broker=1'),
             );
           }
           return _BrokerListingTabs(rows: rows);
@@ -253,7 +252,7 @@ class _BrokerListingTabsState extends State<_BrokerListingTabs> {
         const SizedBox(height: 12),
         const HandoffBanner(
           text:
-              'Every listing needs the owner\'s written permission. Upload it once per owner.',
+              'List only homes whose owner has allowed you to. Keep their written permission; Homizi may ask to see it.',
           tone: HandoffTone.success,
           icon: Icons.verified_user_outlined,
         ),

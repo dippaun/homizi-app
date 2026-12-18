@@ -5,42 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/broker/broker_page.dart';
-import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
+import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/ui/kit/kit.dart';
-
-class BrokerVisitNote {
-  const BrokerVisitNote({
-    required this.id,
-    required this.seeker,
-    required this.place,
-    required this.whenLabel,
-    required this.status,
-  });
-
-  final String id;
-  final String seeker;
-  final String place;
-  final String whenLabel;
-  final String status;
-
-  BrokerVisitNote copyWith({String? status}) {
-    return BrokerVisitNote(
-      id: id,
-      seeker: seeker,
-      place: place,
-      whenLabel: whenLabel,
-      status: status ?? this.status,
-    );
-  }
-}
 
 class _VisitRow {
   const _VisitRow({
@@ -50,6 +26,8 @@ class _VisitRow {
     required this.detail,
     required this.status,
     required this.leadId,
+    required this.personUserId,
+    required this.propertyId,
   });
 
   final String id;
@@ -57,29 +35,56 @@ class _VisitRow {
   final String place;
   final String detail;
   final String status;
-  final String? leadId;
+  final String leadId;
+
+  /// The seeker's account, for the chat and the visit lookup.
+  final String personUserId;
+  final String propertyId;
+
+  _VisitRow withStatus(String next) => _VisitRow(
+    id: id,
+    seeker: seeker,
+    place: place,
+    detail: detail,
+    status: next,
+    leadId: leadId,
+    personUserId: personUserId,
+    propertyId: propertyId,
+  );
 }
 
-class BrokerVisitNotes extends Notifier<List<BrokerVisitNote>> {
-  @override
-  List<BrokerVisitNote> build() => const [];
+_VisitRow _rowFor(OwnerLead lead, OwnerListing listing) => _VisitRow(
+  id: lead.id,
+  seeker: lead.nameLabel,
+  place: listing.place,
+  detail: listing.title,
+  status: ownerLeadStatusLabel(lead.status),
+  leadId: lead.id,
+  personUserId: lead.personUserId,
+  propertyId: lead.propertyId.isEmpty ? listing.id : lead.propertyId,
+);
 
-  void add(BrokerVisitNote note) {
-    state = [note, ...state];
+/// The seeker's open visit request on this home, from `visit_requests`
+/// (readable by match participants). Null when there is none.
+Future<({String id, String status})?> _openVisit(_VisitRow row) async {
+  final client = supabaseClientOrNull();
+  if (client == null || row.personUserId.isEmpty) {
+    return null;
   }
-
-  void confirm(String id) {
-    state = [
-      for (final note in state)
-        if (note.id == id) note.copyWith(status: 'Confirmed') else note,
-    ];
+  final rows = await client
+      .from('visit_requests')
+      .select('id, status')
+      .eq('property_id', row.propertyId)
+      .eq('requester_id', row.personUserId)
+      .inFilter('status', const ['requested', 'rescheduled'])
+      .order('created_at', ascending: false)
+      .limit(1);
+  if (rows.isEmpty) {
+    return null;
   }
+  final first = Map<String, dynamic>.from(rows.first);
+  return (id: '${first['id']}', status: '${first['status']}');
 }
-
-final brokerVisitNotesProvider =
-    NotifierProvider<BrokerVisitNotes, List<BrokerVisitNote>>(
-      BrokerVisitNotes.new,
-    );
 
 class BrokerVisitsScreen extends ConsumerStatefulWidget {
   const BrokerVisitsScreen({super.key});
@@ -89,27 +94,9 @@ class BrokerVisitsScreen extends ConsumerStatefulWidget {
 }
 
 class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
-  final _seeker = TextEditingController();
-  final _place = TextEditingController();
-  final _when = TextEditingController();
   List<_VisitRow> _leads = const [];
   var _loading = true;
-  var _busy = false;
-  String? _note;
-  var _appliedQuery = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_appliedQuery) {
-      return;
-    }
-    _appliedQuery = true;
-    final seeker = GoRouterState.of(context).uri.queryParameters['seeker'];
-    if (seeker != null && seeker.trim().isNotEmpty) {
-      _seeker.text = seeker.trim();
-    }
-  }
+  String? _error;
 
   @override
   void initState() {
@@ -117,15 +104,11 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
     unawaited(_load());
   }
 
-  @override
-  void dispose() {
-    _seeker.dispose();
-    _place.dispose();
-    _when.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final gateway = ref.read(ownerGatewayProvider);
       final listings = await gateway.myListings();
@@ -133,19 +116,9 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
       for (final listing in listings) {
         final leads = await gateway.leads(listing.id);
         for (final lead in leads) {
-          if (lead.kind != 'visit') {
-            continue;
+          if (lead.kind == 'visit') {
+            rows.add(_rowFor(lead, listing));
           }
-          rows.add(
-            _VisitRow(
-              id: lead.id,
-              seeker: lead.nameLabel,
-              place: listing.place,
-              detail: listing.title,
-              status: ownerLeadStatusLabel(lead.status),
-              leadId: lead.id,
-            ),
-          );
         }
       }
       if (!mounted) {
@@ -160,60 +133,14 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
         return;
       }
       setState(() {
-        _note = error.message;
+        _error = error.message;
         _loading = false;
       });
     }
   }
 
-  Future<void> _schedule() async {
-    if (demoModeOn(ref)) {
-      openDemoSuccess(
-        context,
-        title: 'Visit booked',
-        detail: 'A time is saved. The street address stays hidden.',
-      );
-      return;
-    }
-    final seeker = _seeker.text.trim();
-    final place = _place.text.trim();
-    final when = _when.text.trim();
-    if (seeker.length < 2 || place.length < 2 || when.isEmpty) {
-      setState(() => _note = 'Add a seeker, a place, and a time.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _note = null;
-    });
-    final id = 'scheduled-${DateTime.now().microsecondsSinceEpoch}';
-    final note = BrokerVisitNote(
-      id: id,
-      seeker: seeker,
-      place: place,
-      whenLabel: when,
-      status: 'Requested',
-    );
-    try {
-      await ref
-          .read(threadGatewayProvider)
-          .requestVisit('broker-desk', defaultVisitSlots(DateTime.now()));
-    } on Object {
-      // The desk note still records the time the broker chose.
-    }
-    if (!mounted) {
-      return;
-    }
-    ref.read(brokerVisitNotesProvider.notifier).add(note);
-    setState(() {
-      _busy = false;
-      _note = 'Visit requested for $seeker.';
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    final notes = ref.watch(brokerVisitNotesProvider);
     return HandoffScaffold(
       scaffoldKey: const Key('broker-visits-screen'),
       bar: HandoffBar(title: 'Visits', onBack: () => handoffLeave(context)),
@@ -223,76 +150,40 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
           Text(
             homiziText(
               context,
-              'A visit is a time and a locality. The street address stays hidden until the visit is accepted.',
+              'Seekers ask for a visit from the chat. Confirm a time here or agree one in the chat; the street address stays hidden until the visit is accepted.',
             ),
             style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
           ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('broker-visit-seeker'),
-            controller: _seeker,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: homiziText(context, 'Seeker'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('broker-visit-place'),
-            controller: _place,
-            decoration: InputDecoration(
-              labelText: homiziText(context, 'Locality'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('broker-visit-when'),
-            controller: _when,
-            decoration: InputDecoration(labelText: homiziText(context, 'Time')),
-          ),
-          const SizedBox(height: 12),
-          HandoffCta(
-            buttonKey: const Key('broker-schedule-visit'),
-            label: 'Add a visit',
-            busy: _busy,
-            onPressed: _busy ? null : () => unawaited(_schedule()),
-          ),
-          if (_note != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, _note!),
-              key: const Key('broker-visit-note'),
-            ),
-          ],
           const SizedBox(height: 20),
           if (_loading) const LinearProgressIndicator(),
-          for (final note in notes)
-            BrokerTapCard(
-              cardKey: Key('broker-visit-card-${note.id}'),
-              onTap: () => context.push(RoutePaths.brokerVisit(note.id)),
-              child: _VisitSummary(
-                seeker: note.seeker,
-                place: note.place,
-                detail: note.whenLabel,
-                status: note.status,
-              ),
-            ),
-          for (final row in _leads)
-            BrokerTapCard(
-              cardKey: Key('broker-visit-card-${row.id}'),
-              onTap: () => context.push(RoutePaths.brokerVisit(row.id)),
-              child: _VisitSummary(
-                seeker: row.seeker,
-                place: row.place,
-                detail: row.detail,
-                status: row.status,
-              ),
-            ),
-          if (!_loading && notes.isEmpty && _leads.isEmpty)
+          if (_error != null) ...[
             Text(
-              homiziText(context, 'No visit requested yet.'),
-              key: const Key('broker-visits-empty'),
+              homiziText(context, _error!),
+              key: const Key('broker-visit-note'),
             ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => unawaited(_load()),
+              child: Text(homiziText(context, 'Try again')),
+            ),
+          ] else ...[
+            for (final row in _leads)
+              BrokerTapCard(
+                cardKey: Key('broker-visit-card-${row.id}'),
+                onTap: () => context.push(RoutePaths.brokerVisit(row.id)),
+                child: _VisitSummary(
+                  seeker: row.seeker,
+                  place: row.place,
+                  detail: row.detail,
+                  status: row.status,
+                ),
+              ),
+            if (!_loading && _leads.isEmpty)
+              Text(
+                homiziText(context, 'No visit requested yet.'),
+                key: const Key('broker-visits-empty'),
+              ),
+          ],
         ],
       ),
     );
@@ -321,23 +212,6 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
   }
 
   Future<void> _load() async {
-    final notes = ref.read(brokerVisitNotesProvider);
-    for (final note in notes) {
-      if (note.id == widget.visitId) {
-        setState(() {
-          _row = _VisitRow(
-            id: note.id,
-            seeker: note.seeker,
-            place: note.place,
-            detail: note.whenLabel,
-            status: note.status,
-            leadId: null,
-          );
-          _loading = false;
-        });
-        return;
-      }
-    }
     try {
       final gateway = ref.read(ownerGatewayProvider);
       final listings = await gateway.myListings();
@@ -346,14 +220,7 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
         final leads = await gateway.leads(listing.id);
         for (final lead in leads) {
           if (lead.id == widget.visitId && lead.kind == 'visit') {
-            found = _VisitRow(
-              id: lead.id,
-              seeker: lead.nameLabel,
-              place: listing.place,
-              detail: listing.title,
-              status: ownerLeadStatusLabel(lead.status),
-              leadId: lead.id,
-            );
+            found = _rowFor(lead, listing);
             break;
           }
         }
@@ -380,6 +247,8 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
     }
   }
 
+  /// Accepts the seeker's visit request with the same call the chat uses
+  /// (`respond_visit`), then shows the confirmation.
   Future<void> _confirm() async {
     if (demoModeOn(ref)) {
       openDemoSuccess(
@@ -393,53 +262,84 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
     if (row == null) {
       return;
     }
-    setState(() => _busy = true);
-    final leadId = row.leadId;
-    if (leadId == null) {
-      ref.read(brokerVisitNotesProvider.notifier).confirm(row.id);
-      if (!mounted) {
-        return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (supabaseClientOrNull() == null) {
+        // On-device demo desk: no visit table, so the lead moves on.
+        final updated = await ref
+            .read(ownerGatewayProvider)
+            .setLeadStatus(row.leadId, 'visit_booked');
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _busy = false;
+          _row = row.withStatus(ownerLeadStatusLabel(updated.status));
+        });
+      } else {
+        final visit = await _openVisit(row);
+        if (!mounted) {
+          return;
+        }
+        if (visit == null) {
+          setState(() {
+            _busy = false;
+            _error =
+                'There is no open visit request from ${row.seeker}. Open the chat to agree a time.';
+          });
+          return;
+        }
+        if (visit.status == 'rescheduled') {
+          setState(() {
+            _busy = false;
+            _error =
+                'You offered new times. ${row.seeker} picks one in the chat.';
+          });
+          return;
+        }
+        await ref
+            .read(threadGatewayProvider)
+            .respondVisit(visit.id, 'accepted');
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _busy = false;
+          _row = row.withStatus(ownerLeadStatusLabel('visit_booked'));
+        });
       }
-      setState(() {
-        _busy = false;
-        _row = _VisitRow(
-          id: row.id,
-          seeker: row.seeker,
-          place: row.place,
-          detail: row.detail,
-          status: 'Confirmed',
-          leadId: null,
-        );
-      });
+    } on OwnerFailure catch (error) {
+      _fail(error.message);
+      return;
+    } on ThreadFailure catch (error) {
+      _fail(error.message);
+      return;
+    } on Object {
+      _fail('The visit was not confirmed. Check the connection and try again.');
       return;
     }
-    try {
-      final updated = await ref
-          .read(ownerGatewayProvider)
-          .setLeadStatus(leadId, 'replied');
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _busy = false;
-        _row = _VisitRow(
-          id: row.id,
-          seeker: row.seeker,
-          place: row.place,
-          detail: row.detail,
-          status: ownerLeadStatusLabel(updated.status),
-          leadId: leadId,
-        );
-      });
-    } on OwnerFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _busy = false;
-        _error = error.message;
-      });
+    if (!mounted) {
+      return;
     }
+    openDemoSuccess(
+      context,
+      title: 'Visit confirmed',
+      detail:
+          '${row.seeker} can see the visit in the chat. The street address is shared only for this visit.',
+    );
+  }
+
+  void _fail(String message) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = message;
+    });
   }
 
   @override
@@ -484,19 +384,22 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
           child: Text(homiziText(context, 'Confirm visit')),
         ),
         const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('broker-visit-chat'),
-          onPressed: () => unawaited(
-            openProfileChat(
-              context,
-              ref,
-              otherUserId: 'broker-visit-${row.id}',
-              name: row.seeker,
-              listingTitle: row.place,
+        if (row.personUserId.isNotEmpty)
+          OutlinedButton(
+            key: const Key('broker-visit-chat'),
+            onPressed: () => unawaited(
+              openProfileChat(
+                context,
+                ref,
+                otherUserId: row.personUserId,
+                name: row.seeker,
+                listingId: row.propertyId,
+                listingTitle: row.detail,
+                offerVisits: true,
+              ),
             ),
+            child: Text(homiziText(context, 'Open chat')),
           ),
-          child: Text(homiziText(context, 'Open chat')),
-        ),
       ],
     );
   }

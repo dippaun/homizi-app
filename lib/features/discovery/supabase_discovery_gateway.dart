@@ -774,21 +774,48 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
   /// One storage call for every private photo. https frames skip signing.
   static final Set<String> _missingPhotos = {};
 
+  /// Signed photo URLs kept for the session. A reload reuses the same URL, so
+  /// the browser and Flutter's image cache paint the photo without
+  /// downloading it again. A link is signed for an hour and reused while it
+  /// has more than ten minutes left.
+  static final Map<String, (String, DateTime)> _signedPhotos = {};
+  static const _signedFor = Duration(hours: 1);
+  static const _reuseMargin = Duration(minutes: 10);
+
   Future<Map<String, String>> _signStoragePhotos(List<String> paths) async {
     if (paths.isEmpty) {
       return const {};
     }
-    final unique = [
-      for (final path in paths.toSet())
-        if (!_missingPhotos.contains(path)) path,
-    ];
-    if (unique.isEmpty) {
-      return const {};
+    final now = DateTime.now();
+    final signed = <String, String>{};
+    final unique = <String>[];
+    for (final path in paths.toSet()) {
+      if (_missingPhotos.contains(path)) {
+        continue;
+      }
+      final kept = _signedPhotos[path];
+      if (kept != null && kept.$2.difference(now) > _reuseMargin) {
+        signed[path] = kept.$1;
+      } else {
+        unique.add(path);
+      }
     }
+    if (unique.isEmpty) {
+      return signed;
+    }
+    final fresh = await _signFresh(unique);
+    final expires = now.add(_signedFor);
+    for (final entry in fresh.entries) {
+      _signedPhotos[entry.key] = (entry.value, expires);
+    }
+    return {...signed, ...fresh};
+  }
+
+  Future<Map<String, String>> _signFresh(List<String> unique) async {
     try {
       final results = await _client.storage
           .from('listing-photos')
-          .createSignedUrlsResult(unique, 60 * 60);
+          .createSignedUrlsResult(unique, _signedFor.inSeconds);
       final signed = <String, String>{};
       for (final result in results) {
         if (result is SignedUrlSuccess && result.signedUrl.isNotEmpty) {
