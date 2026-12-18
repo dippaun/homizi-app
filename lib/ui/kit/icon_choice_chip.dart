@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
 import 'package:homizi/ui/kit/real_life_icons.dart';
 
@@ -14,6 +15,7 @@ class IconChoiceChip extends StatelessWidget {
     this.multi = true,
     this.showCheckmark = true,
     this.icon,
+    this.group,
     super.key,
   });
 
@@ -23,6 +25,9 @@ class IconChoiceChip extends StatelessWidget {
   final bool multi;
   final bool showCheckmark;
   final IconData? icon;
+
+  /// The question this chip answers, so Yes / No find the right photo.
+  final String? group;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +39,8 @@ class IconChoiceChip extends StatelessWidget {
     // The "Yes" glyph is a filled disc with a tick. Tinted one colour it
     // becomes a solid purple dot, which reads as "selected" even when the
     // chip is not. Unselected, show a plain outline circle instead.
-    final avatar = !selected && glyph == RealLifeIcons.yes
+    final photo = choicePhotoAsset(_labelText(label), group: group);
+    final glyphAvatar = !selected && glyph == RealLifeIcons.yes
         ? const Icon(
             Icons.radio_button_unchecked,
             size: 18,
@@ -44,6 +50,19 @@ class IconChoiceChip extends StatelessWidget {
             glyph,
             size: 18,
             color: selected ? HomiziColors.onPrimary : color,
+          );
+    // A studio photo in a small white disc, like the Home tiles.
+    final avatar = photo == null
+        ? glyphAvatar
+        : Container(
+            width: 26,
+            height: 26,
+            padding: const EdgeInsets.all(1.5),
+            decoration: const BoxDecoration(
+              color: HomiziColors.white,
+              shape: BoxShape.circle,
+            ),
+            child: ChoicePhoto(asset: photo, size: 23, fallback: glyphAvatar),
           );
     final labelStyle = TextStyle(
       color: selected ? HomiziColors.onPrimary : HomiziColors.ink,

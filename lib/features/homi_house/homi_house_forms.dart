@@ -12,6 +12,7 @@ import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/option_tile.dart';
 
 /// Create a Homi House: name, size, city and area, rent per bed. Ends on
 /// the confirmation screen with the code.
@@ -116,29 +117,17 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          OptionGrid(
+            minTileWidth: 96,
             children: [
               for (final layout in homiLayouts)
-                ChoiceChip(
+                OptionTile(
                   key: Key('homi-layout-$layout'),
-                  label: Text(homiLayoutLabel(layout)),
+                  dense: true,
+                  label: homiLayoutLabel(layout),
+                  group: 'Size of the flat',
                   selected: _layout == layout,
-                  showCheckmark: false,
-                  selectedColor: HomiziColors.accentWash,
-                  labelStyle: TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: _layout == layout
-                        ? FontWeight.w800
-                        : FontWeight.w500,
-                  ),
-                  side: BorderSide(
-                    color: _layout == layout
-                        ? HomiziColors.primary
-                        : HomiziColors.hairline,
-                  ),
-                  onSelected: (_) => setState(() => _layout = layout),
+                  onTap: () => setState(() => _layout = layout),
                 ),
             ],
           ),

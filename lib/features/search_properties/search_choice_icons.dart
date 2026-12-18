@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/icon_choice_chip.dart' as choice;
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -8,10 +9,19 @@ import 'package:homizi/ui/kit/kit.dart';
 Widget searchChoiceArt(String label, {required bool selected, String? group}) {
   final color = selected ? HomiziColors.logoOrange : HomiziColors.inkSoft;
   final plan = floorPlanKindFor(label);
-  if (plan != null) {
-    return FloorPlanIcon(kind: plan, color: color);
+  final Widget fallback = plan != null
+      ? FloorPlanIcon(kind: plan, color: color)
+      : Icon(iconForChoice(label, group: group), color: color, size: 28);
+  final photo = choicePhotoAsset(label, group: group);
+  if (photo == null) {
+    return fallback;
   }
-  return Icon(iconForChoice(label, group: group), color: color, size: 28);
+  return ChoicePhoto(
+    key: Key('choice-photo-$label'),
+    asset: photo,
+    size: 68,
+    fallback: fallback,
+  );
 }
 
 FloorPlanKind? floorPlanKindFor(String label) {

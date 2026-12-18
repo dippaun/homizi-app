@@ -2,12 +2,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/icon_choice_chip.dart';
 import 'package:homizi/ui/kit/real_life_icons.dart';
 
 /// One tappable choice. Selected state is an orange border, a light orange
 /// tint, and a check. The label stays [HomiziColors.ink].
+///
+/// When the choice has a studio photo (see [choicePhotoAsset]) the tile
+/// looks like a Home category tile instead: white, the photo on top, and an
+/// orange outline with no fill when selected.
 class OptionTile extends StatelessWidget {
   const OptionTile({
     required this.label,
@@ -20,6 +25,8 @@ class OptionTile extends StatelessWidget {
     this.minHeight,
     this.dense = false,
     this.boxed = false,
+    this.group,
+    this.photoLabel,
     super.key,
   });
 
@@ -40,10 +47,32 @@ class OptionTile extends StatelessWidget {
   /// Always show a box, even before the tile is selected.
   final bool boxed;
 
+  /// The question this choice answers, such as Smoking or Cooking. Lets a
+  /// bare Yes or No find the right photo.
+  final String? group;
+
+  /// Untranslated label used to find the photo. Defaults to [label].
+  final String? photoLabel;
+
   @override
   Widget build(BuildContext context) {
     final artColor = selected ? HomiziColors.logoOrange : HomiziColors.inkSoft;
     final glyph = _choiceGlyph(label, icon);
+    final photo = illustration == null
+        ? choicePhotoAsset(photoLabel ?? label, group: group)
+        : null;
+    final iconArt = Icon(glyph, color: artColor, size: dense ? 22 : 28);
+    final art =
+        illustration ??
+        (photo == null
+            ? iconArt
+            : ChoicePhoto(
+                key: Key('choice-photo-${photoLabel ?? label}'),
+                asset: photo,
+                size: dense ? 48 : 68,
+                fallback: iconArt,
+              ));
+    final photoTile = photo != null;
     return PressScale(
       child: Semantics(
         button: true,
@@ -52,16 +81,30 @@ class OptionTile extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: selected
+            color: photoTile
+                ? HomiziColors.white
+                : selected
                 ? HomiziColors.logoOrange.withValues(alpha: 0.10)
                 : HomiziColors.soft,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected
                   ? HomiziColors.logoOrange
+                  : photoTile
+                  ? HomiziColors.hairline
                   : (boxed ? HomiziColors.line : HomiziColors.clear),
               width: selected ? 2.5 : (boxed ? 1.5 : 2),
             ),
+            boxShadow: photoTile
+                ? const [
+                    BoxShadow(
+                      color: HomiziColors.glassShadowSoft,
+                      blurRadius: 14,
+                      spreadRadius: -6,
+                      offset: Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
           child: Material(
             color: HomiziColors.clear,
@@ -88,14 +131,7 @@ class OptionTile extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (illustration != null)
-                              illustration!
-                            else
-                              Icon(
-                                glyph,
-                                color: artColor,
-                                size: dense ? 22 : 28,
-                              ),
+                            art,
                             SizedBox(height: dense ? 4 : 8),
                             SizedBox(
                               width: double.infinity,

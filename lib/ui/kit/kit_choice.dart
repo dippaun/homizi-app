@@ -83,6 +83,8 @@ class KitChoiceField<T> extends StatelessWidget {
                   dense: dense,
                   boxed: boxed,
                   label: homiziText(context, option.label),
+                  photoLabel: option.label,
+                  group: label,
                   icon: _optionIcon(option.icon, option.label, label),
                   selected: option.value == selected,
                   onTap: () => onChanged(option.value),
@@ -153,6 +155,8 @@ class KitMultiChoice extends StatelessWidget {
                   key: option.key,
                   dense: dense,
                   label: homiziText(context, option.label),
+                  photoLabel: option.label,
+                  group: label,
                   icon: _optionIcon(option.icon, option.label, label),
                   selected: selected.contains(option.value),
                   onTap: () {
