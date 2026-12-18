@@ -159,7 +159,7 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
                                             decoration: BoxDecoration(
                                               color: i == window.length - 1
                                                   ? HomiziColors.accent
-                                                  : const Color(0xFFF4C6B3),
+                                                  : HomiziColors.primaryTint,
                                               borderRadius:
                                                   const BorderRadius.vertical(
                                                     top: Radius.circular(6),

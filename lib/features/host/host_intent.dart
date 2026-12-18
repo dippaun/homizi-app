@@ -68,7 +68,6 @@ String? hostResumePath(String? raw) {
     RoutePaths.flowListing,
     RoutePaths.listStart,
     RoutePaths.ownerDashboard,
-    RoutePaths.ownerOverview,
     RoutePaths.forOwners,
     RoutePaths.listingEditor,
     RoutePaths.photoManager,

@@ -198,11 +198,13 @@ class _HomeHeading extends ConsumerWidget {
               ],
             ),
           ),
-          HandoffPill(
-            label: homiziText(context, 'Filters'),
-            icon: Icons.tune,
-            onTap: () => context.push(RoutePaths.searchStart),
-          ),
+          // Hosts list homes; they do not search for one.
+          if (!host)
+            HandoffPill(
+              label: homiziText(context, 'Filters'),
+              icon: Icons.tune,
+              onTap: () => context.push(RoutePaths.searchStart),
+            ),
         ],
       ),
     );

@@ -49,6 +49,7 @@ abstract final class RoutePaths {
   static const postOwner = '/post-property/owner';
   static const postPg = '/post-property/pg';
   static const pgEnquiries = '/post-property/pg/enquiries';
+  static const pgSeekers = '/post-property/pg/seekers';
   static const postRoom = '/post-property/room';
   static const postRoomList = '/post-property/room/list';
   static const postOwnerDone = '/post-property/owner/done';
@@ -217,7 +218,6 @@ abstract final class RoutePaths {
   static const listingPreview = '/listings/preview';
   static const forOwners = '/owners';
   static const ownerDashboard = '/owner';
-  static const ownerOverview = '/owner/overview';
 
   static String listingStats(String id) => '/owner/stats/$id';
   static const report = '/safety/report';

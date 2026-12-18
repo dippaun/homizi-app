@@ -11,6 +11,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/partner_shell.dart';
+import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -83,6 +84,26 @@ class OwnerPostedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final outcome = ref.watch(ownerPostOutcomeProvider);
     final partner = ref.watch(currentRoleProvider) == HomiziRole.broker;
+    if (outcome == null) {
+      // A reload lost what was just posted. Open the real listings instead
+      // of a made-up "Saved as a draft".
+      final pg = pgOwnerActive(ref.watch(pgOwnerModeProvider));
+      final target = partner
+          ? RoutePaths.brokerListings
+          : pg
+          ? RoutePaths.postPg
+          : RoutePaths.ownerDashboard;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          context.go(target);
+        }
+      });
+      return const Scaffold(
+        key: Key('post-owner-done-redirect'),
+        backgroundColor: HomiziColors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     if (partner && !ref.watch(partnerShellProvider)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!ref.read(partnerShellProvider)) {
@@ -90,16 +111,15 @@ class OwnerPostedScreen extends ConsumerWidget {
         }
       });
     }
-    final draft = outcome?.draft;
-    final title = draft == null || draft.title.trim().isEmpty
+    final draft = outcome.draft;
+    final title = draft.title.trim().isEmpty
         ? 'Your property'
         : draft.title.trim();
     final place = [
-      if (draft != null && draft.locality.trim().isNotEmpty)
-        draft.locality.trim(),
-      if (draft != null && draft.city.trim().isNotEmpty) draft.city.trim(),
+      if (draft.locality.trim().isNotEmpty) draft.locality.trim(),
+      if (draft.city.trim().isNotEmpty) draft.city.trim(),
     ].join(', ');
-    final live = outcome?.serverPublished == true;
+    final live = outcome.serverPublished == true;
     return HandoffScaffold(
       scaffoldKey: const Key('post-owner-done'),
       backgroundColor: HomiziColors.white,
@@ -111,7 +131,7 @@ class OwnerPostedScreen extends ConsumerWidget {
               buttonKey: const Key('post-go-dashboard'),
               label: partner
                   ? 'Open my desk'
-                  : draft?.listingIntent == 'pg'
+                  : draft.listingIntent == 'pg'
                   ? 'My PG'
                   : 'Accurate matching',
               onPressed: () {
@@ -119,7 +139,7 @@ class OwnerPostedScreen extends ConsumerWidget {
                   context.go(RoutePaths.partnerHome);
                   return;
                 }
-                if (draft?.listingIntent == 'pg') {
+                if (draft.listingIntent == 'pg') {
                   context.go(RoutePaths.postPg);
                   return;
                 }
@@ -163,7 +183,7 @@ class OwnerPostedScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: handoffBody.copyWith(fontWeight: FontWeight.w700),
           ),
-          if (draft != null && draft.listingIntent == 'pg') ...[
+          if (draft.listingIntent == 'pg') ...[
             const SizedBox(height: 8),
             Text(
               homiziText(context, 'Paying guest listing'),
@@ -188,15 +208,14 @@ class OwnerPostedScreen extends ConsumerWidget {
                 color: HomiziColors.logoOrange,
               ),
             ),
-            if (draft != null)
-              Center(
-                child: TextButton.icon(
-                  key: const Key('post-draft-edit-rent'),
-                  onPressed: () => context.push(editDraftLocation(draft)),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: Text(homiziText(context, 'Edit rent')),
-                ),
+            Center(
+              child: TextButton.icon(
+                key: const Key('post-draft-edit-rent'),
+                onPressed: () => context.push(editDraftLocation(draft)),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(homiziText(context, 'Edit rent')),
               ),
+            ),
           ],
           const SizedBox(height: 12),
           Text(
@@ -209,8 +228,8 @@ class OwnerPostedScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
           ),
-          if (draft?.listingIntent != 'shared_space' &&
-              draft?.posterKind != 'room_sharer') ...[
+          if (draft.listingIntent != 'shared_space' &&
+              draft.posterKind != 'room_sharer') ...[
             const SizedBox(height: 16),
             HandoffRowGroup(
               children: [
@@ -221,7 +240,7 @@ class OwnerPostedScreen extends ConsumerWidget {
                     label: 'Ownership check',
                   ),
                   title: 'Ownership check',
-                  subtitle: outcome?.verifyLater == false
+                  subtitle: outcome.verifyLater == false
                       ? 'Uploaded with this listing'
                       : 'Done within a day',
                   divider: false,
@@ -343,7 +362,7 @@ class PartnerSuccessScreen extends ConsumerWidget {
               context,
               application.savedOnServer
                   ? 'Your partner application is saved on your account.'
-                  : 'Your partner application is saved on this device. It will sync when the partner table is live.',
+                  : 'Your partner application is saved.',
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),

@@ -179,9 +179,6 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     _flatmates = TextEditingController();
     _possession = TextEditingController();
     _highlights = TextEditingController();
-    if (widget.pgMode) {
-      unawaited(ref.read(pgOwnerModeProvider.notifier).enable());
-    }
     unawaited(_load());
     unawaited(_prefillStoredCity());
   }

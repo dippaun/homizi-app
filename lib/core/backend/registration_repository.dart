@@ -277,8 +277,9 @@ abstract final class RegistrationRepository {
           .eq('user_id', id)
           .eq('role', wire);
     } on Object catch (error) {
-      // The role row exists. The next sign-in may still open the old role.
+      // Callers show the error: the account would still open the old role.
       debugPrint('account_roles active: $error');
+      rethrow;
     }
   }
 

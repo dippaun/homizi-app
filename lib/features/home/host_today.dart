@@ -113,18 +113,36 @@ class HostTodayCard extends ConsumerWidget {
         ? 'Today at your PG'
         : 'Today';
     final manage = broker
-        ? RoutePaths.postPartnerListings
+        ? RoutePaths.brokerListings
         : pg
         ? RoutePaths.postPg
         : RoutePaths.ownerDashboard;
-    final tasks = <(IconData, String, int)>[
+    final leadsPath = broker
+        ? RoutePaths.brokerLeads
+        : pg
+        ? RoutePaths.pgEnquiries
+        : RoutePaths.hostLeads;
+    final visitsPath = broker ? RoutePaths.brokerVisits : RoutePaths.hostVisits;
+    // Each job opens the screen where it is done.
+    final tasks = <(IconData, String, int, String)>[
       (
         Icons.mark_chat_unread_outlined,
         pg ? 'enquiries waiting for a reply' : 'tenants waiting for a reply',
         today.waiting,
+        leadsPath,
       ),
-      (Icons.event_available_outlined, 'visits booked', today.visits),
-      (Icons.timer_outlined, 'listings expire within 5 days', today.expiring),
+      (
+        Icons.event_available_outlined,
+        'visits booked',
+        today.visits,
+        visitsPath,
+      ),
+      (
+        Icons.timer_outlined,
+        'listings expire within 5 days',
+        today.expiring,
+        manage,
+      ),
     ];
     final todo = tasks.where((task) => task.$3 > 0).toList();
     return Padding(
@@ -168,7 +186,7 @@ class HostTodayCard extends ConsumerWidget {
                 InkWell(
                   key: Key('host-today-${task.$2.split(' ').first}'),
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => context.push(manage),
+                  onTap: () => context.push(task.$4),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(

@@ -63,7 +63,6 @@ import 'package:homizi/features/office/office_location_screen.dart';
 import 'package:homizi/features/owner/for_owners_screen.dart';
 import 'package:homizi/features/owner/listing_stats_screen.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
-import 'package:homizi/features/owner/owner_overview_screen.dart';
 import 'package:homizi/features/payments/payments_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/personalize/personalize_screen.dart';
@@ -71,6 +70,7 @@ import 'package:homizi/features/post_property/partner_dashboard_screen.dart'
     as post_partner;
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
+import 'package:homizi/features/post_property/pg_seekers.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
 import 'package:homizi/features/post_property/post_otp_screen.dart';
 import 'package:homizi/features/post_property/room_share_start.dart';
@@ -774,8 +774,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.pgEnquiries,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const PgOwnerHome(enquiriesOnly: true)),
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            const HostLeadsScreen(title: 'Enquiries', tabRoot: true),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgSeekers,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const PgSeekersScreen()),
+        ),
       ),
       GoRoute(
         path: RoutePaths.postRoom,
@@ -1137,23 +1149,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: RoutePaths.ownerOverview,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          const RoleGate(
-            allowed: {HomiziRole.host, HomiziRole.broker},
-            title: 'Owner overview',
-            message:
-                'Owner tools are for hosts and brokers. Switch role to open them.',
-            child: OwnerOverviewScreen(),
-          ),
-        ),
-      ),
-      GoRoute(
         path: '/owner/stats/:id',
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          ListingStatsScreen(propertyId: state.pathParameters['id'] ?? ''),
+          RoleGate(
+            allowed: const {HomiziRole.host, HomiziRole.broker},
+            title: 'Listing stats',
+            message:
+                'Listing stats are for hosts and brokers. Switch role to open them.',
+            child: ListingStatsScreen(
+              propertyId: state.pathParameters['id'] ?? '',
+            ),
+          ),
         ),
       ),
       GoRoute(

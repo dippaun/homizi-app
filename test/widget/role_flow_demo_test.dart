@@ -213,7 +213,6 @@ void main() {
         (RoutePaths.hostProfile, find.byKey(const Key('host-company'))),
         (RoutePaths.hostSeekers, find.byKey(const Key('host-match-deck'))),
         (RoutePaths.listStart, find.byKey(const Key('listing-start'))),
-        (RoutePaths.ownerOverview, find.byKey(const Key('owner-overview'))),
         (RoutePaths.listings, find.byKey(const Key('owner-dashboard'))),
         (RoutePaths.hostLeads, find.byKey(const Key('host-leads-screen'))),
         (RoutePaths.photoManager, find.byKey(const Key('add-listing-photo'))),

@@ -13,6 +13,7 @@ import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// A published seeker whose preferences include a PG or a shared room.
@@ -65,7 +66,7 @@ PgSeeker? pgSeekerFromRows({
   final looking = _looking(requirement);
   return PgSeeker(
     userId: id,
-    name: _text(profile['display_name'], 'Tenant'),
+    name: _text(profile['public_name'] ?? profile['display_name'], 'Tenant'),
     city: _text(requirement['city'], ''),
     looking: looking,
     budget: budget,
@@ -117,7 +118,21 @@ final pgSeekersProvider = FutureProvider<List<PgSeeker>>((ref) async {
   ];
 });
 
-/// Home for a PG owner: real seekers, then an empty state.
+/// Pushed from My PG: people looking for a PG, with one Back.
+class PgSeekersScreen extends StatelessWidget {
+  const PgSeekersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return HandoffScaffold(
+      scaffoldKey: const Key('pg-seekers-screen'),
+      bar: HandoffBar(title: 'PG seekers', onBack: () => handoffLeave(context)),
+      body: const PgSeekerHome(),
+    );
+  }
+}
+
+/// Real seekers for a PG owner, then an empty state.
 class PgSeekerHome extends ConsumerWidget {
   const PgSeekerHome({super.key});
 
@@ -155,7 +170,7 @@ class PgSeekerHome extends ConsumerWidget {
           ),
           error: (error, stack) => const _EmptySeekers(
             title: 'Seekers did not load',
-            detail: 'Check the connection and open Home again.',
+            detail: 'Check the connection and open this page again.',
           ),
           data: (rows) {
             if (rows.isEmpty) {
@@ -214,10 +229,8 @@ class _SeekerCard extends ConsumerWidget {
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFFFD7B0)),
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFFBF6), Color(0xFFFFF1E4)],
-              ),
+              border: Border.all(color: HomiziColors.line),
+              color: HomiziColors.primaryTint,
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
@@ -291,14 +304,16 @@ class _EmptySeekers extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF1E4), Color(0xFFFFE0C2)],
-        ),
+        color: HomiziColors.primaryTint,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.person_search, color: Color(0xFF9A4B12), size: 36),
+          const Icon(
+            Icons.person_search,
+            color: HomiziColors.caution,
+            size: 36,
+          ),
           const SizedBox(height: 8),
           Text(
             homiziText(context, title),

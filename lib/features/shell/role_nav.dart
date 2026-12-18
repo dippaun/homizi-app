@@ -80,7 +80,7 @@ class ShellDestination {
       'Leads' =>
         path == RoutePaths.brokerLeads ||
             path.startsWith('${RoutePaths.brokerLeads}/'),
-      'My PG' => path == RoutePaths.postPg,
+      'My PG' => path == RoutePaths.postPg || path == RoutePaths.pgSeekers,
       'Enquiries' => path == RoutePaths.pgEnquiries,
       'Chat' || 'Chats' => isChatPath(path),
       'Likes' => path == RoutePaths.likes,
@@ -309,7 +309,7 @@ const brokerDestinations = <ShellDestination>[
   ),
 ];
 
-/// PG owner. Their PG, its join enquiries, and chats.
+/// PG owner. Their PG, its enquiries (owner leads), and chats.
 const pgOwnerDestinations = <ShellDestination>[
   ShellDestination(
     label: 'Home',
@@ -339,7 +339,7 @@ const pgOwnerDestinations = <ShellDestination>[
     label: 'Profile',
     icon: Icons.person_outline,
     selectedIcon: Icons.person,
-    path: RoutePaths.profileMe,
+    path: RoutePaths.profile,
     signedOutPath: RoutePaths.more,
   ),
 ];
