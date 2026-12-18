@@ -1,31 +1,52 @@
 name: tile-images
-# Manual only. Makes the Home tile pictures with Google's image model and
-# uploads them as a workflow artifact. Nothing is committed by this job.
+# Manual only. Makes pictures with Google's image model.
+#   set=home:   the Home tiles, uploaded as a workflow artifact only.
+#   set=choice: the sign-up choice pictures; trimmed transparent WebPs are
+#               committed to the branch this run is started on, and the raw
+#               PNGs are uploaded as an artifact.
 on:
   workflow_dispatch:
     inputs:
+      set:
+        description: home or choice
+        default: home
       model:
         description: Google image model
         default: gemini-2.5-flash-image
       only:
-        description: Comma-separated tiles to redo (blank = all)
+        description: Comma-separated names to redo (blank = all missing)
         default: ""
 permissions:
-  contents: read
+  contents: write
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tool/images/gen_tiles.py out
+      - if: inputs.set == 'choice'
+        run: pip install --quiet "rembg[cpu]" pillow
+      - run: |
+          if [ "${{ inputs.set }}" = "choice" ]; then
+            python3 tool/images/gen_choice.py out
+          else
+            python3 tool/images/gen_tiles.py out
+          fi
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MODEL: ${{ inputs.model }}
           ONLY: ${{ inputs.only }}
+      - if: inputs.set == 'choice' && github.ref != 'refs/heads/main'
+        run: |
+          git add assets/images/choice/*.webp || true
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898299+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Choice pictures made by tile-images"
+          git push
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tile-images
+          name: tile-images-${{ inputs.set }}
           path: out/
           if-no-files-found: ignore
