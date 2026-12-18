@@ -24,6 +24,7 @@ const hiByEnglish = <String, String>{
   'People': 'लोग',
   'Camera': 'कैमरा',
   'Choose photo': 'फ़ोटो चुनें',
+  'Use test photo': 'टेस्ट फ़ोटो लगाएँ',
   'Remove photo': 'फ़ोटो हटाएँ',
   'Age range': 'आयु सीमा',
   'Interested tenants': 'इच्छुक किरायेदार',

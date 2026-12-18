@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
+import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_from_location.dart';
@@ -26,6 +27,7 @@ import 'package:homizi/features/profile/avatar_actions.dart';
 import 'package:homizi/features/registration/location_gate.dart';
 import 'package:homizi/features/registration/mobile_otp_field.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/features/registration/test_photo.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
@@ -34,6 +36,7 @@ import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 /// One sign-up page per plan step. Questions come only from
 /// [get_registration_plan]. Phone, email, photo, KYC, consent, and place
@@ -1130,6 +1133,15 @@ class _PlanStepperState extends State<PlanStepper> {
                       ),
                     ),
                   ),
+                  if (_offersTestPhoto())
+                    OutlinedButton.icon(
+                      key: Key('plan-photo-test-${field.key}'),
+                      onPressed: busy
+                          ? null
+                          : () => unawaited(_useTestPhoto(field)),
+                      icon: const Icon(Icons.science_outlined),
+                      label: Text(homiziText(context, 'Use test photo')),
+                    ),
                 ],
               ),
             ),
@@ -1137,6 +1149,26 @@ class _PlanStepperState extends State<PlanStepper> {
         ),
       ],
     );
+  }
+
+  /// Staging test mailboxes only. See [offersTestPhoto].
+  bool _offersTestPhoto() {
+    String? email;
+    try {
+      email = Supabase.instance.client.auth.currentUser?.email;
+    } on Object {
+      email = null;
+    }
+    final container = ProviderScope.containerOf(context);
+    return offersTestPhoto(container.read(appConfigProvider), email);
+  }
+
+  Future<void> _useTestPhoto(RegistrationField field) async {
+    final bytes = await testProfilePhotoPng();
+    if (!mounted) {
+      return;
+    }
+    await _savePhoto(field, bytes);
   }
 
   String? _photoUploading;
@@ -1147,6 +1179,10 @@ class _PlanStepperState extends State<PlanStepper> {
     if (bytes == null || !mounted) {
       return;
     }
+    await _savePhoto(field, bytes);
+  }
+
+  Future<void> _savePhoto(RegistrationField field, Uint8List bytes) async {
     setState(() {
       _photoUploading = field.key;
       _errors.remove(field.key);
