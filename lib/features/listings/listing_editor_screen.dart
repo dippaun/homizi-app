@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
@@ -42,9 +43,11 @@ import 'package:homizi/features/post_property/post_confirm_screen.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/post_property/poster_address_step.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
+import 'package:homizi/features/registration/test_photo.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/ui/kit/kit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 /// Eight-section listing wizard. Drafts autosave once the server can store them.
 class ListingEditorScreen extends ConsumerStatefulWidget {
@@ -771,6 +774,53 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     setState(() => _photoError = null);
     _set(
       (draft) => draft.copyWith(photos: arrangeRoomPhotos([...current, slot])),
+    );
+    await _autosave();
+  }
+
+  /// Staging test mailboxes only. See [offersTestPhoto].
+  bool _offersTestPhotos() {
+    String? email;
+    try {
+      email = Supabase.instance.client.auth.currentUser?.email;
+    } on Object {
+      email = null;
+    }
+    return offersTestPhoto(ref.read(appConfigProvider), email);
+  }
+
+  /// Adds one licensed demo photo to each needed room (Room, Kitchen, WC)
+  /// that is still empty, through the same draft save as a picked photo.
+  Future<void> _useTestPhotos() async {
+    const demo = {
+      'Room': 'assets/photos/bed_01.jpg',
+      'Kitchen': 'assets/photos/kitchen_01.jpg',
+      'WC': 'assets/photos/bath_01.jpg',
+    };
+    final current = ref.read(listingDraftProvider).photos;
+    final added = <PhotoSlot>[];
+    for (final entry in demo.entries) {
+      if (current.any((photo) => photo.label == entry.key)) {
+        continue;
+      }
+      final data = await rootBundle.load(entry.value);
+      added.add(
+        PhotoSlot(
+          label: entry.key,
+          isPrimary: false,
+          bytes: data.buffer.asUint8List(),
+          contentType: 'image/jpeg',
+        ),
+      );
+    }
+    if (!mounted || added.isEmpty) {
+      return;
+    }
+    setState(() => _photoError = null);
+    _set(
+      (draft) => draft.copyWith(
+        photos: arrangeRoomPhotos([...draft.photos, ...added]),
+      ),
     );
     await _autosave();
   }
@@ -1859,6 +1909,9 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         unawaited(_removePhoto(photo)),
                                     onCover: (photo) =>
                                         unawaited(_makeCover(photo)),
+                                    onUseTestPhotos: _offersTestPhotos()
+                                        ? () => unawaited(_useTestPhotos())
+                                        : null,
                                   ),
                                 if (last && broker) ...[
                                   const SizedBox(height: 12),

@@ -1176,7 +1176,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     switch (label) {
       case 'Log out':
         unawaited(confirmLogOut(context, ref));
-      case 'Switch role':
+      case 'Switch role' || 'Role':
         unawaited(_switchRole());
       case 'Settings':
         unawaited(context.push(RoutePaths.settings));
