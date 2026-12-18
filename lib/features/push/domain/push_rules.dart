@@ -3,7 +3,11 @@
 /// and is never sent to FCM.
 String? pushCategoryForType(String type) {
   return switch (type) {
-    'match' || 'like' || 'match_reminder' || 'homi_invite' => 'matches',
+    'match' ||
+    'like' ||
+    'match_reminder' ||
+    'homi_invite' ||
+    'homi_invite_accepted' => 'matches',
     'message' => 'chat',
     'listing_interest' ||
     'listing_expired' ||
@@ -22,6 +26,9 @@ String pushTitleForType(String type) {
   if (type == 'homi_invite') {
     return 'You are invited to a bed in a Homi House';
   }
+  if (type == 'homi_invite_accepted') {
+    return 'Someone joined your Homi House';
+  }
   return switch (pushCategoryForType(type)) {
     'matches' => 'New match on HOMIZI',
     'chat' => 'New message on HOMIZI',
@@ -34,6 +41,9 @@ String pushTitleForType(String type) {
 String pushBodyForType(String type) {
   if (type == 'homi_invite') {
     return 'Accept or decline on your Home.';
+  }
+  if (type == 'homi_invite_accepted') {
+    return 'They took the bed you offered. See them on the plan.';
   }
   return switch (pushCategoryForType(type)) {
     'matches' => 'Open HOMIZI to see the match.',
