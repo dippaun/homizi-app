@@ -28,6 +28,7 @@ import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -198,6 +199,20 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    // A role switch can finish on another page: read the profile again so
+    // the role, its sections and "Switch role" match the new role.
+    if (!widget.visitor) {
+      ref.listen(currentRoleProvider, (previous, next) {
+        if (previous != next && mounted) {
+          unawaited(_load());
+        }
+      });
+      ref.listen(pgOwnerModeProvider, (previous, next) {
+        if (previous?.value != next.value && mounted) {
+          unawaited(_load());
+        }
+      });
+    }
     final facts = _facts;
     return Scaffold(
       key: Key(widget.visitor ? 'profile-visitor' : 'profile-me'),
