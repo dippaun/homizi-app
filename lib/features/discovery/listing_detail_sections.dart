@@ -935,13 +935,34 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
   Widget _commuteBody(BuildContext context, bool canMeasure) {
     final saved = _office ?? ref.read(officeRepositoryProvider).primary;
     if (!canMeasure && saved != null && saved.label.trim().isNotEmpty) {
-      return Text(
-        saved.label.trim(),
-        key: const Key('listing-saved-office'),
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w800,
-        ),
+      // A saved office with no map point cannot give a travel time. Say so
+      // and offer the fix, instead of a box with only the office name.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            saved.label.trim(),
+            key: const Key('listing-saved-office'),
+            style: const TextStyle(
+              color: HomiziColors.ink,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          TextButton(
+            key: const Key('listing-pin-office'),
+            style: TextButton.styleFrom(
+              foregroundColor: HomiziColors.primary,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(48, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => unawaited(_addOffice()),
+            child: Text(
+              homiziText(context, 'Pin it on the map for travel time'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       );
     }
     if (!canMeasure) {

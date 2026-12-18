@@ -1516,7 +1516,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return child;
     }
     return Semantics(
+      // Its own node, so screen readers and taps reach the photo button
+      // instead of it merging into the profile strength bar.
+      container: true,
       button: true,
+      onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
       label: facts.avatarUrl.isEmpty
           ? 'Add a profile photo'
           : 'Change profile photo',
