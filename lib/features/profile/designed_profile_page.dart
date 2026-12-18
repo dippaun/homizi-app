@@ -216,7 +216,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                           children: [
                             _head(facts),
-                            if (!widget.visitor) const ProfileQualityCard(),
+                            // Only seekers show up in people decks.
+                            if (!widget.visitor &&
+                                (facts.role.wire == 'tenant' ||
+                                    facts.role.wire.isEmpty))
+                              const ProfileQualityCard(),
                             if (!widget.visitor) _tabs(),
                             if (!widget.visitor && _edit)
                               ..._editBody(facts)
