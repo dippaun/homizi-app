@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
-import 'package:homizi/core/config/app_config_provider.dart';
+import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_from_location.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
@@ -1159,8 +1159,7 @@ class _PlanStepperState extends State<PlanStepper> {
     } on Object {
       email = null;
     }
-    final container = ProviderScope.containerOf(context);
-    return offersTestPhoto(container.read(appConfigProvider), email);
+    return offersTestPhoto(AppConfig.fromDefines(), email);
   }
 
   Future<void> _useTestPhoto(RegistrationField field) async {
