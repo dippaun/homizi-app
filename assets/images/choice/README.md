@@ -17,3 +17,10 @@ branch) come from Google's Gemini image model (gemini-2.5-flash-image) with
 the prompts in `tool/images/choice_prompts.json`, backgrounds removed with
 rembg (isnet-general-use). The run commits the WebPs here; add each slug to
 `choicePhotoFiles` afterwards.
+
+## Made so far
+
+Dec 18, 2026: 55 sign-up pictures from the run above (Gemini 2.5 Flash Image,
+paid tier). `unfurnished` lost the whole room to background removal, so it is
+left out and shows its icon until it is remade. All are AI-made, no real
+people, no logos.
