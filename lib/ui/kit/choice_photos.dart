@@ -188,6 +188,7 @@ String? _forGroup(String topic, String text) {
     if (text.contains('dog')) return 'pets_dog';
     if (text.contains('cat')) return 'pets_cat';
     if (text == 'other') return 'pets_other';
+    if (text.contains('i have')) return 'pets_dog';
     return 'pets_ok';
   }
   if (topic.contains('guest') || topic.contains('visitor')) {
