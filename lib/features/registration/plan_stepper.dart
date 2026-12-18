@@ -16,8 +16,10 @@ import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/account/account_gateway.dart';
@@ -33,6 +35,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 import 'package:image_picker/image_picker.dart';
@@ -736,11 +739,72 @@ class _PlanStepperState extends State<PlanStepper> {
       );
     }
     if (plan == null) {
+      // Never a dead end: one Back, and Sign in for a guest who landed here.
+      var signedIn = true;
+      try {
+        signedIn = ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(signedInProvider);
+      } on Object {
+        // No provider scope (a bare widget test): keep Try again.
+      }
       return Scaffold(
         key: const Key('plan-stepper-error'),
         backgroundColor: HomiziColors.soft,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: HomiziColors.soft,
+          leading: HomiziBackButton(
+            key: const Key('plan-error-back'),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RoutePaths.home);
+              }
+            },
+          ),
+        ),
         body: Center(
-          child: Text(_loadError ?? 'The questions could not be loaded.'),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    signedIn
+                        ? (_loadError ?? 'The questions could not be loaded.')
+                        : 'Sign in to answer these questions.',
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                if (!signedIn)
+                  FilledButton(
+                    key: const Key('plan-error-sign-in'),
+                    onPressed: () => context.go(
+                      signInGateLogin(
+                        returnTo: GoRouterState.of(context).uri.toString(),
+                        signup: false,
+                      ),
+                    ),
+                    child: Text(homiziText(context, 'Sign in')),
+                  )
+                else
+                  FilledButton(
+                    key: const Key('plan-error-retry'),
+                    onPressed: () {
+                      setState(() => _loading = true);
+                      unawaited(_load(resume: true));
+                    },
+                    child: Text(homiziText(context, 'Try again')),
+                  ),
+              ],
+            ),
+          ),
         ),
       );
     }

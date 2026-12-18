@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// True when this person can message, chat, or show interest.
@@ -43,6 +45,16 @@ Future<void> guardVerifiedAction(
     return;
   }
   if (!context.mounted) {
+    return;
+  }
+  // A guest has no account to verify: sign in first, then come back here.
+  if (!ref.read(signedInProvider)) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final here = router.routeInformationProvider.value.uri.toString();
+      ref.read(signInReturnPathProvider.notifier).remember(here);
+      await router.push(signInGateLogin(returnTo: here, signup: false));
+    }
     return;
   }
   final proceed = await showHomiziSheet<bool>(

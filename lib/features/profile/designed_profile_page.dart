@@ -20,11 +20,13 @@ import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
+import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
+import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/session/log_out.dart';
@@ -237,18 +239,23 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       height: 52,
       child: Row(
         children: [
-          IconButton(
-            key: const Key('profile-back'),
-            tooltip: 'Back',
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RoutePaths.home);
-              }
-            },
-            icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
-          ),
+          // Your own Profile is a bottom-bar tab: no Back. A visited profile
+          // keeps one.
+          if (widget.visitor)
+            IconButton(
+              key: const Key('profile-back'),
+              tooltip: 'Back',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(RoutePaths.home);
+                }
+              },
+              icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
+            )
+          else
+            const SizedBox(width: 48),
           Expanded(
             child: Text(
               widget.visitor ? facts.name : 'Profile',
@@ -572,6 +579,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         if (facts.habitRows.isNotEmpty) ...[
           _section('My habits'),
           _card(facts.habitRows),
+        ],
+        // A room-sharer's own posts, so they can open and edit them.
+        if (facts.listings.isNotEmpty) ...[
+          _section('My listings'),
+          for (final home in facts.listings) _home(home),
         ],
       ],
       if (facts.role.wire == 'owner' || facts.role.wire == 'broker') ...[
@@ -1035,14 +1047,47 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ),
                 onPressed: liked
                     ? null
-                    : () =>
-                          ref.read(socialGraphProvider.notifier).likePerson(id),
+                    : () => unawaited(
+                        guardVerifiedAction(
+                          context,
+                          ref,
+                          action: () => _likeVisited(id, graph),
+                        ),
+                      ),
                 icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
                 label: Text(liked ? 'Liked' : 'Like'),
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Like from a visited profile, the same as the roommate deck: the
+  /// error shows, and a like ends on the sent or match page.
+  Future<void> _likeVisited(String id, SocialSnapshot? graph) async {
+    final error = await ref.read(socialGraphProvider.notifier).likePerson(id);
+    if (!mounted) {
+      return;
+    }
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+      return;
+    }
+    final likesMe =
+        graph != null &&
+        graph.likes.any(
+          (like) =>
+              like.actorId == id &&
+              like.targetType == 'user' &&
+              like.targetId == graph.selfId,
+        );
+    unawaited(
+      context.push(
+        likesMe ? RoutePaths.roommateMatch(id) : RoutePaths.roommateSent(id),
       ),
     );
   }
@@ -1668,7 +1713,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               width: 26,
               height: 26,
               decoration: const BoxDecoration(
-                color: Colors.black54,
+                color: HomiziColors.heroScrim,
                 shape: BoxShape.circle,
               ),
               child: const Icon(

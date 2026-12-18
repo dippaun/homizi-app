@@ -117,10 +117,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final signedIn = ref.watch(signedInProvider);
     return HandoffScaffold(
       scaffoldKey: const Key('more-screen'),
-      bar: HandoffBar(
-        title: homiziText(context, 'More'),
-        onBack: () => handoffLeave(context),
-      ),
+      bar: HandoffBar(title: homiziText(context, 'More')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [

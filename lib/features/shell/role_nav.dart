@@ -9,12 +9,11 @@ abstract final class ShellBranch {
   static const home = 0;
   static const explore = 1;
   static const roommates = 2;
-  static const discover = 3;
-  static const matches = 4;
-  static const saved = 5;
-  static const seekers = 6;
-  static const listings = 7;
-  static const profile = 8;
+  static const matches = 3;
+  static const saved = 4;
+  static const seekers = 5;
+  static const listings = 6;
+  static const profile = 7;
 }
 
 class ShellDestination {

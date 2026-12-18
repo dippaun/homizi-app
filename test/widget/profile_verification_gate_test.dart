@@ -11,8 +11,26 @@ import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
 
 void main() {
+  testWidgets('a guest is sent to sign in, never to a dead end', (
+    tester,
+  ) async {
+    final acted = ValueNotifier(false);
+    addTearDown(acted.dispose);
+    await tester.pumpWidget(_app(acted: acted, guest: true));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('interested-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login page'), findsOneWidget);
+    expect(find.byKey(const Key('verify-to-continue-sheet')), findsNothing);
+    expect(acted.value, isFalse);
+  });
+
   testWidgets('an unverified interest shows Verify to continue', (
     tester,
   ) async {
@@ -129,6 +147,10 @@ class _RouterHostState extends State<_RouterHost> {
         path: RoutePaths.home,
         builder: (context, state) => const Scaffold(body: Text('Home reached')),
       ),
+      GoRoute(
+        path: RoutePaths.login,
+        builder: (context, state) => const Scaffold(body: Text('Login page')),
+      ),
     ],
   );
 
@@ -147,13 +169,24 @@ class _RouterHostState extends State<_RouterHost> {
   }
 }
 
+/// Signed in with an account, but no contact or ID verified yet.
+class _AccountSession extends SessionController {
+  @override
+  SessionState build() => const SessionState(
+    phase: SessionPhase.ready,
+    policyVersion: '2026-10-11-draft',
+  );
+}
+
 Widget _app({
   required ValueNotifier<bool> acted,
   ProfileCreateStore? store,
   bool verified = false,
+  bool guest = false,
 }) {
   return ProviderScope(
     overrides: [
+      if (!guest) sessionProvider.overrideWith(_AccountSession.new),
       appConfigProvider.overrideWithValue(
         const AppConfig(
           environment: AppEnvironment.dev,

@@ -73,7 +73,6 @@ String? hostResumePath(String? raw) {
     RoutePaths.photoManager,
     RoutePaths.listings,
     RoutePaths.matches,
-    RoutePaths.discover,
     RoutePaths.seekers,
     RoutePaths.profile,
     RoutePaths.verifyIdentity,

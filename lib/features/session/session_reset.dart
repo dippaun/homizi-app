@@ -18,7 +18,6 @@ import 'package:homizi/features/discovery/discovery_providers.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
-import 'package:homizi/features/find_roomie/find_roomie_providers.dart';
 import 'package:homizi/features/host/host_onboarding_store.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/matching/match_controller.dart';
@@ -132,8 +131,6 @@ void resetUserCaches(Ref ref) {
     ..invalidate(savedPropertySearchProvider)
     ..invalidate(shownPropertySearchProvider)
     ..invalidate(roomieProvider)
-    ..invalidate(findRoomieProvider)
-    ..invalidate(findRoomieLocalProvider)
     ..invalidate(occupancyNeedProvider)
     ..invalidate(joinRequestsProvider)
     ..invalidate(sharedHomeRepositoryProvider)

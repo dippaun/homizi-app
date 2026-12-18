@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/app.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/discovery/explore_screen.dart';
-import 'package:homizi/features/interest/swipe_screen.dart';
 import 'package:homizi/features/matches/matches_screen.dart';
 import 'package:homizi/features/saved/saved_screen.dart';
 import 'package:homizi/features/search_properties/search_properties_screen.dart';
@@ -126,11 +125,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byType(ExploreScreen), findsOneWidget);
       expect(find.textContaining('Showing 8 of '), findsOneWidget);
-
-      router.go(RoutePaths.discover);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byType(SwipeScreen), findsOneWidget);
 
       router.go(RoutePaths.matches);
       await tester.pump();

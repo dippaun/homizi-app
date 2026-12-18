@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/activity/activity_chip.dart';
@@ -11,10 +14,10 @@ import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/roommate_deck_card.dart';
+import 'package:homizi/features/session/sign_in_source.dart';
 
-/// Full-screen roommate deck. Same card and gestures as the property
-/// best-matches deck: right is interested, left is skip, up on the photo
-/// is later.
+/// Full-screen roommate deck: right is interested, left is skip. Both are
+/// saved on the account.
 class RoommateSwipeDeck extends ConsumerStatefulWidget {
   const RoommateSwipeDeck({
     required this.people,
@@ -23,7 +26,6 @@ class RoommateSwipeDeck extends ConsumerStatefulWidget {
     required this.requirementsSaved,
     required this.noPeople,
     required this.onSkip,
-    required this.onLater,
     required this.onInterested,
     required this.onOpen,
     required this.onReview,
@@ -38,7 +40,6 @@ class RoommateSwipeDeck extends ConsumerStatefulWidget {
   final bool requirementsSaved;
   final bool noPeople;
   final Future<void> Function(FinderPerson person) onSkip;
-  final Future<void> Function(FinderPerson person) onLater;
   final Future<void> Function(FinderPerson person) onInterested;
   final ValueChanged<FinderPerson> onOpen;
   final VoidCallback onReview;
@@ -49,7 +50,7 @@ class RoommateSwipeDeck extends ConsumerStatefulWidget {
   ConsumerState<RoommateSwipeDeck> createState() => _RoommateSwipeDeckState();
 }
 
-enum _Move { skip, later, interested }
+enum _Move { skip, interested }
 
 class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
     with SingleTickerProviderStateMixin {
@@ -109,9 +110,6 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
         return KeyEventResult.handled;
       case LogicalKeyboardKey.arrowLeft:
         unawaited(_commit(_Move.skip));
-        return KeyEventResult.handled;
-      case LogicalKeyboardKey.arrowUp:
-        unawaited(_commit(_Move.later));
         return KeyEventResult.handled;
       default:
         return KeyEventResult.ignored;
@@ -186,8 +184,6 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
       switch (move) {
         case _Move.skip:
           await widget.onSkip(person);
-        case _Move.later:
-          await widget.onLater(person);
         case _Move.interested:
           await widget.onInterested(person);
       }
@@ -232,7 +228,6 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
     final target = switch (move) {
       _Move.interested => Offset(size.width, 0),
       _Move.skip => Offset(-size.width, 0),
-      _Move.later => Offset(0, -size.height),
     };
     final start = Offset(_dx, _dy);
     void tick() {
@@ -263,6 +258,21 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
   }
 
   Widget _empty(BuildContext context) {
+    // A guest sees no posts because they are signed out, not because the
+    // city has none.
+    if (!ref.watch(signedInProvider)) {
+      return EmptyState(
+        key: const Key('roommate-guest-empty'),
+        title: 'Sign in to see roommates',
+        message:
+            'Roommate posts and their match scores show once you sign in. Contact stays hidden until you both like each other.',
+        actionLabel: 'Sign in',
+        onAction: () => context.push(
+          signInGateLogin(returnTo: RoutePaths.roommate, signup: false),
+        ),
+        pictureOnly: true,
+      );
+    }
     if (widget.noPeople) {
       return const EmptyState(
         title: 'No roommate posts in your city yet',
@@ -345,7 +355,6 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
                     onOpen: () => widget.onOpen(person),
                     onSkip: () => unawaited(_commit(_Move.skip)),
                     onInterested: () => unawaited(_commit(_Move.interested)),
-                    onSave: () => unawaited(_commit(_Move.later)),
                   ),
                   if (stamp != null)
                     Positioned.fill(child: IgnorePointer(child: stamp)),

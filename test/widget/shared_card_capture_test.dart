@@ -14,7 +14,6 @@ import 'package:homizi/features/roommates/demo_roommate_gateway.dart';
 import 'package:homizi/features/roommates/mutual_interest_screen.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/roommates/roommate_screen.dart';
-import 'package:homizi/features/search_flow/flow_swipe_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 
@@ -84,14 +83,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await shoot('01-search-more-homes');
 
-    await _pumpScreen(
-      tester,
-      const FlowSwipeScreen(deck: 'people'),
-      scope: 'people',
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await shoot('02-roomie-matches');
-
     await _pumpScreen(tester, const RoommateScreen(), scope: 'flatmates');
     await tester.pump(const Duration(milliseconds: 300));
     await shoot('03-flatmate-list');
@@ -111,14 +102,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await shoot('04-mutual-interest');
-
-    await _pumpScreen(
-      tester,
-      const FlowSwipeScreen(deck: 'demand'),
-      scope: 'demand',
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await shoot('05-seeker-demand');
   });
 }
 

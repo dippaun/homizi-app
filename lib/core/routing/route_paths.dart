@@ -59,7 +59,6 @@ abstract final class RoutePaths {
   static const postShared = '/post-property/shared';
   static const recentlyViewed = '/recently-viewed';
   static const savedSearches = '/saved-searches';
-  static const discover = '/discover';
   static const roommates = '/roommates';
 
   /// Tenant Roommate tab. [/roommates] and [/roomie] redirect here.

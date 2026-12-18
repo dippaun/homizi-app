@@ -20,6 +20,7 @@ import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
@@ -350,6 +351,8 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             child: _EmptyChats(
               filter: _filter,
               host: host,
+              // A flatmate-only search never looks for flats.
+              flatmateOnly: ref.watch(flatmateModeProvider),
               searching: searching,
               message: searching ? 'No chats match this search.' : empty,
             ),
@@ -746,10 +749,12 @@ class _EmptyChats extends StatelessWidget {
     required this.host,
     required this.searching,
     required this.message,
+    this.flatmateOnly = false,
   });
 
   final int filter;
   final bool host;
+  final bool flatmateOnly;
   final bool searching;
   final String message;
 
@@ -800,7 +805,7 @@ class _EmptyChats extends StatelessWidget {
               const SizedBox(height: 18),
               Row(
                 children: [
-                  if (filter != 1)
+                  if (filter != 1 && !flatmateOnly)
                     Expanded(
                       child: PrimaryButton(
                         key: const Key('chat-empty-homes'),
@@ -808,7 +813,7 @@ class _EmptyChats extends StatelessWidget {
                         onPressed: () => context.go(RoutePaths.explore),
                       ),
                     ),
-                  if (filter == 0) const SizedBox(width: 10),
+                  if (filter == 0 && !flatmateOnly) const SizedBox(width: 10),
                   if (filter != 2)
                     Expanded(
                       child: SecondaryButton(

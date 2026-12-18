@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +5,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/features/find_roomie/find_roomie_paths.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -69,9 +66,6 @@ bool isPrivateScreen(String location) {
     return true;
   }
   if (path == SharedHomePaths.hostRequests) {
-    return true;
-  }
-  if (path == FindRoomiePaths.connect || path.startsWith('/find-roomie/')) {
     return true;
   }
   return false;
@@ -137,17 +131,9 @@ class SignInGate extends ConsumerWidget {
     if (router != null && router.state.uri.path != path) {
       return const SizedBox.shrink();
     }
-    return Stack(
-      children: [
-        IgnorePointer(
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: child,
-          ),
-        ),
-        SignInContinuePage(returnTo: location),
-      ],
-    );
+    // The private page is not built behind the gate: nothing of it loads
+    // or reaches the tree for a guest.
+    return SignInContinuePage(returnTo: location);
   }
 }
 
@@ -173,11 +159,15 @@ class SignInContinuePage extends ConsumerWidget {
     return MinTouchScope(
       child: Scaffold(
         key: const Key('sign-in-gate'),
-        backgroundColor: const Color(0xB3FFFFFF),
+        backgroundColor: HomiziColors.soft,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          leading: const HomiziBackButton(),
-          backgroundColor: const Color(0x00FFFFFF),
+          // A bottom-bar tab (Chats, Profile…) has no Back; a pushed page
+          // keeps one.
+          leading: GoRouter.maybeOf(context)?.canPop() ?? false
+              ? const HomiziBackButton()
+              : null,
+          backgroundColor: HomiziColors.clear,
           surfaceTintColor: HomiziColors.white,
           elevation: 0,
         ),

@@ -110,6 +110,10 @@ class OwnerPostedScreen extends ConsumerWidget {
       if (draft.city.trim().isNotEmpty) draft.city.trim(),
     ].join(', ');
     final live = outcome.serverPublished == true;
+    // A shared room is posted to find a roommate, not to register as owner.
+    final sharer =
+        draft.listingIntent == 'shared_space' ||
+        draft.posterKind == 'room_sharer';
     return HandoffScaffold(
       scaffoldKey: const Key('post-owner-done'),
       backgroundColor: HomiziColors.white,
@@ -123,6 +127,8 @@ class OwnerPostedScreen extends ConsumerWidget {
                   ? 'Open my desk'
                   : draft.listingIntent == 'pg'
                   ? 'My PG'
+                  : sharer
+                  ? 'See roommates'
                   : 'Accurate matching',
               onPressed: () {
                 if (partner) {
@@ -131,6 +137,10 @@ class OwnerPostedScreen extends ConsumerWidget {
                 }
                 if (draft.listingIntent == 'pg') {
                   context.go(RoutePaths.postPg);
+                  return;
+                }
+                if (sharer) {
+                  context.go(RoutePaths.roommate);
                   return;
                 }
                 context.push(

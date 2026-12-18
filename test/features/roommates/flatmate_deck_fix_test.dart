@@ -186,7 +186,6 @@ void main() {
                   attempts++;
                   throw StateError('network dropped');
                 },
-                onLater: (person) async {},
                 onInterested: (person) async => liked.add(person.id),
                 onOpen: (person) {},
                 onReview: () {},

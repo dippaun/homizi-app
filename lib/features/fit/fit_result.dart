@@ -246,9 +246,10 @@ String formatLearnedMultiplier(double value) {
       foreground: HomiziColors.success,
       ink: HomiziColors.success,
     ),
+    // Never white on amber: warning ink on its pale wash.
     'partial' => (
-      background: HomiziColors.warning,
-      foreground: HomiziColors.onWarning,
+      background: HomiziColors.warningWash,
+      foreground: HomiziColors.warning,
       ink: HomiziColors.warning,
     ),
     'low' => (

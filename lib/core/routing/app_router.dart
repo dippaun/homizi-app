@@ -40,14 +40,12 @@ import 'package:homizi/features/discovery/listing_detail_screen.dart';
 import 'package:homizi/features/discovery/search_deck_screen.dart';
 import 'package:homizi/features/explore/recently_viewed_screen.dart';
 import 'package:homizi/features/explore/saved_searches_screen.dart';
-import 'package:homizi/features/find_roomie/find_roomie_routes.dart';
 import 'package:homizi/features/home/home_screen.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/host/host_intent.dart';
 import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/host/host_visits_screen.dart';
 import 'package:homizi/features/host_flow/listing_flow.dart';
-import 'package:homizi/features/interest/swipe_screen.dart';
 import 'package:homizi/features/legal/public_legal_pages.dart';
 import 'package:homizi/features/likes/tenant_likes_screen.dart';
 import 'package:homizi/features/listings/listing_preview_screen.dart';
@@ -839,6 +837,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           PrioritiesScreen(
             side: state.uri.queryParameters['side'],
+            focus: state.uri.queryParameters['focus'],
             editing: state.uri.queryParameters['edit'] == '1',
           ),
         ),
@@ -898,7 +897,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       ...roommateFinderRoutes(),
       ...homiHouseRoutes(),
-      ...findRoomieRoutes(),
       ...sharedHomeRoutes(),
       GoRoute(
         path: RoutePaths.prioritiesSaved,
@@ -926,10 +924,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           guardPrivateRoute(
             state,
             const RoleGate(
-              allowed: {HomiziRole.host, HomiziRole.broker},
+              allowed: {
+                HomiziRole.host,
+                HomiziRole.broker,
+                HomiziRole.roommate,
+              },
               title: 'Host leads',
               message:
-                  'Leads are for hosts and brokers. Switch role to open this desk.',
+                  'Leads are for people who list homes. Switch role to open this desk.',
               child: HostLeadsScreen(),
             ),
           ),
@@ -940,10 +942,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
           const RoleGate(
-            allowed: {HomiziRole.host, HomiziRole.broker},
+            allowed: {HomiziRole.host, HomiziRole.broker, HomiziRole.roommate},
             title: 'Host visits',
             message:
-                'Visit requests are for hosts and brokers. Switch role to open this desk.',
+                'Visit requests are for people who list homes. Switch role to open this desk.',
             child: HostVisitsScreen(),
           ),
         ),
@@ -1103,10 +1105,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
           const RoleGate(
-            allowed: {HomiziRole.host, HomiziRole.broker},
+            allowed: {HomiziRole.host, HomiziRole.broker, HomiziRole.roommate},
             title: 'Owner dashboard',
             message:
-                'The owner dashboard is for hosts and brokers. Switch role to open it.',
+                'The dashboard is for people who list homes. Switch role to open it.',
             child: OwnerDashboardScreen(),
           ),
         ),
@@ -1116,10 +1118,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
           RoleGate(
-            allowed: const {HomiziRole.host, HomiziRole.broker},
+            allowed: const {
+              HomiziRole.host,
+              HomiziRole.broker,
+              HomiziRole.roommate,
+            },
             title: 'Listing stats',
             message:
-                'Listing stats are for hosts and brokers. Switch role to open them.',
+                'Listing stats are for people who list homes. Switch role to open them.',
             child: ListingStatsScreen(
               propertyId: state.pathParameters['id'] ?? '',
             ),
@@ -1277,15 +1283,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: RoutePaths.roommate,
                 pageBuilder: (context, state) =>
                     homiziTransitionPage(state, const RoommateScreen()),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: RoutePaths.discover,
-                pageBuilder: (context, state) =>
-                    homiziTransitionPage(state, const SwipeScreen()),
               ),
             ],
           ),
