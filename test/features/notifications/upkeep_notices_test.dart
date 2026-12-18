@@ -41,6 +41,23 @@ void main() {
     expect(pushBodyForType('homi_invite'), 'Accept or decline on your Home.');
   });
 
+  test('an accepted Homi House invite tells the inviter under matches', () {
+    expect(
+      noticeSentence('homi_invite_accepted'),
+      'Someone took the bed you offered in your Homi House. See them on the plan.',
+    );
+    expect(categoryForType('homi_invite_accepted'), NoticeCategory.matches);
+    expect(pushCategoryForType('homi_invite_accepted'), 'matches');
+    expect(
+      pushTitleForType('homi_invite_accepted'),
+      'Someone joined your Homi House',
+    );
+    expect(
+      pushBodyForType('homi_invite_accepted'),
+      'They took the bed you offered. See them on the plan.',
+    );
+  });
+
   test('a digest notice keeps only the saved search id', () {
     final notice = noticeFromRow({
       'id': 'n-1',

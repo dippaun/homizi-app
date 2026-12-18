@@ -5,7 +5,8 @@ NoticeCategory categoryForType(String type) {
     'match' ||
     'like' ||
     'match_reminder' ||
-    'homi_invite' => NoticeCategory.matches,
+    'homi_invite' ||
+    'homi_invite_accepted' => NoticeCategory.matches,
     'message' => NoticeCategory.chat,
     'visit_requested' ||
     'visit_accepted' ||
