@@ -11,6 +11,7 @@ import 'package:homizi/features/homi_house/homi_house_models.dart';
 import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
+import 'package:homizi/features/session/session_controller.dart';
 
 /// Create a Homi House: name, size, city and area, rent per bed. Ends on
 /// the confirmation screen with the code.
@@ -315,7 +316,14 @@ class HomiHouseDoneScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final house = ref.watch(myHomiHouseProvider).asData?.value;
+    final me = ref.watch(sessionProvider).userId;
+    // An accepted invite already puts you on your bed, so only ask for a
+    // tap when you joined by code and have no bed yet.
+    final hasBed = me != null && house?.bedOf(me) != null;
     final left = !made && !joined;
+    final joinedText = hasBed
+        ? 'Your face is on your bed in the plan. Say hi to your flatmates.'
+        : 'Tap your bed on the plan so your face shows there.';
     final title = made
         ? 'Your Homi House is ready'
         : joined
@@ -324,7 +332,7 @@ class HomiHouseDoneScreen extends ConsumerWidget {
     final text = made
         ? 'Share the code with your flatmates. Each one joins and taps their bed, so their face shows on the plan.'
         : joined
-        ? 'Tap your bed on the plan so your face shows there.'
+        ? joinedText
         : 'You can create a new house or join another one any time.';
     return Scaffold(
       key: const Key('homi-done-screen'),

@@ -11,6 +11,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
+import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
 import 'package:homizi/features/notifications/domain/notice_category.dart';
 import 'package:homizi/features/notifications/live_tenant_notices.dart';
@@ -285,13 +286,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           padding: EdgeInsets.only(bottom: 8),
                           child: Text('TODAY', style: handoffLabel),
                         ),
-                      for (final item in live)
-                        _LiveTile(
-                          notice: item,
-                          onDismiss: () => setState(() {
-                            _hiddenLive.add(item.id);
-                          }),
-                        ),
+                      // Real inbox notices come first, so an invite or a visit
+                      // update is never buried under the sample tiles.
                       for (final notice in today)
                         Dismissible(
                           key: ValueKey(notice.id),
@@ -319,6 +315,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ),
                             ),
                           ),
+                        ),
+                      for (final item in live)
+                        _LiveTile(
+                          notice: item,
+                          onDismiss: () => setState(() {
+                            _hiddenLive.add(item.id);
+                          }),
                         ),
                       if (earlier.isNotEmpty) ...[
                         const Padding(
@@ -626,6 +629,15 @@ class _NoticeTile extends ConsumerWidget {
                       ),
                       onPressed: () => context.go(RoutePaths.home),
                       child: Text(homiziText(context, 'See invite')),
+                    ),
+                  if (notice.type == 'homi_invite_accepted')
+                    TextButton(
+                      key: Key('open-homi-house-from-notice-${notice.id}'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: () => context.push(HomiHouseRoutes.mine),
+                      child: Text(homiziText(context, 'See house')),
                     ),
                   if (notice.type == 'saved_search_match' ||
                       notice.type == 'saved_search_digest')
