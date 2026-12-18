@@ -160,7 +160,7 @@ class ProfileQualityCard extends ConsumerWidget {
               child: _GapCard(
                 title: 'Finish your profile to show up in decks',
                 body:
-                    'Other people see you in Find Roomie once these are done.',
+                    'Other people see you in roommate matches once these are done.',
                 rows: [for (final key in gaps) profileGapText(key)],
               ),
             ),

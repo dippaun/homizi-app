@@ -1645,12 +1645,18 @@ class PhotosStep extends StatelessWidget {
     required this.onPickSlot,
     this.onRemove,
     this.onCover,
+    this.onUseTestPhotos,
     this.error,
     super.key,
   });
 
   final ListingDraft draft;
   final ValueChanged<String> onPickSlot;
+
+  /// Staging test mailboxes only: fills Room, Kitchen and WC with demo
+  /// photos through the same upload, because the cloud test browser cannot
+  /// open a file picker. Null everywhere else.
+  final VoidCallback? onUseTestPhotos;
   final ValueChanged<PhotoSlot>? onRemove;
   final ValueChanged<PhotoSlot>? onCover;
   final String? error;
@@ -1678,6 +1684,15 @@ class PhotosStep extends StatelessWidget {
             onRemove: onRemove,
             onCover: onCover,
           ),
+          if (onUseTestPhotos != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('listing-photos-test'),
+              onPressed: onUseTestPhotos,
+              icon: const Icon(Icons.science_outlined),
+              label: Text(homiziText(context, 'Use test photos')),
+            ),
+          ],
           if ((error ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
