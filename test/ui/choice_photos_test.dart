@@ -34,6 +34,8 @@ void main() {
     expect(choicePhotoSlug('1 RK'), 'bhk_1rk');
     expect(choicePhotoSlug('Yes', group: 'Smoking'), 'smoke_yes');
     expect(choicePhotoSlug('No', group: 'Smoking'), 'smoke_no');
+    expect(choicePhotoSlug('I have pets', group: 'Pets'), 'pets_dog');
+    expect(choicePhotoSlug('Pets are fine', group: 'Pets'), 'pets_ok');
     expect(
       choicePhotoSlug('Occasional', group: 'Drinking'),
       'drink_occasional',
