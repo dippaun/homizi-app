@@ -7,7 +7,6 @@ import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
-import 'package:homizi/ui/kit/real_life_icons.dart';
 
 enum ViewStatus { ready, loading, empty, error }
 
@@ -150,19 +149,28 @@ class EmptyState extends StatelessWidget {
               if (HomiziMotionHooks.emptyIllustration case final hook?)
                 hook(context),
               _picture(context),
-              const SizedBox(height: 12),
+              const SizedBox(height: 22),
               Text(
                 homiziText(context, title),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: _titleStyle,
               ),
               const SizedBox(height: 8),
-              Text(homiziText(context, message), textAlign: TextAlign.center),
+              Text(
+                homiziText(context, message),
+                textAlign: TextAlign.center,
+                style: _bodyStyle,
+              ),
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  onPressed: onAction,
-                  child: Text(homiziText(context, actionLabel!)),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    style: _mainButton,
+                    onPressed: onAction,
+                    child: Text(homiziText(context, actionLabel!)),
+                  ),
                 ),
               ],
             ],
@@ -173,38 +181,21 @@ class EmptyState extends StatelessWidget {
   }
 
   Widget _picture(BuildContext context) {
-    final picture = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!pictureOnly) ...[
-          Container(
-            width: 64,
-            height: 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: HomiziColors.logoOrange.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
+    final picture = pictureOnly
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              'assets/photos/living_04.webp',
+              height: 180,
+              width: 260,
+              fit: BoxFit.cover,
             ),
-            child: const Icon(
-              RealLifeIcons.house,
-              color: HomiziColors.logoOrange,
-              size: 30,
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.asset(
-            'assets/photos/living_04.webp',
-            height: pictureOnly ? 180 : 96,
-            width: pictureOnly ? 260 : 160,
-            fit: BoxFit.cover,
-          ),
-        ),
-        if (!pictureOnly) ...[const SizedBox(height: 16), const HomiziMark()],
-      ],
-    );
+          )
+        : const _FloatingPicture(
+            asset: 'assets/images/category/flats.webp',
+            width: 190,
+            height: 160,
+          );
     final name = animation;
     if (name == null) {
       return picture;
@@ -247,28 +238,106 @@ class ErrorState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.cloud_off_outlined,
-                size: 40,
-                color: HomiziColors.accent,
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  color: HomiziColors.field,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.cloud_off_outlined,
+                  size: 30,
+                  color: HomiziColors.ink,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
                 homiziText(context, title),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: _titleStyle.copyWith(fontSize: 21),
               ),
               const SizedBox(height: 8),
-              Text(homiziText(context, message), textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('retry-button'),
-                onPressed: onRetry,
-                child: Text(homiziText(context, 'Try again')),
+              Text(
+                homiziText(context, message),
+                textAlign: TextAlign.center,
+                style: _bodyStyle,
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton.icon(
+                  key: const Key('retry-button'),
+                  style: _mainButton,
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  label: Text(homiziText(context, 'Try again')),
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+const _titleStyle = TextStyle(
+  fontFamily: 'PlusJakartaSans',
+  fontSize: 24,
+  height: 1.2,
+  fontWeight: FontWeight.w800,
+  color: HomiziColors.ink,
+);
+
+const _bodyStyle = TextStyle(
+  fontSize: 15,
+  height: 1.4,
+  color: HomiziColors.muted,
+);
+
+final _mainButton = FilledButton.styleFrom(
+  backgroundColor: HomiziColors.primary,
+  foregroundColor: HomiziColors.white,
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  textStyle: const TextStyle(
+    fontFamily: 'PlusJakartaSans',
+    fontWeight: FontWeight.w700,
+    fontSize: 16,
+  ),
+);
+
+/// A studio picture that rises in once, so a settled frame is not blocked.
+class _FloatingPicture extends StatelessWidget {
+  const _FloatingPicture({
+    required this.asset,
+    required this.width,
+    required this.height,
+  });
+
+  final String asset;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutBack,
+      builder: (context, t, child) => Transform.translate(
+        offset: Offset(0, (1 - t) * 18),
+        child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
+      ),
+      child: Image.asset(
+        asset,
+        width: width,
+        height: height,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        errorBuilder: (context, error, stack) =>
+            SizedBox(width: width, height: height),
       ),
     );
   }
