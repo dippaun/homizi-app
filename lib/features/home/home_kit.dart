@@ -107,8 +107,9 @@ class KitHome extends ConsumerStatefulWidget {
 }
 
 class _KitHomeState extends ConsumerState<KitHome> {
-  // Home opens on All. A tap on a category shows only that kind.
-  KitHomeKind _picked = KitHomeKind.all;
+  // Null until the person taps a category. Then Home opens on the first
+  // category that has homes. There is no All tile (Deep, Dec 19).
+  KitHomeKind? _picked;
   KitHomeSort _sort = KitHomeSort.fit;
 
   void _pick(KitHomeKind kind) {
@@ -143,7 +144,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(locatedListingsProvider);
-    final kind = _picked;
+    final kind = _picked ?? kitKindWithHomes(all);
     final list = _ordered(all, kind);
     final top = list.take(6).toList();
     final more = list.skip(6).take(6).toList();
@@ -171,7 +172,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
         _SortRow(sort: _sort, onSort: (s) => setState(() => _sort = s)),
         const SizedBox(height: 18),
         _SectionHead(
-          title: kind == KitHomeKind.all
+          title: _picked == null
               ? 'Top matches for you'
               : 'Top ${_kindWord(kind)} for you',
           onSeeAll: () => context.go(RoutePaths.explore),
@@ -439,40 +440,6 @@ class _SearchRow extends ConsumerWidget {
 }
 
 /// The All tile: the room, flat, villa and PG pictures in a small grid.
-class _AllCollage extends StatelessWidget {
-  const _AllCollage();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget pic(String name) => Image.asset(
-      'assets/images/category/$name.webp',
-      width: 26,
-      height: 26,
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => const SizedBox.square(dimension: 26),
-    );
-    return SizedBox(
-      width: 56,
-      height: 56,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [pic('rooms'), const SizedBox(width: 2), pic('flats')],
-          ),
-          const SizedBox(height: 2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [pic('villas'), const SizedBox(width: 2), pic('pgs')],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Categories extends StatelessWidget {
   const _Categories({required this.kind, required this.onPick});
 
@@ -482,7 +449,6 @@ class _Categories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = [
-      (KitHomeKind.all, Icons.apps, 'All'),
       (KitHomeKind.rooms, Icons.bed_outlined, 'Rooms'),
       (KitHomeKind.flats, Icons.apartment_outlined, 'Flats'),
       (KitHomeKind.villas, Icons.villa_outlined, 'Villas'),
@@ -550,18 +516,16 @@ class _CategoryTile extends StatelessWidget {
                     child: SilhouetteOutline(
                       key: Key('home-kit-kind-image-${kind.name}'),
                       enabled: selected,
-                      child: kind == KitHomeKind.all
-                          ? const _AllCollage()
-                          : Image.asset(
-                              'assets/images/category/${kind.name}.webp',
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.contain,
-                              alignment: Alignment.bottomCenter,
-                              excludeFromSemantics: true,
-                              errorBuilder: (context, error, stack) =>
-                                  Icon(icon, color: HomiziColors.ink),
-                            ),
+                      child: Image.asset(
+                        'assets/images/category/${kind.name}.webp',
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                        excludeFromSemantics: true,
+                        errorBuilder: (context, error, stack) =>
+                            Icon(icon, color: HomiziColors.ink),
+                      ),
                     ),
                   ),
                 ],

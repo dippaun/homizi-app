@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
-/// Edge-to-edge HOMIZI banner on Home: the logo, then "Find the best" with
-/// the last word wiping out right to left and the next one writing in.
+/// Edge-to-edge HOMIZI banner on Home: a real building photo that zooms in
+/// slowly behind a dark fade, the HOMIZI name, then "Find the best" with the
+/// last word wiping out right to left and the next one writing in.
 class HomiziTaglineBanner extends StatefulWidget {
   const HomiziTaglineBanner({super.key});
 
@@ -15,7 +15,7 @@ class HomiziTaglineBanner extends StatefulWidget {
   static const words = ['flat', 'flatmate', 'PG', 'room', 'villa'];
 
   /// How long each word stays, wipe included.
-  static const perWord = Duration(milliseconds: 2800);
+  static const perWord = Duration(milliseconds: 6400);
 
   @override
   State<HomiziTaglineBanner> createState() => _HomiziTaglineBannerState();
@@ -74,7 +74,7 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
     final slot = _widest(context) + 1;
     return SizedBox(
       key: const Key('home-tagline-banner'),
-      height: 128,
+      height: 150,
       child: OverflowBox(
         minWidth: width,
         maxWidth: width,
@@ -89,43 +89,41 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment.bottomLeft,
-                      radius: 1.3,
-                      colors: [Color(0x61F75620), Color(0x00F75620)],
-                    ),
+                AnimatedBuilder(
+                  animation: _loop,
+                  builder: (context, child) => Transform.scale(
+                    // One slow zoom in and out over the whole word loop.
+                    scale: 1.02 + 0.06 * math.sin(math.pi * _loop.value),
+                    child: child,
+                  ),
+                  child: Image.asset(
+                    'assets/images/real/exterior.webp',
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   ),
                 ),
                 const DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment.topRight,
-                      radius: 1.1,
-                      colors: [Color(0x4DF75620), Color(0x00F75620)],
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xB3172033), Color(0xE6172033)],
                     ),
                   ),
                 ),
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const HomiziLogo(size: 26),
-                        const SizedBox(width: 8),
-                        Text(
-                          homiziText(context, 'HOMIZI'),
-                          style: const TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2.6,
-                            color: HomiziColors.white,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      homiziText(context, 'HOMIZI'),
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2.8,
+                        color: HomiziColors.white,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Padding(
