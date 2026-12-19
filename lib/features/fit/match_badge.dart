@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/why_this_match_sheet.dart';
+import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
 /// `82%` or `~82%` when the rules engine marked the score estimated.
 ///
@@ -134,7 +135,7 @@ class _MatchRingState extends State<MatchRing>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (MediaQuery.disableAnimationsOf(context) || !HomiziStoryBars.autoplay) {
       _pop.value = 1;
     } else if (_delay == null && _pop.value == 0) {
       // The glow edge takes about two seconds to reach the score.
@@ -249,7 +250,7 @@ class _MatchGlowEdgeState extends State<MatchGlowEdge>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (MediaQuery.disableAnimationsOf(context) || !HomiziStoryBars.autoplay) {
       _run.value = 1;
       _breathe.stop();
     } else if (!_started) {

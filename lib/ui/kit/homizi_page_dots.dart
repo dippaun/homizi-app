@@ -96,10 +96,16 @@ class _HomiziDotsPageViewState extends State<HomiziDotsPageView>
     with SingleTickerProviderStateMixin {
   int _index = 0;
   final PageController _pages = PageController();
-  late final AnimationController _bar = AnimationController(
-    vsync: this,
-    duration: HomiziStoryBars.step,
-  )..addStatusListener(_onBarDone);
+  late final AnimationController _bar;
+
+  @override
+  void initState() {
+    super.initState();
+    // Made here, never lazily: a first read inside dispose would try to
+    // make a ticker while the tree is being torn down.
+    _bar = AnimationController(vsync: this, duration: HomiziStoryBars.step)
+      ..addStatusListener(_onBarDone);
+  }
 
   bool get _story => widget.storyTop != null;
 

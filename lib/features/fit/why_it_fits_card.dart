@@ -9,6 +9,7 @@ import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/fit/why_this_match_sheet.dart';
+import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
 /// "Why it fits you" on a home: the same glow edge as the swipe card runs
 /// round the card to the score, then up to four things it was matched on
@@ -150,7 +151,8 @@ class _FactorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still =
+        MediaQuery.disableAnimationsOf(context) || !HomiziStoryBars.autoplay;
     return Container(
       key: Key('why-it-fits-${factor.key}'),
       padding: const EdgeInsets.all(8),
