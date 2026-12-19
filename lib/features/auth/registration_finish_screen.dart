@@ -264,31 +264,31 @@ class _RegistrationFinishScreenState
         'tenant',
         'Looking for a home',
         'Rent a home, room or PG',
-        'assets/images/category/flats.webp',
+        'assets/images/choice/role_home.webp',
       ),
       (
         'finder',
         'Looking for a flatmate',
         'Share a flat with someone like you',
-        'assets/images/category/flatmates.webp',
+        'assets/images/choice/role_flatmate.webp',
       ),
       (
         'host',
         'I own a home',
         'Rent it out to verified tenants',
-        'assets/images/category/villas.webp',
+        'assets/images/choice/role_owner.webp',
       ),
       (
         'pg',
         'I run a PG',
         'List beds, meals and rules',
-        'assets/images/category/pgs.webp',
+        'assets/images/choice/role_pg.webp',
       ),
       (
         'partner',
         'I am a broker',
         'Show listings, get verified leads',
-        'assets/images/category/rooms.webp',
+        'assets/images/choice/role_broker.webp',
       ),
     ];
     return Column(
