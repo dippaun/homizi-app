@@ -1701,47 +1701,92 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// role's own sign-up questions open; saved answers are not asked again.
   Future<void> _switchRole() async {
     final current = _facts?.role.wire ?? 'tenant';
-    const options = <(String, String, IconData)>[
-      ('tenant', 'Tenant', Icons.search),
-      ('owner', 'Owner', Icons.home_outlined),
-      ('pg', 'PG owner', Icons.apartment_outlined),
-      ('broker', 'Broker', Icons.badge_outlined),
+    const options = <(String, String, String, String)>[
+      ('tenant', 'Tenant', 'Find a flat, room or PG', 'home_flat'),
+      ('owner', 'Owner', 'List your home, meet tenants', 'home_house'),
+      ('pg', 'PG owner', 'Beds, enquiries and residents', 'home_pg'),
+      ('broker', 'Broker', 'Briefs, leads and visits', 'work_office'),
     ];
     final picked = await showHomiziSheet<String>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: HomiziColors.white,
+      backgroundColor: HomiziColors.soft,
       builder: (context) => SafeArea(
-        child: Column(
-          key: const Key('profile-switch-role-sheet'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Text(
-                homiziText(context, 'Switch role'),
-                style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
+        child: SingleChildScrollView(
+          child: Column(
+            key: const Key('profile-switch-role-sheet'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 2),
+                child: Text(
+                  homiziText(context, 'Switch role'),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: HomiziColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 19,
+                  ),
                 ),
               ),
-            ),
-            for (final option in options)
-              ListTile(
-                key: Key('profile-switch-role-${option.$1}'),
-                leading: Icon(option.$3, color: HomiziColors.logoOrange),
-                title: Text(
-                  homiziText(context, option.$2),
-                  style: const TextStyle(color: HomiziColors.ink),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Text(
+                  homiziText(context, 'Your profile and chats stay the same'),
+                  style: const TextStyle(
+                    color: HomiziColors.muted,
+                    fontSize: 12.5,
+                  ),
                 ),
-                trailing: option.$1 == current
-                    ? const Icon(Icons.check, color: HomiziColors.ink)
-                    : null,
-                onTap: () => Navigator.pop(context, option.$1),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final option in options)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: _RoleCard(
+                    key: Key('profile-switch-role-${option.$1}'),
+                    title: homiziText(context, option.$2),
+                    line: homiziText(context, option.$3),
+                    picture: option.$4,
+                    selected: option.$1 == current,
+                    onTap: () => Navigator.pop(context, option.$1),
+                  ),
+                ),
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: HomiziColors.field,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: HomiziColors.muted,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        homiziText(
+                          context,
+                          'Switching changes your home screen. Your saved answers are kept.',
+                        ),
+                        style: const TextStyle(
+                          color: HomiziColors.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -3630,4 +3675,116 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) => oldDelegate.value != value;
+}
+
+/// One role to pick: its picture, name, a line on what it is for, and an
+/// orange tick on the role you have now.
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({
+    required this.title,
+    required this.line,
+    required this.picture,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String title;
+  final String line;
+  final String picture;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: selected ? HomiziColors.logoOrange : HomiziColors.line,
+                width: selected ? 1.6 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.08 : 1,
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutBack,
+                  child: Image.asset(
+                    'assets/images/choice/$picture.webp',
+                    width: 72,
+                    height: 60,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (context, error, stack) =>
+                        const SizedBox(width: 72, height: 60),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15.5,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                      Text(
+                        line,
+                        style: const TextStyle(
+                          color: HomiziColors.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected
+                        ? HomiziColors.logoOrange
+                        : HomiziColors.clear,
+                    border: Border.all(
+                      color: selected
+                          ? HomiziColors.logoOrange
+                          : HomiziColors.line,
+                      width: 2,
+                    ),
+                  ),
+                  child: selected
+                      ? const Icon(
+                          Icons.check,
+                          size: 14,
+                          color: HomiziColors.white,
+                        )
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
