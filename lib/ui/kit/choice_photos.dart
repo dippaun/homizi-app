@@ -72,6 +72,17 @@ const List<String> choicePhotoSlugs = [
   'broker_individual', 'broker_agency',
   'fee_none', 'fee_fixed', 'fee_percent', 'fee_days', 'fee_one_month',
   'paid_tenant', 'paid_owner', 'paid_both',
+  // Languages you speak
+  'lang_english', 'lang_hindi', 'lang_marathi', 'lang_tamil', 'lang_bengali',
+  // PG gate time and visitors
+  'curfew_none', 'curfew_10', 'curfew_11', 'curfew_12',
+  'visit_no', 'visit_common', 'visit_yes',
+  // Who you live with
+  'live_any', 'live_women', 'live_men',
+  // Flatmate deal-breakers
+  'db_loud', 'db_overnight', 'db_bills',
+  // Sign-up next steps
+  'step_photo', 'step_rules', 'step_areas',
   // Not saying
   'prefer_not',
 ];
@@ -202,6 +213,38 @@ String? _forGroup(String topic, String text) {
     if (text.contains('i have')) return 'pets_dog';
     return 'pets_ok';
   }
+  if (topic.contains('visitor') && !topic.contains('guest')) {
+    if (noPref) return '';
+    if (text.contains('common')) return 'visit_common';
+    if (_isNo(text)) return 'visit_no';
+    if (_isYes(text)) return 'visit_yes';
+  }
+  if (_has(topic, ['curfew', 'gate close', 'gate time'])) {
+    if (noPref || _has(text, ['no curfew', 'any time', 'anytime', 'none'])) {
+      return 'curfew_none';
+    }
+    if (_has(text, ['midnight', '12'])) return 'curfew_12';
+    if (text.contains('11')) return 'curfew_11';
+    if (_has(text, ['10', '9'])) return 'curfew_10';
+    return null;
+  }
+  if (topic.contains('language')) {
+    return switch (text) {
+      'english' => 'lang_english',
+      'hindi' => 'lang_hindi',
+      'marathi' => 'lang_marathi',
+      'tamil' => 'lang_tamil',
+      'bengali' || 'bangla' => 'lang_bengali',
+      _ => '',
+    };
+  }
+  if (_has(topic, ['pg for', 'live with', 'gender pref', 'preferred gender'])) {
+    if (_has(text, ['women', 'female', 'girls', 'ladies'])) {
+      return 'live_women';
+    }
+    if (_has(text, ['men', 'male', 'boys', 'gents'])) return 'live_men';
+    return 'live_any';
+  }
   if (topic.contains('guest') || topic.contains('visitor')) {
     if (noPref) return '';
     if (_has(text, ['rare', 'no overnight', 'not allowed'])) {
@@ -249,8 +292,8 @@ String? _forGroup(String topic, String text) {
   if (topic.contains('party')) {
     return _isNo(text) ? 'guests_rare' : 'party_ok';
   }
-  if (topic.contains('gender') || topic.contains('pg for')) {
-    // People choices keep their icons.
+  if (topic.contains('gender')) {
+    // Your own gender keeps its icon.
     return '';
   }
   return null;
