@@ -63,7 +63,7 @@ void main() {
           draft: draft,
           verifyLater: false,
           serverPublished: false,
-          message: 'Saved as a draft. Rent must be at least ₹500',
+          message: 'Saved as a draft. Rent must be at least ₹2,000',
         ),
       ),
       isTrue,
@@ -94,16 +94,19 @@ void main() {
     );
   });
 
-  testWidgets('draft kept for rent under 500 says why and offers Edit rent', (
+  testWidgets('draft kept for rent under 2000 says why and offers Edit rent', (
     tester,
   ) async {
     final router = await _pump(
       tester,
       published: false,
-      message: 'Saved as a draft. Rent must be at least ₹500',
+      message: 'Saved as a draft. Rent must be at least ₹2,000',
     );
     expect(find.text('Saved as a draft'), findsOneWidget);
-    expect(find.text('Rent must be at least ₹500 to publish.'), findsOneWidget);
+    expect(
+      find.text('Rent must be at least ₹2,000 to publish.'),
+      findsOneWidget,
+    );
     final edit = find.byKey(const Key('post-draft-edit-rent'));
     expect(edit, findsOneWidget);
     await tester.ensureVisible(edit);
@@ -114,7 +117,10 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('post-owner-done')), findsOneWidget);
-    expect(find.text('Rent must be at least ₹500 to publish.'), findsOneWidget);
+    expect(
+      find.text('Rent must be at least ₹2,000 to publish.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('draft for another reason shows no rent line', (tester) async {
@@ -124,13 +130,17 @@ void main() {
       message: 'Saved as a draft. Add at least 3 photos.',
     );
     expect(find.text('Saved as a draft'), findsOneWidget);
-    expect(find.text('Rent must be at least ₹500 to publish.'), findsNothing);
+    expect(find.text('Rent must be at least ₹2,000 to publish.'), findsNothing);
     expect(find.byKey(const Key('post-draft-edit-rent')), findsNothing);
   });
 
   testWidgets('live listing shows no rent line', (tester) async {
-    await _pump(tester, published: true, message: 'Rent must be at least ₹500');
+    await _pump(
+      tester,
+      published: true,
+      message: 'Rent must be at least ₹2,000',
+    );
     expect(find.text('Your listing is live'), findsOneWidget);
-    expect(find.text('Rent must be at least ₹500 to publish.'), findsNothing);
+    expect(find.text('Rent must be at least ₹2,000 to publish.'), findsNothing);
   });
 }
