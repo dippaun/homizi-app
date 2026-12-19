@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
@@ -133,24 +134,47 @@ class _RoommateDetailScreenState extends ConsumerState<RoommateDetailScreen> {
               ),
         bottom: ready
             ? HandoffBottomBar(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                child: Row(
                   children: [
-                    HandoffCta(
-                      buttonKey: const Key('flatmate-interested'),
-                      label: homiziText(context, 'Interested'),
-                      busy: _busy,
-                      onPressed: _busy
-                          ? null
-                          : () => unawaited(_act(pass: false)),
+                    SizedBox(
+                      width: 56,
+                      height: 54,
+                      child: OutlinedButton(
+                        key: const Key('flatmate-pass'),
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          foregroundColor: HomiziColors.ink,
+                          side: const BorderSide(
+                            color: HomiziColors.line,
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: _busy
+                            ? null
+                            : () => unawaited(_act(pass: true)),
+                        child: Semantics(
+                          label: homiziText(context, 'Pass'),
+                          child: const Icon(Icons.close, size: 22),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    HandoffSecondaryCta(
-                      buttonKey: const Key('flatmate-pass'),
-                      label: homiziText(context, 'Pass'),
-                      onPressed: _busy
-                          ? null
-                          : () => unawaited(_act(pass: true)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: HandoffCta(
+                        buttonKey: const Key('flatmate-interested'),
+                        icon: Icons.favorite_border,
+                        label: homiziText(
+                          context,
+                          'Like ${_firstName(seeker!.name)}',
+                        ),
+                        busy: _busy,
+                        onPressed: _busy
+                            ? null
+                            : () => unawaited(_act(pass: false)),
+                      ),
                     ),
                   ],
                 ),
@@ -237,4 +261,12 @@ List<String> _howTheyLive(RoommateSeeker seeker) {
     if (traits.pets == 'has') 'Has pets',
     if (traits.pets == 'ok') 'Pets are ok',
   ].where((line) => line.isNotEmpty).toList();
+}
+
+String _firstName(String name) {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) {
+    return 'them';
+  }
+  return trimmed.split(RegExp(r'\s+')).first;
 }

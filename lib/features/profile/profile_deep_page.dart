@@ -11,6 +11,7 @@ import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_view_role.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/log_out.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// One profile layout for the signed-in person and for someone else.
@@ -819,14 +820,29 @@ class ProfileDeepPage extends StatelessWidget {
       key: const Key('profile-section-life'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('How I live', style: handoffSectionTitle),
+        Text(
+          own ? 'How I live' : 'How ${_firstName(name)} lives',
+          style: handoffSectionTitle,
+        ),
         if (life.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final chip in life) HandoffPill(label: chip)],
-          ),
+          const SizedBox(height: 10),
+          if (life.any((l) => choicePhotoAsset(l) != null))
+            GridView.count(
+              key: const Key('profile-life-pictures'),
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.05,
+              children: [for (final chip in life) _LifeTile(label: chip)],
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final chip in life) HandoffPill(label: chip)],
+            ),
         ],
         if (engineShowsDetail(EngineDetail.bio) && quote.trim().isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -955,6 +971,67 @@ class ProfileDeepPage extends StatelessWidget {
               onTap: onMenu == null ? null : () => onMenu!(rows[i].$1),
             ),
         ],
+      ),
+    );
+  }
+}
+
+String _firstName(String name) {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) {
+    return 'they';
+  }
+  return trimmed.split(RegExp(r'\s+')).first;
+}
+
+/// A studio picture of one lifestyle answer with its name under it.
+class _LifeTile extends StatelessWidget {
+  const _LifeTile({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = choicePhotoAsset(label);
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: kitCardDecoration(radius: 18, shadow: false),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: asset == null
+                    ? const Icon(
+                        Icons.check_circle_outline,
+                        color: HomiziColors.primary,
+                        size: 30,
+                      )
+                    : Image.asset(
+                        asset,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  color: HomiziColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
