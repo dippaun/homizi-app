@@ -4,14 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
-import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/otp/indian_phone_field.dart';
-import 'package:homizi/features/listings/photo_file_picker.dart';
-import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 
@@ -335,9 +331,6 @@ class OwnerVerifyPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final docs = ref.watch(ownerDocsProvider);
-    final trial =
-        ref.watch(listingVerificationProvider).value?['trial'] == true;
     return Column(
       key: const Key('post-owner-verify'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,150 +348,19 @@ class OwnerVerifyPanel extends ConsumerWidget {
         Text(
           homiziText(
             context,
-            trial
-                ? 'Trial account: you can publish without these documents.'
-                : 'Upload your PAN card and proof of ownership. The listing goes live only after both are uploaded. Aadhaar is checked only through Digio.',
+            'No ID or ownership document is needed. Tap Publish listing to go live.',
           ),
           style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
         ),
         const SizedBox(height: 12),
         const PostChannelOtp(),
         const SizedBox(height: 12),
-        _Doc(
-          rowKey: const Key('post-owner-pan'),
-          title: 'ID document (PAN)',
-          done: docs.pan.isNotEmpty,
-          onTap: () => unawaited(_pick(context, ref, 'pan')),
-        ),
-        const SizedBox(height: 8),
-        _Doc(
-          rowKey: const Key('post-owner-ownership'),
-          title: 'Proof of ownership',
-          done: docs.ownership.isNotEmpty,
-          onTap: () => unawaited(_pick(context, ref, 'ownership')),
-        ),
-        const SizedBox(height: 12),
         OutlinedButton(
           key: const Key('post-verify-later'),
           onPressed: onVerifyLater,
-          child: Text(
-            homiziText(
-              context,
-              trial ? 'Publish without documents' : 'Save as draft',
-            ),
-          ),
+          child: Text(homiziText(context, 'Save as draft')),
         ),
       ],
-    );
-  }
-
-  void _say(BuildContext context, String message) {
-    if (!context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(homiziText(context, message))));
-  }
-
-  Future<void> _pick(BuildContext context, WidgetRef ref, String kind) async {
-    try {
-      final picked = await ref.read(photoFilePickerProvider).pick();
-      if (picked == null) {
-        return;
-      }
-      final type = picked.contentType ?? '';
-      if (type != 'image/jpeg' && type != 'image/png' && type != 'image/webp') {
-        if (!context.mounted) {
-          return;
-        }
-        _say(context, 'Use a JPEG, PNG or WebP image for this document.');
-        return;
-      }
-      if (picked.bytes.length > partnerDocumentMaxBytes) {
-        if (!context.mounted) {
-          return;
-        }
-        _say(context, 'This file is too large. Pick a smaller image.');
-        return;
-      }
-      final path = await storePartnerDocument(
-        ref: ref,
-        applicationId: 'owner',
-        kind: kind,
-        bytes: picked.bytes,
-        contentType: type,
-      );
-      final live =
-          ref.read(appConfigProvider).connectsToSupabase &&
-          !ref.read(forceDemoModeProvider);
-      if (path == null && live) {
-        if (!context.mounted) {
-          return;
-        }
-        _say(context, 'The document did not upload. Try again.');
-        return;
-      }
-      final label = path ?? kind;
-      final current = ref.read(ownerDocsProvider);
-      ref.read(ownerDocsProvider.notifier).set(switch (kind) {
-        'pan' => current.copyWith(pan: label),
-        'aadhaar' => current.copyWith(aadhaar: label),
-        _ => current.copyWith(ownership: label),
-      });
-      if (path != null) {
-        await RegistrationRepository.saveListingVerificationDocs(
-          idPath: kind == 'ownership' ? null : path,
-          ownershipPath: kind == 'ownership' ? path : null,
-        );
-        ref.invalidate(listingVerificationProvider);
-      }
-    } on PhotoPickUnavailable {
-      return;
-    }
-  }
-}
-
-class _Doc extends StatelessWidget {
-  const _Doc({
-    required this.rowKey,
-    required this.title,
-    required this.done,
-    required this.onTap,
-  });
-
-  final Key rowKey;
-  final String title;
-  final bool done;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      key: rowKey,
-      onTap: onTap,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: HomiziColors.line),
-      ),
-      leading: Icon(
-        done ? Icons.verified : Icons.upload_file_outlined,
-        color: done ? HomiziColors.success : HomiziColors.logoOrange,
-      ),
-      title: Text(
-        homiziText(context, title),
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      trailing: Text(
-        homiziText(context, done ? 'Added' : 'Upload'),
-        style: TextStyle(
-          color: done ? HomiziColors.success : HomiziColors.inkSoft,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }

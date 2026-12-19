@@ -1,5 +1,6 @@
 -- A tenant's room share publishes with no verified mobile, ID check or
--- document. Owner, broker and PG listings keep the ID and ownership gate.
+-- document. Since 20261219140000 (Deep, 19 Dec 2026) owner, broker and PG
+-- listings need no ID or ownership document either.
 begin;
 select no_plan();
 
@@ -78,7 +79,7 @@ select is(
   'a tenant room share has no ID or ownership requirement'
 );
 
--- A tenant listing that is not marked as a room share keeps the gate.
+-- A tenant listing that is not marked as a room share publishes too.
 delete from s28_last;
 insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_tenant'), 'host');
 select is(
@@ -86,11 +87,11 @@ select is(
     'S28 listing', 'Baner', 'Pune', 15000,
     (select id from s28_last)
   ),
-  'id_document',
-  'a listing not marked room_sharer still needs the ID document'
+  null,
+  'a listing not marked room_sharer needs no ID document either'
 );
 
--- Owner, broker and PG listings keep the gate, even when marked room_sharer.
+-- Owner, broker and PG listings publish without documents.
 insert into public.account_roles (user_id, role, status)
 values (tests.get_supabase_uid('s28_owner'), 'owner', 'active');
 delete from s28_last;
@@ -100,8 +101,8 @@ select is(
     'S28 listing', 'Baner', 'Pune', 15000,
     (select id from s28_last)
   ),
-  'id_document',
-  'an owner listing still needs the ID document'
+  null,
+  'an owner listing needs no ID document'
 );
 delete from s28_last;
 insert into s28_last select tests.s28_listing(tests.get_supabase_uid('s28_owner'), 'room_sharer');
@@ -110,8 +111,8 @@ select is(
     'S28 listing', 'Baner', 'Pune', 15000,
     (select id from s28_last)
   ),
-  'id_document',
-  'an owner cannot skip the gate by marking a listing room_sharer'
+  null,
+  'an owner listing marked room_sharer needs no document'
 );
 
 insert into public.account_roles (user_id, role, status)
@@ -125,11 +126,11 @@ select is(
     'S28 listing', 'Baner', 'Pune', 15000,
     (select id from s28_last)
   ),
-  'id_document',
-  'an account with an active broker role keeps the gate'
+  null,
+  'an account with an active broker role needs no document'
 );
 
--- Owner with an ID but no ownership document still needs the document.
+-- Owner with an ID but no ownership document publishes.
 insert into public.identity_checks (user_id, id_document_path)
 values (tests.get_supabase_uid('s28_owner'), tests.get_supabase_uid('s28_owner')::text || '/id.jpg');
 delete from s28_last;
@@ -139,8 +140,8 @@ select is(
     'S28 listing', 'Baner', 'Pune', 15000,
     (select id from s28_last)
   ),
-  'ownership_document',
-  'an owner with an ID still needs the ownership document'
+  null,
+  'an owner with an ID needs no ownership document'
 );
 
 select * from finish();

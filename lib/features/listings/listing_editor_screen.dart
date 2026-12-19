@@ -6,7 +6,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/location_models.dart' as geo;
@@ -1295,45 +1294,18 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     }
   }
 
-  /// Sharing a room is a roommate-finder post. No second prompt.
+  /// "Save as draft" on the last post step keeps the listing private.
   Future<void> _verifyLaterPressed() async {
-    final state = await RegistrationRepository.listingVerificationState();
-    if (state['trial'] == true) {
-      await _publish();
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
     await _save();
     if (!mounted) {
       return;
     }
-    setState(
-      () => _note = 'Saved as a draft. Upload both documents to go live.',
-    );
+    setState(() => _note = 'Saved as a draft. Publish it when you are ready.');
   }
 
+  /// No ID or ownership document is needed to publish (Deep, 19 Dec 2026).
   Future<void> _publishIfAllowed() async {
-    if (_isRoomShare) {
-      // A room share needs no documents. Publish straight away.
-      await _publish();
-      return;
-    }
-    final docs = ref.read(ownerDocsProvider);
-    final state = await RegistrationRepository.listingVerificationState();
-    final trial = state['trial'] == true;
-    final ready = trial || docs.ready || state['ready'] == true;
-    setState(() => _verifyLater = !ready);
-    if (!ready) {
-      if (mounted) {
-        setState(() {
-          _note =
-              'Upload an ID document and proof of ownership before this listing can go live.';
-        });
-      }
-      return;
-    }
+    setState(() => _verifyLater = false);
     await _publish();
   }
 
