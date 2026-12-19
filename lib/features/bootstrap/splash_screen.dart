@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -308,45 +309,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 }
 
-/// The HOMIZI mark: a white rounded square holding four orange squares.
+/// The HOMIZI logo on the welcome photo.
 class _WelcomeMark extends StatelessWidget {
   const _WelcomeMark();
 
   @override
   Widget build(BuildContext context) {
-    Widget cell() => Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        color: HomiziColors.logoOrange,
-        borderRadius: BorderRadius.circular(2.5),
-      ),
-    );
-    return ExcludeSemantics(
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [cell(), const SizedBox(width: 4), cell()],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [cell(), const SizedBox(width: 4), cell()],
-            ),
-          ],
-        ),
-      ),
-    );
+    return const ExcludeSemantics(child: HomiziLogo(size: 36));
   }
 }
 
