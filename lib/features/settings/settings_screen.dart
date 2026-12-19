@@ -74,18 +74,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Theme(
               data: Theme.of(context).copyWith(
                 listTileTheme: const ListTileThemeData(
-                  tileColor: HomiziColors.white,
+                  tileColor: HomiziColors.clear,
                   iconColor: HomiziColors.ink,
                   textColor: HomiziColors.ink,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                    side: BorderSide(color: HomiziColors.line),
-                  ),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 14),
                 ),
               ),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                children: [
+                children: _grouped([
                   const _SettingsHeading('ACCOUNT'),
                   if (session.contact.trim().isNotEmpty)
                     ListTile(
@@ -148,6 +145,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Your requirement')),
                     onTap: () => context.push(RoutePaths.personalize),
                   ),
+                  const _SettingsHeading('YOUR HOMES'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.search,
@@ -242,6 +240,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Saved')),
                     onTap: () => context.go(RoutePaths.saved),
                   ),
+                  const _SettingsHeading('APP'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.language,
@@ -286,17 +285,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                   ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.dark_mode_outlined,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Appearance',
-                    ),
-                    title: Text(homiziText(context, 'Appearance')),
-                    subtitle: Text(
-                      homiziText(context, 'Light or dark, on this device.'),
-                    ),
-                  ),
                   SwitchListTile(
                     secondary: const IconTile(
                       icon: Icons.dark_mode_outlined,
@@ -312,52 +300,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .read(personalizationProvider.notifier)
                         .setTheme(value ? 'dark' : 'light'),
                   ),
-                  Padding(
-                    key: const Key('settings-appearance'),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: OptionGrid(
-                      children: [
-                        OptionTile(
-                          label: homiziText(context, 'Light'),
-                          icon: Icons.light_mode_outlined,
-                          selected:
-                              ref.watch(personalizationProvider).theme !=
-                              'dark',
-                          onTap: () => ref
-                              .read(personalizationProvider.notifier)
-                              .setTheme('light'),
-                        ),
-                        OptionTile(
-                          label: homiziText(context, 'Dark'),
-                          icon: Icons.dark_mode_outlined,
-                          selected:
-                              ref.watch(personalizationProvider).theme ==
-                              'dark',
-                          onTap: () => ref
-                              .read(personalizationProvider.notifier)
-                              .setTheme('dark'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.delete_outline,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Delete account',
-                    ),
-                    key: const Key('delete-account'),
-                    title: Text(homiziText(context, 'Delete account')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Removes listing photos, calls delete_own_account, then signs out. Production backups are not included.',
-                      ),
-                    ),
-                    enabled: !_deleting,
-                    onTap: _deleting ? null : () => unawaited(_deleteAccount()),
-                  ),
-                  const _SettingsHeading('PRIVACY'),
+                  const _SettingsHeading('SAFETY'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.verified_outlined,
@@ -368,7 +311,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Verify identity')),
                     onTap: () => context.push(RoutePaths.verifyIdentity),
                   ),
-                  const _SettingsHeading('APP'),
+                  const _SettingsHeading('ALERTS'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.notifications_outlined,
@@ -443,7 +386,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
                       },
                     ),
-                  const _SettingsHeading('PRIVACY'),
                   SwitchListTile(
                     secondary: const IconTile(
                       icon: Icons.insights_outlined,
@@ -472,7 +414,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Help and safety')),
                     onTap: () => context.push(RoutePaths.help),
                   ),
-                  const _SettingsHeading('ACCOUNT'),
+                  const _SettingsHeading('MONEY AND PAPERS'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.payments_outlined,
@@ -492,7 +434,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Rent agreement')),
                     onTap: () => context.push(RoutePaths.agreements),
                   ),
-                  const _SettingsHeading('ACCOUNT'),
+                  const _SettingsHeading('HELP AND LEGAL'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.help_outline,
@@ -530,16 +472,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(homiziText(context, 'Support')),
                     onTap: () => context.push(RoutePaths.support),
                   ),
-                  const _SettingsHeading('ACCOUNT'),
-                  HandoffRow(
-                    title: homiziText(context, 'Sign out'),
-                    leading: const IconTile(
-                      icon: Icons.logout,
-                      meaning: IconTileMeaning.people,
-                      label: 'Sign out',
-                    ),
-                    onTap: () => unawaited(confirmLogOut(context, ref)),
-                  ),
+                  const _SettingsHeading('MORE'),
                   ListTile(
                     leading: const IconTile(
                       icon: Icons.dns_outlined,
@@ -617,7 +550,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       onTap: () => context.push(RoutePaths.moderation),
                     ),
-                ],
+                  const _SettingsHeading(''),
+                  HandoffRow(
+                    title: homiziText(context, 'Sign out'),
+                    divider: false,
+                    leading: const IconTile(
+                      icon: Icons.logout,
+                      meaning: IconTileMeaning.people,
+                      label: 'Sign out',
+                    ),
+                    onTap: () => unawaited(confirmLogOut(context, ref)),
+                  ),
+                  ListTile(
+                    leading: const IconTile(
+                      icon: Icons.delete_outline,
+                      meaning: IconTileMeaning.alerts,
+                      label: 'Delete account',
+                    ),
+                    key: const Key('delete-account'),
+                    title: Text(homiziText(context, 'Delete account')),
+                    subtitle: Text(
+                      homiziText(
+                        context,
+                        'Removes your listings, photos and chats, then signs you out.',
+                      ),
+                    ),
+                    enabled: !_deleting,
+                    onTap: _deleting ? null : () => unawaited(_deleteAccount()),
+                  ),
+                ]),
               ),
             ),
           ),
@@ -625,6 +586,78 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
   }
+}
+
+/// Puts the rows under each heading into one white card, with a thin line
+/// between rows, so a section reads as one group.
+List<Widget> _grouped(List<Widget> items) {
+  final out = <Widget>[];
+  var rows = <Widget>[];
+  void flush() {
+    if (rows.isEmpty) {
+      return;
+    }
+    final group = rows;
+    out.add(
+      Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        decoration: BoxDecoration(
+          color: HomiziColors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: HomiziColors.line),
+          boxShadow: const [
+            BoxShadow(
+              color: HomiziColors.shadowSoft,
+              blurRadius: 24,
+              offset: Offset(0, 8),
+              spreadRadius: -10,
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < group.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: HomiziColors.line,
+                  ),
+                group[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    rows = <Widget>[];
+  }
+
+  Widget? heading;
+  for (final item in items) {
+    if (item is _SettingsHeading) {
+      if (rows.isNotEmpty) {
+        if (heading != null) {
+          out.add(heading);
+        }
+        flush();
+      }
+      heading = item.title.isEmpty ? const SizedBox(height: 16) : item;
+    } else {
+      rows.add(item);
+    }
+  }
+  if (rows.isNotEmpty && heading != null) {
+    out.add(heading);
+  }
+  flush();
+  return out;
 }
 
 class _SettingsHeading extends StatelessWidget {
