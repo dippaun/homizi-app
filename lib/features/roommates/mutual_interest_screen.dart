@@ -107,24 +107,65 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
               ),
         bottom: seeker == null
             ? null
-            : HandoffBottomBar(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HandoffCta(
-                      label: homiziText(
-                        context,
-                        'Say hi to ${_first(seeker.name)}',
-                      ),
-                      onPressed: () =>
-                          context.push(RoutePaths.flatmatePerson(seeker.id)),
+            : ColoredBox(
+                color: HomiziColors.ink,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        HandoffCta(
+                          icon: Icons.chat_bubble_outline,
+                          label: homiziText(
+                            context,
+                            'Say hi to ${_first(seeker.name)}',
+                          ),
+                          onPressed: () => context.push(
+                            RoutePaths.flatmatePerson(seeker.id),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 54,
+                          child: OutlinedButton(
+                            key: const Key('mutual-keep-looking'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: HomiziColors.white,
+                              side: const BorderSide(
+                                color: Color(0x4DFFFFFF),
+                                width: 1.5,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              textStyle: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 17,
+                              ),
+                            ),
+                            onPressed: () => context.go(RoutePaths.roommates),
+                            child: Text(homiziText(context, 'Keep looking')),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          homiziText(
+                            context,
+                            'This match stays open for 72 hours',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xA6FFFFFF),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    HandoffSecondaryCta(
-                      label: homiziText(context, 'Keep swiping'),
-                      onPressed: () => context.go(RoutePaths.roommates),
-                    ),
-                  ],
+                  ),
                 ),
               ),
         body: _body(seeker),
@@ -228,13 +269,25 @@ class _Celebration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chips = _lifeChips(seeker.traits);
+    final chips = [for (final c in _lifeChips(seeker.traits)) c.toLowerCase()];
     final first = _first(seeker.name);
-    final fit = seeker.score > 0 ? '${seeker.score}% HOMIZI Fit.' : '';
+    final pill = [
+      if (seeker.score > 0) '${seeker.score}% match',
+      if (chips.isNotEmpty) chips.take(2).join(', '),
+    ].join(' · ');
     return Stack(
       fit: StackFit.expand,
       children: [
         const ColoredBox(color: HomiziColors.ink),
+        Opacity(
+          opacity: 0.18,
+          child: Image.asset(
+            'assets/images/real/living.webp',
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
@@ -249,63 +302,109 @@ class _Celebration extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                Text(
+                  homiziText(context, 'NEW FLATMATE MATCH'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                    letterSpacing: 0.9,
+                    color: Color(0xFFF9A27E),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  homiziText(context, 'You and $first\nboth said yes'),
+                  key: const Key('mutual-headline'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 36,
+                    height: 1.05,
+                    color: HomiziColors.white,
+                  ),
+                ),
+                const SizedBox(height: 28),
                 HandoffPop(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _Face(name: 'You', photoRef: you?.url, bytes: you?.bytes),
-                      Transform.translate(
-                        offset: const Offset(-20, 0),
+                      Transform.rotate(
+                        angle: -0.105,
                         child: _Face(
-                          name: seeker.name,
-                          photoRef: seeker.photoRef,
+                          name: 'You',
+                          photoRef: you?.url,
+                          bytes: you?.bytes,
+                        ),
+                      ),
+                      Transform.translate(
+                        offset: const Offset(-26, 0),
+                        child: Transform.rotate(
+                          angle: 0.105,
+                          child: _Face(
+                            name: seeker.name,
+                            photoRef: seeker.photoRef,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  homiziText(context, 'You both said yes!'),
-                  textAlign: TextAlign.center,
-                  style: handoffHeadline.copyWith(
-                    color: HomiziColors.white,
-                    fontSize: 30,
+                const SizedBox(height: 26),
+                if (pill.isNotEmpty)
+                  Material(
+                    color: const Color(0x1AFFFFFF),
+                    borderRadius: BorderRadius.circular(99),
+                    child: InkWell(
+                      key: const Key('mutual-compatibility'),
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: onScore,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_outline_rounded,
+                              size: 18,
+                              color: HomiziColors.logoOrange,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                pill,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: HomiziColors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: Color(0xB3FFFFFF),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  TextButton(
+                    key: const Key('mutual-compatibility'),
+                    onPressed: onScore,
+                    child: Text(
+                      homiziText(context, 'Compatibility'),
+                      style: handoffLabel.copyWith(color: HomiziColors.white),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  homiziText(
-                    context,
-                    fit.isEmpty
-                        ? '$first liked you back.'
-                        : '$first liked you back. $fit',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: handoffBody.copyWith(
-                    color: HomiziColors.white,
-                    fontSize: 16,
-                  ),
-                ),
-                TextButton(
-                  onPressed: onScore,
-                  child: Text(
-                    homiziText(context, 'Compatibility'),
-                    style: handoffLabel.copyWith(color: HomiziColors.white),
-                  ),
-                ),
-                if (chips.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final chip in chips)
-                        HandoffPill(label: chip, tone: HandoffTone.success),
-                    ],
-                  ),
-                ],
                 const Spacer(),
               ],
             ),
@@ -328,12 +427,15 @@ class _Face extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: HomiziColors.white, width: 4),
+        border: Border.all(color: HomiziColors.ink, width: 5),
+        boxShadow: const [
+          BoxShadow(color: HomiziColors.logoOrange, spreadRadius: 3),
+        ],
       ),
       child: ClipOval(
         child: SizedBox(
-          width: 96,
-          height: 96,
+          width: 130,
+          height: 130,
           child: PersonPhoto(name: name, photoRef: photoRef, bytes: bytes),
         ),
       ),
