@@ -229,16 +229,7 @@ void main() {
     await tap(tester, 'seeker-tab-other');
     await shoot(tester, '17-other-profiles');
     await tap(tester, 'seeker-tab-top');
-    final card = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('seeker-whatsapp-'),
-    );
-    await tester.tap(card.first);
-    await tester.pumpAndSettle();
     await shoot(tester, '18-contact-hidden');
-    await tester.tapAt(const Offset(195, 40));
-    await tester.pumpAndSettle();
     final open = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey<String> &&

@@ -6,10 +6,11 @@ import 'package:homizi/features/priorities/host_seeker_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_widgets.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
-import 'package:homizi/ui/kit/homizi_sheet.dart';
 
-/// WhatsApp and Call. Seekers' numbers are never on a public brief, so
-/// both explain that and offer in-app chat instead of a wa.me / tel: link.
+/// Contact on a seeker card. A seeker's number is never on a public brief:
+/// the server returns it only inside an active match, with no block, after
+/// the seeker chooses to share it (get_contact_visibility). So the card has
+/// no WhatsApp or Call button, only HOMIZI chat, plus one line saying why.
 class SeekerContactButtons extends StatelessWidget {
   const SeekerContactButtons({
     required this.profile,
@@ -24,107 +25,50 @@ class SeekerContactButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final first = profile.name.split(' ').first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: FilledButton.icon(
-            key: Key('$keyPrefix-whatsapp-${profile.id}'),
-            style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.success,
-              foregroundColor: HomiziColors.onSuccess,
-              minimumSize: const Size.fromHeight(40),
-            ),
-            onPressed: () => showSeekerContactSheet(
-              context,
-              profile: profile,
-              channel: 'WhatsApp',
-              onChat: onChat,
-            ),
-            icon: const Icon(Icons.chat_outlined, size: 18),
-            label: Text(homiziText(context, 'WhatsApp')),
+        FilledButton.icon(
+          key: Key('$keyPrefix-message-${profile.id}'),
+          style: FilledButton.styleFrom(
+            backgroundColor: HomiziColors.primary,
+            foregroundColor: HomiziColors.white,
+            minimumSize: const Size.fromHeight(40),
           ),
+          onPressed: onChat,
+          icon: const Icon(Icons.chat_bubble_outline, size: 18),
+          label: Text(homiziText(context, 'Message in HOMIZI')),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: Key('$keyPrefix-call-${profile.id}'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: HomiziColors.brandDeepRed,
-              side: const BorderSide(color: HomiziColors.brandRedOrange),
-              minimumSize: const Size.fromHeight(40),
+        const SizedBox(height: 6),
+        Row(
+          key: Key('$keyPrefix-number-hidden-${profile.id}'),
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.lock_outline,
+              size: 14,
+              color: HomiziColors.inkSoft,
             ),
-            onPressed: () => showSeekerContactSheet(
-              context,
-              profile: profile,
-              channel: 'a call',
-              onChat: onChat,
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                homiziText(
+                  context,
+                  "$first's number stays hidden until you match and $first shares it.",
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: HomiziColors.inkSoft,
+                  fontSize: 12,
+                ),
+              ),
             ),
-            icon: const Icon(Icons.call_outlined, size: 18),
-            label: Text(homiziText(context, 'Call')),
-          ),
+          ],
         ),
       ],
     );
   }
-}
-
-Future<void> showSeekerContactSheet(
-  BuildContext context, {
-  required SeekerPublicProfile profile,
-  required String channel,
-  required VoidCallback onChat,
-}) {
-  final first = profile.name.split(' ').first;
-  return showHomiziSheet<void>(
-    context: context,
-    backgroundColor: HomiziColors.white,
-    builder: (sheet) => SafeArea(
-      child: Padding(
-        key: const Key('seeker-contact-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(
-              Icons.lock_outline,
-              color: HomiziColors.logoOrange,
-              size: 32,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              homiziText(sheet, '$first has not shared a number yet'),
-              textAlign: TextAlign.center,
-              style: Theme.of(sheet).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              homiziText(
-                sheet,
-                'Numbers stay hidden until you both connect and $first chooses to share one. Until then, $channel is replaced by HOMIZI chat.',
-              ),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: HomiziColors.inkSoft),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('seeker-contact-chat'),
-              style: FilledButton.styleFrom(
-                backgroundColor: HomiziColors.primary,
-                foregroundColor: HomiziColors.white,
-                minimumSize: const Size.fromHeight(46),
-              ),
-              onPressed: () {
-                Navigator.of(sheet).pop();
-                onChat();
-              },
-              child: Text(homiziText(sheet, 'Message in HOMIZI')),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// "Top 5 priority match (your selection)" on a seeker's profile.
