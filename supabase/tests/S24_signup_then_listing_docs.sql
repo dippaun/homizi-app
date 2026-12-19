@@ -98,7 +98,8 @@ select is(
 );
 reset role;
 
--- A normal owner cannot publish until both documents are stored.
+-- Since 20261219140000 (Deep, 19 Dec 2026) a normal owner publishes with no
+-- ID or ownership document.
 select tests.authenticate_as('s24_owner');
 set local role authenticated;
 insert into public.properties (
@@ -118,27 +119,9 @@ values
   ('e24e24e2-e24e-424e-824e-e24e24e24e01', 's24/1.jpg', 0, 'living'),
   ('e24e24e2-e24e-424e-824e-e24e24e24e01', 's24/2.jpg', 1, 'bedroom'),
   ('e24e24e2-e24e-424e-824e-e24e24e24e01', 's24/3.jpg', 2, 'kitchen');
-select is(
-  public.publish_listing('e24e24e2-e24e-424e-824e-e24e24e24e01'::uuid) ->> 'error',
-  'id_document',
-  'a listing stays off the feed without an ID document'
-);
-select public.save_listing_verification_docs(
-  tests.get_supabase_uid('s24_owner')::text || '/s24-id.jpg',
-  null
-);
-select is(
-  public.publish_listing('e24e24e2-e24e-424e-824e-e24e24e24e01'::uuid) ->> 'error',
-  'ownership_document',
-  'a listing stays off the feed without an ownership document'
-);
-select public.save_listing_verification_docs(
-  null,
-  tests.get_supabase_uid('s24_owner')::text || '/s24-own.jpg'
-);
 select ok(
   (public.publish_listing('e24e24e2-e24e-424e-824e-e24e24e24e01'::uuid) ->> 'ok')::boolean,
-  'the listing goes live after both documents are uploaded'
+  'a listing goes live with no ID or ownership document'
 );
 reset role;
 
