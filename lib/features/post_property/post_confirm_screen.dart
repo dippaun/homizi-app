@@ -228,26 +228,6 @@ class OwnerPostedScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
           ),
-          if (draft.listingIntent != 'shared_space' &&
-              draft.posterKind != 'room_sharer') ...[
-            const SizedBox(height: 16),
-            HandoffRowGroup(
-              children: [
-                HandoffRow(
-                  leading: const IconTile(
-                    icon: Icons.schedule,
-                    meaning: IconTileMeaning.alerts,
-                    label: 'Ownership check',
-                  ),
-                  title: 'Ownership check',
-                  subtitle: outcome.verifyLater == false
-                      ? 'Uploaded with this listing'
-                      : 'Done within a day',
-                  divider: false,
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
