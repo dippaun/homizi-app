@@ -96,7 +96,6 @@ class OptionTile extends StatelessWidget {
                   : (boxed ? HomiziColors.line : HomiziColors.clear),
               width: selected ? 2.5 : (boxed ? 1.5 : 2),
             ),
-            boxShadow: null,
           ),
           child: Material(
             color: HomiziColors.clear,
