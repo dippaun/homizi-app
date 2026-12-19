@@ -239,7 +239,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('What brings you here?'), findsNothing);
+    expect(find.text('What brings you to HOMIZI?'), findsNothing);
     expect(find.text('Welcome to HOMIZI'), findsNothing);
   });
 
@@ -289,7 +289,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Welcome to HOMIZI'), findsOneWidget);
-    expect(find.text('What brings you here?'), findsOneWidget);
+    expect(find.text('What brings you to HOMIZI?'), findsOneWidget);
     expect(find.text('2 of 7'), findsNothing);
     expect(find.byKey(const Key('home-screen')), findsNothing);
   });
