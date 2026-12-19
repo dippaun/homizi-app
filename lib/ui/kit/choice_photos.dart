@@ -81,6 +81,8 @@ const List<String> choicePhotoSlugs = [
   'live_any', 'live_women', 'live_men',
   // Flatmate deal-breakers
   'db_loud', 'db_overnight', 'db_bills',
+  // Role page only
+  'role_home', 'role_flatmate', 'role_owner', 'role_pg', 'role_broker',
   // Sign-up next steps
   'step_photo', 'step_rules', 'step_areas',
   // Not saying
