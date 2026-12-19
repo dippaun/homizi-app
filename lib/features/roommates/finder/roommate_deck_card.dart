@@ -677,22 +677,15 @@ class _LifeChip extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              // No circle or box behind the picture (Deep, Dec 19).
               Container(
                 width: 48,
                 height: 48,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: HomiziColors.accentWash,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0x59F75620),
-                    width: 1.5,
-                  ),
-                ),
                 child: Image.asset(
                   photo,
-                  width: 34,
-                  height: 32,
+                  width: 46,
+                  height: 44,
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
                   errorBuilder: (_, _, _) =>

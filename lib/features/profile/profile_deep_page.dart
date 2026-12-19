@@ -996,8 +996,8 @@ class _LifeTile extends StatelessWidget {
     return Semantics(
       label: label,
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: kitCardDecoration(radius: 18, shadow: false),
+      // The picture sits on the page, with no box behind it.
+      child: SizedBox.expand(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
           child: Column(
