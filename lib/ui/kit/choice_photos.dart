@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/ui/kit/choice_photo_files.dart';
 
 /// Studio photos for choices (BHK sizes, food, smoking, cooking and so on),
@@ -443,6 +444,7 @@ class ChoicePhoto extends StatelessWidget {
     required this.asset,
     required this.fallback,
     this.size = 64,
+    this.selected = false,
     super.key,
   });
 
@@ -450,16 +452,76 @@ class ChoicePhoto extends StatelessWidget {
   final Widget fallback;
   final double size;
 
+  /// Draws an orange outline around the picture's own shape.
+  final bool selected;
+
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      asset,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      alignment: Alignment.bottomCenter,
-      excludeFromSemantics: true,
-      errorBuilder: (context, error, stack) => fallback,
+    return SilhouetteOutline(
+      enabled: selected,
+      child: Image.asset(
+        asset,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomCenter,
+        excludeFromSemantics: true,
+        errorBuilder: (context, error, stack) => fallback,
+      ),
+    );
+  }
+}
+
+/// Picked state for a studio picture with no box: the picture is drawn
+/// again in [color] a few pixels out in every direction, under itself, so
+/// an outline follows the picture's own edges instead of a tile border.
+class SilhouetteOutline extends StatelessWidget {
+  const SilhouetteOutline({
+    required this.child,
+    this.enabled = true,
+    this.color = HomiziColors.logoOrange,
+    this.width = 2.5,
+    super.key,
+  });
+
+  final Widget child;
+  final bool enabled;
+  final Color color;
+  final double width;
+
+  static const _directions = <Offset>[
+    Offset(1, 0),
+    Offset(-1, 0),
+    Offset(0, 1),
+    Offset(0, -1),
+    Offset(0.7071, 0.7071),
+    Offset(-0.7071, 0.7071),
+    Offset(0.7071, -0.7071),
+    Offset(-0.7071, -0.7071),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) {
+      return child;
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final direction in _directions)
+          Positioned.fill(
+            child: Transform.translate(
+              offset: direction * width,
+              child: ExcludeSemantics(
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        child,
+      ],
     );
   }
 }

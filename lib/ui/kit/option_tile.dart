@@ -70,6 +70,7 @@ class OptionTile extends StatelessWidget {
                 key: Key('choice-photo-${photoLabel ?? label}'),
                 asset: photo,
                 size: dense ? 52 : 78,
+                selected: selected,
                 fallback: iconArt,
               ));
     final photoTile = photo != null;
@@ -82,29 +83,20 @@ class OptionTile extends StatelessWidget {
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: photoTile
-                ? HomiziColors.white
+                ? HomiziColors.clear
                 : selected
                 ? HomiziColors.logoOrange.withValues(alpha: 0.10)
                 : HomiziColors.soft,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected
+              color: photoTile
+                  ? HomiziColors.clear
+                  : selected
                   ? HomiziColors.logoOrange
-                  : photoTile
-                  ? HomiziColors.hairline
                   : (boxed ? HomiziColors.line : HomiziColors.clear),
               width: selected ? 2.5 : (boxed ? 1.5 : 2),
             ),
-            boxShadow: photoTile
-                ? const [
-                    BoxShadow(
-                      color: HomiziColors.glassShadowSoft,
-                      blurRadius: 14,
-                      spreadRadius: -6,
-                      offset: Offset(0, 6),
-                    ),
-                  ]
-                : null,
+            boxShadow: null,
           ),
           child: Material(
             color: HomiziColors.clear,
@@ -140,12 +132,14 @@ class OptionTile extends StatelessWidget {
                                 textAlign: TextAlign.center,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'PlusJakartaSans',
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   height: 1.25,
-                                  color: HomiziColors.ink,
+                                  color: photoTile && selected
+                                      ? HomiziColors.brandRedOrange
+                                      : HomiziColors.ink,
                                 ),
                               ),
                             ),
@@ -170,7 +164,7 @@ class OptionTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (selected)
+                  if (selected && !photoTile)
                     const Positioned(
                       top: 6,
                       right: 6,

@@ -18,6 +18,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 enum _FinishPage { roles, done }
@@ -533,10 +534,7 @@ class _RolePhotoRow extends StatelessWidget {
         color: HomiziColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: selected ? HomiziColors.logoOrange : HomiziColors.line,
-            width: selected ? 2.5 : 1,
-          ),
+          side: const BorderSide(color: HomiziColors.line),
         ),
         child: InkWell(
           key: Key('profile-role-$roleId'),
@@ -546,19 +544,19 @@ class _RolePhotoRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
             child: Row(
               children: [
-                Container(
+                SizedBox(
                   width: 76,
                   height: 64,
-                  decoration: BoxDecoration(
-                    color: HomiziColors.primaryTint,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  alignment: Alignment.center,
-                  child: Image.asset(
-                    photo,
-                    width: 70,
-                    height: 60,
-                    fit: BoxFit.contain,
+                  child: Center(
+                    child: SilhouetteOutline(
+                      enabled: selected,
+                      child: Image.asset(
+                        photo,
+                        width: 72,
+                        height: 62,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
