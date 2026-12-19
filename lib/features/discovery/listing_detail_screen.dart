@@ -480,6 +480,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (!ownListing) ...[
+                    WhyItFitsCard(listingId: listing.id),
+                    const SizedBox(height: 14),
+                  ],
                   Text(
                     homiziText(context, 'Where it is'),
                     style: handoffSectionTitle,
@@ -499,10 +503,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     style: handoffLabel.copyWith(fontSize: 12.5),
                   ),
                   const SizedBox(height: 14),
-                  if (!ownListing) ...[
-                    WhyItFitsCard(listingId: listing.id),
-                    const SizedBox(height: 14),
-                  ],
                   _GlassSection(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
