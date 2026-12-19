@@ -591,64 +591,6 @@ class _FactChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = choicePhotoAsset(label);
-    if (photo != null) {
-      // Pictures, not words, for how they live (Deep, Dec 19).
-      return Semantics(
-        label: label,
-        excludeSemantics: true,
-        child: SizedBox(
-          key: Key('roommate-life-picture-$label'),
-          width: 48,
-          height: 48,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: HomiziColors.accentWash,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0x59F75620),
-                    width: 1.5,
-                  ),
-                ),
-                child: Image.asset(
-                  photo,
-                  width: 34,
-                  height: 32,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) =>
-                      Icon(_icon(label), size: 18, color: HomiziColors.inkSoft),
-                ),
-              ),
-              Positioned(
-                right: -2,
-                top: -2,
-                child: Container(
-                  width: 17,
-                  height: 17,
-                  decoration: BoxDecoration(
-                    color: HomiziColors.logoOrange,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: HomiziColors.white, width: 2),
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    size: 10,
-                    color: HomiziColors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: HomiziColors.soft,
@@ -716,6 +658,64 @@ class _LifeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photo = choicePhotoAsset(label);
+    if (photo != null) {
+      // Pictures, not words, for how they live (Deep, Dec 19).
+      return Semantics(
+        label: label,
+        excludeSemantics: true,
+        child: SizedBox(
+          key: Key('roommate-life-picture-$label'),
+          width: 48,
+          height: 48,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: HomiziColors.accentWash,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0x59F75620),
+                    width: 1.5,
+                  ),
+                ),
+                child: Image.asset(
+                  photo,
+                  width: 34,
+                  height: 32,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) =>
+                      Icon(_icon(label), size: 18, color: HomiziColors.inkSoft),
+                ),
+              ),
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  width: 17,
+                  height: 17,
+                  decoration: BoxDecoration(
+                    color: HomiziColors.logoOrange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: HomiziColors.white, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.check,
+                    size: 10,
+                    color: HomiziColors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: HomiziColors.soft,
