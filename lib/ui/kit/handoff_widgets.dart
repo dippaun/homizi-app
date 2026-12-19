@@ -372,18 +372,75 @@ class _ToastBannerState extends State<_ToastBanner>
             ),
           );
         },
-        child: Material(
-          color: HomiziColors.ink,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Text(
-              widget.message,
-              style: const TextStyle(
-                color: HomiziColors.white,
-                fontWeight: FontWeight.w700,
+        child: _ToastCard(message: widget.message),
+      ),
+    );
+  }
+}
+
+/// Saved and Liked show on deep orange with a heart; anything else on the
+/// dark card. Both are rounded with a soft shadow.
+class _ToastCard extends StatelessWidget {
+  const _ToastCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final lower = message.toLowerCase();
+    final liked = lower.startsWith('saved') || lower.startsWith('liked');
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: liked
+            ? const LinearGradient(
+                colors: [
+                  HomiziColors.brandDeepRed,
+                  HomiziColors.brandRedOrange,
+                ],
+              )
+            : null,
+        color: liked ? null : HomiziColors.ink,
+        boxShadow: [
+          BoxShadow(
+            color: liked ? const Color(0x57CC3015) : HomiziColors.shadowStrong,
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+            spreadRadius: -6,
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: Color(0x29FFFFFF),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  liked ? Icons.favorite_rounded : Icons.info_outline_rounded,
+                  size: 17,
+                  color: HomiziColors.white,
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    color: HomiziColors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

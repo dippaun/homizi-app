@@ -250,8 +250,23 @@ abstract final class HomiziTheme {
         ),
         actionsPadding: EdgeInsets.fromLTRB(16, 0, 16, 14),
       ),
+      // Toasts: a dark rounded card with white words and a peach action.
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: HomiziColors.ink,
+        contentTextStyle: TextStyle(
+          color: HomiziColors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          height: 1.35,
+        ),
+        actionTextColor: Color(0xFFFFB79C),
+        closeIconColor: HomiziColors.white,
+        elevation: 6,
+        insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: HomiziColors.accent,
