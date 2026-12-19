@@ -924,7 +924,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                       ),
                       Text(
                         tile.label,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
@@ -937,12 +937,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ),
                 Image.asset(
                   'assets/images/choice/${tile.picture}.webp',
-                  width: 68,
-                  height: 58,
+                  width: 62,
+                  height: 54,
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
                   errorBuilder: (context, error, stack) =>
-                      const SizedBox(width: 68, height: 58),
+                      const SizedBox(width: 62, height: 54),
                 ),
               ],
             ),
