@@ -55,6 +55,23 @@ void main() {
     expect(choicePhotoSlug('Yes', group: 'Cook service'), 'am_cook');
     expect(choicePhotoSlug('Woman', group: 'Gender'), isNull);
     expect(choicePhotoSlug('No Preference', group: 'Smoking'), isNull);
+    expect(choicePhotoSlug('Agency', group: 'You work as'), 'broker_agency');
+    expect(
+      choicePhotoSlug('A percent of rent', group: 'How you charge'),
+      'fee_percent',
+    );
+    expect(
+      choicePhotoSlug('One month of rent', group: 'How you charge'),
+      'fee_one_month',
+    );
+    expect(
+      choicePhotoSlug('Days of rent', group: 'How you charge'),
+      'fee_days',
+    );
+    expect(choicePhotoSlug('Both', group: 'Fee is paid by'), 'paid_both');
+    expect(choicePhotoSlug('Owner', group: 'Fee is paid by'), 'paid_owner');
+    expect(choicePhotoSlug('PG', group: 'You deal in'), 'home_pg');
+    expect(choicePhotoSlug('New projects', group: 'You deal in'), isNull);
   });
 
   test('home types reuse the Home tile pictures before new files exist', () {
