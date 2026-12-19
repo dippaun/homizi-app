@@ -110,6 +110,16 @@
     "hob_art": "A paint palette with brushes and a small canvas",
     "hob_yoga": "A rolled yoga mat with blocks",
     "hob_running": "A pair of running shoes",
-    "prefer_not": "A sealed white envelope with a small wax seal"
+    "prefer_not": "A sealed white envelope with a small wax seal",
+    "broker_individual": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "broker_agency": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "fee_none": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "fee_fixed": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "fee_percent": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "fee_days": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "fee_one_month": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "paid_tenant": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "paid_owner": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266",
+    "paid_both": "FROM the HOMIZI new app designs canvas (broker sign-up), evened to 320x266"
   }
 }

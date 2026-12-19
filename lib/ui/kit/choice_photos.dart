@@ -68,6 +68,10 @@ const List<String> choicePhotoSlugs = [
   'hob_music', 'hob_fitness', 'hob_reading', 'hob_gaming', 'hob_cooking',
   'hob_travel', 'hob_movies', 'hob_sports', 'hob_art', 'hob_yoga',
   'hob_running',
+  // Broker sign-up: how you work, how you charge, who pays
+  'broker_individual', 'broker_agency',
+  'fee_none', 'fee_fixed', 'fee_percent', 'fee_days', 'fee_one_month',
+  'paid_tenant', 'paid_owner', 'paid_both',
   // Not saying
   'prefer_not',
 ];
@@ -132,6 +136,10 @@ String? _forGroup(String topic, String text) {
     return null;
   }
   final noPref = text == 'any' || text.contains('no preference');
+  final broker = _broker(topic, text);
+  if (broker != null) {
+    return broker;
+  }
   if (topic.contains('service')) {
     if (noPref || _isNo(text)) return '';
     if (topic.contains('cook')) return 'am_cook';
@@ -554,4 +562,40 @@ class PickedUnderline extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Broker sign-up questions: how you work, what you deal in, how you charge
+/// and who pays the fee.
+String? _broker(String topic, String text) {
+  if (topic.contains('work as') || topic.contains('broker type')) {
+    if (text.contains('agency')) return 'broker_agency';
+    if (text.contains('individual') || text.contains('independent')) {
+      return 'broker_individual';
+    }
+    return null;
+  }
+  if (topic.contains('fee is paid by') ||
+      topic.contains('fee paid by') ||
+      topic.contains('commission charged to')) {
+    if (text.contains('tenant')) return 'paid_tenant';
+    if (text.contains('owner')) return 'paid_owner';
+    if (text.contains('both') || text.contains('split')) return 'paid_both';
+    return null;
+  }
+  if (topic.contains('how you charge') || topic.contains('commission model')) {
+    if (text.contains('no fee') || text == 'free') return 'fee_none';
+    if (text.contains('percent') || text.contains('%')) return 'fee_percent';
+    if (text.contains('month')) return 'fee_one_month';
+    if (text.contains('day')) return 'fee_days';
+    if (text.contains('fixed')) return 'fee_fixed';
+    return null;
+  }
+  if (topic.contains('deal in') || topic.contains('deals in')) {
+    if (text.contains('residential')) return 'home_flat';
+    if (text == 'pg' || text.contains('pg ')) return 'home_pg';
+    if (text.contains('flatmate')) return 'home_flatmate';
+    if (text.contains('resale') || text.contains('buy')) return 'home_house';
+    return '';
+  }
+  return null;
 }
