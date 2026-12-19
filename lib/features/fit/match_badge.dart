@@ -239,6 +239,7 @@ class _MatchGlowEdgeState extends State<MatchGlowEdge>
     vsync: this,
     duration: MatchGlowEdge.runTime,
   );
+  bool _started = false;
   // Three soft pulses after the run, then the light holds still.
   late final AnimationController _breathe = AnimationController(
     vsync: this,
@@ -251,9 +252,14 @@ class _MatchGlowEdgeState extends State<MatchGlowEdge>
     if (MediaQuery.disableAnimationsOf(context)) {
       _run.value = 1;
       _breathe.stop();
-    } else if (_run.value == 0 && !_run.isAnimating) {
-      _run.forward().whenComplete(() {
-        if (mounted) _breathe.forward();
+    } else if (!_started) {
+      _started = true;
+      // Start after this frame, not while the tree is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _run.forward().whenComplete(() {
+          if (mounted) _breathe.forward();
+        });
       });
     }
   }

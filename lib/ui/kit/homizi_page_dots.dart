@@ -117,7 +117,10 @@ class _HomiziDotsPageViewState extends State<HomiziDotsPageView>
       _bar.value = 1;
       return;
     }
-    _bar.forward(from: 0);
+    // Start after this frame, not while the tree is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _bar.forward(from: 0);
+    });
   }
 
   void _onBarDone(AnimationStatus status) {

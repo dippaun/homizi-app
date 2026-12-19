@@ -111,7 +111,7 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const HomiziLogo(size: 26),
                         const SizedBox(width: 8),
@@ -128,9 +128,15 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
                       ],
                     ),
                     const SizedBox(height: 10),
-                    AnimatedBuilder(
-                      animation: _loop,
-                      builder: (context, _) => _line(context, slot),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedBuilder(
+                          animation: _loop,
+                          builder: (context, _) => _line(context, slot),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -138,6 +144,9 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
                         context,
                         'Verified owners · zero brokerage · everything at HOMIZI',
                       ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xBFFFFFFF),
@@ -171,7 +180,7 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
       reveal = 1;
     }
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(homiziText(context, 'Find the best '), style: _lineStyle),
         SizedBox(

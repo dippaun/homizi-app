@@ -476,7 +476,8 @@ class PropertySearch {
   }
 }
 
-/// Compact line for the results bar, for example Ahmedabad • 2 BHK • ₹5k–15k.
+/// Compact line for the results bar, for example
+/// Ahmedabad • 2 BHK • Up to ₹15k.
 String propertySearchSummary(PropertySearch search) {
   final kind = switch (search.propertyKind) {
     PropertyKindChoice.individualHouse => 'House',
@@ -486,8 +487,9 @@ String propertySearchSummary(PropertySearch search) {
     PropertyKindChoice.bhk3 => '3 BHK',
     PropertyKindChoice.anyBudget => 'Any home',
   };
-  final max = formatInrCompact(search.budgetMaxInr).replaceFirst('₹', '');
-  final budget = '${formatInrCompact(search.budgetMinInr)}–$max';
+  final budget = search.budgetMaxInr >= searchBudgetCeiling
+      ? 'Any rent'
+      : 'Up to ${formatInrCompact(search.budgetMaxInr)}';
   return '${_summaryPlace(search)} • $kind • $budget';
 }
 
