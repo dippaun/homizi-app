@@ -21,6 +21,7 @@ import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/likes/liked_you.dart';
+import 'package:homizi/features/likes/seen_match_banner.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
@@ -30,6 +31,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
@@ -47,6 +49,27 @@ class TenantLikesScreen extends ConsumerStatefulWidget {
 
 class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
   var _segment = TenantLikeSegment.liked;
+
+  /// Match ids painted in the banner on this visit. Cleared once the person
+  /// taps the banner or opens Matches, and saved when Likes is closed.
+  List<String> _bannerIds = const [];
+  String _bannerUserId = '';
+
+  @override
+  void dispose() {
+    final userId = _bannerUserId;
+    final ids = _bannerIds;
+    if (userId.isNotEmpty && ids.isNotEmpty) {
+      SeenMatchBannerStore.remember(userId, ids);
+      unawaited(SeenMatchBannerStore.persist(userId));
+    }
+    super.dispose();
+  }
+
+  void _dismissMutualBanner(Iterable<String> matchIds) {
+    _bannerIds = const [];
+    ref.read(seenMatchBannerProvider.notifier).mark(matchIds);
+  }
 
   @override
   void initState() {
@@ -71,6 +94,34 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(seenMatchBannerProvider);
+    final userId =
+        ref.watch(sessionProvider.select((session) => session.userId)) ?? '';
+    if (userId != _bannerUserId) {
+      // The screen can stay mounted across an account change. Save the
+      // banner the previous person already saw, under their own id.
+      if (_bannerUserId.isNotEmpty && _bannerIds.isNotEmpty) {
+        SeenMatchBannerStore.remember(_bannerUserId, _bannerIds);
+        unawaited(SeenMatchBannerStore.persist(_bannerUserId));
+      }
+      _bannerIds = const [];
+      _bannerUserId = userId;
+    }
+    final seen = SeenMatchBannerStore.peek(userId);
+    final ready = userId.isEmpty || seen != null;
+    final matchIds = _mutualMatchIds(ref);
+    final seenIds = seen ?? const <String>{};
+    final unseen = !ready
+        ? const <String>[]
+        : [
+            for (final id in matchIds)
+              if (!seenIds.contains(id)) id,
+          ];
+    if (_segment != TenantLikeSegment.liked) {
+      _bannerIds = const [];
+    } else if (!_graphLoading(ref) && ready) {
+      _bannerIds = List<String>.of(unseen);
+    }
     final liked = _likedCount(ref);
     final matched = _matchCount(ref);
     return MinTouchScope(
@@ -97,6 +148,11 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                   TenantLikeSegment.matches => 1,
                 },
                 onSelected: (index) {
+                  final openingMatches =
+                      index == 1 && _segment != TenantLikeSegment.matches;
+                  if (openingMatches) {
+                    _dismissMutualBanner(matchIds);
+                  }
                   setState(() {
                     _segment = index == 1
                         ? TenantLikeSegment.matches
@@ -122,8 +178,11 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
             Expanded(
               child: switch (_segment) {
                 TenantLikeSegment.liked => _LikedPane(
-                  onOpenMatches: () =>
-                      setState(() => _segment = TenantLikeSegment.matches),
+                  unseenMatchIds: unseen,
+                  onOpenMatches: () {
+                    _dismissMutualBanner(unseen);
+                    setState(() => _segment = TenantLikeSegment.matches);
+                  },
                 ),
                 TenantLikeSegment.matches => const _MatchesPane(),
               },
@@ -163,11 +222,23 @@ int _likedCount(WidgetRef ref) {
 }
 
 int _matchCount(WidgetRef ref) {
+  return _mutualMatchIds(ref).length;
+}
+
+/// Ids of mutual matches the banner is about. The same ids the Matches tab
+/// lists, so dismissing one set cannot hide a different set.
+List<String> _mutualMatchIds(WidgetRef ref) {
   final graph = _liveGraph(ref);
   if (graph != null) {
-    return graph.activeMatches(ref.watch(feedCityProvider)).length;
+    return [
+      for (final pair in graph.activeMatches(ref.watch(feedCityProvider)))
+        pair.id,
+    ];
   }
-  return _realMatches(ref).length + _matchedPeople(ref).length;
+  return [
+    for (final match in _realMatches(ref)) match.matchId,
+    for (final person in _matchedPeople(ref)) person.id,
+  ];
 }
 
 List<Listing> _likedHomes(WidgetRef ref) {
@@ -244,9 +315,10 @@ bool _matchInCity(
 }
 
 class _LikedPane extends ConsumerWidget {
-  const _LikedPane({required this.onOpenMatches});
+  const _LikedPane({required this.onOpenMatches, required this.unseenMatchIds});
 
   final VoidCallback onOpenMatches;
+  final List<String> unseenMatchIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -259,11 +331,11 @@ class _LikedPane extends ConsumerWidget {
         graph: graph,
         city: ref.watch(feedCityProvider),
         onOpenMatches: onOpenMatches,
+        unseenMatchIds: unseenMatchIds,
       );
     }
     final homes = _likedHomes(ref);
     final people = _likedPeople(ref);
-    final matched = _matchCount(ref);
     var popped = false;
     Widget card(Widget child) {
       if (popped) {
@@ -277,18 +349,8 @@ class _LikedPane extends ConsumerWidget {
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (matched > 0) ...[
-          GestureDetector(
-            onTap: onOpenMatches,
-            child: HandoffBanner(
-              text: homiziText(
-                context,
-                '$matched of them liked you back. Start chatting.',
-              ),
-              tone: HandoffTone.caution,
-              icon: Icons.favorite_border,
-            ),
-          ),
+        if (unseenMatchIds.isNotEmpty) ...[
+          _MatchBackBanner(count: unseenMatchIds.length, onTap: onOpenMatches),
           const SizedBox(height: 12),
         ],
         const LikedYouPane(embedded: true),
@@ -482,17 +544,18 @@ class _LiveLikedPane extends ConsumerWidget {
     required this.graph,
     required this.city,
     required this.onOpenMatches,
+    required this.unseenMatchIds,
   });
 
   final SocialSnapshot graph;
   final String city;
   final VoidCallback onOpenMatches;
+  final List<String> unseenMatchIds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final people = graph.outgoingPeople(city);
     final homes = graph.outgoingHomes(city);
-    final matched = graph.activeMatches(city).length;
     // A home owner, PG owner or broker likes tenants, not flatmates.
     final role = ref.watch(currentRoleProvider);
     final flatmateMode = ref.watch(flatmateModeProvider);
@@ -504,18 +567,8 @@ class _LiveLikedPane extends ConsumerWidget {
       key: const Key('tenant-liked-list'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (matched > 0) ...[
-          GestureDetector(
-            onTap: onOpenMatches,
-            child: HandoffBanner(
-              text: homiziText(
-                context,
-                '$matched of them liked you back. Start chatting.',
-              ),
-              tone: HandoffTone.caution,
-              icon: Icons.favorite_border,
-            ),
-          ),
+        if (unseenMatchIds.isNotEmpty) ...[
+          _MatchBackBanner(count: unseenMatchIds.length, onTap: onOpenMatches),
           const SizedBox(height: 12),
         ],
         // People who liked you (and your homes), with Like back.
@@ -701,6 +754,29 @@ class _LiveMatchesPane extends ConsumerWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+class _MatchBackBanner extends StatelessWidget {
+  const _MatchBackBanner({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const Key('likes-match-banner'),
+      onTap: onTap,
+      child: HandoffBanner(
+        text: homiziText(
+          context,
+          '$count of them liked you back. Start chatting.',
+        ),
+        tone: HandoffTone.caution,
+        icon: Icons.favorite_border,
+      ),
     );
   }
 }
