@@ -524,7 +524,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         Text(
                           next == null
                               ? 'Your profile is complete'
-                              : 'Finish your profile',
+                              : 'Profile strength',
                           style: const TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontWeight: FontWeight.w700,
@@ -793,8 +793,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     required VoidCallback onTap,
   }) {
     return Semantics(
+      container: true,
       button: true,
       label: label,
+      excludeSemantics: true,
       child: InkResponse(
         key: key,
         onTap: onTap,
@@ -867,7 +869,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.45,
+            childAspectRatio: 1.6,
             children: [
               for (var i = 0; i < tiles.length; i++)
                 _statTile(tiles[i], snapshot.hasData, i),
@@ -935,12 +937,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ),
                 Image.asset(
                   'assets/images/choice/${tile.picture}.webp',
-                  width: 58,
-                  height: 50,
+                  width: 68,
+                  height: 58,
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
                   errorBuilder: (context, error, stack) =>
-                      const SizedBox(width: 58, height: 50),
+                      const SizedBox(width: 68, height: 58),
                 ),
               ],
             ),
