@@ -158,7 +158,7 @@ class _MatchRingState extends State<MatchRing>
       decoration: BoxDecoration(
         color: HomiziColors.logoOrange,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: const [BoxShadow(color: Color(0xBFF75620), blurRadius: 22)],
+        boxShadow: const [BoxShadow(color: Color(0x59F75620), blurRadius: 12)],
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(13, 7, 10, 7),
@@ -327,8 +327,8 @@ class _GlowEdgePainter extends CustomPainter {
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = const Color(0x2EF75620),
+        ..strokeWidth = 2
+        ..color = const Color(0x14F75620),
     );
     if (fraction <= 0) return;
     final metric = path.computeMetrics().first;
@@ -337,18 +337,19 @@ class _GlowEdgePainter extends CustomPainter {
       lit,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 10
+        ..strokeWidth = 6
         ..strokeCap = StrokeCap.round
-        ..color = HomiziColors.logoOrange.withValues(alpha: 0.45 * halo)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+        ..color = HomiziColors.logoOrange.withValues(alpha: 0.2 * halo)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
     canvas.drawPath(
       lit,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
+        ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
-        ..color = HomiziColors.logoOrange,
+        // A soft peach line, lighter than the brand orange (Dec 19).
+        ..color = const Color(0xD9FF9A70),
     );
   }
 

@@ -79,10 +79,10 @@ void main() {
     expect(icon.color, HomiziColors.ink);
   });
 
-  testWidgets('Home opens on All with the HOMIZI banner', (tester) async {
+  testWidgets('Home has the HOMIZI banner and no All tile', (tester) async {
     await _pump(tester);
     expect(find.byKey(const Key('home-tagline-banner')), findsOneWidget);
-    expect(find.byKey(const Key('home-kit-kind-all')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-kind-all')), findsNothing);
     expect(find.text('Top matches for you'), findsOneWidget);
     await tester.tap(find.byKey(const Key('home-kit-kind-pgs')));
     await tester.pump(const Duration(milliseconds: 300));
