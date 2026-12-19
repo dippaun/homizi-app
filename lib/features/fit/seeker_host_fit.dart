@@ -8,6 +8,7 @@ import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/fit/why_this_match_sheet.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -130,6 +131,12 @@ class ChatFitBadge extends ConsumerWidget {
             ? null
             : () => showWhyThisMatch(context, asHost.result),
       );
+    }
+    final role = ref.watch(currentRoleProvider);
+    if (role == HomiziRole.host || role == HomiziRole.broker) {
+      // A host or broker is scored only against their own published homes.
+      // Their own flatmate or listing fit would show a stray ~0% here.
+      return const SizedBox.shrink();
     }
     if (isUuid(listing)) {
       return ListingFitBadge(

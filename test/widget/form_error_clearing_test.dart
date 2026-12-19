@@ -91,6 +91,11 @@ class _NoRentDraft extends ListingDraftController {
   ListingDraft build() => _bandraDraft().copyWith(rentText: '');
 }
 
+class _NoAreaDraft extends ListingDraftController {
+  @override
+  ListingDraft build() => _bandraDraft().copyWith(areaText: '');
+}
+
 class _TwoRoomPhotosDraft extends ListingDraftController {
   @override
   ListingDraft build() => _bandraDraft().copyWith(
@@ -313,5 +318,42 @@ void main() {
     await tester.tap(find.byKey(const Key('broker-city-Mumbai')));
     await tester.pump();
     expect(errors, findsNothing);
+  });
+
+  testWidgets('the post flow drops its missing-area line once area is typed', (
+    tester,
+  ) async {
+    tall(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(_liveConfig),
+          listingDraftProvider.overrideWith(_NoAreaDraft.new),
+          inventoryGatewayProvider.overrideWith(
+            (ref) => DemoInventoryGateway(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: const ListingEditorScreen(postFlow: true),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    const noArea = 'Enter the total area in sq ft.';
+    for (var i = 0; i < 3 && find.text(noArea).evaluate().isEmpty; i++) {
+      await tester.tap(find.byKey(const Key('post-owner-continue')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(noArea), findsOneWidget);
+
+    final area = find.descendant(
+      of: find.byKey(const Key('listing-area')),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(area, '1050');
+    await tester.pumpAndSettle();
+    expect(find.text(noArea), findsNothing);
   });
 }
