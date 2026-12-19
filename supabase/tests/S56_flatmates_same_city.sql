@@ -25,7 +25,7 @@ select tests.get_supabase_uid(v.name), true, true, 'roommate', v.city,
     ('s56_same', 'pune, Maharashtra'),
     ('s56_far', 'Ahmedabad'),
     ('s56_blank', ''),
-    ('s56_nocity', null)
+    ('s56_nocity', '')
   ) as v(name, city);
 
 create temp view s56_ids as
@@ -46,7 +46,7 @@ select ok(not exists (select 1 from jsonb_array_elements(public.list_roommate_se
 select ok(not exists (select 1 from jsonb_array_elements(public.list_roommate_seekers()) e join s56_ids i on i.id = e ->> 'user_id' where i.name = 's56_blank'), 'a flatmate with a blank city is not listed for a viewer with a city');
 reset role;
 
--- A viewer with no city still sees everyone.
+-- A viewer with no city (a blank city counts as none) still sees everyone.
 select tests.authenticate_as('s56_nocity');
 set local role authenticated;
 select ok(exists (select 1 from jsonb_array_elements(public.list_roommate_seekers()) e join s56_ids i on i.id = e ->> 'user_id' where i.name = 's56_far'), 'a viewer with no city sees other cities');
