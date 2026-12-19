@@ -115,7 +115,11 @@ class _RoleOnboardingScreenState extends ConsumerState<RoleOnboardingScreen> {
             _RoleCard(
               option: option,
               selected: _selected == option.wire,
-              onTap: () => setState(() => _selected = option.wire),
+              onTap: () => setState(() {
+                _selected = option.wire;
+                // A different pick: the last save error no longer applies.
+                _error = null;
+              }),
             ),
             const SizedBox(height: 12),
           ],

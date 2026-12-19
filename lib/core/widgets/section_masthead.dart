@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/widgets/homizi_tab_header.dart';
 
-/// Centred Homizi wordmark.
+/// Centred HOMIZI wordmark.
 ///
 /// [leading] is a back control when the screen was opened above a tab.
 /// The side slots stay equal so the wordmark stays centred.

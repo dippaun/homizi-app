@@ -240,7 +240,7 @@ void main() {
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
     expect(find.text('What brings you here?'), findsNothing);
-    expect(find.text('Welcome to Homizi'), findsNothing);
+    expect(find.text('Welcome to HOMIZI'), findsNothing);
   });
 
   testWidgets('a new account with no saved role sees onboarding', (
@@ -288,7 +288,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Welcome to Homizi'), findsOneWidget);
+    expect(find.text('Welcome to HOMIZI'), findsOneWidget);
     expect(find.text('What brings you here?'), findsOneWidget);
     expect(find.text('2 of 7'), findsNothing);
     expect(find.byKey(const Key('home-screen')), findsNothing);

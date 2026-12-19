@@ -205,7 +205,7 @@ String _summary(ListingDraft draft) {
   ].join(', ');
   final building = draft.buildingName.trim();
   final where = building.isEmpty ? place : '$building, $place';
-  return 'Listed on Homizi. $where. Rent, rules, and nearby places are declared by the host.';
+  return 'Listed on HOMIZI. $where. Rent, rules, and nearby places are declared by the host.';
 }
 
 int _bedrooms(String configuration) => switch (configuration) {

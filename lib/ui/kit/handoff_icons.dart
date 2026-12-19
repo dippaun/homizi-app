@@ -102,7 +102,7 @@ abstract final class HandoffIcons {
 
   /// BrokerBriefs.html
   static const family =
-      r'''<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#5B3CC4" fill="none" stroke="#5B3CC4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3 20 C3 14 11 14 11 18 M13 18 C13 14 21 14 21 20"/></svg>''';
+      r'''<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="flex:none;color:#171A21" fill="none" stroke="#171A21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3 20 C3 14 11 14 11 18 M13 18 C13 14 21 14 21 20"/></svg>''';
 
   /// BrokerChats.html
   static const phone =
@@ -182,7 +182,7 @@ abstract final class HandoffIcons {
 
   /// Finder.html
   static const mark13 =
-      r'''<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15 L12 8 L19 15" fill="none" stroke="#5B3CC4" stroke-width="2.6" stroke-linecap="round"></path></svg>''';
+      r'''<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15 L12 8 L19 15" fill="none" stroke="#171A21" stroke-width="2.6" stroke-linecap="round"></path></svg>''';
 
   /// Finder.html
   static const mark14 =
@@ -218,7 +218,7 @@ abstract final class HandoffIcons {
 
   /// Inbox.html
   static const typingShort =
-      r'''<svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><circle class="d1" cx="4" cy="4" r="2.4" fill="#5B3CC4"></circle><circle class="d2" cx="11" cy="4" r="2.4" fill="#5B3CC4"></circle><circle class="d3" cx="18" cy="4" r="2.4" fill="#5B3CC4"></circle></svg>''';
+      r'''<svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><circle class="d1" cx="4" cy="4" r="2.4" fill="#171A21"></circle><circle class="d2" cx="11" cy="4" r="2.4" fill="#171A21"></circle><circle class="d3" cx="18" cy="4" r="2.4" fill="#171A21"></circle></svg>''';
 
   /// Inbox.html
   static const mark19 =
@@ -246,7 +246,7 @@ abstract final class HandoffIcons {
 
   /// Listing.html
   static const commuteMap =
-      r'''<svg width="100%" height="200" viewBox="0 0 330 200" role="img" aria-label="Map showing this home, your office and nearby places" style="display:block"> <rect width="330" height="200" fill="#EEF2EC"></rect> <rect x="190" y="110" width="140" height="90" fill="#DDEBD5"></rect> <path d="M-10 54 C 80 36, 170 110, 340 74 M40 -10 C 58 80, 40 150, 76 210 M226 -10 C 244 80, 282 140, 254 210 M-10 176 C 110 156, 214 196, 340 166" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"></path> <path d="M78 150 C 140 70, 230 160, 292 66" fill="none" stroke="#D63E12" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 7"></path> <circle class="pulse" cx="78" cy="150" r="18" fill="#D63E12" fill-opacity=".3"></circle> <circle cx="78" cy="150" r="9" fill="#D63E12" stroke="#FFFFFF" stroke-width="3"></circle> <circle cx="292" cy="66" r="9" fill="#5B3CC4" stroke="#FFFFFF" stroke-width="3"></circle> <circle class="go" r="6" fill="#171A21" stroke="#FFFFFF" stroke-width="2"></circle> <rect x="40" y="166" width="76" height="22" rx="6" fill="#FFFFFF"></rect><text x="78" y="181" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#9A3412">This home</text> <rect x="250" y="34" width="80" height="22" rx="6" fill="#FFFFFF"></rect><text x="290" y="49" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#5B3CC4">Your office</text> </svg>''';
+      r'''<svg width="100%" height="200" viewBox="0 0 330 200" role="img" aria-label="Map showing this home, your office and nearby places" style="display:block"> <rect width="330" height="200" fill="#EEF2EC"></rect> <rect x="190" y="110" width="140" height="90" fill="#DDEBD5"></rect> <path d="M-10 54 C 80 36, 170 110, 340 74 M40 -10 C 58 80, 40 150, 76 210 M226 -10 C 244 80, 282 140, 254 210 M-10 176 C 110 156, 214 196, 340 166" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"></path> <path d="M78 150 C 140 70, 230 160, 292 66" fill="none" stroke="#D63E12" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 7"></path> <circle class="pulse" cx="78" cy="150" r="18" fill="#D63E12" fill-opacity=".3"></circle> <circle cx="78" cy="150" r="9" fill="#D63E12" stroke="#FFFFFF" stroke-width="3"></circle> <circle cx="292" cy="66" r="9" fill="#171A21" stroke="#FFFFFF" stroke-width="3"></circle> <circle class="go" r="6" fill="#171A21" stroke="#FFFFFF" stroke-width="2"></circle> <rect x="40" y="166" width="76" height="22" rx="6" fill="#FFFFFF"></rect><text x="78" y="181" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#9A3412">This home</text> <rect x="250" y="34" width="80" height="22" rx="6" fill="#FFFFFF"></rect><text x="290" y="49" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#171A21">Your office</text> </svg>''';
 
   /// Listing.html
   static const mark21 =
@@ -302,7 +302,7 @@ abstract final class HandoffIcons {
 
   /// MyProfileStory.html
   static const storyMap =
-      r'''<svg class="up2" width="320" height="130" viewBox="0 0 310 120" aria-hidden="true" style="margin-top:24px;display:block"> <path d="M20 60 C 100 0, 200 120, 290 40" fill="none" stroke="#3A4660" stroke-width="6" stroke-linecap="round"></path> <path d="M20 60 C 100 0, 200 120, 290 40" fill="none" stroke="#F47B0B" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 9"></path> <circle cx="20" cy="60" r="9" fill="#FFD20A"></circle><circle cx="290" cy="40" r="9" fill="#6A3DE8"></circle><circle class="go" r="8" fill="#F75620" stroke="#FFFFFF" stroke-width="3"></circle> </svg>''';
+      r'''<svg class="up2" width="320" height="130" viewBox="0 0 310 120" aria-hidden="true" style="margin-top:24px;display:block"> <path d="M20 60 C 100 0, 200 120, 290 40" fill="none" stroke="#3A4660" stroke-width="6" stroke-linecap="round"></path> <path d="M20 60 C 100 0, 200 120, 290 40" fill="none" stroke="#F47B0B" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 9"></path> <circle cx="20" cy="60" r="9" fill="#FFD20A"></circle><circle cx="290" cy="40" r="9" fill="#F75620"></circle><circle class="go" r="8" fill="#F75620" stroke="#FFFFFF" stroke-width="3"></circle> </svg>''';
 
   /// MyProfileStory.html
   static const mark26 =
@@ -326,7 +326,7 @@ abstract final class HandoffIcons {
 
   /// Nearby.html
   static const areaMap =
-      r'''<svg width="390" height="200" viewBox="0 0 390 200" role="img" aria-label="Map of places around the home"> <path d="M-10 60 C 90 40, 170 120, 400 80 M60 -10 C 80 80, 60 150, 100 210 M260 -10 C 280 80, 320 140, 290 210" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"></path> <path class="sweep" d="M195 100 L195 10 A90 90 0 0 1 273 55 Z" fill="#D63E12" fill-opacity=".14"></path> <circle cx="195" cy="100" r="9" fill="#D63E12" stroke="#FFFFFF" stroke-width="3"></circle> <circle cx="240" cy="70" r="7" fill="#14632F"></circle><circle cx="140" cy="140" r="7" fill="#5B3CC4"></circle><circle cx="290" cy="150" r="7" fill="#B42318"></circle><circle cx="120" cy="60" r="7" fill="#171A21"></circle> </svg>''';
+      r'''<svg width="390" height="200" viewBox="0 0 390 200" role="img" aria-label="Map of places around the home"> <path d="M-10 60 C 90 40, 170 120, 400 80 M60 -10 C 80 80, 60 150, 100 210 M260 -10 C 280 80, 320 140, 290 210" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"></path> <path class="sweep" d="M195 100 L195 10 A90 90 0 0 1 273 55 Z" fill="#D63E12" fill-opacity=".14"></path> <circle cx="195" cy="100" r="9" fill="#D63E12" stroke="#FFFFFF" stroke-width="3"></circle> <circle cx="240" cy="70" r="7" fill="#14632F"></circle><circle cx="140" cy="140" r="7" fill="#171A21"></circle><circle cx="290" cy="150" r="7" fill="#B42318"></circle><circle cx="120" cy="60" r="7" fill="#171A21"></circle> </svg>''';
 
   /// Office.html
   static const officeMap =

@@ -194,7 +194,7 @@ class SignInContinuePage extends ConsumerWidget {
                 Text(
                   homiziText(
                     context,
-                    'Chats, saved homes, and your profile stay on your account. After you sign in, Homizi brings you back here.',
+                    'Chats, saved homes, and your profile stay on your account. After you sign in, HOMIZI brings you back here.',
                   ),
                   textAlign: TextAlign.center,
                   style: text.bodyLarge?.copyWith(

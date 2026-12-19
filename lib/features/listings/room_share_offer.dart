@@ -218,7 +218,7 @@ class _EstimateCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF1E4), Color(0xFFF3ECFF)],
+          colors: [Color(0xFFFFF1E4), HomiziColors.primaryTint],
         ),
         border: Border.all(color: HomiziColors.logoOrange),
       ),
@@ -277,7 +277,7 @@ class _Quote extends StatelessWidget {
         CircleAvatar(
           radius: 16,
           backgroundColor: HomiziColors.white,
-          child: Icon(icon, size: 18, color: HomiziColors.homiziPurple),
+          child: Icon(icon, size: 18, color: HomiziColors.logoOrange),
         ),
         const SizedBox(width: 10),
         Expanded(

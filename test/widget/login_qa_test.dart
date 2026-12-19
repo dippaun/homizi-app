@@ -198,7 +198,7 @@ void main() {
     final calls = await _pumpStagingLogin(tester);
     await tester.enterText(
       find.byKey(const Key('contact-field')),
-      'QA+Screen-1@Homizi.in',
+      'QA+Screen-1@HOMIZI.in',
     );
     await tester.ensureVisible(find.byKey(const Key('send-code')));
     await tester.tap(find.byKey(const Key('send-code')));
@@ -244,7 +244,7 @@ void main() {
     final calls = await _pumpStagingLogin(tester);
     await tester.enterText(
       find.byKey(const Key('contact-field')),
-      'Test2@Homizi.in',
+      'Test2@HOMIZI.in',
     );
     await tester.ensureVisible(find.byKey(const Key('send-code')));
     await tester.tap(find.byKey(const Key('send-code')));

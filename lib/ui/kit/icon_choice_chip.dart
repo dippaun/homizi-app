@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
@@ -31,13 +30,12 @@ class IconChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final post = FlowAccentScope.active(context);
-    final color = post ? HomiziColors.homiziPurple : HomiziColors.logoOrange;
+    const color = HomiziColors.logoOrange;
     // Picked chips are filled with white text and icon (UI kit, Dec 2026).
-    final wash = post ? HomiziColors.homiziPurple : HomiziColors.primary;
+    const wash = HomiziColors.primary;
     final glyph = icon ?? iconForChoice(_labelText(label));
     // The "Yes" glyph is a filled disc with a tick. Tinted one colour it
-    // becomes a solid purple dot, which reads as "selected" even when the
+    // becomes a solid orange dot, which reads as "selected" even when the
     // chip is not. Unselected, show a plain outline circle instead.
     final photo = choicePhotoAsset(_labelText(label), group: group);
     final glyphAvatar = !selected && glyph == RealLifeIcons.yes

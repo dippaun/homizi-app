@@ -187,7 +187,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Why Homizi'), findsNothing);
+    expect(find.text('Why HOMIZI'), findsNothing);
     expect(find.text('Explore rentals'), findsNothing);
     expect(find.byKey(const Key('home-rentals')), findsNothing);
     expect(find.byKey(const Key('home-see-all')), findsNothing);

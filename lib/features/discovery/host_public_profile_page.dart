@@ -239,7 +239,7 @@ class _HostProfileViewState extends ConsumerState<_HostProfileView> {
           content: Text(
             homiziText(
               context,
-              '${story.name}\n$place\n\nThis stays inside Homizi. Phone and email are not included.',
+              '${story.name}\n$place\n\nThis stays inside HOMIZI. Phone and email are not included.',
             ),
             style: const TextStyle(color: HomiziColors.ink, height: 1.35),
           ),

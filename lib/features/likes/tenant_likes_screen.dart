@@ -298,7 +298,7 @@ class _LikedPane extends ConsumerWidget {
           title: 'Roommates',
           count: people.length,
           tint: HomiziColors.field,
-          accent: HomiziColors.homiziPurple,
+          accent: HomiziColors.ink,
           emptyLine:
               'No roommate likes yet. People you mark Interested show up here.',
           children: [
@@ -395,7 +395,7 @@ class _MatchesPane extends ConsumerWidget {
           title: 'Roommates',
           count: people.length,
           tint: HomiziColors.field,
-          accent: HomiziColors.homiziPurple,
+          accent: HomiziColors.ink,
           emptyLine:
               'No roommate matches yet. A match appears when you are both interested.',
           children: [
@@ -528,7 +528,7 @@ class _LiveLikedPane extends ConsumerWidget {
           title: asLister ? 'Tenants' : 'Roommates',
           count: people.length,
           tint: HomiziColors.field,
-          accent: HomiziColors.homiziPurple,
+          accent: HomiziColors.ink,
           emptyLine: asLister
               ? 'No tenant likes yet. Tenants you like show up here.'
               : 'No roommate likes yet. People you mark Interested show up here.',
@@ -608,7 +608,7 @@ class _LiveMatchesPane extends ConsumerWidget {
           title: 'Roommates',
           count: people.length,
           tint: HomiziColors.field,
-          accent: HomiziColors.homiziPurple,
+          accent: HomiziColors.ink,
           emptyLine:
               'No roommate matches yet. A match appears when you are both interested.',
           children: [

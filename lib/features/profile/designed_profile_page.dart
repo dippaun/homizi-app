@@ -921,6 +921,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         return const SizedBox.shrink();
       }
       final asHost = host.asData?.value;
+      if (asHost != null && !asHost.result.hasScore) {
+        // The owner's homes are not in this seeker's city: the database has
+        // no score, so none is shown (never a 0% stand-in).
+        return const SizedBox.shrink();
+      }
       if (asHost != null && asHost.result.hasScore) {
         if ((asHost.result.score ?? 0) > 0 ||
             asHost.result.factors.isNotEmpty) {

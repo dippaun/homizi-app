@@ -19,13 +19,28 @@ class SupabaseOwnerGateway implements OwnerGateway {
 
   @override
   Future<List<OwnerListing>> myListings() async {
-    _requireUser();
+    final user = _requireUser();
     final raw = await _guard(() => _client.rpc<dynamic>('list_my_listings'));
     final body = _map(raw);
     if (body['ok'] != true) {
       throw OwnerFailure(ownerActionError(body['error']));
     }
-    return ownerListingsFromPayload(body);
+    final rows = ownerListingsFromPayload(body);
+    if (rows.isEmpty) {
+      return rows;
+    }
+    // list_my_listings does not send property_type, so the PG tab could not
+    // tell a PG from a flat. The host's own rows are readable (RLS); when
+    // that read fails the RPC rows are returned unchanged.
+    try {
+      final types = await _client
+          .from('properties')
+          .select('id, property_type')
+          .eq('host_user_id', user.id);
+      return ownerListingsWithTypes(rows, types);
+    } on Object {
+      return rows;
+    }
   }
 
   @override

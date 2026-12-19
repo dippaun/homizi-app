@@ -239,7 +239,7 @@ class _MutualBody extends ConsumerWidget {
                 child: Text(
                   homiziText(
                     context,
-                    'Chat inside Homizi. Contact stays hidden until you both share.',
+                    'Chat inside HOMIZI. Contact stays hidden until you both share.',
                   ),
                   style: handoffLabel.copyWith(
                     color: HomiziColors.roommate,

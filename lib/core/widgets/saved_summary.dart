@@ -370,7 +370,7 @@ class _SavedTile extends StatelessWidget {
   const pairs = <(Color, Color)>[
     (HomiziColors.accentWash, HomiziColors.logoOrange),
     (HomiziColors.successWash, HomiziColors.success),
-    (HomiziColors.homiziLavender, HomiziColors.homiziPurple),
+    (HomiziColors.field, HomiziColors.ink),
     (Color(0xFFFFF1E8), HomiziColors.brandDeepOrange),
   ];
   return pairs[index % pairs.length];

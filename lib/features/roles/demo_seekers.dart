@@ -424,7 +424,7 @@ SeekerMatchPage demoSeekerPage() {
             moveInDate: seed.moveIn,
           ),
         ),
-  ]..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+  ]..sort((a, b) => (b.matchPercent ?? 0).compareTo(a.matchPercent ?? 0));
   return SeekerMatchPage(seekers: visible, basis: demoMatchBasis);
 }
 

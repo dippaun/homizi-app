@@ -114,7 +114,7 @@ class PlaceAutocompleteField extends ConsumerStatefulWidget {
   /// Bias suggestions around this point (current spot or the picked city).
   final GeoFix? biasPoint;
 
-  /// Localities already known to Homizi. Shown while typing, together with
+  /// Localities already known to HOMIZI. Shown while typing, together with
   /// Google suggestions when a maps key is present.
   final List<PlaceSuggestion> nearbyLocalities;
 

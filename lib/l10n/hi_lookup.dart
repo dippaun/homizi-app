@@ -358,8 +358,8 @@ const hiByEnglish = <String, String>{
   'Conversations': 'बातचीत',
   'Today': 'आज',
   'Yesterday': 'कल',
-  'Messages stay on Homizi. A phone number, an email, or a WhatsApp link is not sent.':
-      'संदेश Homizi पर रहते हैं। फ़ोन नंबर, ईमेल, या WhatsApp लिंक नहीं भेजा जाता।',
+  'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.':
+      'संदेश HOMIZI पर रहते हैं। फ़ोन नंबर, ईमेल, या WhatsApp लिंक नहीं भेजा जाता।',
   'No chats yet': 'अभी कोई चैट नहीं',
   'No conversations match that search.': 'इस खोज से कोई बातचीत नहीं मिली।',
   'A chat opens after you and someone else both agree. Phone numbers stay out of it.':

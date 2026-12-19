@@ -26,13 +26,6 @@ abstract final class HomiziColors {
   /// White text is not used on this colour.
   static const Color logoOrange = Color(0xFFF75620);
 
-  /// Post Property flow only. Blended with [logoOrange] on primary buttons
-  /// and heroes in that flow. The rest of the app does not use it.
-  static const Color homiziPurple = Color(0xFF6A3DE8);
-
-  /// Light lavender surface for selected cards and chips in Post Property.
-  static const Color homiziLavender = Color(0xFFF3EEFF);
-
   static const Color white = Color(0xFFFFFFFF);
   static const Color surface = white;
 
@@ -69,7 +62,7 @@ abstract final class HomiziColors {
   static const Color successWash = Color(0xFFE9F6EE);
 
   /// Roommates and privacy notes.
-  static const Color roommate = Color(0xFF5B3CC4);
+  static const Color roommate = ink;
   static const Color roommateWash = field;
 
   /// Caution notes.

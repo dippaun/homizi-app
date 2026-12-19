@@ -106,7 +106,7 @@ class HomiziErrorFallback extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'The rest of Homizi is still here. Try this part again.',
+                  'The rest of HOMIZI is still here. Try this part again.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: HomiziColors.inkSoft, height: 1.35),
                 ),

@@ -12,14 +12,18 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
-/// The PG rows of the owner's own listings, drafts included. Rows whose type
-/// the server did not send stay: a PG owner's listings are their PGs.
+/// The PG rows of the owner's own listings, drafts included. Only when no
+/// row carries a type at all (the server sent none) are all rows kept, since a
+/// PG owner's listings are then assumed to be their PGs.
 List<OwnerListing> pgListingsOnly(List<OwnerListing> rows) {
+  final anyTyped = rows.any((row) => row.propertyType.trim().isNotEmpty);
+  if (!anyTyped) {
+    return rows;
+  }
   return [
     for (final row in rows)
-      if (row.propertyType.isEmpty ||
-          row.propertyType == 'pg' ||
-          row.propertyType == posterPg)
+      if (row.propertyType.trim() == 'pg' ||
+          row.propertyType.trim() == posterPg)
         row,
   ];
 }
@@ -222,7 +226,7 @@ class _PgLink extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(icon, color: HomiziColors.homiziPurple),
+                Icon(icon, color: HomiziColors.logoOrange),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

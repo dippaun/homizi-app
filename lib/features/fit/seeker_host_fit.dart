@@ -28,6 +28,8 @@ class SeekerHostFit {
 }
 
 /// Null when the viewer has no home the seeker could be scored against.
+/// When the viewer has homes but the database has no real score for the
+/// seeker ([isHostFitFiller]), the result has no score (`hasScore` false).
 final seekerHostFitProvider = FutureProvider.family<SeekerHostFit?, String>((
   ref,
   userId,
@@ -42,27 +44,54 @@ final seekerHostFitProvider = FutureProvider.family<SeekerHostFit?, String>((
   }
   try {
     final rows = await seekerFitRows(Supabase.instance.client, [userId]);
-    for (final row in rows) {
-      final listing = '${row['listing_id'] ?? ''}';
-      final score = row['score'];
-      if ('${row['user_id']}' != userId || !isUuid(listing) || score is! num) {
-        continue;
-      }
-      final result = fitResultFromRow(row, kind: 'seeker');
-      if (result == null) {
-        continue;
-      }
-      return SeekerHostFit(
-        listingId: listing,
-        listingTitle: '${row['listing_title'] ?? ''}',
-        result: result,
-      );
-    }
-    return null;
+    return seekerHostFitFromRows(rows, userId);
   } on Object {
     return null;
   }
 });
+
+/// [userId]'s row from [seekerFitRows] as a [SeekerHostFit]. The database's
+/// 0% stand-in ([isHostFitFiller]: the host has homes, none in the seeker's
+/// city) comes back with no score, so nothing shows it as 0% and the chat
+/// does not fall back to another kind of score. Null when there is no row.
+SeekerHostFit? seekerHostFitFromRows(
+  Iterable<Map<dynamic, dynamic>> rows,
+  String userId,
+) {
+  for (final row in rows) {
+    final listing = '${row['listing_id'] ?? ''}';
+    final score = row['score'];
+    if ('${row['user_id']}' != userId || !isUuid(listing) || score is! num) {
+      continue;
+    }
+    final title = '${row['listing_title'] ?? ''}';
+    if (isHostFitFiller(row)) {
+      return SeekerHostFit(
+        listingId: listing,
+        listingTitle: title,
+        result: FitResult(
+          id: listing,
+          kind: 'seeker',
+          score: null,
+          band: 'unknown',
+          estimated: false,
+          missesMust: false,
+          factors: const [],
+        ),
+      );
+    }
+    final result = fitResultFromRow(row, kind: 'seeker');
+    if (result == null) {
+      continue;
+    }
+    return SeekerHostFit(
+      listingId: listing,
+      listingTitle: title,
+      result: result,
+    );
+  }
+  return null;
+}
 
 /// The chat header score. For the owner of [listingId] it is the seeker's
 /// score on that home, the same number the seeker sees. Otherwise it is the
@@ -87,9 +116,12 @@ class ChatFitBadge extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final asHost = host.asData?.value;
-    if (asHost != null &&
-        asHost.result.hasScore &&
-        (listing.isEmpty || listing == asHost.listingId)) {
+    if (asHost != null && !asHost.result.hasScore) {
+      // The viewer hosts homes, none in this seeker's city: no score, and no
+      // 0% badge. The Tenant briefs card shows no percent either.
+      return const SizedBox.shrink();
+    }
+    if (asHost != null && (listing.isEmpty || listing == asHost.listingId)) {
       return MatchBadge(
         fit: asHost.result,
         compact: true,

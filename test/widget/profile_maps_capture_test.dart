@@ -155,7 +155,7 @@ void main() {
         birthDay: 12,
         gender: 'Man',
         occupation: 'Business',
-        companyName: 'Homizi',
+        companyName: 'HOMIZI',
         city: 'Ahmedabad',
         languages: ['English', 'Gujarati'],
         mobileVerified: true,
