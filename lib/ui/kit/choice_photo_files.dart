@@ -3,6 +3,10 @@
 /// A test checks this list against the folder, so add a slug here when you
 /// add its `<slug>.webp`.
 const Set<String> choicePhotoFiles = {
+  'bhk_1',
+  'bhk_1rk',
+  'bhk_2',
+  'bhk_3',
   'bhk_4',
   'clean_help',
   'clean_myself',
@@ -23,6 +27,8 @@ const Set<String> choicePhotoFiles = {
   'guests_often',
   'guests_rare',
   'guests_sometimes',
+  'home_house',
+  'home_shared_room',
   'job_business',
   'job_freelance',
   'job_homemaker',
@@ -51,6 +57,7 @@ const Set<String> choicePhotoFiles = {
   'tidy_average',
   'tidy_relaxed',
   'tidy_very',
+  'unfurnished',
   'who_couple',
   'who_family',
   'who_friends',
