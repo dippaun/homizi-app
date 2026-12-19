@@ -208,6 +208,9 @@ void main() {
       find.byKey(const Key('chat-thread-11111111-1111-4111-8111-111111111111')),
       findsOneWidget,
     );
+    // The flatmate match line asks the rules engine for a score; let that
+    // zero-delay batch run before the test ends.
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }
 
