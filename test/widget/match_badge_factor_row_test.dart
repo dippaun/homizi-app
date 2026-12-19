@@ -33,49 +33,20 @@ void main() {
     expect(factorLabel('language'), 'Language');
   });
 
-  test('learned captions follow the multiplier', () {
-    expect(
-      const FitFactor(
-        key: 'budget',
-        label: 'Budget',
-        mine: '₹15,000',
-        theirs: '₹12,000',
-        state: 'full',
-        must: false,
-        inferred: false,
-        learned: 1.3,
-        weight: 10,
-      ).learnedLine,
-      'Matters more to you, going by what you like',
+  test('the learned multiplier is kept as data only', () {
+    const more = FitFactor(
+      key: 'budget',
+      label: 'Budget',
+      mine: '₹15,000',
+      theirs: '₹12,000',
+      state: 'full',
+      must: false,
+      inferred: false,
+      learned: 1.3,
+      weight: 10,
     );
-    expect(
-      const FitFactor(
-        key: 'pets',
-        label: 'Pets',
-        mine: 'No pets',
-        theirs: 'Has a dog',
-        state: 'miss',
-        must: false,
-        inferred: false,
-        learned: 0.7,
-        weight: 4,
-      ).learnedLine,
-      "Matters a little less to you, going by what you've passed on",
-    );
-    expect(
-      const FitFactor(
-        key: 'food',
-        label: 'Food',
-        mine: 'Veg',
-        theirs: 'Veg',
-        state: 'full',
-        must: false,
-        inferred: false,
-        learned: 1,
-        weight: 6,
-      ).learnedLine,
-      isNull,
-    );
+    expect(more.countsMore, isTrue);
+    expect(more.countsLess, isFalse);
   });
 
   test('a flat_fit row keeps the server score, band, and factor order', () {
@@ -112,10 +83,7 @@ void main() {
     expect(fit.bandLabel, 'Good match');
     expect(fit.factors.first.key, 'budget');
     expect(fit.factors.first.must, isTrue);
-    expect(
-      fit.factors.first.learnedLine,
-      'Matters more to you, going by what you like',
-    );
+    expect(fit.factors.first.learned, 1.3);
   });
 
   testWidgets(
@@ -144,66 +112,71 @@ void main() {
     },
   );
 
-  testWidgets('FactorRow maps state, must-have, assumed, and learned lines', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: HomiziTheme.light(),
-        home: Scaffold(
-          body: Column(
-            children: [
-              FactorRow(
-                factor: FitFactor(
-                  key: 'budget',
-                  label: factorLabel('budget'),
-                  mine: '₹15,000 – ₹25,000',
-                  theirs: '₹18,000',
-                  state: 'full',
-                  must: true,
-                  inferred: false,
-                  learned: 1.3,
-                  weight: 26,
+  testWidgets(
+    'FactorRow maps state, must-have, assumed, and no learned lines',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: HomiziTheme.light(),
+          home: Scaffold(
+            body: Column(
+              children: [
+                FactorRow(
+                  factor: FitFactor(
+                    key: 'budget',
+                    label: factorLabel('budget'),
+                    mine: '₹15,000 – ₹25,000',
+                    theirs: '₹18,000',
+                    state: 'full',
+                    must: true,
+                    inferred: false,
+                    learned: 1.3,
+                    weight: 26,
+                  ),
                 ),
-              ),
-              FactorRow(
-                factor: FitFactor(
-                  key: 'sleep',
-                  label: factorLabel('sleep'),
-                  mine: 'Not answered',
-                  theirs: 'Not answered',
-                  state: 'gap',
-                  must: false,
-                  inferred: true,
-                  learned: 0.8,
-                  weight: 3,
+                FactorRow(
+                  factor: FitFactor(
+                    key: 'sleep',
+                    label: factorLabel('sleep'),
+                    mine: 'Not answered',
+                    theirs: 'Not answered',
+                    state: 'gap',
+                    must: false,
+                    inferred: true,
+                    learned: 0.8,
+                    weight: 3,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    expect(find.text('Budget'), findsOneWidget);
-    expect(find.text('You want ₹15,000 – ₹25,000'), findsOneWidget);
-    expect(find.text('They have ₹18,000'), findsOneWidget);
-    expect(find.text('Must-have'), findsOneWidget);
-    expect(
-      find.text('Matters more to you, going by what you like'),
-      findsOneWidget,
-    );
-    expect(find.text('Sleep'), findsOneWidget);
-    expect(find.text('Not counted'), findsOneWidget);
-    expect(find.text('Neither side has said yet'), findsOneWidget);
-    expect(
-      find.text('Based on your own habits, since you left this open'),
-      findsOneWidget,
-    );
-    expect(
-      find.text("Matters a little less to you, going by what you've passed on"),
-      findsOneWidget,
-    );
-  });
+      );
+      expect(find.text('Budget'), findsOneWidget);
+      expect(find.text('You want ₹15,000 – ₹25,000'), findsOneWidget);
+      expect(find.text('They have ₹18,000'), findsOneWidget);
+      expect(find.text('Must-have'), findsOneWidget);
+      // Learned ranking is never shown to anyone.
+      expect(
+        find.text('Matters more to you, going by what you like'),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('factor-learned-budget')), findsNothing);
+      expect(find.text('Sleep'), findsOneWidget);
+      expect(find.text('Not counted'), findsOneWidget);
+      expect(find.text('Neither side has said yet'), findsOneWidget);
+      expect(
+        find.text('Based on your own habits, since you left this open'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          "Matters a little less to you, going by what you've passed on",
+        ),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('Why this match sorts factors by weight and hides their wishes', (
     tester,

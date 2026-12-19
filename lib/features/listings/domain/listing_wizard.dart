@@ -193,28 +193,40 @@ String photoSlotTitle(String label) => switch (label) {
 /// corner without one room filling the whole gallery.
 const maxPhotosPerRoom = 6;
 
+/// Rooms whose photo can be the listing cover. The server takes a living,
+/// bedroom, kitchen or bathroom photo as the cover (Hall, Room, Kitchen, WC),
+/// never a balcony or the building exterior.
+const coverPhotoLabels = <String>{'Room', 'Kitchen', 'WC', 'Hall'};
+
+/// True when a photo of this room may be the listing cover.
+bool canBeCoverPhoto(String label) => coverPhotoLabels.contains(label);
+
+/// Rooms a listing must show. A PG may skip the kitchen.
+List<String> requiredPhotoRooms({required bool pg}) =>
+    pg ? const ['Room', 'WC'] : const ['Room', 'Kitchen', 'WC'];
+
 /// Orders photos room by room in [photoSequence] order, puts the chosen cover
-/// first among the Room photos and marks only the very first photo as the
-/// cover. Tenants see the gallery in this order.
+/// (any Room, Kitchen, WC or Hall photo) first and marks only that first photo
+/// as the cover. Tenants see the gallery in this order.
 List<PhotoSlot> arrangeRoomPhotos(List<PhotoSlot> photos) {
   final ordered = <PhotoSlot>[];
   for (final label in photoSequence) {
-    final group = [
-      for (final photo in photos)
-        if (photo.label == label) photo,
-    ];
-    if (label == 'Room') {
-      final cover = group.indexWhere((photo) => photo.isPrimary);
-      if (cover > 0) {
-        group.insert(0, group.removeAt(cover));
+    for (final photo in photos) {
+      if (photo.label == label) {
+        ordered.add(photo);
       }
     }
-    ordered.addAll(group);
   }
   for (final photo in photos) {
     if (!photoSequence.contains(photo.label)) {
       ordered.add(photo);
     }
+  }
+  final cover = ordered.indexWhere(
+    (photo) => photo.isPrimary && canBeCoverPhoto(photo.label),
+  );
+  if (cover > 0) {
+    ordered.insert(0, ordered.removeAt(cover));
   }
   return [
     for (var index = 0; index < ordered.length; index++)
@@ -685,7 +697,7 @@ List<String> wizardGaps(ListingDraft draft) {
       );
     }
   }
-  gaps.addAll(photoSequenceGaps(draft.photos));
+  gaps.addAll(photoSequenceGaps(draft.photos, pg: pg));
   final sharingRent = lowestPgSharingRent(draft.pgJson);
   for (final blocker in draft.persistBlockers()) {
     if (pg && sharingRent != null && blocker.contains('monthly rent')) {
@@ -702,7 +714,10 @@ List<String> wizardGaps(ListingDraft draft) {
   return unique;
 }
 
-List<String> photoSequenceGaps(List<PhotoSlot> allSlots) {
+/// Photo checks before publishing. The cover comes first and may be any
+/// Room, Kitchen, WC or Hall photo; the rest follow [photoSequence]. A PG
+/// ([pg]) needs Room and WC photos, every other listing also a Kitchen.
+List<String> photoSequenceGaps(List<PhotoSlot> allSlots, {bool pg = false}) {
   final gaps = <String>[];
   // An empty placeholder slot is not a photo.
   final photos = [
@@ -713,18 +728,19 @@ List<String> photoSequenceGaps(List<PhotoSlot> allSlots) {
     gaps.add('Add at least 3 photos.');
   }
   if (photos.isEmpty ||
-      photos.first.label != 'Room' ||
+      !canBeCoverPhoto(photos.first.label) ||
       !photos.first.isPrimary) {
-    gaps.add('The first photo must be the room.');
+    gaps.add('Choose a Room, Kitchen, WC or Hall photo as the cover.');
   }
   final labels = [for (final photo in photos) photo.label];
-  for (final required in const ['Room', 'Kitchen', 'WC']) {
+  for (final required in requiredPhotoRooms(pg: pg)) {
     if (!labels.contains(required)) {
       gaps.add('Add a $required photo.');
     }
   }
+  // The cover leads; every photo after it keeps the room order.
   var last = -1;
-  for (final label in labels) {
+  for (final label in labels.skip(1)) {
     final index = photoSequence.indexOf(label);
     if (index < 0 || index < last) {
       gaps.add(

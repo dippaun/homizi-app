@@ -12,6 +12,7 @@ import 'package:homizi/core/widgets/range_field.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/fit/host_fit_reasons.dart';
+import 'package:homizi/features/interest/tenant_card.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_leads_sheet.dart';
@@ -726,7 +727,7 @@ class _InterestedTenantTile extends ConsumerWidget {
         if (person.ageRange != null && person.ageRange!.isNotEmpty)
           HomiziCardChip(person.ageRange!),
         if (person.moveInIso != null && person.moveInIso!.isNotEmpty)
-          HomiziCardChip('Move-in ${person.moveInIso}'),
+          HomiziCardChip(moveInDayLabel(person.moveInIso)),
         for (final tag in person.lifestyle.take(1)) HomiziCardChip(tag),
       ],
       lines: [if (person.about.isNotEmpty) person.about],

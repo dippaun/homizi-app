@@ -4,13 +4,17 @@ import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/registration/plan_stepper.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 
-RegistrationPlan _photoPlan({String state = 'empty', Object? value}) {
+RegistrationPlan _photoPlan({
+  String state = 'empty',
+  Object? value,
+  String? nextKey = 'avatar',
+}) {
   return RegistrationPlan(
     role: 'tenant',
     answered: 1,
     total: 2,
-    nextStep: 'basic',
-    nextKey: 'avatar',
+    nextStep: nextKey == null ? null : 'basic',
+    nextKey: nextKey,
     steps: [
       RegistrationStep(
         key: 'basic',
@@ -62,11 +66,35 @@ void main() {
     expect(find.text('Add a photo later'), findsNothing);
   });
 
-  testWidgets('a required photo blocks Continue until one is added', (
+  testWidgets('no photo: Continue moves on, as the server allows', (
     tester,
   ) async {
-    final plan = _photoPlan();
+    final plan = _photoPlan(nextKey: null);
+    var submits = 0;
+    await _pump(
+      tester,
+      PlanStepper(
+        load: () async => plan,
+        save: (key, value, acceptedDefault) async => plan,
+        submit: () async {
+          submits++;
+          return const [];
+        },
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('plan-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plan-error-avatar')), findsNothing);
+    expect(submits, 1);
+  });
+
+  testWidgets('Skip for now leaves the photo step without a photo', (
+    tester,
+  ) async {
+    final plan = _photoPlan(nextKey: null);
     var saves = 0;
+    var submits = 0;
     await _pump(
       tester,
       PlanStepper(
@@ -75,14 +103,21 @@ void main() {
           saves++;
           return plan;
         },
-        submit: () async => const [],
+        submit: () async {
+          submits++;
+          return const [];
+        },
       ),
     );
 
-    await tester.tap(find.byKey(const Key('plan-continue')));
+    final skip = find.byKey(const Key('plan-photo-skip-avatar'));
+    expect(skip, findsOneWidget);
+    expect(find.text('Skip for now'), findsOneWidget);
+    await tester.tap(skip);
     await tester.pumpAndSettle();
     expect(saves, 0);
-    expect(find.byKey(const Key('plan-error-avatar')), findsOneWidget);
+    expect(submits, 1);
+    expect(find.byKey(const Key('plan-error-avatar')), findsNothing);
   });
 
   testWidgets('a saved photo reads as Change photo', (tester) async {
@@ -101,5 +136,6 @@ void main() {
     );
 
     expect(find.text('Change photo'), findsOneWidget);
+    expect(find.byKey(const Key('plan-photo-skip-avatar')), findsNothing);
   });
 }

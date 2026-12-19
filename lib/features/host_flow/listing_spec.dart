@@ -534,7 +534,8 @@ class ListingTransparencyPage extends StatelessWidget {
 
 /// Owner photos, room by room. Each room in [photoSequence] gets its own
 /// section with every photo taken of it, an Add tile, remove on each photo
-/// and, for the Room, a star that makes that photo the listing cover.
+/// and, for Room, Kitchen, WC and Hall photos, a star that makes that photo
+/// the listing cover. A PG needs Room and WC; other listings also a Kitchen.
 class ListingPhotoBoard extends StatelessWidget {
   const ListingPhotoBoard({
     required this.draft,
@@ -555,6 +556,7 @@ class ListingPhotoBoard extends StatelessWidget {
       for (final photo in draft.photos)
         if (photo.hasImage) photo,
     ];
+    final required = requiredPhotoRooms(pg: isPgDraft(draft));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -568,6 +570,7 @@ class ListingPhotoBoard extends StatelessWidget {
                 if (photo.label == photoSequence[index]) photo,
             ],
             cover: photos.isEmpty ? null : photos.first,
+            needed: required.contains(photoSequence[index]),
             onPick: onPick,
             onRemove: onRemove,
             onCover: onCover,
@@ -578,14 +581,13 @@ class ListingPhotoBoard extends StatelessWidget {
   }
 }
 
-const _requiredRooms = {'Room', 'Kitchen', 'WC'};
-
 class _RoomSection extends StatelessWidget {
   const _RoomSection({
     required this.index,
     required this.label,
     required this.photos,
     required this.cover,
+    required this.needed,
     this.onPick,
     this.onRemove,
     this.onCover,
@@ -595,13 +597,13 @@ class _RoomSection extends StatelessWidget {
   final String label;
   final List<PhotoSlot> photos;
   final PhotoSlot? cover;
+  final bool needed;
   final ValueChanged<String>? onPick;
   final ValueChanged<PhotoSlot>? onRemove;
   final ValueChanged<PhotoSlot>? onCover;
 
   @override
   Widget build(BuildContext context) {
-    final needed = _requiredRooms.contains(label);
     final full = photos.length >= maxPhotosPerRoom;
     final done = photos.isNotEmpty;
     return Container(
@@ -663,7 +665,7 @@ class _RoomSection extends StatelessWidget {
                 _RoomPhoto(
                   photo: photo,
                   isCover: identical(photo, cover),
-                  canCover: label == 'Room',
+                  canCover: canBeCoverPhoto(label),
                   onRemove: onRemove,
                   onCover: onCover,
                 ),

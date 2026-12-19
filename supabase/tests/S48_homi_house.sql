@@ -12,6 +12,8 @@ select tests.authenticate_as('s48_owner');
 create temp table s48 as
 select public.create_homi_house('Kothrud flat', '2bhk', 'Pune', 'Kothrud', 9000) h;
 grant select on s48 to authenticated, anon;
+-- New houses start hidden (20261219120000); the owner shows this one.
+select public.homi_set_listed((select (h ->> 'id')::uuid from s48), true);
 
 select is((select jsonb_array_length(h -> 'rooms') from s48), 5, '2 BHK plan: 2 bedrooms, hall, kitchen, bathroom');
 select is((select (h ->> 'beds_total')::int from s48), 2, 'one bed per bedroom to start');

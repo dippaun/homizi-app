@@ -134,18 +134,6 @@ class FactorRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (factor.learnedLine case final line?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      homiziText(context, line),
-                      key: Key('factor-learned-${factor.key}'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: HomiziColors.brandDeepRed,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
                 if (!gap) ...[
                   const SizedBox(height: 6),
                   AnimatedMatchBar(fraction: fraction, color: tone),

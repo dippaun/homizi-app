@@ -71,6 +71,14 @@ bool isPrivateScreen(String location) {
   return false;
 }
 
+/// Private bottom-bar tabs. Signing in from one of these opens Home.
+const signInTabRoots = {
+  RoutePaths.profile,
+  RoutePaths.matches,
+  RoutePaths.saved,
+  RoutePaths.seekers,
+};
+
 /// Internal path from a `redirect` query. External addresses are ignored.
 String? signInResumeTarget(String? raw) {
   if (raw == null || raw.isEmpty) {
@@ -94,6 +102,12 @@ String? signInResumeTarget(String? raw) {
     return null;
   }
   if (!uri.hasQuery) {
+    // A bare tab is where a guest tapped the bottom bar, not a page they
+    // were reading. Sign-in then opens Home (a tenant who tapped Profile
+    // first used to land on Profile). Deep pages still resume.
+    if (signInTabRoots.contains(path)) {
+      return null;
+    }
     return path;
   }
   return '$path?${uri.query}';

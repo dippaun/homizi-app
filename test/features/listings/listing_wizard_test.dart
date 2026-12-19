@@ -75,7 +75,8 @@ void main() {
 
     // Since #251 (1976b8d) an empty `.slot` placeholder is not a photo, so
     // the order check needs slots that hold an image.
-    final swapped = photoSequenceGaps(const [
+    // A Kitchen cover leads and the rest keep the room order.
+    final kitchenCover = photoSequenceGaps(const [
       PhotoSlot(
         label: 'Kitchen',
         isPrimary: true,
@@ -88,6 +89,21 @@ void main() {
       ),
       PhotoSlot(label: 'WC', isPrimary: false, storagePath: 'owner-1/wc.jpg'),
     ]);
+    expect(kitchenCover, isEmpty);
+
+    final swapped = photoSequenceGaps(const [
+      PhotoSlot(
+        label: 'Room',
+        isPrimary: true,
+        storagePath: 'owner-1/room.jpg',
+      ),
+      PhotoSlot(label: 'WC', isPrimary: false, storagePath: 'owner-1/wc.jpg'),
+      PhotoSlot(
+        label: 'Kitchen',
+        isPrimary: false,
+        storagePath: 'owner-1/kitchen.jpg',
+      ),
+    ]);
     expect(
       swapped,
       contains(
@@ -95,6 +111,30 @@ void main() {
       ),
     );
     expect(swapped, isNot(contains('Add at least 3 photos.')));
+
+    // A balcony or the building exterior can never be the cover.
+    final balconyCover = photoSequenceGaps(const [
+      PhotoSlot(
+        label: 'Balcony',
+        isPrimary: true,
+        storagePath: 'owner-1/balcony.jpg',
+      ),
+      PhotoSlot(
+        label: 'Room',
+        isPrimary: false,
+        storagePath: 'owner-1/room.jpg',
+      ),
+      PhotoSlot(
+        label: 'Kitchen',
+        isPrimary: false,
+        storagePath: 'owner-1/kitchen.jpg',
+      ),
+      PhotoSlot(label: 'WC', isPrimary: false, storagePath: 'owner-1/wc.jpg'),
+    ]);
+    expect(
+      balconyCover,
+      contains('Choose a Room, Kitchen, WC or Hall photo as the cover.'),
+    );
 
     final placeholders = photoSequenceGaps(const [
       PhotoSlot(label: 'Room', isPrimary: true, storagePath: 'x/room.slot'),
@@ -144,7 +184,10 @@ void main() {
     final gaps = wizardGaps(started);
     expect(gaps, contains('Choose a city.'));
     expect(gaps, contains('Add at least 3 photos.'));
-    expect(gaps, contains('The first photo must be the room.'));
+    expect(
+      gaps,
+      contains('Choose a Room, Kitchen, WC or Hall photo as the cover.'),
+    );
   });
 
   test(
@@ -194,5 +237,37 @@ void main() {
       final key = row['feature_key'] as String;
       expect(key.length, inInclusiveRange(1, 40));
     }
+  });
+
+  test('a PG needs Room and WC photos and the Kitchen is optional', () {
+    const noKitchen = [
+      PhotoSlot(label: 'Room', isPrimary: true, storagePath: 'pg/room.jpg'),
+      PhotoSlot(label: 'WC', isPrimary: false, storagePath: 'pg/wc.jpg'),
+      PhotoSlot(label: 'Hall', isPrimary: false, storagePath: 'pg/hall.jpg'),
+    ];
+    expect(photoSequenceGaps(noKitchen, pg: true), isEmpty);
+    expect(photoSequenceGaps(noKitchen), contains('Add a Kitchen photo.'));
+    expect(
+      photoSequenceGaps(const [
+        PhotoSlot(label: 'Room', isPrimary: true, storagePath: 'pg/room.jpg'),
+        PhotoSlot(label: 'Hall', isPrimary: false, storagePath: 'pg/hall.jpg'),
+        PhotoSlot(
+          label: 'Building exterior',
+          isPrimary: false,
+          storagePath: 'pg/outside.jpg',
+        ),
+      ], pg: true),
+      contains('Add a WC photo.'),
+    );
+    expect(requiredPhotoRooms(pg: true), ['Room', 'WC']);
+    expect(requiredPhotoRooms(pg: false), ['Room', 'Kitchen', 'WC']);
+
+    const pgDraft = ListingDraft(
+      title: 'Koramangala PG',
+      listingIntent: 'pg',
+      posterKind: 'pg',
+      photos: noKitchen,
+    );
+    expect(wizardGaps(pgDraft), isNot(contains('Add a Kitchen photo.')));
   });
 }

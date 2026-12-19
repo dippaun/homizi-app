@@ -219,37 +219,10 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
         rethrow;
       }
     }
-    final rows = await client
-        .from('tenant_brief')
-        .select(
-          'user_id, city, localities, budget_min_inr, budget_max_inr, looking_for, move_in_date',
-        )
-        .neq('user_id', self);
-    final ids = <String>[
-      for (final raw in rows)
-        if (raw['user_id'] is String && isUuid(raw['user_id'] as String))
-          raw['user_id'] as String,
-    ];
-    if (ids.isEmpty) {
-      return const [];
-    }
-    final profiles = await client
-        .from('member_profile')
-        .select('user_id, public_name, occupation_type, avatar_path')
-        .inFilter('user_id', ids);
-    final byId = <String, Map<String, dynamic>>{
-      for (final raw in profiles)
-        if (raw['user_id'] is String)
-          raw['user_id'] as String: Map<String, dynamic>.from(raw),
-    };
-    return [
-      for (final raw in rows)
-        if (byId['${raw['user_id']}'] != null)
-          ?hostSeekerFromRow(
-            requirement: Map<String, dynamic>.from(raw),
-            profile: byId['${raw['user_id']}']!,
-          ),
-    ];
+    // Signed in and the server list is not there: show nobody. Reading the
+    // seeker table directly would skip the server's city, visibility and
+    // block rules.
+    return const [];
   }
 
   List<HostLiveSeeker> _parseRows(List<dynamic> rows) {

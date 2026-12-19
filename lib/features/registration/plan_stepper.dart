@@ -97,6 +97,15 @@ class _PlanStepperState extends State<PlanStepper> {
   final _touched = <String>{};
   final _texts = <String, TextEditingController>{};
 
+  /// Terms and Privacy answers the person tapped on this page. Sign-in
+  /// records both before the stepper opens (the session needs them), so a
+  /// saved Yes is not shown as chosen until they tap it here themselves.
+  final _consentTaps = <String>{};
+
+  /// Leading steps sign-in already finished (the mobile step). They are
+  /// left out of the "Step 1 of N" count of a new sign-up.
+  var _hiddenLead = 0;
+
   RegistrationPlan? _plan;
   var _index = 0;
   var _loading = true;
@@ -191,10 +200,24 @@ class _PlanStepperState extends State<PlanStepper> {
     return null;
   }
 
-  // Sign-up always asks for a face photo. The server keeps it optional so
-  // older accounts and test fixtures still finish; the stepper insists.
-  bool _mustAnswer(RegistrationField field) =>
-      field.required || (field.key == 'avatar' && field.input == 'photo');
+  // The face photo is optional, as on the server: "Skip for now" or
+  // Continue moves on without one, so sharing a room is never photo gated.
+  bool _mustAnswer(RegistrationField field) => field.required;
+
+  static const _signInConsents = {
+    'consent_terms',
+    'consent_privacy',
+    'terms',
+    'privacy',
+  };
+
+  /// A Terms or Privacy question in sign-up that the person has not tapped
+  /// yet. It shows no answer, whatever sign-in stored.
+  bool _consentUntapped(RegistrationField field) =>
+      !widget.standaloneEdit &&
+      field.input == 'consent' &&
+      _signInConsents.contains(field.key) &&
+      !_consentTaps.contains(field.key);
 
   Future<void> _load({required bool resume}) async {
     try {
@@ -211,6 +234,8 @@ class _PlanStepperState extends State<PlanStepper> {
           if (widget.standaloneEdit) {
             _startEdit(plan);
           }
+          final lead = widget.standaloneEdit ? 0 : plan.signInStepsDone;
+          _hiddenLead = _index >= lead ? lead : 0;
         }
       });
     } on Object catch (error) {
@@ -228,12 +253,18 @@ class _PlanStepperState extends State<PlanStepper> {
     if (_edits.containsKey(field.key)) {
       return _edits[field.key];
     }
+    if (_consentUntapped(field)) {
+      return null;
+    }
     return field.shown;
   }
 
   void _edit(RegistrationField field, Object? value) {
     setState(() {
       _touched.add(field.key);
+      if (field.input == 'consent') {
+        _consentTaps.add(field.key);
+      }
       _edits[field.key] = value;
       _errors.remove(field.key);
       _formError = null;
@@ -308,6 +339,19 @@ class _PlanStepperState extends State<PlanStepper> {
         continue;
       }
       final touched = _touched.contains(key);
+      // Terms and Privacy need the person's own Yes in this sign-up, even
+      // though sign-in already stored one.
+      if (!touched && _consentUntapped(field)) {
+        if (_mustAnswer(field)) {
+          setState(() {
+            _plan = plan;
+            _saving = false;
+            _errors[key] = 'Pick an answer.';
+          });
+          return;
+        }
+        continue;
+      }
       if (field.state == 'answered' && !touched) {
         continue;
       }
@@ -694,7 +738,10 @@ class _PlanStepperState extends State<PlanStepper> {
       widget.onLeaveEdit?.call();
       return;
     }
-    if (_index > 0) {
+    // The mobile step sign-in finished is not shown again: Back from the
+    // first shown step leaves the stepper.
+    final floor = _index >= _hiddenLead ? _hiddenLead : 0;
+    if (_index > floor) {
       setState(() {
         _index -= 1;
         _formError = null;
@@ -877,7 +924,8 @@ class _PlanStepperState extends State<PlanStepper> {
   }) {
     final count = plan.steps.isEmpty ? 1 : plan.steps.length;
     final index = plan.steps.isEmpty ? 0 : _index.clamp(0, count - 1);
-    final label = 'Step ${index + 1} of $count';
+    final lead = index >= _hiddenLead ? _hiddenLead : 0;
+    final label = 'Step ${index - lead + 1} of ${count - lead}';
     return HandoffScaffold(
       scaffoldKey: const Key('plan-stepper'),
       bar: Column(
@@ -1211,6 +1259,18 @@ class _PlanStepperState extends State<PlanStepper> {
             ),
           ],
         ),
+        // The photo is optional: Skip moves on without one.
+        if (!has && !field.required && !widget.standaloneEdit)
+          TextButton(
+            key: Key('plan-photo-skip-${field.key}'),
+            style: TextButton.styleFrom(
+              foregroundColor: HomiziColors.inkSoft,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 40),
+            ),
+            onPressed: busy || _saving ? null : () => unawaited(_continue()),
+            child: Text(homiziText(context, 'Skip for now')),
+          ),
       ],
     );
   }

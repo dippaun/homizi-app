@@ -62,6 +62,20 @@ class RegistrationPlan {
     return steps.length - 1;
   }
 
+  /// Leading steps that sign-in itself finished: the mobile (`account`)
+  /// step once the number is verified. A new sign-up does not count them,
+  /// so its first page reads "Step 1 of N".
+  int get signInStepsDone {
+    var done = 0;
+    for (final step in steps) {
+      if (step.key != 'account' || !step.complete) {
+        break;
+      }
+      done++;
+    }
+    return done;
+  }
+
   bool get finished {
     if (steps.isEmpty) {
       return false;

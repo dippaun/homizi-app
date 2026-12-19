@@ -18,6 +18,17 @@ insert into public.notification_preferences (user_id, matches)
 values (tests.get_supabase_uid('s50_quiet'), false)
 on conflict (user_id) do update set matches = false;
 
+-- Invites reach only active tenants the house knows (20261219120000): both
+-- are tenants and the owner liked both.
+insert into public.account_roles (user_id, role, status)
+select tests.get_supabase_uid(k), 'tenant'::public.registration_role,
+       'active'::public.role_registration_status
+  from unnest(array['s50_mate', 's50_quiet']) k
+on conflict (user_id, role) do update set status = excluded.status;
+insert into public.interests (actor_user_id, target_type, target_id, action) values
+  (tests.get_supabase_uid('s50_owner'), 'user', tests.get_supabase_uid('s50_mate'), 'like'),
+  (tests.get_supabase_uid('s50_owner'), 'user', tests.get_supabase_uid('s50_quiet'), 'like');
+
 select is(public.notification_category('homi_invite'), 'matches',
   'invite alerts sit under Matches');
 select ok(public.notification_payload_ok(

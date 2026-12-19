@@ -64,16 +64,6 @@ class FitFactor {
   bool get countsMore => learned > 1.001;
 
   bool get countsLess => learned < 0.999;
-
-  String? get learnedLine {
-    if (countsMore) {
-      return 'Matters more to you, going by what you like';
-    }
-    if (countsLess) {
-      return "Matters a little less to you, going by what you've passed on";
-    }
-    return null;
-  }
 }
 
 /// The rules-engine result for one home or one flatmate.
