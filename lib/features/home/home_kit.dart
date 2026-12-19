@@ -419,11 +419,7 @@ class _SearchRow extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.search,
-                    size: 21,
-                    color: HomiziColors.muted,
-                  ),
+                  const Icon(Icons.search, size: 21, color: HomiziColors.muted),
                   const SizedBox(width: 4),
                 ],
               ),

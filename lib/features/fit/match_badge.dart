@@ -157,9 +157,7 @@ class _MatchRingState extends State<MatchRing>
       decoration: BoxDecoration(
         color: HomiziColors.logoOrange,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: const [
-          BoxShadow(color: Color(0xBFF75620), blurRadius: 22),
-        ],
+        boxShadow: const [BoxShadow(color: Color(0xBFF75620), blurRadius: 22)],
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(13, 7, 10, 7),
@@ -208,9 +206,10 @@ class _MatchRingState extends State<MatchRing>
         key: widget.ringKey,
         onTap: widget.onTap,
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.6, end: 1).animate(
-            CurvedAnimation(parent: _pop, curve: Curves.easeOutBack),
-          ),
+          scale: Tween<double>(
+            begin: 0.6,
+            end: 1,
+          ).animate(CurvedAnimation(parent: _pop, curve: Curves.easeOutBack)),
           alignment: Alignment.centerLeft,
           child: FadeTransition(opacity: _pop, child: tag),
         ),
