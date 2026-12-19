@@ -21,6 +21,9 @@ rembg (isnet-general-use). The run commits the WebPs here; add each slug to
 ## Made so far
 
 Dec 18, 2026: 55 sign-up pictures from the run above (Gemini 2.5 Flash Image,
-paid tier). `unfurnished` lost the whole room to background removal, so it is
-left out and shows its icon until it is remade. All are AI-made, no real
+paid tier).  All are AI-made, no real
 people, no logos.
+
+Dec 19, 2026: the last 7 (1 RK, 1/2/3 BHK, shared room, house, and
+Unfurnished redone as a cutaway room) from the same run, so all 62
+sign-up choices have a picture.
