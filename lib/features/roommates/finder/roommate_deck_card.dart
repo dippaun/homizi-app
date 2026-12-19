@@ -7,10 +7,12 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 
 /// Full-width profile card for the Find Roomie deck.
 class RoommateDeckCard extends StatefulWidget {
@@ -214,6 +216,18 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                 ),
               ),
             ),
+            // The match light runs round the card to the score (Glow edge,
+            // Deep's pick on Dec 19).
+            if (!widget.quiet && widget.percent != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: MatchGlowEdge(
+                    key: Key('roommate-glow-${person.id}'),
+                    score: widget.percent!,
+                    radius: 28,
+                  ),
+                ),
+              ),
             if (!widget.quiet && _pages > 1)
               Positioned.fill(
                 bottom: 260,
@@ -409,6 +423,8 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                               label: facts[i].$2,
                             ),
                           ),
+                        if (life.any((l) => choicePhotoAsset(l) != null))
+                          const _LivesLikeYou(),
                         for (var i = 0; i < life.length; i++)
                           _EnterChip(
                             motion: _enter,
@@ -606,6 +622,35 @@ class _FactChip extends StatelessWidget {
   }
 }
 
+/// Small orange label in front of the lifestyle pictures.
+class _LivesLikeYou extends StatelessWidget {
+  const _LivesLikeYou();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      alignment: Alignment.center,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: HomiziColors.logoOrange,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          homiziText(context, 'LIVES LIKE YOU'),
+          style: const TextStyle(
+            color: HomiziColors.white,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _LifeChip extends StatelessWidget {
   const _LifeChip({required this.label});
 
@@ -613,6 +658,64 @@ class _LifeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photo = choicePhotoAsset(label);
+    if (photo != null) {
+      // Pictures, not words, for how they live (Deep, Dec 19).
+      return Semantics(
+        label: label,
+        excludeSemantics: true,
+        child: SizedBox(
+          key: Key('roommate-life-picture-$label'),
+          width: 48,
+          height: 48,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: HomiziColors.accentWash,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0x59F75620),
+                    width: 1.5,
+                  ),
+                ),
+                child: Image.asset(
+                  photo,
+                  width: 34,
+                  height: 32,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) =>
+                      Icon(_icon(label), size: 18, color: HomiziColors.inkSoft),
+                ),
+              ),
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  width: 17,
+                  height: 17,
+                  decoration: BoxDecoration(
+                    color: HomiziColors.logoOrange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: HomiziColors.white, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.check,
+                    size: 10,
+                    color: HomiziColors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: HomiziColors.soft,
