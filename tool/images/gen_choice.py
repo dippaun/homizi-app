@@ -31,7 +31,8 @@ def finish(png: bytes, slug: str) -> None:
     box = img.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     if box:
         img = img.crop(box)
-    img.thumbnail((320, 320), Image.LANCZOS)
+    side = 960 if slug.startswith("hero_") else 320
+    img.thumbnail((side, side), Image.LANCZOS)
     img.save(f"{DEST}/{slug}.webp", "WEBP", quality=88, method=6)
 
 
