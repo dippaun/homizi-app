@@ -33,6 +33,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -848,6 +849,17 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 
   Widget _factCard(_FactSection section) {
+    // Habits show as studio pictures, like the sign-up choices.
+    final pictures = section.title == 'Habits';
+    final pictured = [
+      if (pictures)
+        for (final row in section.rows)
+          if (_habitPicture(row) != null) row,
+    ];
+    final plain = [
+      for (final row in section.rows)
+        if (!pictured.contains(row)) row,
+    ];
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
@@ -872,7 +884,21 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             ],
           ),
           const SizedBox(height: 6),
-          for (final row in section.rows)
+          if (pictured.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            GridView.count(
+              key: Key('profile-pictures-${section.title.toLowerCase()}'),
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.95,
+              children: [for (final row in pictured) _HabitTile(row: row)],
+            ),
+            const SizedBox(height: 6),
+          ],
+          for (final row in plain)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
@@ -3062,6 +3088,62 @@ class _AboutEditorSheetState extends State<_AboutEditorSheet> {
             key: const Key('profile-about-save'),
             onPressed: _busy ? null : () => unawaited(_save()),
             child: Text(_busy ? 'Saving…' : 'Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String? _habitPicture(_FactRow row) =>
+    choicePhotoAsset(row.value, group: row.label);
+
+/// One habit as a studio picture, its answer and what it is about.
+class _HabitTile extends StatelessWidget {
+  const _HabitTile({required this.row});
+
+  final _FactRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = _habitPicture(row);
+    return Semantics(
+      label: '${row.label}: ${row.value}',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          Expanded(
+            child: asset == null
+                ? const SizedBox.shrink()
+                : Image.asset(
+                    asset,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            row.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+              color: HomiziColors.ink,
+            ),
+          ),
+          Text(
+            row.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 10.5,
+              color: HomiziColors.primary,
+            ),
           ),
         ],
       ),
