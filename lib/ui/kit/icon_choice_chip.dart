@@ -49,18 +49,13 @@ class IconChoiceChip extends StatelessWidget {
             size: 18,
             color: selected ? HomiziColors.onPrimary : color,
           );
-    // A studio photo in a small white disc, like the Home tiles.
+    // A studio photo on its own, with no disc behind it (Deep, Dec 19).
     final avatar = photo == null
         ? glyphAvatar
-        : Container(
+        : SizedBox(
             width: 26,
             height: 26,
-            padding: const EdgeInsets.all(1.5),
-            decoration: const BoxDecoration(
-              color: HomiziColors.white,
-              shape: BoxShape.circle,
-            ),
-            child: ChoicePhoto(asset: photo, size: 23, fallback: glyphAvatar),
+            child: ChoicePhoto(asset: photo, size: 26, fallback: glyphAvatar),
           );
     final labelStyle = TextStyle(
       color: selected ? HomiziColors.onPrimary : HomiziColors.ink,
