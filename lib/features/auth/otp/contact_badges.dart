@@ -158,7 +158,7 @@ class ContactVerifyBadge extends StatelessWidget {
               key: actionKey,
               style: FilledButton.styleFrom(
                 backgroundColor: HomiziColors.primary,
-                foregroundColor: HomiziColors.ink,
+                foregroundColor: HomiziColors.onPrimary,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 minimumSize: const Size(0, 36),

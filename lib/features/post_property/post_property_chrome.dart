@@ -217,7 +217,7 @@ class PostGradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tappable = onPressed != null && !busy;
     final filled = tappable && ready;
-    final labelColor = filled ? HomiziColors.ink : HomiziColors.muted;
+    final labelColor = filled ? HomiziColors.white : HomiziColors.muted;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: filled ? postContinueGradient : null,
