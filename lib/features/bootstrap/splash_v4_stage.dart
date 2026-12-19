@@ -633,7 +633,14 @@ class _Cards extends StatelessWidget {
               ambient: ambient,
               start: 3.30,
               tilt: -2.5 * math.pi / 180,
-              child: _HomesCard(t: t, ambient: ambient, start: 3.30),
+              child: _BannerCard(
+                key: const Key('splash-card-homes'),
+                ambient: ambient,
+                picture: 'assets/images/category/flats.webp',
+                title: 'Homes',
+                words: const ['Move-in ready', 'In your city'],
+                offset: 0,
+              ),
             ),
           ),
           SizedBox(width: map.u(16)),
@@ -643,7 +650,14 @@ class _Cards extends StatelessWidget {
               ambient: ambient,
               start: 3.42,
               tilt: 2.5 * math.pi / 180,
-              child: _FlatmatesCard(t: t, start: 3.42),
+              child: _BannerCard(
+                key: const Key('splash-card-flatmates'),
+                ambient: ambient,
+                picture: 'assets/images/category/flatmates.webp',
+                title: 'Flatmates',
+                words: const ['Matched to you', 'Lifestyle match'],
+                offset: 0.5,
+              ),
             ),
           ),
         ],
@@ -688,12 +702,10 @@ class _ShowcaseCard extends StatelessWidget {
             scale: splashLerp(0.92, 1, sprung),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: HomiziColors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: HomiziColors.line),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x24171A21),
+                    color: Color(0x40460E08),
                     blurRadius: 18,
                     offset: Offset(0, 8),
                   ),
@@ -702,7 +714,7 @@ class _ShowcaseCard extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: FittedBox(
-                  fit: BoxFit.scaleDown,
+                  fit: BoxFit.cover,
                   child: SizedBox(width: 210, height: 116, child: child),
                 ),
               ),
@@ -714,315 +726,134 @@ class _ShowcaseCard extends StatelessWidget {
   }
 }
 
-class _HomesCard extends StatelessWidget {
-  const _HomesCard({
-    required this.t,
+/// A small version of the Home banner in the splash's dusk colours: the
+/// picture zooms in and out slowly behind a warm fade, with the HOMIZI name,
+/// the card's title and a line that writes in and wipes out in turn.
+class _BannerCard extends StatelessWidget {
+  const _BannerCard({
+    super.key,
     required this.ambient,
-    required this.start,
+    required this.picture,
+    required this.title,
+    required this.words,
+    required this.offset,
   });
 
-  final double t;
   final double ambient;
-  final double start;
+  final String picture;
+  final String title;
+  final List<String> words;
+
+  /// Where in the loop this card starts, so the two cards don't move as one.
+  final double offset;
+
+  /// One loop of the ambient clock, in its own seconds.
+  static const _loop = 8.0;
 
   @override
   Widget build(BuildContext context) {
-    final light = splashProg(t, start + 0.35, start + 1.25);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (rect) {
-                return const LinearGradient(
-                  colors: [
-                    Color(0x00FFFFFF),
-                    Color(0xFFFFFFFF),
-                    Color(0xFFFFFFFF),
-                  ],
-                  stops: [0, 0.16, 1],
-                ).createShader(rect);
-              },
-              child: Stack(
-                fit: StackFit.expand,
+    final moving = ambient > SplashV4Timing.hold;
+    final run = moving ? (ambient - SplashV4Timing.hold) / _loop : 0.0;
+    final cycle = (run + offset) % 1;
+    final zoom = 1.04 + 0.07 * math.sin(math.pi * 2 * cycle).abs();
+    final slots = cycle * words.length;
+    final index = moving ? slots.floor() % words.length : 0;
+    final phase = slots - slots.floor();
+    const edge = 0.2;
+    var reveal = 1.0;
+    if (moving && phase < edge) {
+      reveal = Curves.easeOutCubic.transform(phase / edge);
+    } else if (moving && phase > 1 - edge) {
+      reveal = 1 - Curves.easeInCubic.transform((phase - (1 - edge)) / edge);
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Color(0xFF2E0B05)),
+        Transform.scale(
+          scale: zoom,
+          child: Image.asset(
+            picture,
+            fit: BoxFit.contain,
+            alignment: const Alignment(0.55, -0.2),
+            filterQuality: FilterQuality.high,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xF22E0B05), Color(0x99983818), Color(0x1AD9713C)],
+              stops: [0, 0.55, 1],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                homiziText(context, 'HOMIZI'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2.2,
+                  color: Color(0xFFFFD9B8),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, title),
+                maxLines: 1,
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                  color: HomiziColors.white,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    'assets/images/category/flats.webp',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
+                  ClipRect(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: reveal.clamp(0.0, 1.0),
+                      child: Text(
+                        homiziText(context, words[index]),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFFFB79C),
+                        ),
+                      ),
+                    ),
                   ),
-                  CustomPaint(
-                    painter: _WindowGlowPainter(light: light, time: ambient),
-                  ),
+                  if (moving)
+                    Container(
+                      width: 2,
+                      height: 12,
+                      margin: const EdgeInsets.only(left: 2),
+                      color: const Color(0xFFFFB79C),
+                    ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  homiziText(context, 'Homes'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'Move-in ready'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: HomiziColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  homiziText(context, 'In your city'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: HomiziColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Window centres on the 240×217 flats artwork, with the face they sit on.
-const _flatWindows = <(double, double, bool)>[
-  (64, 47, true),
-  (82, 44, true),
-  (63, 69, true),
-  (81, 66, true),
-  (63, 91, true),
-  (81, 88, true),
-  (62, 113, true),
-  (80, 110, true),
-  (62, 134, true),
-  (80, 131, true),
-  (107, 60, false),
-  (132, 66, false),
-  (107, 82, false),
-  (132, 88, false),
-  (107, 104, false),
-  (132, 110, false),
-  (107, 126, false),
-  (132, 132, false),
-];
-
-class _WindowGlowPainter extends CustomPainter {
-  const _WindowGlowPainter({required this.light, required this.time});
-
-  final double light;
-  final double time;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (light <= 0 || size.isEmpty) {
-      return;
-    }
-    const artW = 240.0;
-    const artH = 217.0;
-    final fit = math.min(size.width / artW, size.height / artH);
-    final left = (size.width - artW * fit) / 2;
-    final top = (size.height - artH * fit) / 2;
-    for (var i = 0; i < _flatWindows.length; i++) {
-      if (i % 6 == 4) {
-        continue;
-      }
-      final window = _flatWindows[i];
-      final on = splashEaseCss(
-        splashProg(light, (i % 7) * 0.07, (i % 7) * 0.07 + 0.42),
-      );
-      if (on <= 0) {
-        continue;
-      }
-      final pulse = 0.72 + 0.28 * math.sin(time * 2.1 + i * 1.3);
-      final center = Offset(left + window.$1 * fit, top + window.$2 * fit);
-      final radius = (window.$3 ? 7.5 : 8.5) * fit * 2.2;
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              Color.fromRGBO(255, 214, 110, 0.9 * on * pulse),
-              const Color(0x00FFAA3C),
             ],
-          ).createShader(Rect.fromCircle(center: center, radius: radius)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WindowGlowPainter oldDelegate) {
-    return oldDelegate.light != light || oldDelegate.time != time;
-  }
-}
-
-class _FlatmatesCard extends StatelessWidget {
-  const _FlatmatesCard({required this.t, required this.start});
-
-  final double t;
-  final double start;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = splashEaseOut(splashProg(t, start + 0.30, start + 1.35));
-    final percent = (96 * sweep).round();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 64,
-            height: 64,
-            child: CustomPaint(
-              painter: _MatchRingPainter(sweep: sweep),
-              child: Center(
-                child: Text(
-                  '$percent%',
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-              ),
-            ),
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  homiziText(context, 'Flatmates'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'Matched to you'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: HomiziColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'Lifestyle match'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: HomiziColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
-  }
-}
-
-class _MatchRingPainter extends CustomPainter {
-  const _MatchRingPainter({required this.sweep});
-
-  final double sweep;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 4;
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..color = HomiziColors.field;
-    canvas.drawCircle(center, radius, track);
-    if (sweep <= 0) {
-      return;
-    }
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
-        colors: [HomiziColors.logoOrange, HomiziColors.brandGolden],
-      ).createShader(Offset.zero & size);
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      sweep * 0.96 * math.pi * 2,
-      false,
-      arc,
-    );
-    _person(canvas, center + const Offset(-8, 2), 10, HomiziColors.primary);
-    _person(canvas, center + const Offset(8, 2), 10, HomiziColors.brandDarkRed);
-  }
-
-  void _person(Canvas canvas, Offset center, double s, Color color) {
-    final paint = Paint()..color = color;
-    canvas.drawCircle(center + Offset(0, -s * 0.35), s * 0.28, paint);
-    final path = Path()
-      ..moveTo(center.dx - s * 0.46, center.dy + s * 0.45)
-      ..quadraticBezierTo(
-        center.dx - s * 0.46,
-        center.dy - s * 0.05,
-        center.dx,
-        center.dy - s * 0.05,
-      )
-      ..quadraticBezierTo(
-        center.dx + s * 0.46,
-        center.dy - s * 0.05,
-        center.dx + s * 0.46,
-        center.dy + s * 0.45,
-      )
-      ..close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MatchRingPainter oldDelegate) {
-    return oldDelegate.sweep != sweep;
   }
 }
 
