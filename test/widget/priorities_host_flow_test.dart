@@ -96,11 +96,9 @@ void main() {
       final percent = cardText.split('%').first;
       expect(find.textContaining('+91'), findsNothing);
 
-      await tester.tap(find.byKey(Key('seeker-whatsapp-$id')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('seeker-contact-sheet')), findsOneWidget);
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
+      expect(find.byKey(Key('seeker-whatsapp-$id')), findsNothing);
+      expect(find.byKey(Key('seeker-call-$id')), findsNothing);
+      expect(find.byKey(Key('seeker-number-hidden-$id')), findsOneWidget);
 
       await tester.tap(find.byKey(Key('seeker-card-$id')));
       await tester.pumpAndSettle();
@@ -114,10 +112,8 @@ void main() {
       expect(find.byKey(const Key('seeker-priority-match')), findsOneWidget);
       expect(find.byKey(const Key('seeker-priority-budget')), findsOneWidget);
 
-      await tester.ensureVisible(find.byKey(Key('seeker-preview-call-$id')));
-      await tester.tap(find.byKey(Key('seeker-preview-call-$id')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('seeker-contact-chat')));
+      await tester.ensureVisible(find.byKey(Key('seeker-preview-message-$id')));
+      await tester.tap(find.byKey(Key('seeker-preview-message-$id')));
       await tester.pumpAndSettle();
       expect(find.text('Chat is ready'), findsOneWidget);
       expect(find.textContaining('+91'), findsNothing);
