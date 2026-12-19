@@ -149,7 +149,8 @@ const searchRules = <String>[
 
 const preferredDistanceKm = <int>[1, 3, 5, 10, 15];
 
-const searchBudgetFloor = 5000;
+/// Rent starts at ₹501 on HOMIZI, so search reads rent as "up to" a top.
+const searchBudgetFloor = 501;
 const searchBudgetCeiling = 80000;
 
 class PropertySearch {
@@ -157,7 +158,7 @@ class PropertySearch {
     this.occupancy = OccupancyChoice.anyBudget,
     this.openToShared = false,
     this.propertyKind = PropertyKindChoice.anyBudget,
-    this.budgetMinInr = 5000,
+    this.budgetMinInr = searchBudgetFloor,
     this.budgetMaxInr = 15000,
     this.useOffice = true,
     this.usePreferredArea = false,
@@ -475,7 +476,8 @@ class PropertySearch {
   }
 }
 
-/// Compact line for the results bar, for example Ahmedabad • 2 BHK • ₹5k–15k.
+/// Compact line for the results bar, for example
+/// Ahmedabad • 2 BHK • Up to ₹15k.
 String propertySearchSummary(PropertySearch search) {
   final kind = switch (search.propertyKind) {
     PropertyKindChoice.individualHouse => 'House',
@@ -485,8 +487,9 @@ String propertySearchSummary(PropertySearch search) {
     PropertyKindChoice.bhk3 => '3 BHK',
     PropertyKindChoice.anyBudget => 'Any home',
   };
-  final max = formatInrCompact(search.budgetMaxInr).replaceFirst('₹', '');
-  final budget = '${formatInrCompact(search.budgetMinInr)}–$max';
+  final budget = search.budgetMaxInr >= searchBudgetCeiling
+      ? 'Any rent'
+      : 'Up to ${formatInrCompact(search.budgetMaxInr)}';
   return '${_summaryPlace(search)} • $kind • $budget';
 }
 

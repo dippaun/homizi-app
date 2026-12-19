@@ -128,7 +128,7 @@ void main() {
           placeQuery: 'Vastrapur, Ahmedabad',
         ),
       ),
-      'Ahmedabad • 2 BHK • ₹5k–15k',
+      'Ahmedabad • 2 BHK • Up to ₹15k',
     );
   });
 
@@ -142,7 +142,7 @@ void main() {
       ),
     );
     expect(seeded, isNotNull);
-    expect(propertySearchSummary(seeded!), 'Ahmedabad • 2 BHK • ₹5k–15k');
+    expect(propertySearchSummary(seeded!), 'Ahmedabad • 2 BHK • Up to ₹15k');
     expect(
       propertySearchSeededFrom(personal: const Personalization(city: 'Pune')),
       isNull,
@@ -179,7 +179,7 @@ void main() {
       );
       expect(loaded?.propertyKind, PropertyKindChoice.bhk2);
       expect(loaded?.serverId, stored.serverId);
-      expect(propertySearchSummary(loaded!), 'Ahmedabad • 2 BHK • ₹5k–15k');
+      expect(propertySearchSummary(loaded!), 'Ahmedabad • 2 BHK • Up to ₹15k');
     },
   );
 
@@ -282,7 +282,7 @@ void main() {
     await _until(tester, find.byType(SearchPropertiesScreen));
     expect(find.text('Search homes'), findsWidgets);
     expect(find.text('2 BHK'), findsWidgets);
-    expect(find.textContaining('₹5,000'), findsWidgets);
+    expect(find.textContaining('Up to ₹15,000'), findsWidgets);
     expect(find.byKey(const Key('search-clear')), findsOneWidget);
     await tester.tap(find.byKey(const Key('search-step-1')));
     await tester.pump();

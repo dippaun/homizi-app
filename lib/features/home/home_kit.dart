@@ -17,14 +17,15 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/home/best_pick.dart';
+import 'package:homizi/features/home/homizi_tagline_banner.dart';
 import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 
-/// What the round category buttons on Home filter to.
-enum KitHomeKind { rooms, flats, villas, pgs, flatmates }
+/// What the category buttons on Home show only. [all] shows every home.
+enum KitHomeKind { all, rooms, flats, villas, pgs, flatmates }
 
 /// How the Top matches row is ordered.
 enum KitHomeSort { fit, newest, price }
@@ -64,6 +65,7 @@ bool _isVilla(Listing l) =>
     const {'villa', 'independent_house', 'house'}.contains(l.propertyType);
 
 bool _inKind(Listing l, KitHomeKind kind) => switch (kind) {
+  KitHomeKind.all => true,
   KitHomeKind.rooms => _isRoom(l),
   KitHomeKind.flats => !_isRoom(l) && !_isPg(l) && !_isVilla(l),
   KitHomeKind.villas => _isVilla(l),
@@ -105,9 +107,8 @@ class KitHome extends ConsumerStatefulWidget {
 }
 
 class _KitHomeState extends ConsumerState<KitHome> {
-  // Null until the person taps a category. Then Home opens on the first
-  // category that has homes.
-  KitHomeKind? _picked;
+  // Home opens on All. A tap on a category shows only that kind.
+  KitHomeKind _picked = KitHomeKind.all;
   KitHomeSort _sort = KitHomeSort.fit;
 
   void _pick(KitHomeKind kind) {
@@ -142,7 +143,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(locatedListingsProvider);
-    final kind = _picked ?? kitKindWithHomes(all);
+    final kind = _picked;
     final list = _ordered(all, kind);
     final top = list.take(6).toList();
     final more = list.skip(6).take(6).toList();
@@ -156,7 +157,9 @@ class _KitHomeState extends ConsumerState<KitHome> {
           const _GuestGreeting(),
         const SizedBox(height: 18),
         const _SearchRow(),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        const HomiziTaglineBanner(),
+        const SizedBox(height: 18),
         // Someone invited this person to their Homi House.
         if (widget.signedIn)
           const HomiInvitesCard(padding: EdgeInsets.only(bottom: 8)),
@@ -168,7 +171,9 @@ class _KitHomeState extends ConsumerState<KitHome> {
         _SortRow(sort: _sort, onSort: (s) => setState(() => _sort = s)),
         const SizedBox(height: 18),
         _SectionHead(
-          title: 'Top matches for you',
+          title: kind == KitHomeKind.all
+              ? 'Top matches for you'
+              : 'Top ${_kindWord(kind)} for you',
           onSeeAll: () => context.go(RoutePaths.explore),
         ),
         const SizedBox(height: 12),
@@ -347,69 +352,123 @@ class _GuestGreeting extends StatelessWidget {
   }
 }
 
-class _SearchRow extends StatelessWidget {
+/// The search field sits on the page with no box. It shows the area Home
+/// is using now, under a small Current location label.
+class _SearchRow extends ConsumerWidget {
   const _SearchRow();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final city = ref.watch(feedCityProvider).trim();
     return Row(
       children: [
         Expanded(
-          child: Material(
-            color: HomiziColors.field,
+          child: InkWell(
+            key: const Key('home-kit-search'),
             borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              key: const Key('home-kit-search'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => unawaited(context.push(RoutePaths.searchStart)),
-              child: SizedBox(
-                height: 52,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 14),
-                    const Icon(
-                      Icons.search,
+            onTap: () => unawaited(context.push(RoutePaths.searchStart)),
+            child: SizedBox(
+              height: 52,
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: const BoxDecoration(
+                      color: HomiziColors.primaryTint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.location_on_outlined,
                       size: 20,
-                      color: HomiziColors.muted,
+                      color: HomiziColors.logoOrange,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, 'Search area, society, office'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: HomiziColors.muted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, 'CURRENT LOCATION'),
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            letterSpacing: 0.8,
+                            fontWeight: FontWeight.w800,
+                            color: HomiziColors.brandRedOrange,
+                          ),
                         ),
-                      ),
+                        Text(
+                          city.isEmpty
+                              ? homiziText(
+                                  context,
+                                  'Search area, society, office',
+                                )
+                              : city,
+                          key: const Key('home-kit-location'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: HomiziColors.ink,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.search, size: 21, color: HomiziColors.muted),
+                  const SizedBox(width: 4),
+                ],
               ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Tooltip(
-          message: homiziText(context, 'Filters'),
-          child: Material(
-            color: HomiziColors.primary,
-            borderRadius: BorderRadius.circular(14),
-            elevation: 3,
-            shadowColor: HomiziColors.primary.withValues(alpha: 0.5),
-            child: InkWell(
-              key: const Key('home-kit-filters'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => unawaited(context.push(RoutePaths.filters)),
-              child: const SizedBox.square(
-                dimension: 52,
-                child: Icon(Icons.tune, color: HomiziColors.onPrimary),
-              ),
-            ),
-          ),
+        const SizedBox(width: 4),
+        IconButton(
+          key: const Key('home-kit-filters'),
+          tooltip: homiziText(context, 'Filters'),
+          onPressed: () => unawaited(context.push(RoutePaths.filters)),
+          icon: const Icon(Icons.tune, color: HomiziColors.ink),
         ),
       ],
+    );
+  }
+}
+
+/// The All tile: the room, flat, villa and PG pictures in a small grid.
+class _AllCollage extends StatelessWidget {
+  const _AllCollage();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pic(String name) => Image.asset(
+      'assets/images/category/$name.webp',
+      width: 26,
+      height: 26,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => const SizedBox.square(dimension: 26),
+    );
+    return SizedBox(
+      width: 56,
+      height: 56,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [pic('rooms'), const SizedBox(width: 2), pic('flats')],
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [pic('villas'), const SizedBox(width: 2), pic('pgs')],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -423,6 +482,7 @@ class _Categories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = [
+      (KitHomeKind.all, Icons.apps, 'All'),
       (KitHomeKind.rooms, Icons.bed_outlined, 'Rooms'),
       (KitHomeKind.flats, Icons.apartment_outlined, 'Flats'),
       (KitHomeKind.villas, Icons.villa_outlined, 'Villas'),
@@ -479,7 +539,7 @@ class _CategoryTile extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(
-              width: 62,
+              width: 56,
               height: 64,
               child: Stack(
                 clipBehavior: Clip.none,
@@ -490,16 +550,18 @@ class _CategoryTile extends StatelessWidget {
                     child: SilhouetteOutline(
                       key: Key('home-kit-kind-image-${kind.name}'),
                       enabled: selected,
-                      child: Image.asset(
-                        'assets/images/category/${kind.name}.webp',
-                        width: 56,
-                        height: 56,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
-                        excludeFromSemantics: true,
-                        errorBuilder: (context, error, stack) =>
-                            Icon(icon, color: HomiziColors.ink),
-                      ),
+                      child: kind == KitHomeKind.all
+                          ? const _AllCollage()
+                          : Image.asset(
+                              'assets/images/category/${kind.name}.webp',
+                              width: 56,
+                              height: 56,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.bottomCenter,
+                              excludeFromSemantics: true,
+                              errorBuilder: (context, error, stack) =>
+                                  Icon(icon, color: HomiziColors.ink),
+                            ),
                     ),
                   ),
                 ],
@@ -746,6 +808,7 @@ class _SectionHead extends StatelessWidget {
 }
 
 String _kindWord(KitHomeKind kind, {bool plural = true}) => switch (kind) {
+  KitHomeKind.all => plural ? 'homes' : 'home',
   KitHomeKind.rooms => plural ? 'rooms' : 'room',
   KitHomeKind.flats => plural ? 'flats' : 'flat',
   KitHomeKind.villas => plural ? 'villas' : 'villa',

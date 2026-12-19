@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/app.dart';
+import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 
@@ -67,7 +68,7 @@ void main() {
     );
   });
 
-  testWidgets('the filter button uses white on button orange', (tester) async {
+  testWidgets('the filter button sits on the page in ink', (tester) async {
     await _pump(tester);
     final icon = tester.widget<Icon>(
       find.descendant(
@@ -75,6 +76,16 @@ void main() {
         matching: find.byType(Icon),
       ),
     );
-    expect(icon.color, const Color(0xFFFFFFFF));
+    expect(icon.color, HomiziColors.ink);
+  });
+
+  testWidgets('Home opens on All with the HOMIZI banner', (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const Key('home-tagline-banner')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-kind-all')), findsOneWidget);
+    expect(find.text('Top matches for you'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home-kit-kind-pgs')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Top PGs for you'), findsOneWidget);
   });
 }

@@ -108,68 +108,13 @@ class HomiziSquareMark extends StatelessWidget {
   });
 
   final double size;
+
+  /// Kept so existing callers compile. The logo always uses brand orange.
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: ExcludeSemantics(
-        child: CustomPaint(
-          painter: _HomiziSquarePainter(color),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomiziSquarePainter extends CustomPainter {
-  const _HomiziSquarePainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final side = size.shortestSide;
-    final origin = Offset((size.width - side) / 2, (size.height - side) / 2);
-    canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(origin.dx, origin.dy, side, side),
-        Radius.circular(side * 0.22),
-      ),
-      Paint()..color = color,
-    );
-    final knockout = Paint()..blendMode = BlendMode.dstOut;
-    final inset = side * 0.22;
-    final gap = side * 0.08;
-    final cell = (side - inset * 2 - gap) / 2;
-    final radius = Radius.circular(cell * 0.28);
-    for (var row = 0; row < 2; row++) {
-      for (var col = 0; col < 2; col++) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              origin.dx + inset + col * (cell + gap),
-              origin.dy + inset + row * (cell + gap),
-              cell,
-              cell,
-            ),
-            radius,
-          ),
-          knockout,
-        );
-      }
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _HomiziSquarePainter oldDelegate) {
-    return oldDelegate.color != color;
-  }
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(child: HomiziLogo(size: size));
 }
 
 class BrandLockup extends StatelessWidget {
@@ -181,13 +126,10 @@ class BrandLockup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = onDark ? HomiziColors.white : HomiziColors.ink;
-    final mark = onDark ? HomiziColors.white : HomiziColors.accent;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(
-          child: HomiziMark(size: markSize, color: mark),
-        ),
+        ExcludeSemantics(child: HomiziLogo(size: markSize)),
         SizedBox(width: markSize * 0.32),
         Text(
           homiziText(context, 'HOMIZI'),

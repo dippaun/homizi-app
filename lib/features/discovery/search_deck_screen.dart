@@ -10,6 +10,7 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
+import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
@@ -30,7 +31,9 @@ class SearchDeckScreen extends ConsumerStatefulWidget {
 }
 
 class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
-  bool _swipe = false;
+  // Results open on the full-screen swipe deck (Deep, 19 Dec 2026). The
+  // List / Swipe switch on top changes to the list.
+  bool _swipe = true;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +65,9 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
             message:
                 'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
           );
+    if (_swipe && listings.isNotEmpty) {
+      return _fullScreenDeck(context, listings, empty);
+    }
     return Scaffold(
       key: const Key('search-deck-screen'),
       backgroundColor: HomiziColors.soft,
@@ -141,6 +147,103 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
       ),
     );
   }
+
+  /// Swipe mode: one home fills the screen, edge to edge, with no buttons.
+  /// The city, the count and the List / Swipe switch float on top.
+  Widget _fullScreenDeck(
+    BuildContext context,
+    List<Listing> listings,
+    Widget empty,
+  ) {
+    final city = ref.watch(feedCityProvider).trim();
+    return Scaffold(
+      key: const Key('search-deck-screen'),
+      backgroundColor: HomiziColors.ink,
+      body: HomiziErrorBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FlatsSwipeDeck(
+              listings: listings,
+              returnPath: RoutePaths.explore,
+              padding: EdgeInsets.zero,
+              showHint: false,
+              fullScreen: true,
+              empty: empty,
+              cardKey: const Key('search-deck-card'),
+              surfaceKey: const Key('search-deck-surface'),
+              hintKey: const Key('search-deck-hint'),
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 140,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x8C172033), Color(0x00172033)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 14, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            homiziText(
+                              context,
+                              city.isEmpty ? 'Homes for you' : 'Homes in $city',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: HomiziColors.white,
+                            ),
+                          ),
+                          Text(
+                            homiziText(
+                              context,
+                              '${listings.length} homes for you',
+                            ),
+                            key: const Key('search-count'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xD9FFFFFF),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _ModeSwitch(
+                      swipe: _swipe,
+                      dark: true,
+                      onChanged: (v) => setState(() => _swipe = v),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _NotifyButton extends ConsumerWidget {
@@ -203,10 +306,17 @@ class _SearchHeader extends ConsumerWidget {
 }
 
 class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.swipe, required this.onChanged});
+  const _ModeSwitch({
+    required this.swipe,
+    required this.onChanged,
+    this.dark = false,
+  });
 
   final bool swipe;
   final ValueChanged<bool> onChanged;
+
+  /// Dark glass, for use over a photo.
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +351,9 @@ class _ModeSwitch extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                color: on ? HomiziColors.ink : HomiziColors.muted,
+                color: on
+                    ? HomiziColors.ink
+                    : (dark ? HomiziColors.white : HomiziColors.muted),
               ),
             ),
           ),
@@ -252,7 +364,7 @@ class _ModeSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: HomiziColors.field,
+        color: dark ? const Color(0x8C172033) : HomiziColors.field,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
