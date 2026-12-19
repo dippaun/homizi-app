@@ -64,10 +64,7 @@ class SharedRoomsScreen extends ConsumerWidget {
         scaffoldKey: const Key('flatmate-rooms-screen'),
         bar: HandoffBar(
           title: homiziText(context, title),
-          subtitle: homiziText(
-            context,
-            'Homes where people already live and want one more flatmate.',
-          ),
+          subtitle: homiziText(context, 'Join a home that already has people.'),
           leading: const HomiziBackButton(),
           trailing: HandoffPill(
             label: homiziText(context, 'Filter'),
@@ -255,11 +252,9 @@ class SharedHomeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = row.home;
-    final text = Theme.of(context).textTheme;
     final saved = ref.watch(
       discoveryProvider.select((s) => s.savedIds.contains(home.id)),
     );
-    final mate = home.housemate;
     final free = home.occupancy.freePlaces;
     return HomiziMatchCard(
       tapKey: Key('shared-room-${home.id}'),
@@ -302,19 +297,12 @@ class SharedHomeCard extends ConsumerWidget {
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            homiziText(context, 'Occupancy details'),
-            style: text.titleSmall?.copyWith(
-              color: HomiziColors.brandDeepRed,
-              fontWeight: FontWeight.w700,
-            ),
+          _LivingHere(
+            key: Key('shared-occupancy-${home.id}'),
+            mates: home.occupancy.housemates,
+            living: home.occupancy.currentlyLiving,
           ),
-          const SizedBox(height: 4),
-          ShOccupancyTable(
-            occupancy: home.occupancy,
-            tableKey: Key('shared-occupancy-${home.id}'),
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(
             children: [
               Icon(
@@ -329,38 +317,86 @@ class SharedHomeCard extends ConsumerWidget {
                 child: Text(
                   homiziText(context, row.fit.line),
                   key: Key('shared-fit-${home.id}'),
+                  style: const TextStyle(
+                    color: HomiziColors.muted,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
           ),
-          if (mate != null) ...[
-            const SizedBox(height: 10),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: HomiziColors.successWash,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: [
-                    ShAvatar(initial: mate.initial, size: 36),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${homiziText(context, 'Existing housemate')}: ${mate.displayName}'
-                        '${mate.occupation.isEmpty ? '' : ' (${mate.occupation})'}',
-                        style: const TextStyle(color: HomiziColors.ink),
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ],
       ),
+    );
+  }
+}
+
+/// Faces of the people who live there, "2 living here" and who they are.
+class _LivingHere extends StatelessWidget {
+  const _LivingHere({required this.mates, required this.living, super.key});
+
+  final List<Housemate> mates;
+  final int? living;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = living ?? mates.length;
+    final faces = mates.take(3).toList();
+    final jobs = [
+      for (final m in mates)
+        if (m.occupation.trim().isNotEmpty) m.occupation.trim(),
+    ];
+    final who = jobs.isEmpty
+        ? ''
+        : ' · with ${jobs.length == 1 ? jobs.first : '${jobs.length} ${jobs.toSet().length == 1 ? '${jobs.first}s' : 'people'}'}';
+    return Row(
+      children: [
+        if (faces.isNotEmpty)
+          SizedBox(
+            width: 22.0 * (faces.length - 1) + 30,
+            height: 30,
+            child: Stack(
+              children: [
+                for (var i = 0; i < faces.length; i++)
+                  Positioned(
+                    left: 22.0 * i,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: HomiziColors.white, width: 2),
+                      ),
+                      child: ShAvatar(initial: faces[i].initial, size: 26),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (faces.isNotEmpty) const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: count <= 0
+                      ? homiziText(context, 'Ask who lives here')
+                      : homiziText(context, '$count living here'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: HomiziColors.ink,
+                  ),
+                ),
+                TextSpan(
+                  text: who,
+                  style: const TextStyle(color: HomiziColors.muted),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13),
+          ),
+        ),
+      ],
     );
   }
 }
