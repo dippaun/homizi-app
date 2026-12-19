@@ -698,23 +698,18 @@ class ListingPlaceCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ListingOfficeCommute(
-              point: point,
-              place: listingPlaceLine(listing.locality, listing.city),
-              onMeasured: onCommute,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ListingNearbyMini(listing: listing, point: point),
-          ),
-        ],
-      ),
+    // Redesign 2026-12: two full-width cards, each led by its map.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListingOfficeCommute(
+          point: point,
+          place: listingPlaceLine(listing.locality, listing.city),
+          onMeasured: onCommute,
+        ),
+        const SizedBox(height: 12),
+        ListingNearbyMini(listing: listing, point: point),
+      ],
     );
   }
 }
@@ -842,11 +837,12 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            homiziText(context, 'Commute from Office'),
+            homiziText(context, 'Commute to your office'),
             style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
               color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontSize: 16.5,
             ),
           ),
           const SizedBox(height: 8),
@@ -1088,12 +1084,24 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: ListingAreaMap(
+                  listing: widget.listing,
+                  height: 150,
+                  showPin: true,
+                  showCaption: false,
+                  interactive: false,
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 homiziText(context, 'Nearby Places'),
                 style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
                   color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16.5,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1107,17 +1115,6 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
                 )
               else
                 for (final row in picks) _NearbyPlaceRow(row: row),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: ListingAreaMap(
-                  listing: widget.listing,
-                  height: 132,
-                  showPin: true,
-                  showCaption: false,
-                  interactive: false,
-                ),
-              ),
             ],
           ),
         ),
