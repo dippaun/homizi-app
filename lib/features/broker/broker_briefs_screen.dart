@@ -196,9 +196,12 @@ class _BriefCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (seeker.matchPercent > 0)
+              // The database score, the same one the chat header shows. No
+              // pill until the database has a real score for this seeker.
+              if (seeker.matchPercent case final percent?)
                 HandoffPill(
-                  label: '${seeker.matchPercent}% Fit',
+                  key: Key('broker-brief-fit-${seeker.requirementId}'),
+                  label: '$percent% Fit',
                   tone: HandoffTone.caution,
                 ),
             ],
@@ -349,7 +352,10 @@ class _BriefSummary extends StatelessWidget {
         Text(
           homiziText(
             context,
-            '${formatInr(seeker.budgetMinInr)} – ${formatInr(seeker.budgetMaxInr)} · ${seeker.matchPercent}% match',
+            [
+              '${formatInr(seeker.budgetMinInr)} – ${formatInr(seeker.budgetMaxInr)}',
+              if (seeker.matchPercent case final percent?) '$percent% match',
+            ].join(' · '),
           ),
         ),
         if (seeker.roomType.trim().isNotEmpty) ...[

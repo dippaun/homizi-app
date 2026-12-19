@@ -81,7 +81,7 @@ class FlowStepPill extends StatelessWidget {
   }
 }
 
-/// One back chevron, the Homizi wordmark, and an optional step pill.
+/// One back chevron, the HOMIZI wordmark, and an optional step pill.
 class FlowPage extends StatelessWidget {
   const FlowPage({
     required this.onBack,

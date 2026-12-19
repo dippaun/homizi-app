@@ -143,8 +143,8 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
           Text(
             homiziText(
               context,
-              'Smart Move is a Homizi concept: you live in a flat Homizi helps own; '
-              'if you shift, Homizi can buy it back or move you to another home; '
+              'Smart Move is a HOMIZI concept: you live in a flat HOMIZI helps own; '
+              'if you shift, HOMIZI can buy it back or move you to another home; '
               'and about 70% of the rent you paid could count back as a return '
               'instead of fully depreciating. Enter your own rent to see the sketch.',
             ),
@@ -165,7 +165,7 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
                 context,
                 'Concept and illustrative numbers only. Not a financial offer, '
                 'loan, investment product, or guaranteed return. No real payments '
-                'run through Homizi here.',
+                'run through HOMIZI here.',
               ),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: HomiziColors.ink,
@@ -251,7 +251,7 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
                       homiziText(
                         context,
                         'Ordinary rent is usually 100% lost. This sketch keeps '
-                        'about 70% countable if you move within Homizi’s concept '
+                        'about 70% countable if you move within HOMIZI’s concept '
                         'for flats around ₹${smartMoveFlatMinLakh}L–₹${smartMoveFlatMaxLakh}L.',
                       ),
                       style: theme.textTheme.bodyMedium?.copyWith(

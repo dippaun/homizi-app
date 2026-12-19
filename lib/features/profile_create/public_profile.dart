@@ -49,7 +49,7 @@ class PublicProfile {
 
   String get publicName {
     final name = nickname.trim();
-    return name.isEmpty ? 'Homizi member' : name;
+    return name.isEmpty ? 'HOMIZI member' : name;
   }
 
   /// Email or phone is enough. A missing phone does not block chat, interest,

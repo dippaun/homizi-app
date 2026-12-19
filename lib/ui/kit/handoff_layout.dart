@@ -440,7 +440,7 @@ class HandoffPill extends StatelessWidget {
         const Color(0xFFC2410C),
       ),
       HandoffTone.ink => (HomiziColors.ink, HomiziColors.white),
-      HandoffTone.accent => (HomiziColors.accent, HomiziColors.ink),
+      HandoffTone.accent => (HomiziColors.accent, HomiziColors.onPrimary),
     };
     final child = Row(
       mainAxisSize: MainAxisSize.min,

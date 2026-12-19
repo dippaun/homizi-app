@@ -215,7 +215,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                   fieldKey: const Key('host-company'),
                   label: 'Company name (optional)',
                   controller: _company,
-                  hint: 'Homizi Studio',
+                  hint: 'HOMIZI Studio',
                   error: _companyError,
                   icon: RealLifeIcons.briefcase,
                   maxLength: 120,

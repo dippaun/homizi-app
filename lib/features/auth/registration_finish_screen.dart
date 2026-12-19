@@ -307,7 +307,7 @@ class _RegistrationFinishScreenState
               ),
               const Expanded(
                 child: Text(
-                  'Welcome to Homizi',
+                  'Welcome to HOMIZI',
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 17,
@@ -425,7 +425,7 @@ class _RegistrationFinishScreenState
                     Text(
                       homiziText(
                         context,
-                        'Your answers are saved once and used across Homizi, so nobody asks twice.',
+                        'Your answers are saved once and used across HOMIZI, so nobody asks twice.',
                       ),
                       textAlign: TextAlign.center,
                       style: handoffLabel.copyWith(

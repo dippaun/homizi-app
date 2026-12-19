@@ -46,7 +46,7 @@ void main() {
     expect(find.byKey(const Key('home-flats-card')), findsNothing);
     expect(find.byKey(const Key('match-skip')), findsNothing);
     expect(find.text('Explore rentals'), findsNothing);
-    expect(find.text('Why Homizi'), findsNothing);
+    expect(find.text('Why HOMIZI'), findsNothing);
     expect(find.byKey(const Key('home-rentals')), findsNothing);
     expect(find.byKey(const Key('home-kit')), findsOneWidget);
   });

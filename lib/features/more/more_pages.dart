@@ -301,7 +301,7 @@ class AboutHomiziScreen extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'About Homizi')),
+        title: Text(homiziText(context, 'About HOMIZI')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),

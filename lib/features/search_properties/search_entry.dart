@@ -165,7 +165,7 @@ class SearchTenantPrompt extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Pick the Tenant role to set what you need. Homizi then keeps that search and opens your matches next time.',
+            'Pick the Tenant role to set what you need. HOMIZI then keeps that search and opens your matches next time.',
             style: TextStyle(color: HomiziColors.inkSoft, height: 1.4),
           ),
           const SizedBox(height: 20),

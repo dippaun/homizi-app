@@ -39,6 +39,25 @@ class OwnerListing {
   final String propertyType;
 
   String get place => '$locality, $city';
+
+  /// The same row with [propertyType] set. Everything else is kept.
+  OwnerListing withPropertyType(String type) {
+    return OwnerListing(
+      id: id,
+      title: title,
+      locality: locality,
+      city: city,
+      rentInr: rentInr,
+      status: status,
+      chip: chip,
+      views: views,
+      saves: saves,
+      interests: interests,
+      visitRequests: visitRequests,
+      publishedUntil: publishedUntil,
+      propertyType: type,
+    );
+  }
 }
 
 /// One day of view counts for the performance chart.
@@ -459,6 +478,33 @@ List<OwnerListing> ownerListingsFromPayload(Object? raw) {
   return [
     for (final item in rows)
       if (_map(item)['id'] != null) ownerListingFromJson(_map(item)),
+  ];
+}
+
+/// Fills each row's `property_type` from the caller's own `properties` rows
+/// (`id`, `property_type`), because `list_my_listings` does not send it. A row
+/// with no matching type keeps what it had.
+List<OwnerListing> ownerListingsWithTypes(
+  List<OwnerListing> rows,
+  Object? typeRows,
+) {
+  final types = <String, String>{};
+  if (typeRows is List) {
+    for (final item in typeRows) {
+      final row = _map(item);
+      final id = row['id']?.toString() ?? '';
+      final type = row['property_type']?.toString().trim() ?? '';
+      if (id.isNotEmpty && type.isNotEmpty) {
+        types[id] = type;
+      }
+    }
+  }
+  if (types.isEmpty) {
+    return rows;
+  }
+  return [
+    for (final row in rows)
+      if (types[row.id] case final type?) row.withPropertyType(type) else row,
   ];
 }
 

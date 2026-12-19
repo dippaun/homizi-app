@@ -107,7 +107,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
         _loading = false;
         _note = _demoPerson
             ? 'This is a sample profile, so there is nobody to message.'
-            : 'Sign in to send a message. It is saved for them and they read it whenever they open Homizi.';
+            : 'Sign in to send a message. It is saved for them and they read it whenever they open HOMIZI.';
       });
       return;
     }
@@ -439,7 +439,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                     child: Text(
                       homiziText(
                         context,
-                        'Messages stay on Homizi. A phone number, an email, or a WhatsApp link is not sent.',
+                        'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.',
                       ),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: HomiziColors.muted,
@@ -839,7 +839,7 @@ class _NoMessagesYet extends StatelessWidget {
                   Text(
                     homiziText(
                       context,
-                      'Say hello without a phone number or an email address. $otherName reads it whenever they open Homizi.',
+                      'Say hello without a phone number or an email address. $otherName reads it whenever they open HOMIZI.',
                     ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(

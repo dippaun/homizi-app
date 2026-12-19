@@ -115,7 +115,7 @@ int? _monthIndex(String name) {
   return null;
 }
 
-/// Calendar in the Homizi theme. The header stays white with ink type.
+/// Calendar in the HOMIZI theme. The header stays white with ink type.
 /// The selected day uses the pale orange wash, never white on yellow.
 Future<DateTime?> pickHomiziDate(
   BuildContext context, {

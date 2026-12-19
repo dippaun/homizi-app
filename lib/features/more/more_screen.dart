@@ -291,7 +291,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           _RowLink(
             rowKey: const Key('more-about'),
             icon: Icons.info_outline,
-            title: 'About Homizi',
+            title: 'About HOMIZI',
             subtitle: 'What this app is for',
             onTap: () => context.push(RoutePaths.about),
           ),
@@ -299,7 +299,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           HandoffRowGroup(
             children: [
               HandoffRow(
-                title: homiziText(context, 'Homizi Premium'),
+                title: homiziText(context, 'HOMIZI Premium'),
                 subtitle: homiziText(
                   context,
                   'See who liked you, top placement',
@@ -307,7 +307,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 leading: const IconTile(
                   icon: Icons.workspace_premium_outlined,
                   meaning: IconTileMeaning.alerts,
-                  label: 'Homizi Premium',
+                  label: 'HOMIZI Premium',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(RoutePaths.premium),

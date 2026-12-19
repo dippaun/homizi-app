@@ -102,7 +102,7 @@ const hostOnboardingStepCount = 8;
 
 const hostOnboardingSteps = <(String, String)>[
   (
-    'Become a Host on Homizi',
+    'Become a Host on HOMIZI',
     'List your property, room or shared space and find the right tenants or roomies.',
   ),
   (
@@ -128,7 +128,7 @@ const hostOnboardingSteps = <(String, String)>[
   ('Category-Wise Profiles', 'Different roles, same trusted platform.'),
   (
     'List with Responsibility',
-    'Help us keep Homizi safe and reliable for everyone.',
+    'Help us keep HOMIZI safe and reliable for everyone.',
   ),
 ];
 

@@ -199,7 +199,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                               ],
                             ),
                             key: Key('splash-wordmark'),
-                            semanticsLabel: 'Homizi',
+                            semanticsLabel: 'HOMIZI',
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 26,

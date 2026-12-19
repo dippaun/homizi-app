@@ -48,7 +48,25 @@ class _BrokerRegistrationScreenState
   @override
   void initState() {
     super.initState();
+    for (final field in [_name, _agency, _rera, _locality, _phone]) {
+      var seen = field.text;
+      field.addListener(() {
+        if (field.text == seen) {
+          return;
+        }
+        seen = field.text;
+        if (_errors.isNotEmpty && mounted) {
+          setState(_clearErrors);
+        }
+      });
+    }
     unawaited(_load());
+  }
+
+  /// The person changed the form, so the last error lines no longer apply.
+  /// Called inside setState.
+  void _clearErrors() {
+    _errors = const [];
   }
 
   /// After a successful Save only: the account opens as a broker.
@@ -263,6 +281,7 @@ class _BrokerRegistrationScreenState
                           icon: RealLifeIcons.locality,
                           selected: _cities.contains(city),
                           onTap: () => setState(() {
+                            _clearErrors();
                             if (_cities.contains(city)) {
                               _cities.remove(city);
                             } else {
@@ -294,6 +313,7 @@ class _BrokerRegistrationScreenState
                         return;
                       }
                       setState(() {
+                        _clearErrors();
                         _localities.add(name);
                         _locality.clear();
                       });
@@ -306,8 +326,10 @@ class _BrokerRegistrationScreenState
                       for (final name in _localities)
                         InputChip(
                           label: Text(homiziText(context, name)),
-                          onDeleted: () =>
-                              setState(() => _localities.remove(name)),
+                          onDeleted: () => setState(() {
+                            _clearErrors();
+                            _localities.remove(name);
+                          }),
                         ),
                     ],
                   ),
@@ -332,8 +354,10 @@ class _BrokerRegistrationScreenState
                     max: 40,
                     divisions: 40,
                     label: '$_years',
-                    onChanged: (value) =>
-                        setState(() => _years = value.round()),
+                    onChanged: (value) => setState(() {
+                      _clearErrors();
+                      _years = value.round();
+                    }),
                   ),
                   for (final error in _errors)
                     Text(

@@ -877,7 +877,7 @@ class TenantHappierPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              homiziText(context, 'Find Your Perfect Match with Homizi'),
+              homiziText(context, 'Find Your Perfect Match with HOMIZI'),
               style: const TextStyle(
                 color: HomiziColors.ink,
                 fontWeight: FontWeight.w800,

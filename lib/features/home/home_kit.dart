@@ -316,7 +316,7 @@ class _GuestGreeting extends StatelessWidget {
                 ),
               ),
               Text(
-                homiziText(context, 'Welcome to Homizi'),
+                homiziText(context, 'Welcome to HOMIZI'),
                 key: const Key('home-kit-guest'),
                 style: const TextStyle(
                   fontFamily: 'PlusJakartaSans',

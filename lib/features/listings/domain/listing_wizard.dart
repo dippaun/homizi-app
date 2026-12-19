@@ -868,7 +868,7 @@ List<NearbyPlace> nearbyPlacesFor({
   return realisticNearbyPlaces(city: city, locality: locality);
 }
 
-/// Nearby rows before Maps answers. Always empty: Homizi never invents
+/// Nearby rows before Maps answers. Always empty: HOMIZI never invents
 /// place names, distances or times. Only Maps measurements or the owner's
 /// own entries are shown.
 List<NearbyPlace> realisticNearbyPlaces({

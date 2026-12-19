@@ -38,7 +38,7 @@ void main() {
 
   test('staging qa mailbox pattern accepts a suffix and rejects the rest', () {
     expect(isStagingQaEmail('qa+build-1019@homizi.in'), isTrue);
-    expect(isStagingQaEmail(' QA+Build-1019@Homizi.in '), isTrue);
+    expect(isStagingQaEmail(' QA+Build-1019@HOMIZI.in '), isTrue);
     expect(isStagingQaEmail('qa+a@homizi.in'), isTrue);
     expect(isStagingQaEmail('qa+${'a' * 32}@homizi.in'), isTrue);
     expect(isStagingQaEmail('qa+0123456789@homizi.in'), isTrue);
@@ -58,7 +58,7 @@ void main() {
 
   test('numbered staging mailboxes are test1 through test9999', () {
     expect(isStagingNumberedTestEmail('test1@homizi.in'), isTrue);
-    expect(isStagingNumberedTestEmail(' TEST2@Homizi.in '), isTrue);
+    expect(isStagingNumberedTestEmail(' TEST2@HOMIZI.in '), isTrue);
     expect(isStagingNumberedTestEmail('test9999@homizi.in'), isTrue);
     expect(isStagingFreshTesterEmail('test12@homizi.in'), isTrue);
     expect(isStagingFreshTesterEmail('qa+build-1019@homizi.in'), isTrue);

@@ -220,6 +220,8 @@ class _PostChannelOtpState extends ConsumerState<PostChannelOtp> {
       setState(() => _note = error);
       return;
     }
+    // The code went out, so an earlier send error no longer applies.
+    setState(() => _note = null);
     ref
         .read(postOtpTargetProvider.notifier)
         .set(
@@ -237,6 +239,13 @@ class _PostChannelOtpState extends ConsumerState<PostChannelOtp> {
   @override
   Widget build(BuildContext context) {
     final contact = ref.watch(postContactProvider);
+    // A changed mobile or email makes the old send error stale.
+    ref.listen(postContactProvider, (before, after) {
+      if (_note != null &&
+          (before?.mobile != after.mobile || before?.email != after.email)) {
+        setState(() => _note = null);
+      }
+    });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

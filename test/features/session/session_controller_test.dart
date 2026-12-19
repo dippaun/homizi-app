@@ -482,7 +482,7 @@ void main() {
       await session.acceptConsent();
 
       expect(
-        await session.signIn(contact: 'Test@Homizi.in', code: '000000'),
+        await session.signIn(contact: 'Test@HOMIZI.in', code: '000000'),
         isNull,
       );
       expect(calls.passwordSignInCalls, 1);
@@ -562,7 +562,7 @@ void main() {
 
     expect(
       await session.signIn(
-        contact: ' QA+Build-1019@Homizi.in ',
+        contact: ' QA+Build-1019@HOMIZI.in ',
         code: '000000',
       ),
       isNull,
@@ -606,7 +606,7 @@ void main() {
     await session.acceptConsent();
 
     expect(
-      await session.signIn(contact: ' QA+T65Ten@Homizi.in ', code: '000000'),
+      await session.signIn(contact: ' QA+T65Ten@HOMIZI.in ', code: '000000'),
       isNull,
     );
     expect(calls.qaSignInCalls, 1);
@@ -841,7 +841,7 @@ void main() {
       await session.acceptConsent();
 
       expect(
-        await session.signIn(contact: ' Test12@Homizi.in ', code: '000000'),
+        await session.signIn(contact: ' Test12@HOMIZI.in ', code: '000000'),
         isNull,
       );
       expect(calls.ensureCalls, 1);
@@ -908,7 +908,7 @@ void main() {
       expect(container.read(forceDemoModeProvider), isFalse);
 
       expect(
-        await session.signIn(contact: ' Test5@Homizi.in ', code: '000000'),
+        await session.signIn(contact: ' Test5@HOMIZI.in ', code: '000000'),
         isNull,
       );
       // A real Supabase account, not the on-device demo.

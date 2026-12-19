@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/roles/demo_seekers.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,6 +24,20 @@ class _DemoSeekerMatchGateway implements SeekerMatchGateway {
   Future<SeekerMatchPage> load() async => demoSeekerPage();
 }
 
+/// Puts the rules engine's score ([seekerFitRows] rows) on each seeker, the
+/// same number the chat header shows, and sorts scored seekers first. A
+/// seeker with no real score row (none, or the 0% filler) gets no percent.
+List<SeekerMatch> withHostFitScores(
+  List<SeekerMatch> seekers,
+  Iterable<Map<dynamic, dynamic>> fitRows,
+) {
+  final scores = hostFitScores(fitRows);
+  return sortSeekersByScore([
+    for (final seeker in seekers)
+      seeker.withMatchPercent(scores[seeker.userId.trim()]),
+  ]);
+}
+
 class SupabaseSeekerMatchGateway implements SeekerMatchGateway {
   const SupabaseSeekerMatchGateway(this._client, {this.demoFallback = false});
 
@@ -33,10 +49,11 @@ class SupabaseSeekerMatchGateway implements SeekerMatchGateway {
     try {
       final raw = await _client.rpc<dynamic>('seekers_for_my_listings');
       final rows = raw is List ? raw : const <dynamic>[];
-      final seekers = <SeekerMatch>[
+      final listed = <SeekerMatch>[
         for (final row in rows)
           if (row is Map) _fromMap(Map<String, dynamic>.from(row)),
-      ]..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+      ];
+      final seekers = withHostFitScores(listed, await _fitRows(listed));
       if (seekers.isEmpty && demoFallback) {
         return demoSeekerPage();
       }
@@ -49,6 +66,23 @@ class SupabaseSeekerMatchGateway implements SeekerMatchGateway {
         return demoSeekerPage();
       }
       rethrow;
+    }
+  }
+
+  /// One batched `seeker_fit_reasons_for_host` call for every seeker on the
+  /// page. When it fails the briefs still load, without percents.
+  Future<List<Map<String, dynamic>>> _fitRows(List<SeekerMatch> seekers) async {
+    final ids = <String>{
+      for (final seeker in seekers)
+        if (isUuid(seeker.userId.trim())) seeker.userId.trim(),
+    }.toList();
+    if (ids.isEmpty) {
+      return const [];
+    }
+    try {
+      return await seekerFitRows(_client, ids);
+    } on Object {
+      return const [];
     }
   }
 
@@ -69,7 +103,9 @@ class SupabaseSeekerMatchGateway implements SeekerMatchGateway {
           ? _text(row['public_bio'])
           : _text(row['about_me']),
       profession: _joined(row['profession']),
-      matchPercent: _int(row['match_percent']),
+      // seekers_for_my_listings' own match_percent (drafts included) is not
+      // shown; the rules-engine score is put on in [withHostFitScores].
+      matchPercent: null,
       userId: row['seeker_user_id']?.toString() ?? '',
     );
   }

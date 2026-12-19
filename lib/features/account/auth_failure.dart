@@ -191,7 +191,7 @@ String? _knownAuthFailure({
       (lower.contains('not allowed') ||
           lower.contains('invalid') ||
           code.contains('redirect'))) {
-    return 'Homizi rejected the redirect. Add in.homizi.app://login-callback under Authentication, URL Configuration, Redirect URLs.';
+    return 'HOMIZI rejected the redirect. Add in.homizi.app://login-callback under Authentication, URL Configuration, Redirect URLs.';
   }
   if (code == 'email_not_confirmed' || lower.contains('email not confirmed')) {
     return 'Email not confirmed. Open the confirmation message, then sign in again.';
@@ -242,7 +242,7 @@ String? _knownAuthFailure({
     return 'Email sign-up is turned off right now. Try again later.';
   }
   if (code == 'user_not_found' || lower.contains('user not found')) {
-    return 'This number is not verified on a Homizi account yet. Sign in with email, then verify your mobile.';
+    return 'This number is not verified on a HOMIZI account yet. Sign in with email, then verify your mobile.';
   }
   return null;
 }

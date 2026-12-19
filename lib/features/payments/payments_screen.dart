@@ -391,7 +391,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
             icon: Icons.verified_user_outlined,
             text: homiziText(
               context,
-              'Payments are processed by Razorpay. Homizi never stores your card number.',
+              'Payments are processed by Razorpay. HOMIZI never stores your card number.',
             ),
           ),
           HandoffSecondaryCta(

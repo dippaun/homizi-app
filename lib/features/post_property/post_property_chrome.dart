@@ -19,7 +19,7 @@ const postContinueGradient = LinearGradient(
   colors: [HomiziColors.accent, HomiziColors.accent],
 );
 
-/// Round back, centred Homizi mark, round home. One back control per page.
+/// Round back, centred HOMIZI mark, round home. One back control per page.
 class PostPropertyBar extends StatelessWidget implements PreferredSizeWidget {
   const PostPropertyBar({this.onBack, this.showAccount = false, super.key});
 
@@ -285,7 +285,7 @@ class PostChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: HomiziColors.homiziLavender,
+        color: HomiziColors.primaryTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Padding(
@@ -318,9 +318,7 @@ class PostStepper extends StatelessWidget {
             Expanded(
               child: Container(
                 height: 2,
-                color: i <= index
-                    ? HomiziColors.homiziPurple
-                    : HomiziColors.line,
+                color: i <= index ? HomiziColors.primary : HomiziColors.line,
               ),
             ),
           _StepDot(
@@ -356,7 +354,7 @@ class _StepDot extends StatelessWidget {
     final fill = done
         ? HomiziColors.success
         : active
-        ? HomiziColors.homiziPurple
+        ? HomiziColors.primary
         : HomiziColors.white;
     final ink = done || active ? HomiziColors.white : HomiziColors.muted;
     return SizedBox(
@@ -372,7 +370,7 @@ class _StepDot extends StatelessWidget {
                 color: done
                     ? HomiziColors.success
                     : active
-                    ? HomiziColors.homiziPurple
+                    ? HomiziColors.primary
                     : HomiziColors.line,
               ),
             ),
@@ -425,7 +423,7 @@ class PostTrustPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: HomiziColors.homiziLavender,
+        color: HomiziColors.primaryTint,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Padding(
@@ -434,7 +432,7 @@ class PostTrustPill extends StatelessWidget {
           children: [
             const Icon(
               Icons.verified_user_outlined,
-              color: HomiziColors.homiziPurple,
+              color: HomiziColors.logoOrange,
               size: 18,
             ),
             const SizedBox(width: 8),
@@ -484,7 +482,7 @@ InputDecoration postFieldDecoration(
     border: border,
     focusedBorder: const OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(16)),
-      borderSide: BorderSide(color: HomiziColors.homiziPurple, width: 2),
+      borderSide: BorderSide(color: HomiziColors.logoOrange, width: 2),
     ),
   );
 }
@@ -504,7 +502,7 @@ class PropertyPhotoUploadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: HomiziColors.homiziLavender,
+      color: HomiziColors.primaryTint,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: const Key('post-photo-upload'),
@@ -515,7 +513,7 @@ class PropertyPhotoUploadCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: HomiziColors.homiziPurple),
+            border: Border.all(color: HomiziColors.logoOrange),
           ),
           child: Column(
             children: [

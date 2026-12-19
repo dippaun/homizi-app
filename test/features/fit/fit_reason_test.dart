@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/features/fit/fit_reason.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 
-/// Rows are real flat_fit / flatmate_fit factors from the Homizi database
+/// Rows are real flat_fit / flatmate_fit factors from the HOMIZI database
 /// (qa+t65ten against Pune homes, qa+t65fm against flatmates).
 FitFactor _f(
   String key,
