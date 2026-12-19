@@ -149,7 +149,8 @@ const searchRules = <String>[
 
 const preferredDistanceKm = <int>[1, 3, 5, 10, 15];
 
-const searchBudgetFloor = 5000;
+/// Rent starts at ₹501 on HOMIZI, so search reads rent as "up to" a top.
+const searchBudgetFloor = 501;
 const searchBudgetCeiling = 80000;
 
 class PropertySearch {
@@ -157,7 +158,7 @@ class PropertySearch {
     this.occupancy = OccupancyChoice.anyBudget,
     this.openToShared = false,
     this.propertyKind = PropertyKindChoice.anyBudget,
-    this.budgetMinInr = 5000,
+    this.budgetMinInr = searchBudgetFloor,
     this.budgetMaxInr = 15000,
     this.useOffice = true,
     this.usePreferredArea = false,

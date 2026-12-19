@@ -282,7 +282,7 @@ void main() {
     await _until(tester, find.byType(SearchPropertiesScreen));
     expect(find.text('Search homes'), findsWidgets);
     expect(find.text('2 BHK'), findsWidgets);
-    expect(find.textContaining('₹5,000'), findsWidgets);
+    expect(find.textContaining('Up to ₹15,000'), findsWidgets);
     expect(find.byKey(const Key('search-clear')), findsOneWidget);
     await tester.tap(find.byKey(const Key('search-step-1')));
     await tester.pump();

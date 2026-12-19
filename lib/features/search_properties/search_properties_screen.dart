@@ -31,18 +31,10 @@ import 'package:homizi/features/search_properties/search_persist.dart';
 import 'package:homizi/features/search_properties/search_rank.dart';
 import 'package:homizi/features/search_properties/search_steps.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
+import 'package:homizi/features/search_properties/up_to_rent.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 const _steps = searchStepTitles;
-
-const _budgetPresets = <RangePreset>[
-  RangePreset(label: '₹5k – ₹15k', start: 5000, end: 15000),
-  RangePreset(label: '₹10k – ₹20k', start: 10000, end: 20000),
-  RangePreset(label: '₹15k – ₹30k', start: 15000, end: 30000),
-  RangePreset(label: '₹20k – ₹40k', start: 20000, end: 40000),
-  RangePreset(label: '₹30k – ₹50k', start: 30000, end: 50000),
-  RangePreset(label: '₹40k – ₹80k', start: 40000, end: 80000),
-];
 
 /// Search Properties at `/search/start`. The twelve sections from the spec.
 class SearchPropertiesScreen extends ConsumerStatefulWidget {
@@ -480,31 +472,15 @@ class _SearchPropertiesScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Select your budget range',
-                  style: TextStyle(color: HomiziColors.muted),
-                ),
-                const SizedBox(height: 8),
-                RangeSliderField(
-                  min: searchBudgetFloor,
-                  max: searchBudgetCeiling,
-                  step: 1000,
-                  start: _draft.budgetMinInr,
-                  end: _draft.budgetMaxInr,
-                  format: formatInr,
-                  presets: _budgetPresets,
-                  sliderKey: const Key('search-budget-slider'),
-                  valueKey: const Key('search-budget-value'),
-                  onChanged: (start, end) => _edit(
-                    _draft.copyWith(budgetMinInr: start, budgetMaxInr: end),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'e.g. ${formatInr(5000)} – ${formatInr(15000)} per month',
-                  style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontSize: 12,
+                UpToRentField(
+                  floor: searchBudgetFloor,
+                  ceiling: searchBudgetCeiling,
+                  value: _draft.budgetMaxInr,
+                  onChanged: (max) => _edit(
+                    _draft.copyWith(
+                      budgetMinInr: searchBudgetFloor,
+                      budgetMaxInr: max,
+                    ),
                   ),
                 ),
               ],
@@ -803,11 +779,7 @@ class _SearchPropertiesScreenState
     final rows = <(int, String, String)>[
       (0, 'Occupancy', _draft.occupancy.label),
       (0, 'Property type', _draft.propertyKind.label),
-      (
-        0,
-        'Budget',
-        '${formatInr(_draft.budgetMinInr)} – ${formatInr(_draft.budgetMaxInr)}',
-      ),
+      (0, 'Budget', 'Up to ${formatInr(_draft.budgetMaxInr)}'),
       (1, 'Location', place),
       (1, 'Distance', '${_draft.distanceKm} km'),
       (1, 'Possession', _draft.possession.label),
