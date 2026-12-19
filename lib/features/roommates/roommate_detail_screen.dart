@@ -168,7 +168,7 @@ class _RoommateDetailScreenState extends ConsumerState<RoommateDetailScreen> {
                         icon: Icons.favorite_border,
                         label: homiziText(
                           context,
-                          'Like ${_firstName(seeker!.name)}',
+                          'Like ${_firstName(seeker.name)}',
                         ),
                         busy: _busy,
                         onPressed: _busy
