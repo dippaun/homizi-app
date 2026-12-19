@@ -784,8 +784,6 @@ class _BannerCard extends StatelessWidget {
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
               colors: [Color(0xF22E0B05), Color(0x99983818), Color(0x1AD9713C)],
               stops: [0, 0.55, 1],
             ),
