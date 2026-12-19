@@ -54,6 +54,21 @@ void main() {
     expect(choicePhotoSlug('A whole home'), 'home_flat');
     expect(choicePhotoSlug('Yes', group: 'Cook service'), 'am_cook');
     expect(choicePhotoSlug('Woman', group: 'Gender'), isNull);
+    expect(choicePhotoSlug('Women only', group: 'PG for'), 'live_women');
+    expect(choicePhotoSlug('Men only', group: 'Live with'), 'live_men');
+    expect(choicePhotoSlug('Anyone', group: 'Live with'), 'live_any');
+    expect(
+      choicePhotoSlug('Tamil', group: 'Languages you speak'),
+      'lang_tamil',
+    );
+    expect(choicePhotoSlug('11 PM', group: 'Gate closes'), 'curfew_11');
+    expect(choicePhotoSlug('No curfew', group: 'Gate closes'), 'curfew_none');
+    expect(choicePhotoSlug('Not allowed', group: 'Visitors'), 'visit_no');
+    expect(
+      choicePhotoSlug('Common area only', group: 'Visitors'),
+      'visit_common',
+    );
+    expect(choicePhotoSlug('Yes', group: 'Gated society'), isNot('curfew_10'));
     expect(choicePhotoSlug('No Preference', group: 'Smoking'), isNull);
     expect(choicePhotoSlug('Agency', group: 'You work as'), 'broker_agency');
     expect(
