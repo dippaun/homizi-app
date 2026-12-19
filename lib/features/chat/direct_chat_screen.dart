@@ -624,18 +624,22 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        FilledButton.icon(
+                        FilledButton(
                           key: const Key('chat-send'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: HomiziColors.accent,
+                            backgroundColor: HomiziColors.logoOrange,
                             foregroundColor: HomiziColors.onPrimary,
                             minimumSize: const Size(48, 48),
+                            shape: const CircleBorder(),
+                            padding: EdgeInsets.zero,
                           ),
                           onPressed: _busy || _demoPerson
                               ? null
                               : () => unawaited(_send()),
-                          icon: const Icon(Icons.send, size: 18),
-                          label: Text(homiziText(context, 'Send')),
+                          child: Semantics(
+                            label: homiziText(context, 'Send'),
+                            child: const Icon(Icons.send_rounded, size: 20),
+                          ),
                         ),
                       ],
                     ),

@@ -125,7 +125,7 @@ class ChatFitBadge extends ConsumerWidget {
     if (asHost != null && (listing.isEmpty || listing == asHost.listingId)) {
       return MatchBadge(
         fit: asHost.result,
-        compact: true,
+        ring: true,
         badgeKey: badgeKey,
         onTap: asHost.result.factors.isEmpty
             ? null
@@ -143,6 +143,7 @@ class ChatFitBadge extends ConsumerWidget {
         listingId: listing,
         badgeKey: badgeKey,
         hideWithoutScore: true,
+        ring: true,
       );
     }
     if (isUuid(otherUserId)) {
@@ -150,6 +151,7 @@ class ChatFitBadge extends ConsumerWidget {
         userId: otherUserId,
         badgeKey: badgeKey,
         hideWithoutScore: true,
+        ring: true,
       );
     }
     return const SizedBox.shrink();
