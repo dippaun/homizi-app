@@ -50,6 +50,11 @@ app.*.map.json
 /android/app/google-services.json
 /ios/Runner/GoogleService-Info.plist
 
+# Maps keys written at build time. Never commit a value.
+/android/maps.properties
+/ios/Flutter/Maps.local.xcconfig
+/config/prod.json
+
 # Upload keys stay off the remote. See docs/release/SIGNING.md.
 *.jks
 *.keystore

@@ -49,6 +49,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Filled at build time. Empty keeps the native SDK off. Never commit a key. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
         <!-- Push stays off until google-services.json is added. The provider
              is removed so a build without that file does not crash on launch. -->
         <meta-data

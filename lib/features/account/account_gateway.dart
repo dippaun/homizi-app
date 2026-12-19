@@ -116,6 +116,15 @@ abstract interface class AccountGateway {
     required String policyVersion,
   });
 
+  /// Production [AppConfig.reviewerEmail] only. Sends the typed code to
+  /// `reviewer-signin`. The code is not stored in the app. Any other email
+  /// is refused.
+  Future<AccountSnapshot> signInWithReviewerCode({
+    required String email,
+    required String code,
+    required String policyVersion,
+  });
+
   /// Creates a staging `qa+…@homizi.in` or `test<N>@homizi.in` auth user when
   /// that mailbox is missing. The database leaves the role unset. Production
   /// builds do not call this.

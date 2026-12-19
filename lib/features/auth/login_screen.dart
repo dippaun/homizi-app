@@ -359,6 +359,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _startCooldown();
       return;
     }
+    if (hosted && config.allowsReviewerSignIn && isStoreReviewerEmail(email)) {
+      _deliveryNote =
+          'App Review account. Enter the reviewer code. No email was sent.';
+      setState(() => _showError(null, _LoginField.contact));
+      _startCooldown();
+      return;
+    }
     if (hosted) {
       setState(() {
         _busy = true;

@@ -113,6 +113,12 @@ class AppConfig {
   bool get allowsQaServerSignIn =>
       environment == AppEnvironment.staging && connectsToSupabase;
 
+  /// Production only. [reviewerEmail] signs in through `reviewer-signin`.
+  /// The code is a Supabase secret, not a value in this build. Staging keeps
+  /// that mailbox on the normal emailed code. `000000` is still refused.
+  bool get allowsReviewerSignIn =>
+      environment == AppEnvironment.prod && connectsToSupabase;
+
   bool get reportsErrors => sentryDsn.trim().isNotEmpty;
 
   /// Identity verification has no in-app switch. Badges come from the server.
@@ -219,6 +225,10 @@ class AppConfig {
   /// Throwaway staging mailbox. Production never signs in as this address
   /// with [stagingTestCode].
   static const stagingTestEmail = 'test@homizi.in';
+
+  /// The one App Review mailbox. Production sends its code to
+  /// `reviewer-signin`. The code itself is not in the app.
+  static const reviewerEmail = 'reviewer@homizi.in';
 
   /// Code that selects the staging test password for [stagingTestEmail], a
   /// `qa+…@homizi.in` mailbox, and `test<N>@homizi.in` (N from 1 to 9999).
@@ -452,4 +462,9 @@ class AppConfig {
         );
     }
   }
+}
+
+/// True for the single store-review mailbox, after trim and lowercase.
+bool isStoreReviewerEmail(String raw) {
+  return raw.trim().toLowerCase() == AppConfig.reviewerEmail;
 }
