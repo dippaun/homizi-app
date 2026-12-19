@@ -231,7 +231,25 @@ abstract final class HomiziTheme {
         height: 80,
         elevation: 3,
       ),
-      dialogTheme: const DialogThemeData(backgroundColor: HomiziColors.white),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: HomiziColors.white,
+        surfaceTintColor: HomiziColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(26)),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: HomiziColors.ink,
+        ),
+        contentTextStyle: TextStyle(
+          fontSize: 14.5,
+          height: 1.4,
+          color: HomiziColors.muted,
+        ),
+        actionsPadding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+      ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),
