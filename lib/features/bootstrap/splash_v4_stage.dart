@@ -622,235 +622,281 @@ class _Cards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: map.u(250),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _ShowcaseCard(
-              t: t,
-              ambient: ambient,
-              start: 3.30,
-              tilt: -2.5 * math.pi / 180,
-              child: _BannerCard(
-                key: const Key('splash-card-homes'),
-                ambient: ambient,
-                picture: 'assets/images/choice/splash_homes.webp',
-                title: 'Homes',
-                words: const ['Move-in ready', 'In your city'],
-                offset: 0,
+    final progress = splashProg(t, 3.30, 4.10);
+    final sprung = splashSpring(progress);
+    final opacity =
+        splashClamp(splashProg(t, 3.30, 3.65)) *
+        (1 - splashEaseCss(splashProg(t, 4.95, 5.22)));
+    return Opacity(
+      opacity: opacity.clamp(0, 1),
+      child: Transform.translate(
+        offset: Offset((1 - sprung) * 120, 0),
+        child: SizedBox(
+          height: map.u(400),
+          child: OverflowBox(
+            maxWidth: double.infinity,
+            child: SizedBox(
+              width: MediaQuery.sizeOf(context).width * 2.4,
+              child: _Belt(map: map),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Listing tiles of our studio pictures that glide left without stopping,
+/// over a dark ticker that flows right. Still in tests and with reduced
+/// motion.
+class _Belt extends StatefulWidget {
+  const _Belt({required this.map});
+
+  final SplashMap map;
+
+  static const tiles = <(String, String, String)>[
+    ('bhk_2', '2 BHK · Kharadi', '₹26k'),
+    ('splash_flatmates', '94% match', '♥'),
+    ('home_master_room', 'Room · Baner', '₹11.5k'),
+    ('furnished', 'Fully furnished', 'New'),
+    ('splash_homes', 'Move-in ready', '✓'),
+    ('bhk_1', '1 BHK · Viman Nagar', '₹18k'),
+    ('bhk_3', '3 BHK · Wakad', '₹34k'),
+    ('share_double', 'PG · Hinjewadi', '₹9k'),
+  ];
+
+  static const ticker = <String>[
+    'Verified owners',
+    'A match % on every home',
+    'Real photos of every room',
+    'Flatmates who live like you',
+  ];
+
+  @override
+  State<_Belt> createState() => _BeltState();
+}
+
+class _BeltState extends State<_Belt> with TickerProviderStateMixin {
+  late final AnimationController _tiles = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 34),
+  );
+  late final AnimationController _tick = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 22),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    final still =
+        tests ||
+        !TickerMode.valuesOf(context).enabled ||
+        MediaQuery.disableAnimationsOf(context);
+    if (still) {
+      _tiles.stop();
+      _tick.stop();
+    } else {
+      if (!_tiles.isAnimating) _tiles.repeat();
+      if (!_tick.isAnimating) _tick.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _tiles.dispose();
+    _tick.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final map = widget.map;
+    final tileW = map.u(365);
+    final gap = map.u(28);
+    final loopW = (tileW + gap) * _Belt.tiles.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: map.u(290),
+          child: ClipRect(
+            child: AnimatedBuilder(
+              animation: _tiles,
+              builder: (context, child) => Transform.translate(
+                offset: Offset(-loopW * _tiles.value, 0),
+                child: child,
+              ),
+              child: OverflowBox(
+                maxWidth: double.infinity,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var round = 0; round < 3; round++)
+                      for (final tile in _Belt.tiles)
+                        Padding(
+                          padding: EdgeInsets.only(right: gap),
+                          child: _BeltTile(
+                            map: map,
+                            width: tileW,
+                            slug: tile.$1,
+                            label: tile.$2,
+                            value: tile.$3,
+                          ),
+                        ),
+                  ],
+                ),
               ),
             ),
           ),
-          SizedBox(width: map.u(16)),
-          Expanded(
-            child: _ShowcaseCard(
-              t: t,
-              ambient: ambient,
-              start: 3.42,
-              tilt: 2.5 * math.pi / 180,
-              child: _BannerCard(
-                key: const Key('splash-card-flatmates'),
-                ambient: ambient,
-                picture: 'assets/images/choice/splash_flatmates.webp',
-                title: 'Flatmates',
-                words: const ['Matched to you', 'Lifestyle match'],
-                offset: 0.5,
+        ),
+        SizedBox(height: map.u(18)),
+        SizedBox(
+          height: map.u(84),
+          child: ColoredBox(
+            color: const Color(0xFF2E0B05),
+            child: ClipRect(
+              child: Builder(
+                builder: (context) {
+                  final row = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final word in _Belt.ticker)
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: map.u(32)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: map.u(14),
+                                height: map.u(14),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFFB79C),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              SizedBox(width: map.u(20)),
+                              Text(
+                                homiziText(context, word).toUpperCase(),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: map.u(30),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: map.u(3.6),
+                                  color: HomiziColors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                  return OverflowBox(
+                    maxWidth: double.infinity,
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedBuilder(
+                      animation: _tick,
+                      builder: (context, child) => FractionalTranslation(
+                        translation: Offset(_tick.value / 2 - 0.5, 0),
+                        child: child,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [row, row],
+                      ),
+                    ),
+                  );
+                },
               ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BeltTile extends StatelessWidget {
+  const _BeltTile({
+    required this.map,
+    required this.width,
+    required this.slug,
+    required this.label,
+    required this.value,
+  });
+
+  final SplashMap map;
+  final double width;
+  final String slug;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: map.u(290),
+      child: Column(
+        children: [
+          Expanded(
+            child: Image.asset(
+              'assets/images/choice/$slug.webp',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+          SizedBox(height: map.u(8)),
+          Container(
+            height: map.u(64),
+            padding: EdgeInsets.symmetric(horizontal: map.u(18)),
+            decoration: BoxDecoration(
+              color: HomiziColors.white,
+              borderRadius: BorderRadius.circular(map.u(24)),
+              border: Border.all(color: HomiziColors.line),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x24172033),
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    homiziText(context, label),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: map.u(26),
+                      fontWeight: FontWeight.w700,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: map.u(27),
+                    fontWeight: FontWeight.w800,
+                    color: HomiziColors.primary,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ShowcaseCard extends StatelessWidget {
-  const _ShowcaseCard({
-    required this.t,
-    required this.ambient,
-    required this.start,
-    required this.tilt,
-    required this.child,
-  });
-
-  final double t;
-  final double ambient;
-  final double start;
-  final double tilt;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = splashProg(t, start, start + 0.70);
-    final sprung = splashSpring(progress);
-    final opacity =
-        splashClamp(splashProg(t, start, start + 0.35)) *
-        (1 - splashEaseCss(splashProg(t, 4.95, 5.22)));
-    final breathe =
-        math.sin(ambient * 1.5 + start) *
-        3 *
-        splashClamp((progress - 0.6) / 0.4);
-    return Opacity(
-      opacity: opacity.clamp(0, 1),
-      child: Transform.translate(
-        offset: Offset(0, (1 - sprung) * 36 + breathe),
-        child: Transform.rotate(
-          angle: tilt * sprung,
-          child: Transform.scale(
-            scale: splashLerp(0.92, 1, sprung),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x40460E08),
-                    blurRadius: 18,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(width: 210, height: 116, child: child),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A small version of the Home banner in the splash's dusk colours: the
-/// picture zooms in and out slowly behind a warm fade, with the HOMIZI name,
-/// the card's title and a line that writes in and wipes out in turn.
-class _BannerCard extends StatelessWidget {
-  const _BannerCard({
-    super.key,
-    required this.ambient,
-    required this.picture,
-    required this.title,
-    required this.words,
-    required this.offset,
-  });
-
-  final double ambient;
-  final String picture;
-  final String title;
-  final List<String> words;
-
-  /// Where in the loop this card starts, so the two cards don't move as one.
-  final double offset;
-
-  /// One loop of the ambient clock, in its own seconds.
-  static const _loop = 8.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final moving = ambient > SplashV4Timing.hold;
-    final run = moving ? (ambient - SplashV4Timing.hold) / _loop : 0.0;
-    final cycle = (run + offset) % 1;
-    final zoom = 1.04 + 0.07 * math.sin(math.pi * 2 * cycle).abs();
-    final slots = cycle * words.length;
-    final index = moving ? slots.floor() % words.length : 0;
-    final phase = slots - slots.floor();
-    const edge = 0.2;
-    var reveal = 1.0;
-    if (moving && phase < edge) {
-      reveal = Curves.easeOutCubic.transform(phase / edge);
-    } else if (moving && phase > 1 - edge) {
-      reveal = 1 - Curves.easeInCubic.transform((phase - (1 - edge)) / edge);
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const ColoredBox(color: Color(0xFF2E0B05)),
-        Transform.scale(
-          scale: zoom,
-          child: Image.asset(
-            picture,
-            fit: BoxFit.contain,
-            alignment: const Alignment(0.55, -0.2),
-            filterQuality: FilterQuality.high,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xF22E0B05), Color(0x99983818), Color(0x1AD9713C)],
-              stops: [0, 0.55, 1],
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                homiziText(context, 'HOMIZI'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.2,
-                  color: Color(0xFFFFD9B8),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                homiziText(context, title),
-                maxLines: 1,
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                  color: HomiziColors.white,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ClipRect(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: reveal.clamp(0.0, 1.0),
-                      child: Text(
-                        homiziText(context, words[index]),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFFFB79C),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (moving)
-                    Container(
-                      width: 2,
-                      height: 12,
-                      margin: const EdgeInsets.only(left: 2),
-                      color: const Color(0xFFFFB79C),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
