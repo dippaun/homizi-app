@@ -543,7 +543,8 @@ class PickedUnderline extends StatelessWidget {
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return AnimatedContainer(
       duration: reduce ? Duration.zero : const Duration(milliseconds: 350),
-      curve: Curves.easeOutBack,
+      // No overshoot here: a width below zero is not allowed.
+      curve: Curves.easeOutCubic,
       margin: const EdgeInsets.only(top: 4),
       width: selected ? 22 : 0,
       height: 3,
