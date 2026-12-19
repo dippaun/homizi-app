@@ -176,46 +176,47 @@ void main() {
     expect(find.text('Step 2 of 2'), findsWidgets);
   });
 
-  testWidgets('Back from the first shown step does not reopen the mobile step', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final plan = _plan();
-    final router = GoRouter(
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, state) =>
-              const Scaffold(body: Text('role picker')),
-          routes: [
-            GoRoute(
-              path: 'plan',
-              builder: (context, state) => PlanStepper(
-                load: () async => plan,
-                save: (key, value, acceptedDefault) async => plan,
-                submit: () async => const [],
+  testWidgets(
+    'Back from the first shown step does not reopen the mobile step',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final plan = _plan();
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) =>
+                const Scaffold(body: Text('role picker')),
+            routes: [
+              GoRoute(
+                path: 'plan',
+                builder: (context, state) => PlanStepper(
+                  load: () async => plan,
+                  save: (key, value, acceptedDefault) async => plan,
+                  submit: () async => const [],
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      MaterialApp.router(theme: HomiziTheme.light(), routerConfig: router),
-    );
-    unawaited(router.push('/plan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Step 1 of 2'), findsWidgets);
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: HomiziTheme.light(), routerConfig: router),
+      );
+      unawaited(router.push('/plan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 1 of 2'), findsWidgets);
 
-    await tester.tap(find.byKey(const Key('plan-back')));
-    await tester.pumpAndSettle();
-    expect(find.text('Your mobile'), findsNothing);
-    expect(find.text('role picker'), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const Key('plan-back')));
+      await tester.pumpAndSettle();
+      expect(find.text('Your mobile'), findsNothing);
+      expect(find.text('role picker'), findsOneWidget);
+    },
+  );
 
   testWidgets('a profile edit still shows the saved Terms answer', (
     tester,
