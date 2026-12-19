@@ -10,6 +10,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/chat/domain/chat_format.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
@@ -551,115 +552,182 @@ class _NoticeTile extends ConsumerWidget {
     final propertyId = notice.propertyId;
     return FadeUp(
       delay: const Duration(milliseconds: 60),
-      child: Card.filled(
-        margin: const EdgeInsets.only(bottom: 12),
-        color: HomiziColors.white,
-        shape: RoundedRectangleBorder(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        decoration: BoxDecoration(
+          // Unread notices sit on a warm wash, like the design.
+          color: notice.unread ? const Color(0xFFFFF8F4) : HomiziColors.clear,
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: HomiziColors.line),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconTile(
-                    icon: Icons.notifications_outlined,
-                    meaning: IconTileMeaning.alerts,
-                    label: noticeSentence(notice.type),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: HomiziColors.accentWash,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _noticeIcon(notice.type),
+                      size: 22,
+                      color: HomiziColors.logoOrange,
+                      semanticLabel: noticeSentence(notice.type),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      homiziText(context, noticeSentence(notice.type)),
-                      key: Key('notice-sentence-${notice.id}'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, noticeSentence(notice.type)),
+                          key: Key('notice-sentence-${notice.id}'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.35,
+                            color: HomiziColors.ink,
+                            fontWeight: notice.unread
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Text(
+                              formatChatListTime(
+                                notice.createdAt,
+                                DateTime.now(),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: HomiziColors.muted,
+                              ),
+                            ),
+                            const Text(
+                              ' · ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: HomiziColors.muted,
+                              ),
+                            ),
+                            Text(
+                              homiziText(
+                                context,
+                                notice.unread ? 'Unread' : 'Read',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: HomiziColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  if (notice.unread)
-                    Badge(label: Text(homiziText(context, '1'))),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: notice.unread
+                            ? HomiziColors.logoOrange
+                            : HomiziColors.clear,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(homiziText(context, notice.unread ? 'Unread' : 'Read')),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (notice.unread)
-                    TextButton(
-                      key: Key('mark-read-${notice.id}'),
-                      onPressed: onMarkRead,
-                      child: Text(homiziText(context, 'Mark read')),
-                    ),
-                  if (matchId != null)
-                    TextButton(
-                      key: Key('open-chat-from-notice-${notice.id}'),
-                      onPressed: () => unawaited(
-                        guardVerifiedAction(
-                          context,
-                          ref,
-                          action: () async {
-                            if (!context.mounted) {
-                              return;
-                            }
-                            await context.push(RoutePaths.chat(matchId));
-                          },
+              Padding(
+                padding: const EdgeInsets.only(left: 56),
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    if (notice.unread)
+                      TextButton(
+                        key: Key('mark-read-${notice.id}'),
+                        onPressed: onMarkRead,
+                        child: Text(homiziText(context, 'Mark read')),
+                      ),
+                    if (matchId != null)
+                      TextButton(
+                        key: Key('open-chat-from-notice-${notice.id}'),
+                        onPressed: () => unawaited(
+                          guardVerifiedAction(
+                            context,
+                            ref,
+                            action: () async {
+                              if (!context.mounted) {
+                                return;
+                              }
+                              await context.push(RoutePaths.chat(matchId));
+                            },
+                          ),
                         ),
+                        child: Text(homiziText(context, 'Open chat')),
                       ),
-                      child: Text(homiziText(context, 'Open chat')),
-                    ),
-                  if (propertyId != null)
-                    TextButton(
-                      key: Key('open-listing-from-notice-${notice.id}'),
-                      onPressed: () =>
-                          context.push(RoutePaths.listing(propertyId)),
-                      child: Text(homiziText(context, 'View listing')),
-                    ),
-                  if (notice.type == 'listing_expired' && propertyId != null)
-                    FilledButton.tonal(
-                      key: Key('renew-from-notice-${notice.id}'),
-                      onPressed: () =>
-                          unawaited(_renew(context, ref, propertyId)),
-                      child: Text(homiziText(context, 'Renew')),
-                    ),
-                  if (notice.type == 'match_reminder' && matchId != null)
-                    FilledButton.tonal(
-                      key: Key('extend-from-notice-${notice.id}'),
-                      onPressed: () =>
-                          unawaited(_extend(context, ref, matchId)),
-                      child: Text(homiziText(context, 'Extend 3 days')),
-                    ),
-                  if (notice.type == 'homi_invite')
-                    TextButton(
-                      key: Key('open-homi-invite-from-notice-${notice.id}'),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
+                    if (propertyId != null)
+                      TextButton(
+                        key: Key('open-listing-from-notice-${notice.id}'),
+                        onPressed: () =>
+                            context.push(RoutePaths.listing(propertyId)),
+                        child: Text(homiziText(context, 'View listing')),
                       ),
-                      onPressed: () => context.go(RoutePaths.home),
-                      child: Text(homiziText(context, 'See invite')),
-                    ),
-                  if (notice.type == 'homi_invite_accepted')
-                    TextButton(
-                      key: Key('open-homi-house-from-notice-${notice.id}'),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
+                    if (notice.type == 'listing_expired' && propertyId != null)
+                      FilledButton.tonal(
+                        key: Key('renew-from-notice-${notice.id}'),
+                        onPressed: () =>
+                            unawaited(_renew(context, ref, propertyId)),
+                        child: Text(homiziText(context, 'Renew')),
                       ),
-                      onPressed: () => context.push(HomiHouseRoutes.mine),
-                      child: Text(homiziText(context, 'See house')),
-                    ),
-                  if (notice.type == 'saved_search_match' ||
-                      notice.type == 'saved_search_digest')
-                    TextButton(
-                      key: Key('open-saved-search-from-notice-${notice.id}'),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
+                    if (notice.type == 'match_reminder' && matchId != null)
+                      FilledButton.tonal(
+                        key: Key('extend-from-notice-${notice.id}'),
+                        onPressed: () =>
+                            unawaited(_extend(context, ref, matchId)),
+                        child: Text(homiziText(context, 'Extend 3 days')),
                       ),
-                      onPressed: () => context.push(RoutePaths.savedSearches),
-                      child: Text(homiziText(context, 'Saved searches')),
-                    ),
-                ],
+                    if (notice.type == 'homi_invite')
+                      TextButton(
+                        key: Key('open-homi-invite-from-notice-${notice.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () => context.go(RoutePaths.home),
+                        child: Text(homiziText(context, 'See invite')),
+                      ),
+                    if (notice.type == 'homi_invite_accepted')
+                      TextButton(
+                        key: Key('open-homi-house-from-notice-${notice.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () => context.push(HomiHouseRoutes.mine),
+                        child: Text(homiziText(context, 'See house')),
+                      ),
+                    if (notice.type == 'saved_search_match' ||
+                        notice.type == 'saved_search_digest')
+                      TextButton(
+                        key: Key('open-saved-search-from-notice-${notice.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () => context.push(RoutePaths.savedSearches),
+                        child: Text(homiziText(context, 'Saved searches')),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -667,4 +735,25 @@ class _NoticeTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+IconData _noticeIcon(String type) {
+  if (type.startsWith('visit')) {
+    return Icons.event_available_rounded;
+  }
+  if (type.startsWith('homi_invite')) {
+    return Icons.home_work_rounded;
+  }
+  if (type.startsWith('saved_search')) {
+    return Icons.bolt_rounded;
+  }
+  return switch (type) {
+    'match' || 'like' || 'match_reminder' => Icons.favorite_rounded,
+    'message' => Icons.chat_bubble_rounded,
+    'listing_interest' || 'lead_reminder' => Icons.person_search_rounded,
+    'listing_expired' => Icons.home_rounded,
+    'deposit_reminder' => Icons.currency_rupee_rounded,
+    'photo_request' => Icons.photo_camera_rounded,
+    _ => Icons.notifications_rounded,
+  };
 }
