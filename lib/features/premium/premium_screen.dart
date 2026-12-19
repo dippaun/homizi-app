@@ -255,7 +255,7 @@ class _Hero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            homiziText(context, 'Homizi Premium'),
+            homiziText(context, 'HOMIZI Premium'),
             style: handoffHeadline.copyWith(
               color: HomiziColors.white,
               fontSize: 26,

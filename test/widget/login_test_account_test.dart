@@ -120,6 +120,19 @@ class _LoginGateway
   }
 
   @override
+  Future<AccountSnapshot> signInWithReviewerCode({
+    required String email,
+    required String code,
+    required String policyVersion,
+  }) async {
+    return AccountSnapshot(
+      userId: 'user-reviewer',
+      contact: email,
+      policyVersion: policyVersion,
+    );
+  }
+
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     ensureCalls += 1;
   }

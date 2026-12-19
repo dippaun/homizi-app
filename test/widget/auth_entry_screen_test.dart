@@ -83,7 +83,7 @@ void main() {
     expect(find.text('OR'), findsNothing);
   });
 
-  testWidgets('a raw provider error is shown as Homizi copy', (tester) async {
+  testWidgets('a raw provider error is shown as HOMIZI copy', (tester) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

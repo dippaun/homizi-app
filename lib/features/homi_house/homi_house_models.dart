@@ -231,7 +231,7 @@ class HomiIncomingInvite {
       HomiIncomingInvite(
         id: json['id']?.toString() ?? '',
         room: json['room']?.toString(),
-        fromName: json['from_name']?.toString() ?? 'A Homizi member',
+        fromName: json['from_name']?.toString() ?? 'A HOMIZI member',
         fromAvatarPath: json['from_avatar_path']?.toString(),
         house: HomiHouse.fromJson(
           Map<String, dynamic>.from(json['house'] as Map? ?? const {}),

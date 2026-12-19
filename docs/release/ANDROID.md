@@ -32,6 +32,6 @@ Artifacts:
 
 Keep the mapping file with the exact build you upload. Do not commit it.
 
-The release manifest declares `android.permission.INTERNET` so a release build can reach Supabase. The merged permission list for a given build is in `docs/store/PERMISSIONS.md`.
+The release manifest declares `android.permission.INTERNET` so a release build can reach Supabase. It also declares `com.google.android.geo.API_KEY` from the build-time placeholder `MAPS_API_KEY`. The value is not in git. See `docs/release/STORE_CHECKLIST.md`. The merged permission list for a given build is in `docs/store/PERMISSIONS.md`.
 
 Flutter for these commands is the 3.44 line. CI pins **3.44.9**.

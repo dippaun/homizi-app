@@ -230,7 +230,7 @@ class _Celebration extends StatelessWidget {
   Widget build(BuildContext context) {
     final chips = _lifeChips(seeker.traits);
     final first = _first(seeker.name);
-    final fit = seeker.score > 0 ? '${seeker.score}% Homizi Fit.' : '';
+    final fit = seeker.score > 0 ? '${seeker.score}% HOMIZI Fit.' : '';
     return Stack(
       fit: StackFit.expand,
       children: [

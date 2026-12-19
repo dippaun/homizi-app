@@ -422,7 +422,7 @@ String _demoBio(Listing anchor, List<Listing> homes, _Persona? persona) {
   }
   final job = anchor.hostOccupation.trim();
   final city = anchor.city.trim();
-  final who = job.isEmpty ? 'I list homes on Homizi' : '$job on Homizi';
+  final who = job.isEmpty ? 'I list homes on HOMIZI' : '$job on HOMIZI';
   final where = city.isEmpty ? '' : ' in $city';
   final places = <String>[];
   for (final home in homes) {
@@ -432,7 +432,7 @@ String _demoBio(Listing anchor, List<Listing> homes, _Persona? persona) {
     }
   }
   final homesLine = places.isEmpty ? '' : ' Homes in ${joinCities(places)}.';
-  return '$who$where.$homesLine I reply on Homizi. The phone number stays off this profile.';
+  return '$who$where.$homesLine I reply on HOMIZI. The phone number stays off this profile.';
 }
 
 String _demoRating(String hostUserId) {

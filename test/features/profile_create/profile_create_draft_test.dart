@@ -21,7 +21,7 @@ void main() {
     expect(validatePersonName('Priya', 'Enter your first name.'), isNull);
     expect(validatePersonName('Asha', 'Enter a nickname.'), isNull);
     expect(validateCompany(''), isNull);
-    expect(validateCompany('Homizi'), isNull);
+    expect(validateCompany('HOMIZI'), isNull);
     expect(validateCompany('x' * 121), isNotNull);
     expect(validateGender('Woman'), isNull);
     expect(validateGender(null), isNotNull);
@@ -116,7 +116,7 @@ void main() {
       nickname: 'Asha',
       age: 26,
       gender: 'Woman',
-      companyName: 'Homizi',
+      companyName: 'HOMIZI',
       occupation: 'Student',
       mobile: '9876543210',
       mobileVerified: true,
@@ -135,7 +135,7 @@ void main() {
     expect(row['occupation'], 'Student');
     expect(row['age'], 26);
     expect(row['age_range'], '25-30');
-    expect(row['company_name'], 'Homizi');
+    expect(row['company_name'], 'HOMIZI');
     expect(row['mobile_verified'], isTrue);
     expect(row['email_verified'], isTrue);
     expect(row['identity_verified'], isTrue);

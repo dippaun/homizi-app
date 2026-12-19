@@ -129,7 +129,7 @@ class _ListingCostCardState extends State<ListingCostCard> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF1E8), Color(0xFFF3EEFF)],
+          colors: [Color(0xFFFFF1E8), HomiziColors.primaryTint],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
@@ -203,7 +203,7 @@ class _ListingCostCardState extends State<ListingCostCard> {
                                       Icon(
                                         line.$1,
                                         size: 18,
-                                        color: HomiziColors.homiziPurple,
+                                        color: HomiziColors.logoOrange,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
@@ -339,7 +339,7 @@ List<ListingFact> listingFactTiles(Listing listing) {
         icon: Icons.groups_outlined,
         label: 'Open to',
         value: open,
-        tint: const Color(0xFFF3EEFF),
+        tint: HomiziColors.field,
       ),
     );
   }
@@ -399,7 +399,7 @@ List<ListingFact> listingFactTiles(Listing listing) {
         icon: Icons.event_outlined,
         label: 'Lease',
         value: '${listing.leaseMonths} months',
-        tint: const Color(0xFFF3EEFF),
+        tint: HomiziColors.field,
       ),
     );
   }
@@ -545,7 +545,7 @@ class ListingPrivacyCard extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.shield_outlined, color: HomiziColors.homiziPurple),
+              Icon(Icons.shield_outlined, color: HomiziColors.ink),
               SizedBox(width: 8),
               Icon(
                 Icons.lock_outline,

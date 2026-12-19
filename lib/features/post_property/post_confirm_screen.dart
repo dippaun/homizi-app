@@ -397,7 +397,7 @@ class PartnerSuccessScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: HomiziColors.homiziLavender,
+              color: HomiziColors.primaryTint,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Padding(

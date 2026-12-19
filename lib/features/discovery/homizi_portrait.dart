@@ -3,7 +3,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 
 /// Face portrait. Cover is clipped to a circle and anchored at the top
-/// so the face stays in frame. The ring is the Homizi orange-purple mark.
+/// so the face stays in frame. The ring is the HOMIZI orange mark.
 class HomiziPortrait extends StatelessWidget {
   const HomiziPortrait({
     required this.photo,
@@ -36,7 +36,7 @@ class HomiziPortrait extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [HomiziColors.logoOrange, HomiziColors.homiziPurple],
+                colors: [HomiziColors.logoOrange, HomiziColors.primary],
               ),
             ),
             child: Container(

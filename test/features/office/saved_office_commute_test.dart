@@ -29,13 +29,13 @@ void main() {
     expect(
       workplaceLine(
         officeLabel: 'Navrangpura, Ahmedabad',
-        company: 'Homizi Studio',
+        company: 'HOMIZI Studio',
       ),
-      'Homizi Studio · Navrangpura, Ahmedabad',
+      'HOMIZI Studio · Navrangpura, Ahmedabad',
     );
     expect(
-      workplaceLine(officeLabel: 'Homizi Studio', company: 'Homizi Studio'),
-      'Homizi Studio',
+      workplaceLine(officeLabel: 'HOMIZI Studio', company: 'HOMIZI Studio'),
+      'HOMIZI Studio',
     );
   });
 

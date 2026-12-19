@@ -66,7 +66,7 @@ void main() {
     },
   );
 
-  testWidgets('I use Homizi as is Tenant or Host and hides the other side', (
+  testWidgets('I use HOMIZI as is Tenant or Host and hides the other side', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 2400);

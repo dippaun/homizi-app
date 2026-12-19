@@ -18,7 +18,7 @@ enum IconTileMeaning {
   location,
 }
 
-/// Shared design-handoff widgets. Primary stays Homizi orange #F47B0B.
+/// Shared design-handoff widgets. Primary stays HOMIZI orange #F47B0B.
 class IconTile extends StatelessWidget {
   const IconTile({
     required this.icon,

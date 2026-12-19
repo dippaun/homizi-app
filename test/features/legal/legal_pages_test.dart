@@ -45,5 +45,11 @@ void main() {
     expect(find.textContaining('delete_own_account'), findsOneWidget);
     expect(find.textContaining('this device only'), findsOneWidget);
     expect(find.textContaining('does not call Sentry'), findsOneWidget);
+    expect(
+      find.textContaining('https://homizi.in/delete-account'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('hello@homizi.in'), findsOneWidget);
+    expect(find.textContaining('github.io'), findsNothing);
   });
 }

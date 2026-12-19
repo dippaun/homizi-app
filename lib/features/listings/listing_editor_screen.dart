@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,6 +41,7 @@ import 'package:homizi/features/post_property/owner_extras.dart';
 import 'package:homizi/features/post_property/pg_listing.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
+import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/post_property/poster_address_step.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
@@ -182,6 +184,33 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     _flatmates = TextEditingController();
     _possession = TextEditingController();
     _highlights = TextEditingController();
+    for (final field in [
+      _title,
+      _locality,
+      _building,
+      _rent,
+      _deposit,
+      _maintenance,
+      _brokerage,
+      _brokerageTerms,
+      _address,
+      _landmark,
+      _area,
+      _floor,
+      _totalFloors,
+      _age,
+      _waterHours,
+      _oneTime,
+      _electricity,
+      _waterCharge,
+      _wifiCharge,
+      _otherMonthly,
+      _flatmates,
+      _possession,
+      _highlights,
+    ]) {
+      _watchField(field);
+    }
     unawaited(_load());
     unawaited(_prefillStoredCity());
   }
@@ -399,10 +428,65 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     if (controller.text.isNotEmpty) {
       return;
     }
-    controller.value = TextEditingValue(
-      text: value,
-      selection: TextSelection.collapsed(offset: value.length),
+    _quietly(
+      () => controller.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      ),
     );
+  }
+
+  /// True while the screen itself fills a field, so that fill is not taken
+  /// for the person editing the form.
+  var _filling = false;
+
+  void _quietly(void Function() fill) {
+    final before = _filling;
+    _filling = true;
+    try {
+      fill();
+    } finally {
+      _filling = before;
+    }
+  }
+
+  /// Typing in a field clears the form's old error or notice line. A cursor
+  /// move or the screen's own fill does not.
+  void _watchField(TextEditingController field) {
+    var seen = field.text;
+    field.addListener(() {
+      if (field.text == seen) {
+        return;
+      }
+      seen = field.text;
+      if (!_filling) {
+        _clearNotes();
+      }
+    });
+  }
+
+  /// The person changed the form, so an earlier error or notice no longer
+  /// applies. A new error or a success sets its own line after this.
+  void _clearNotes() {
+    if (!mounted || (_note == null && _photoError == null)) {
+      return;
+    }
+    void clear() {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _note = null;
+        _photoError = null;
+      });
+    }
+
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => clear());
+      return;
+    }
+    clear();
   }
 
   @override
@@ -613,7 +697,10 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         );
   }
 
+  /// Every option tap and pick goes through here, so it clears the form's
+  /// old error or notice line first.
   void _set(ListingDraft Function(ListingDraft current) change) {
+    _clearNotes();
     _persist();
     final current = ref.read(listingDraftProvider);
     ref.read(listingDraftProvider.notifier).update(change(current));
@@ -685,9 +772,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     if (controller.text == value) {
       return;
     }
-    controller.value = TextEditingValue(
-      text: value,
-      selection: TextSelection.collapsed(offset: value.length),
+    _quietly(
+      () => controller.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      ),
     );
   }
 
@@ -912,6 +1001,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     }
     setState(() {
       _note = null;
+      _photoError = null;
       if (widget.spec && _step >= listingWizardSteps.length - 1) {
         _review = true;
       } else {
@@ -1003,11 +1093,14 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
     }
     setState(() {
       _note = null;
+      _photoError = null;
       _stage = (_stage + 1).clamp(0, _lastPostStage);
     });
   }
 
   void _listingBack() {
+    // Another step or page: the last step's error line does not follow.
+    _clearNotes();
     if (widget.postFlow) {
       if (_stage > 0) {
         setState(() => _stage -= 1);
@@ -1350,6 +1443,15 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final draft = ref.watch(listingDraftProvider);
+    // Name, mobile and email on Basic Info live outside this screen's
+    // fields. Editing them clears the old error line too.
+    ref.listen(postContactProvider, (before, after) {
+      if (before?.fullName != after.fullName ||
+          before?.mobile != after.mobile ||
+          before?.email != after.email) {
+        _clearNotes();
+      }
+    });
     final role = ref.watch(currentRoleProvider);
     if (widget.pgMode &&
         !_loading &&
@@ -1531,6 +1633,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         _locality,
                                         next.locality,
                                       );
+                                      _clearNotes();
                                       ref
                                           .read(listingDraftProvider.notifier)
                                           .update(next);
@@ -2117,8 +2220,8 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         data: theme.copyWith(
           chipTheme: theme.chipTheme.copyWith(
             backgroundColor: HomiziColors.white,
-            selectedColor: HomiziColors.homiziLavender,
-            checkmarkColor: HomiziColors.homiziPurple,
+            selectedColor: HomiziColors.primaryTint,
+            checkmarkColor: HomiziColors.logoOrange,
             labelStyle: const TextStyle(color: HomiziColors.ink),
             secondaryLabelStyle: const TextStyle(color: HomiziColors.ink),
             side: const BorderSide(color: HomiziColors.line),

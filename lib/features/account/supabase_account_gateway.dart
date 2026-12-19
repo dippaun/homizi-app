@@ -902,6 +902,75 @@ class SupabaseAccountGateway implements AccountGateway {
   }
 
   @override
+  Future<AccountSnapshot> signInWithReviewerCode({
+    required String email,
+    required String code,
+    required String policyVersion,
+  }) async {
+    final normalized = email.trim().toLowerCase();
+    final trimmed = code.trim();
+    if (!isStoreReviewerEmail(normalized) ||
+        trimmed == AppConfig.devOtp ||
+        !RegExp(r'^\d{6}$').hasMatch(trimmed)) {
+      throw const AccountFailure(
+        'That email or code is not the reviewer sign-in. No session was started.',
+      );
+    }
+    try {
+      final response = await _client.functions.invoke(
+        'reviewer-signin',
+        body: {'email': normalized, 'code': trimmed},
+      );
+      final data = response.data;
+      final tokenHash = data is Map ? data['token_hash'] : null;
+      if (tokenHash is! String || tokenHash.isEmpty) {
+        throw const AccountFailure(
+          'The reviewer sign-in did not return a token. No session was started.',
+        );
+      }
+      final verified = await _client.auth.verifyOTP(
+        tokenHash: tokenHash,
+        type: OtpType.magiclink,
+      );
+      if (verified.session == null) {
+        throw const AccountFailure(
+          'The reviewer sign-in was not accepted. No session was started.',
+        );
+      }
+    } on AccountFailure {
+      rethrow;
+    } on FunctionException catch (error) {
+      throw AccountFailure(
+        error.status == 403
+            ? 'That email or code is not allowed for the reviewer sign-in. No session was started.'
+            : 'The reviewer sign-in is not available right now. No session was started.',
+      );
+    } on AuthException catch (error) {
+      throw AccountFailure(_authFailure(error));
+    } on Object catch (error) {
+      throw AccountFailure(friendlyAuthFailure(error));
+    }
+    final user = _requireUser();
+    await _ensureOwnAccount(_client);
+    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final snapshot = await _snapshotFor(
+      user.id,
+      policyVersion: policyVersion,
+      fallbackEmail: user.email ?? normalized,
+    );
+    return AccountSnapshot(
+      userId: snapshot.userId,
+      contact: normalized,
+      role: snapshot.role,
+      homiziWire: snapshot.homiziWire,
+      policyVersion: snapshot.policyVersion ?? policyVersion,
+      emailVerified: snapshot.emailVerified,
+      phoneVerified: snapshot.phoneVerified,
+      phoneE164: snapshot.phoneE164,
+    );
+  }
+
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     final normalized = email.trim().toLowerCase();
     if (!isStagingFreshTesterEmail(normalized)) {

@@ -233,6 +233,7 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
                 photo: photos[index],
                 count: photos.length,
                 onRetry: () => unawaited(_retry(index)),
+                onEdited: _clearNote,
               ),
           const SizedBox(height: 12),
           const SizedBox(height: 12),
@@ -245,6 +246,14 @@ class _PhotoManagerScreenState extends ConsumerState<PhotoManagerScreen> {
         ],
       ),
     );
+  }
+
+  /// The person changed the photo list or a caption, so the old error or
+  /// notice line no longer applies.
+  void _clearNote() {
+    if (mounted && _note != null) {
+      setState(() => _note = null);
+    }
   }
 
   Future<void> _addPhoto({String? label}) async {
@@ -394,12 +403,14 @@ class _PhotoRow extends ConsumerWidget {
     required this.photo,
     required this.count,
     required this.onRetry,
+    required this.onEdited,
   });
 
   final int index;
   final PhotoSlot photo;
   final int count;
   final VoidCallback onRetry;
+  final VoidCallback onEdited;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -463,7 +474,11 @@ class _PhotoRow extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _CaptionField(index: index, caption: photo.caption),
+            child: _CaptionField(
+              index: index,
+              caption: photo.caption,
+              onEdited: onEdited,
+            ),
           ),
         ],
       ),
@@ -475,6 +490,7 @@ class _PhotoRow extends ConsumerWidget {
     final item = photos.removeAt(index);
     photos.insert(index + delta, item);
     ref.read(listingDraftProvider.notifier).setPhotos(photos);
+    onEdited();
   }
 
   /// Any Room, Kitchen, WC or Hall photo can be the cover. It moves first so
@@ -490,6 +506,7 @@ class _PhotoRow extends ConsumerWidget {
     ref
         .read(listingDraftProvider.notifier)
         .setPhotos(arrangeRoomPhotos(photos));
+    onEdited();
   }
 
   void _remove(WidgetRef ref) {
@@ -497,14 +514,20 @@ class _PhotoRow extends ConsumerWidget {
     ref
         .read(listingDraftProvider.notifier)
         .setPhotos(arrangeRoomPhotos(photos));
+    onEdited();
   }
 }
 
 class _CaptionField extends ConsumerStatefulWidget {
-  const _CaptionField({required this.index, required this.caption});
+  const _CaptionField({
+    required this.index,
+    required this.caption,
+    required this.onEdited,
+  });
 
   final int index;
   final String caption;
+  final VoidCallback onEdited;
 
   @override
   ConsumerState<_CaptionField> createState() => _CaptionFieldState();
@@ -568,6 +591,7 @@ class _CaptionFieldState extends ConsumerState<_CaptionField> {
     }
     photos[widget.index] = photos[widget.index].copyWith(caption: value);
     ref.read(listingDraftProvider.notifier).setPhotos(photos);
+    widget.onEdited();
   }
 }
 

@@ -84,7 +84,42 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
     _areas = chips;
     _area = TextEditingController(text: chips.isEmpty ? storedAreas : '');
     _about = TextEditingController(text: draft.about);
+    for (final field in [
+      _name,
+      _mobile,
+      _email,
+      _business,
+      _address,
+      _area,
+      _about,
+    ]) {
+      _clearNoteOnEdit(field);
+    }
     unawaited(_prefillContact());
+  }
+
+  /// Typing in any field clears the last error or notice line. A cursor
+  /// move does not.
+  void _clearNoteOnEdit(TextEditingController field) {
+    var seen = field.text;
+    field.addListener(() {
+      if (field.text == seen) {
+        return;
+      }
+      seen = field.text;
+      _clearNote();
+    });
+  }
+
+  void _clearNote() {
+    if (_note != null && mounted) {
+      setState(() => _note = null);
+    }
+  }
+
+  void _pickType(String type) {
+    _clearNote();
+    ref.read(partnerApplicationProvider.notifier).setType(type);
   }
 
   var _profileContact = false;
@@ -251,7 +286,13 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
         );
     final label = place.label.trim();
     if (label.isNotEmpty) {
-      setState(() => _note = '$label set from maps.');
+      // The chip field adds the chip and empties the box right after this
+      // call, and that edit clears the form's note. Show this note after it.
+      scheduleMicrotask(() {
+        if (mounted) {
+          setState(() => _note = '$label set from maps.');
+        }
+      });
     }
   }
 
@@ -527,9 +568,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           title: 'Individual Owner',
           detail: 'List homes you manage for private owners.',
           selected: selected == 'individual',
-          onTap: () => ref
-              .read(partnerApplicationProvider.notifier)
-              .setType('individual'),
+          onTap: () => _pickType('individual'),
         ),
         const SizedBox(height: 10),
         _TypeTile(
@@ -538,8 +577,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           title: 'Builder-Developer',
           detail: 'List projects for a builder or developer.',
           selected: selected == 'builder',
-          onTap: () =>
-              ref.read(partnerApplicationProvider.notifier).setType('builder'),
+          onTap: () => _pickType('builder'),
         ),
         const SizedBox(height: 10),
         _TypeTile(
@@ -548,8 +586,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           title: 'Real Estate Agency',
           detail: 'List inventory for an agency.',
           selected: selected == 'agency',
-          onTap: () =>
-              ref.read(partnerApplicationProvider.notifier).setType('agency'),
+          onTap: () => _pickType('agency'),
         ),
         const SizedBox(height: 10),
         _TypeTile(
@@ -558,8 +595,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           title: 'PG owner',
           detail: 'Run a paying-guest or hostel building.',
           selected: selected == 'pg',
-          onTap: () =>
-              ref.read(partnerApplicationProvider.notifier).setType('pg'),
+          onTap: () => _pickType('pg'),
         ),
         const SizedBox(height: 16),
         const PostTrustPill(text: 'Trusted by verified users across India.'),
@@ -707,7 +743,10 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
             selected: _areas,
             onPlace: _onAreaPlace,
             onSelectedPlaces: (places) {
-              setState(() => _areas = places);
+              setState(() {
+                _areas = places;
+                _note = null;
+              });
               ref
                   .read(partnerApplicationProvider.notifier)
                   .setBusiness(operatingArea: places.join(' · '));

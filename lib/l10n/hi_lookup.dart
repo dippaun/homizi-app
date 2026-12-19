@@ -294,6 +294,10 @@ const hiByEnglish = <String, String>{
       'साइन इन से पहले शर्तें और गोपनीयता सूचना स्वीकार करें।',
   'The development code is refused in production. Sign-in is not connected to an OTP provider in this build.':
       'प्रोडक्शन में डेवलपमेंट कोड अस्वीकार है। इस बिल्ड में साइन-इन किसी ओटीपी प्रदाता से जुड़ा नहीं है।',
+  'The development code is refused in production. Enter the 6-digit code from your email or text message. No session was started.':
+      'प्रोडक्शन में डेवलपमेंट कोड अस्वीकार है। ईमेल या संदेश का 6 अंकों का कोड लिखें। कोई सेशन शुरू नहीं हुआ।',
+  'App Review account. Enter the reviewer code. No email was sent.':
+      'ऐप रिव्यू खाता। रिव्यूअर कोड लिखें। कोई ईमेल नहीं भेजा गया।',
   'That code is not valid. In development, use the code shown on this screen.':
       'वह कोड मान्य नहीं है। डेवलपमेंट में इसी स्क्रीन पर दिखने वाला कोड उपयोग करें।',
   'Host profile': 'होस्ट प्रोफ़ाइल',
@@ -358,8 +362,8 @@ const hiByEnglish = <String, String>{
   'Conversations': 'बातचीत',
   'Today': 'आज',
   'Yesterday': 'कल',
-  'Messages stay on Homizi. A phone number, an email, or a WhatsApp link is not sent.':
-      'संदेश Homizi पर रहते हैं। फ़ोन नंबर, ईमेल, या WhatsApp लिंक नहीं भेजा जाता।',
+  'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.':
+      'संदेश HOMIZI पर रहते हैं। फ़ोन नंबर, ईमेल, या WhatsApp लिंक नहीं भेजा जाता।',
   'No chats yet': 'अभी कोई चैट नहीं',
   'No conversations match that search.': 'इस खोज से कोई बातचीत नहीं मिली।',
   'A chat opens after you and someone else both agree. Phone numbers stay out of it.':

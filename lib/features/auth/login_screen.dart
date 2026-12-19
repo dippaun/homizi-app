@@ -99,6 +99,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     _confirmHold = ref.read(loginConfirmHoldProvider.notifier);
+    // Added first, so a code that the sixth digit submits can still show
+    // its own error after this clears the old one.
+    for (final field in [_contact, _name, _code, _password]) {
+      _clearErrorOnEdit(field);
+    }
     _contact.addListener(_refreshContactMode);
     _code.addListener(_autoVerify);
     // The role pictures on the next page load while the code is typed, so
@@ -178,6 +183,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ..dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  /// Typing in any field of the form clears the last error line. A cursor
+  /// move does not.
+  void _clearErrorOnEdit(TextEditingController field) {
+    var seen = field.text;
+    field.addListener(() {
+      if (field.text == seen) {
+        return;
+      }
+      seen = field.text;
+      if (_error != null && mounted) {
+        setState(() => _showError(null, _LoginField.contact));
+      }
+    });
   }
 
   void _releaseHold() {
@@ -355,6 +375,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (hosted && _isStagingTestMailbox(config, email)) {
       // Other staging test mailboxes sign in with the test code, not an email.
       _deliveryNote = 'Test account. Enter the test code. No email was sent.';
+      setState(() => _showError(null, _LoginField.contact));
+      _startCooldown();
+      return;
+    }
+    if (hosted && config.allowsReviewerSignIn && isStoreReviewerEmail(email)) {
+      _deliveryNote =
+          'App Review account. Enter the reviewer code. No email was sent.';
       setState(() => _showError(null, _LoginField.contact));
       _startCooldown();
       return;
@@ -1615,7 +1642,7 @@ class _LegalLine extends StatelessWidget {
       TextSpan(
         style: style,
         children: [
-          const TextSpan(text: "By continuing you agree to Homizi's "),
+          const TextSpan(text: "By continuing you agree to HOMIZI's "),
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,
             baseline: TextBaseline.alphabetic,

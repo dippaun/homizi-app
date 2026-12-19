@@ -474,3 +474,8 @@ verify_jwt = false
 # function checks the email and test code itself. Everything else gets 403.
 [functions.qa-test-signin]
 verify_jwt = false
+
+# Production App Review sign-in for reviewer@homizi.in only. The function
+# checks the email and REVIEWER_SIGNIN_CODE itself. Everything else gets 403.
+[functions.reviewer-signin]
+verify_jwt = false

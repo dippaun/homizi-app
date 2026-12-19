@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +8,11 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/broker/broker_page.dart';
+import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -142,9 +146,85 @@ class BrokerListingScreen extends ConsumerWidget {
                   context.push(RoutePaths.listingStats(current.id)),
               child: Text(homiziText(context, 'Listing performance')),
             ),
+            if (canDeleteDraft(current.status)) ...[
+              const SizedBox(height: 8),
+              _DeleteDraftButton(listing: current),
+            ],
           ],
         );
       },
+    );
+  }
+}
+
+/// Deletes a broker's draft the same way an owner does
+/// ([confirmListingDelete], then `delete_draft`), then goes back to the
+/// broker's listings. Shown only for drafts.
+class _DeleteDraftButton extends ConsumerStatefulWidget {
+  const _DeleteDraftButton({required this.listing});
+
+  final OwnerListing listing;
+
+  @override
+  ConsumerState<_DeleteDraftButton> createState() => _DeleteDraftButtonState();
+}
+
+class _DeleteDraftButtonState extends ConsumerState<_DeleteDraftButton> {
+  var _busy = false;
+
+  Future<void> _delete() async {
+    final yes = await confirmListingDelete(
+      context,
+      widget.listing.title,
+      draft: true,
+    );
+    if (!yes || !mounted) {
+      return;
+    }
+    if (demoModeOn(ref)) {
+      openDemoSuccess(
+        context,
+        title: demoListingActionTitle('delete_draft'),
+        detail: 'The home status is saved for this demo.',
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final message = await ref
+          .read(ownerGatewayProvider)
+          .act(widget.listing.id, 'delete_draft');
+      if (!mounted) {
+        return;
+      }
+      final messenger = ScaffoldMessenger.of(context);
+      final text = homiziText(context, message);
+      final router = GoRouter.maybeOf(context);
+      ref.invalidate(ownerListingsProvider);
+      if (router != null) {
+        router.go(RoutePaths.brokerListings);
+      } else {
+        unawaited(Navigator.of(context).maybePop());
+      }
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+    } on OwnerFailure catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(homiziText(context, error.message))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      key: const Key('broker-listing-delete-draft'),
+      onPressed: _busy ? null : () => unawaited(_delete()),
+      style: OutlinedButton.styleFrom(foregroundColor: HomiziColors.error),
+      child: Text(homiziText(context, 'Delete draft')),
     );
   }
 }
@@ -252,7 +332,7 @@ class _BrokerListingTabsState extends State<_BrokerListingTabs> {
         const SizedBox(height: 12),
         const HandoffBanner(
           text:
-              'List only homes whose owner has allowed you to. Keep their written permission; Homizi may ask to see it.',
+              'List only homes whose owner has allowed you to. Keep their written permission; HOMIZI may ask to see it.',
           tone: HandoffTone.success,
           icon: Icons.verified_user_outlined,
         ),

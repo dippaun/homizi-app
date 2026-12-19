@@ -6,7 +6,6 @@ import 'package:homizi/core/location/homizi_map_view.dart';
 import 'package:homizi/core/location/location_models.dart'
     show GeoFix, PlaceSuggestion, cityCentreFor;
 import 'package:homizi/core/location/place_autocomplete_field.dart';
-import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
@@ -36,9 +35,7 @@ InputDecoration listingFieldDecoration(
   String? hint,
   String? helper,
 }) {
-  final accent = FlowAccentScope.active(context)
-      ? HomiziColors.homiziPurple
-      : HomiziColors.logoOrange;
+  const accent = HomiziColors.logoOrange;
   return InputDecoration(
     labelText: homiziText(context, label),
     hintText: hint == null ? null : homiziText(context, hint),
@@ -72,9 +69,7 @@ class ListingTitleField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = FlowAccentScope.active(context)
-        ? HomiziColors.homiziPurple
-        : HomiziColors.logoOrange;
+    const accent = HomiziColors.logoOrange;
     return wizardAnchor(
       context,
       'title',
@@ -205,7 +200,7 @@ class _HostIntentPair extends StatelessWidget {
         'Shared Space (I am an existing tenant)',
         'Looking for a flatmate / roomie',
         Icons.groups_outlined,
-        HomiziColors.homiziLavender,
+        HomiziColors.field,
       ),
     ];
     return Row(
@@ -1053,7 +1048,7 @@ class RulesStep extends StatelessWidget {
         Text(
           homiziText(
             context,
-            'These are host preferences shown on the listing. Homizi does not use gender, religion, caste, or age to score a match.',
+            'These are host preferences shown on the listing. HOMIZI does not use gender, religion, caste, or age to score a match.',
           ),
         ),
         const SizedBox(height: 12),
@@ -1326,7 +1321,7 @@ class ServicesStep extends StatelessWidget {
             child: SwitchListTile(
               key: const Key('listing-flatmate-consent'),
               contentPadding: EdgeInsets.zero,
-              title: Text(homiziText(context, 'Link Homizi profiles')),
+              title: Text(homiziText(context, 'Link HOMIZI profiles')),
               subtitle: Text(
                 homiziText(
                   context,
@@ -1751,13 +1746,13 @@ class _PrivateFlatNote extends StatelessWidget {
       key: const Key('listing-flat-private'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3ECFF),
+        color: HomiziColors.primaryTint,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: HomiziColors.homiziPurple),
+        border: Border.all(color: HomiziColors.logoOrange),
       ),
       child: Row(
         children: [
-          const Icon(Icons.lock_outline, color: HomiziColors.homiziPurple),
+          const Icon(Icons.lock_outline, color: HomiziColors.logoOrange),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

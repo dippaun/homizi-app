@@ -31,6 +31,7 @@ class _PostOtpScreenState extends ConsumerState<PostOtpScreen> {
   @override
   void initState() {
     super.initState();
+    _code.addListener(_onCodeEdited);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _seconds <= 0) {
         return;
@@ -42,8 +43,23 @@ class _PostOtpScreenState extends ConsumerState<PostOtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _code.removeListener(_onCodeEdited);
     _code.dispose();
     super.dispose();
+  }
+
+  var _seenCode = '';
+
+  /// A new code typed in clears the last code's error. A cursor move does
+  /// not.
+  void _onCodeEdited() {
+    if (_code.text == _seenCode) {
+      return;
+    }
+    _seenCode = _code.text;
+    if (_error != null && mounted) {
+      setState(() => _error = null);
+    }
   }
 
   Future<void> _verify() async {

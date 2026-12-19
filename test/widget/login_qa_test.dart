@@ -94,6 +94,19 @@ class _QaGateway
   }
 
   @override
+  Future<AccountSnapshot> signInWithReviewerCode({
+    required String email,
+    required String code,
+    required String policyVersion,
+  }) async {
+    return AccountSnapshot(
+      userId: 'user-reviewer',
+      contact: email,
+      policyVersion: policyVersion,
+    );
+  }
+
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     ensureCalls += 1;
     lastEnsureEmail = email;
@@ -198,7 +211,7 @@ void main() {
     final calls = await _pumpStagingLogin(tester);
     await tester.enterText(
       find.byKey(const Key('contact-field')),
-      'QA+Screen-1@Homizi.in',
+      'QA+Screen-1@HOMIZI.in',
     );
     await tester.ensureVisible(find.byKey(const Key('send-code')));
     await tester.tap(find.byKey(const Key('send-code')));
@@ -244,7 +257,7 @@ void main() {
     final calls = await _pumpStagingLogin(tester);
     await tester.enterText(
       find.byKey(const Key('contact-field')),
-      'Test2@Homizi.in',
+      'Test2@HOMIZI.in',
     );
     await tester.ensureVisible(find.byKey(const Key('send-code')));
     await tester.tap(find.byKey(const Key('send-code')));

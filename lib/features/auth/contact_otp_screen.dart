@@ -123,6 +123,23 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
     }
     _error = widget.previewError;
     _confirmed = widget.previewConfirmed;
+    _clearErrorOnEdit(_contact);
+    _clearErrorOnEdit(_code);
+  }
+
+  /// Typing a new number, email or code clears the last error line. A
+  /// cursor move does not.
+  void _clearErrorOnEdit(TextEditingController field) {
+    var seen = field.text;
+    field.addListener(() {
+      if (field.text == seen) {
+        return;
+      }
+      seen = field.text;
+      if (_error != null && mounted) {
+        setState(() => _error = null);
+      }
+    });
   }
 
   @override
@@ -407,8 +424,8 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
                                     ? 'We send a 6-digit code on WhatsApp. SMS is there if you need it. The number is linked to this account. It does not create a second one.'
                                     : 'We text a 6-digit code. The number is linked to this account. It does not create a second one.')
                               : (phoneWhatsappOtp
-                                    ? 'Use a mobile that is already verified on your Homizi account. The code arrives on WhatsApp, or by SMS if you choose that.'
-                                    : 'Use a mobile that is already verified on your Homizi account. We text a 6-digit code.'),
+                                    ? 'Use a mobile that is already verified on your HOMIZI account. The code arrives on WhatsApp, or by SMS if you choose that.'
+                                    : 'Use a mobile that is already verified on your HOMIZI account. We text a 6-digit code.'),
                         ),
                         style: const TextStyle(color: HomiziColors.inkSoft),
                       ),

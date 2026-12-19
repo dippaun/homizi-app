@@ -283,7 +283,7 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
                     children: [
                       const HandoffBanner(
                         text:
-                            'Change an answer here and it updates your profile, roommate card and Homizi Fit.',
+                            'Change an answer here and it updates your profile, roommate card and HOMIZI Fit.',
                         icon: Icons.info_outline,
                       ),
                       const SizedBox(height: 12),

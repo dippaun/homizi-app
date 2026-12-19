@@ -106,7 +106,37 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         ref.read(flatmateReturnProvider.notifier).clear();
       });
     }
+    for (final field in [_locality, _work, _commute, _about, _flatmate]) {
+      _clearOnEdit(field);
+    }
     unawaited(_load());
+  }
+
+  /// A field or choice changed, so the form's old error and notice lines
+  /// no longer apply. A new error or a save result sets its own line.
+  void _edit(VoidCallback change) {
+    setState(() {
+      change();
+      _errors = const [];
+      _note = null;
+    });
+  }
+
+  /// Typing in a field clears the old lines too. A cursor move does not.
+  void _clearOnEdit(TextEditingController field) {
+    var seen = field.text;
+    field.addListener(() {
+      if (field.text == seen) {
+        return;
+      }
+      seen = field.text;
+      if (mounted && (_errors.isNotEmpty || _note != null)) {
+        setState(() {
+          _errors = const [];
+          _note = null;
+        });
+      }
+    });
   }
 
   @override
@@ -324,7 +354,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       initial: _moveIn,
     );
     if (picked != null) {
-      setState(() => _moveIn = picked);
+      _edit(() => _moveIn = picked);
     }
   }
 
@@ -341,6 +371,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     }
     setState(() {
       _errors = const [];
+      _note = null;
       _step = (_step + 1).clamp(0, _steps.length - 1);
     });
   }
@@ -515,6 +546,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               if (_step > 0) {
                 setState(() {
                   _errors = const [];
+                  _note = null;
                   _step -= 1;
                 });
                 return;
@@ -730,7 +762,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         labelOf: requirementGuestLabel,
         selected: _guests,
         onToggled: (value) =>
-            setState(() => _toggle(_guests, value, requirementGuests)),
+            _edit(() => _toggle(_guests, value, requirementGuests)),
       ),
       'amenities' => _amenitiesStep(context),
       'about' => _aboutStep(context),
@@ -769,7 +801,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           localities: [
             for (final name in _localities) PickedPlace(label: name),
           ],
-          onChanged: (selection) => setState(() {
+          onChanged: (selection) => _edit(() {
             _city = selection.city;
             _localities
               ..clear()
@@ -810,7 +842,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           end: _budgetMax,
           sliderKey: const Key('requirement-budget-slider'),
           valueKey: const Key('requirement-budget-value'),
-          onChanged: (start, end) => setState(() {
+          onChanged: (start, end) => _edit(() {
             _budgetMin = start;
             _budgetMax = end;
           }),
@@ -878,7 +910,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                       multi: false,
                       label: Text(homiziText(context, '$months months')),
                       selected: _lease == months,
-                      onSelected: (_) => setState(() => _lease = months),
+                      onSelected: (_) => _edit(() => _lease = months),
                     ),
                 ],
               ),
@@ -907,7 +939,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementRoomTypeLabel,
           selected: _rooms,
           onToggled: (value) =>
-              setState(() => _toggle(_rooms, value, requirementRoomTypes)),
+              _edit(() => _toggle(_rooms, value, requirementRoomTypes)),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Furnishing')),
@@ -917,9 +949,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           options: requirementFurnishings,
           labelOf: requirementFurnishingLabel,
           selected: _furnishings,
-          onToggled: (value) => setState(
-            () => _toggle(_furnishings, value, requirementFurnishings),
-          ),
+          onToggled: (value) =>
+              _edit(() => _toggle(_furnishings, value, requirementFurnishings)),
         ),
       ],
     );
@@ -937,7 +968,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementParkingLabel,
           selected: _parking,
           onToggled: (value) =>
-              setState(() => _toggle(_parking, value, requirementParkingNeeds)),
+              _edit(() => _toggle(_parking, value, requirementParkingNeeds)),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Preferred floor')),
@@ -948,7 +979,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementFloorLabel,
           selected: _floors,
           onToggled: (value) =>
-              setState(() => _toggle(_floors, value, requirementFloors)),
+              _edit(() => _toggle(_floors, value, requirementFloors)),
         ),
         const SizedBox(height: 8),
         SwitchListTile(
@@ -956,7 +987,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           contentPadding: EdgeInsets.zero,
           title: Text(homiziText(context, 'Lift required')),
           value: _lift,
-          onChanged: (value) => setState(() => _lift = value),
+          onChanged: (value) => _edit(() => _lift = value),
         ),
       ],
     );
@@ -974,7 +1005,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementPetLabel,
           selected: _pets,
           onToggled: (value) =>
-              setState(() => _toggle(_pets, value, requirementPets)),
+              _edit(() => _toggle(_pets, value, requirementPets)),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Food')),
@@ -985,7 +1016,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementFoodLabel,
           selected: _foods,
           onToggled: (value) =>
-              setState(() => _toggle(_foods, value, requirementFoodHabits)),
+              _edit(() => _toggle(_foods, value, requirementFoodHabits)),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Smoking')),
@@ -996,7 +1027,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementHabitLabel,
           selected: _smoking,
           onToggled: (value) =>
-              setState(() => _toggle(_smoking, value, requirementHabits)),
+              _edit(() => _toggle(_smoking, value, requirementHabits)),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Drinking')),
@@ -1007,7 +1038,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementHabitLabel,
           selected: _drinking,
           onToggled: (value) =>
-              setState(() => _toggle(_drinking, value, requirementHabits)),
+              _edit(() => _toggle(_drinking, value, requirementHabits)),
         ),
         if (_kind == 'tenant') ...[
           const SizedBox(height: 16),
@@ -1026,7 +1057,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             max: 5,
             divisions: 4,
             label: '$_cleanliness',
-            onChanged: (value) => setState(() => _cleanliness = value.round()),
+            onChanged: (value) => _edit(() => _cleanliness = value.round()),
           ),
         ],
       ],
@@ -1046,7 +1077,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementGenderLabel,
           selected: [_gender],
           multi: false,
-          onToggled: (value) => setState(() => _gender = value),
+          onToggled: (value) => _edit(() => _gender = value),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Occupancy')),
@@ -1057,7 +1088,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementOccupancyPreferenceLabel,
           selected: [_occupancyPreference],
           multi: false,
-          onToggled: (value) => setState(() => _occupancyPreference = value),
+          onToggled: (value) => _edit(() => _occupancyPreference = value),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -1068,7 +1099,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               IconButton(
                 tooltip: homiziText(context, 'Fewer people'),
                 onPressed: _occupancy > 1
-                    ? () => setState(() => _occupancy -= 1)
+                    ? () => _edit(() => _occupancy -= 1)
                     : null,
                 icon: const Icon(Icons.remove),
               ),
@@ -1076,7 +1107,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               IconButton(
                 tooltip: homiziText(context, 'More people'),
                 onPressed: _occupancy < 20
-                    ? () => setState(() => _occupancy += 1)
+                    ? () => _edit(() => _occupancy += 1)
                     : null,
                 icon: const Icon(Icons.add),
               ),
@@ -1098,9 +1129,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           options: requirementProfessions,
           labelOf: requirementProfessionLabel,
           selected: _professions,
-          onToggled: (value) => setState(
-            () => _toggle(_professions, value, requirementProfessions),
-          ),
+          onToggled: (value) =>
+              _edit(() => _toggle(_professions, value, requirementProfessions)),
         ),
         const SizedBox(height: 16),
         // The one saved office or college (sign-up, Profile, Office screen).
@@ -1130,7 +1160,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                 key: Key('requirement-amenity-$item'),
                 label: Text(homiziText(context, requirementAmenityLabel(item))),
                 selected: _amenities.contains(item),
-                onSelected: (selected) => setState(() {
+                onSelected: (selected) => _edit(() {
                   if (selected) {
                     _amenities.add(item);
                   } else {
@@ -1197,7 +1227,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             homiziText(context, 'Let verified hosts and brokers contact me'),
           ),
           value: _discoverable,
-          onChanged: (value) => setState(() => _discoverable = value),
+          onChanged: (value) => _edit(() => _discoverable = value),
         ),
       ],
     );
@@ -1220,7 +1250,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementSleepLabel,
           selected: _sleeps,
           onToggled: (value) =>
-              setState(() => _toggle(_sleeps, value, requirementSleep)),
+              _edit(() => _toggle(_sleeps, value, requirementSleep)),
         ),
         const SizedBox(height: 16),
         Text(
@@ -1241,7 +1271,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             max: 5,
             divisions: 4,
             label: '$_cleanliness',
-            onChanged: (value) => setState(() => _cleanliness = value.round()),
+            onChanged: (value) => _edit(() => _cleanliness = value.round()),
           ),
         ),
         Text(homiziText(context, 'Home style')),
@@ -1252,14 +1282,14 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementSocialLabel,
           selected: _socials,
           onToggled: (value) =>
-              setState(() => _toggle(_socials, value, requirementSocial)),
+              _edit(() => _toggle(_socials, value, requirementSocial)),
         ),
         SwitchListTile(
           key: const Key('requirement-wfh'),
           contentPadding: EdgeInsets.zero,
           title: Text(homiziText(context, 'I work from home')),
           value: _wfh,
-          onChanged: (value) => setState(() {
+          onChanged: (value) => _edit(() {
             _wfh = value;
             _wfhChosen = true;
           }),
@@ -1272,7 +1302,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           labelOf: requirementCookingLabel,
           selected: _cooking,
           onToggled: (value) =>
-              setState(() => _toggle(_cooking, value, requirementCooking)),
+              _edit(() => _toggle(_cooking, value, requirementCooking)),
         ),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Languages')),
@@ -1285,7 +1315,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               IconChoiceChip(
                 label: Text(homiziText(context, item)),
                 selected: _languages.contains(item),
-                onSelected: (selected) => setState(() {
+                onSelected: (selected) => _edit(() {
                   if (selected) {
                     _languages.add(item);
                   } else {
@@ -1306,7 +1336,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               IconChoiceChip(
                 label: Text(homiziText(context, item)),
                 selected: _hobbies.contains(item),
-                onSelected: (selected) => setState(() {
+                onSelected: (selected) => _edit(() {
                   if (selected) {
                     _hobbies.add(item);
                   } else {

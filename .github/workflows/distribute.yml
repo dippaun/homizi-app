@@ -85,16 +85,26 @@ jobs:
           HOMIZI_UPLOAD_STORE_PASSWORD: ${{ secrets.HOMIZI_UPLOAD_STORE_PASSWORD }}
           HOMIZI_UPLOAD_KEY_ALIAS: ${{ secrets.HOMIZI_UPLOAD_KEY_ALIAS }}
           HOMIZI_UPLOAD_KEY_PASSWORD: ${{ secrets.HOMIZI_UPLOAD_KEY_PASSWORD }}
+          HOMIZI_MAPS_API_KEY: ${{ secrets.HOMIZI_MAPS_API_KEY }}
+          HOMIZI_MAPS_ANDROID_KEY: ${{ secrets.HOMIZI_MAPS_ANDROID_KEY }}
         run: |
           set +x
           set -euo pipefail
           flutter pub get
+          maps_args=()
+          maps_file="${RUNNER_TEMP}/maps-defines.json"
+          python3 tool/maps_dart_define.py "${maps_file}"
+          if [ -f "${maps_file}" ]; then
+            maps_args+=(--dart-define-from-file="${maps_file}")
+          fi
           flutter build apk --release \
             --build-name "${{ steps.version.outputs.name }}" \
-            --build-number "${{ steps.version.outputs.code }}"
+            --build-number "${{ steps.version.outputs.code }}" \
+            "${maps_args[@]}"
           flutter build appbundle --release \
             --build-name "${{ steps.version.outputs.name }}" \
-            --build-number "${{ steps.version.outputs.code }}"
+            --build-number "${{ steps.version.outputs.code }}" \
+            "${maps_args[@]}"
 
       - uses: actions/upload-artifact@v4
         with:

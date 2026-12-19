@@ -303,6 +303,10 @@ class SessionController extends Notifier<SessionState> {
     if (parsed == null || parsed.usesSyntheticEmail) {
       return 'Phone SMS is not connected on staging. Enter an email address. No SMS was sent.';
     }
+    if (ref.read(appConfigProvider).allowsReviewerSignIn &&
+        isStoreReviewerEmail(parsed.email!)) {
+      return null;
+    }
     final consentError = await _acceptTermsForSignIn();
     if (consentError != null) {
       return consentError;
@@ -365,7 +369,9 @@ class SessionController extends Notifier<SessionState> {
   /// with that same code creates the user when missing, then signs in.
   /// [clientTestDemoEmail] with [clientTestDemoCode] is the exception: outside
   /// production it opens an on-device demo session and does not call Supabase.
-  /// Production never takes any of these paths.
+  /// Production refuses those paths. The one exception is
+  /// [AppConfig.reviewerEmail] with a 6-digit code other than `000000`, which
+  /// calls `reviewer-signin`.
   Future<String?> signIn({
     required String contact,
     required String code,
@@ -420,6 +426,9 @@ class SessionController extends Notifier<SessionState> {
           trimmed == AppConfig.stagingTestCode &&
           isStagingNumberedTestEmail(parsed.email!)) {
         return _signInQaServer(qaMailboxForTestLogin(parsed.email!));
+      }
+      if (_reviewerLogin(parsed.email!, trimmed)) {
+        return _signInReviewer(parsed.email!, trimmed);
       }
       if (!RegExp(r'^\d{6}$').hasMatch(trimmed)) {
         return 'Enter the 6-digit code from the email. No session was started.';
@@ -898,6 +907,17 @@ class SessionController extends Notifier<SessionState> {
         isStagingFreshTesterEmail(email);
   }
 
+  /// Production [AppConfig.reviewerEmail] with a 6-digit code other than
+  /// [AppConfig.devOtp]. Staging never matches, so that mailbox still gets
+  /// the emailed code there.
+  bool _reviewerLogin(String email, String code) {
+    final config = ref.read(appConfigProvider);
+    return config.allowsReviewerSignIn &&
+        isStoreReviewerEmail(email) &&
+        code != AppConfig.devOtp &&
+        RegExp(r'^\d{6}$').hasMatch(code);
+  }
+
   /// A `qa+…@homizi.in` mailbox with the test code on staging. Only that
   /// shape qualifies. Every other email keeps the emailed-code flow.
   bool _qaServerLogin(String email, String code) {
@@ -916,6 +936,27 @@ class SessionController extends Notifier<SessionState> {
           .read(accountGatewayProvider)
           .signInWithQaCode(
             email: email.trim().toLowerCase(),
+            policyVersion: state.policyVersion!,
+          );
+      state = _fromSnapshot(snapshot);
+    } on AccountFailure catch (error) {
+      return error.message;
+    } finally {
+      _codeSignIn = false;
+    }
+    return null;
+  }
+
+  /// Production reviewer mailbox. The edge function checks the code.
+  /// Staging never reaches this.
+  Future<String?> _signInReviewer(String email, String code) async {
+    _codeSignIn = true;
+    try {
+      final snapshot = await ref
+          .read(accountGatewayProvider)
+          .signInWithReviewerCode(
+            email: email.trim().toLowerCase(),
+            code: code,
             policyVersion: state.policyVersion!,
           );
       state = _fromSnapshot(snapshot);

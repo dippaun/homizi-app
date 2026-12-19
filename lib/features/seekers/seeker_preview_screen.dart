@@ -705,7 +705,7 @@ class _ChatBody extends StatelessWidget {
       icon: Icons.chat_bubble_outline,
       title: 'Chat',
       subtitle:
-          'Messages stay in Homizi. Phone numbers, email addresses, and verification documents stay hidden until you both choose to share them.',
+          'Messages stay in HOMIZI. Phone numbers, email addresses, and verification documents stay hidden until you both choose to share them.',
       child: FilledButton(
         key: const Key('seeker-chat-open'),
         style: FilledButton.styleFrom(

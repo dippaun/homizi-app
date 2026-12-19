@@ -1,9 +1,9 @@
 /// Sentences shown for email and mobile codes. No code is stored here.
 const duplicatePhoneMessage =
-    'This number is already linked to another Homizi account';
+    'This number is already linked to another HOMIZI account';
 
 const duplicateEmailMessage =
-    'This email is already linked to another Homizi account';
+    'This email is already linked to another HOMIZI account';
 
 const expiredOtpMessage =
     'That code is incorrect or has expired. Check the 6 digits, or request a new code.';
@@ -22,7 +22,7 @@ const indianMobileInvalidMessage =
     'Enter a 10-digit mobile number starting with 6, 7, 8, or 9.';
 
 const productionDevOtpMessage =
-    'The development code is refused in production. Sign-in is not connected to an OTP provider in this build.';
+    'The development code is refused in production. Enter the 6-digit code from your email or text message. No session was started.';
 
 /// Shown for `over_email_send_rate_limit` and an email 429.
 /// The provider code is not included.
@@ -124,7 +124,7 @@ const phoneSignInUnavailableMessage =
 
 /// `shouldCreateUser: false` and Auth has no user for this number.
 const phoneNotRegisteredMessage =
-    'This number is not verified on a Homizi account yet. No text message was sent.';
+    'This number is not verified on a HOMIZI account yet. No text message was sent.';
 
 /// Shown on the code screen when no SMS was sent. Staging and dev only.
 const phoneDemoCodeMessage =
