@@ -142,6 +142,7 @@ class OptionTile extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (photoTile) PickedUnderline(selected: selected),
                             if (subtitle != null) ...[
                               const SizedBox(height: 2),
                               SizedBox(

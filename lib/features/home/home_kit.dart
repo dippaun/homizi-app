@@ -518,6 +518,7 @@ class _CategoryTile extends StatelessWidget {
                     : HomiziColors.muted,
               ),
             ),
+            PickedUnderline(selected: selected),
           ],
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/ui/kit/choice_photo_files.dart';
@@ -472,56 +474,83 @@ class ChoicePhoto extends StatelessWidget {
   }
 }
 
-/// Picked state for a studio picture with no box: the picture is drawn
-/// again in [color] a few pixels out in every direction, under itself, so
-/// an outline follows the picture's own edges instead of a tile border.
+/// Picked state for a studio picture with no box (Deep, 19 Dec 2026): the
+/// picture springs up and grows a little, and a soft orange glow made from
+/// its own shape sits under it. Unpicking eases it back down.
 class SilhouetteOutline extends StatelessWidget {
   const SilhouetteOutline({
     required this.child,
     this.enabled = true,
     this.color = HomiziColors.logoOrange,
-    this.width = 2.5,
     super.key,
   });
 
   final Widget child;
   final bool enabled;
   final Color color;
-  final double width;
-
-  static const _directions = <Offset>[
-    Offset(1, 0),
-    Offset(-1, 0),
-    Offset(0, 1),
-    Offset(0, -1),
-    Offset(0.7071, 0.7071),
-    Offset(-0.7071, 0.7071),
-    Offset(0.7071, -0.7071),
-    Offset(-0.7071, -0.7071),
-  ];
 
   @override
   Widget build(BuildContext context) {
-    if (!enabled) {
-      return child;
-    }
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        for (final direction in _directions)
-          Positioned.fill(
-            child: Transform.translate(
-              offset: direction * width,
-              child: ExcludeSemantics(
-                child: ColorFiltered(
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                  child: child,
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final duration = reduce ? Duration.zero : const Duration(milliseconds: 450);
+    return AnimatedSlide(
+      offset: enabled ? const Offset(0, -0.06) : Offset.zero,
+      duration: duration,
+      curve: Curves.easeOutBack,
+      child: AnimatedScale(
+        scale: enabled ? 1.1 : 1,
+        duration: duration,
+        curve: Curves.easeOutBack,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: enabled ? 0.45 : 0,
+                  duration: duration,
+                  child: Transform.translate(
+                    offset: const Offset(0, 8),
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                      child: ExcludeSemantics(
+                        child: ColorFiltered(
+                          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        child,
-      ],
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A short orange line that grows in under a picked picture's name.
+class PickedUnderline extends StatelessWidget {
+  const PickedUnderline({required this.selected, super.key});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedContainer(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 350),
+      curve: Curves.easeOutBack,
+      margin: const EdgeInsets.only(top: 4),
+      width: selected ? 22 : 0,
+      height: 3,
+      decoration: BoxDecoration(
+        color: HomiziColors.logoOrange,
+        borderRadius: BorderRadius.circular(3),
+      ),
     );
   }
 }
