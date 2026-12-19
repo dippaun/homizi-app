@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:homizi/core/storage/device_string_store.dart';
+import 'package:homizi/features/likes/seen_match_banner_disk.dart'
+    if (dart.library.html) 'package:homizi/features/likes/seen_match_banner_web.dart'
+    if (dart.library.js_interop) 'package:homizi/features/likes/seen_match_banner_web.dart';
 import 'package:homizi/features/session/session_controller.dart';
 
 /// Bumps when the signed-in person's seen mutual matches change.
@@ -51,10 +53,11 @@ class SeenMatchBanner extends Notifier<int> {
 
 /// Mutual-match ids whose "liked you back" banner this person has seen.
 ///
-/// Stored with the device preferences the rest of the app already uses,
-/// under a key that contains the user id. A `flutter.homizi.` key would be
-/// copied into the account database; this one stays on the device, so a
-/// second account on the same phone does not inherit the first account's
+/// On Android and iOS the key goes through the shared_preferences channels.
+/// On web it is `localStorage['homizi.seen_match_banner.<uid>']`, because
+/// those channels are not registered in the browser. A `flutter.homizi.`
+/// key would be copied into the account database; this one stays on the
+/// device, so a second account does not inherit the first account's
 /// dismissals. No database migration is involved.
 class SeenMatchBannerStore {
   SeenMatchBannerStore._();
@@ -62,14 +65,15 @@ class SeenMatchBannerStore {
   static final Map<String, Set<String>> _memory = {};
   static final Set<String> _loaded = {};
 
-  /// Test stand-in for [readDeviceString]. Widget tests never reach the
-  /// preferences channel, so the in-memory copy is what a later visit reads.
+  /// Test stand-in for the device or browser read. Widget tests never reach
+  /// the preferences channel, so the in-memory copy is what a later visit
+  /// reads unless a test installs its own copy.
   @visibleForTesting
-  static Future<String?> Function(String key) readKey = readDeviceString;
+  static Future<String?> Function(String key) readKey = readSeenMatchKey;
 
   @visibleForTesting
   static Future<bool> Function(String key, String value) writeKey =
-      writeDeviceString;
+      writeSeenMatchKey;
 
   static String keyFor(String userId) =>
       'homizi.seen_match_banner.${userId.trim()}';
@@ -130,8 +134,8 @@ class SeenMatchBannerStore {
   static void debugReset() {
     _memory.clear();
     _loaded.clear();
-    readKey = readDeviceString;
-    writeKey = writeDeviceString;
+    readKey = readSeenMatchKey;
+    writeKey = writeSeenMatchKey;
   }
 }
 
