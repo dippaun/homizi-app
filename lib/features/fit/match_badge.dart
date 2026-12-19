@@ -460,6 +460,7 @@ class FlatmateFitBadge extends ConsumerWidget {
     this.compact = true,
     this.badgeKey,
     this.hideWithoutScore = false,
+    this.ring = false,
     super.key,
   });
 
@@ -467,12 +468,18 @@ class FlatmateFitBadge extends ConsumerWidget {
   final bool compact;
   final Key? badgeKey;
 
+  /// The orange "82% match" tag, as on the home swipe cards.
+  final bool ring;
+
   /// Shows nothing until the server has a real score, instead of 0%.
   final bool hideWithoutScore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loaded = watchFlatmateFit(ref, userId);
+    if (ring && (loaded == null || !loaded.hasScore)) {
+      return SizedBox.shrink(key: badgeKey ?? Key('match-badge-$userId'));
+    }
     if (hideWithoutScore && (loaded == null || !loaded.hasScore)) {
       return const SizedBox.shrink();
     }
@@ -490,10 +497,32 @@ class FlatmateFitBadge extends ConsumerWidget {
     return MatchBadge(
       fit: fit,
       compact: compact,
+      ring: ring,
       badgeKey: badgeKey ?? Key('match-badge-$userId'),
       onTap: loaded == null || !loaded.hasScore
           ? null
           : () => showWhyThisMatch(context, loaded),
+    );
+  }
+}
+
+/// The [MatchGlowEdge] for flatmate [userId], once the server has a score.
+class FlatmateFitGlow extends ConsumerWidget {
+  const FlatmateFitGlow({required this.userId, this.radius = 0, super.key});
+
+  final String userId;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fit = watchFlatmateFit(ref, userId);
+    if (fit == null || !fit.hasScore) {
+      return const SizedBox.shrink();
+    }
+    return MatchGlowEdge(
+      key: ValueKey('glow-$userId-${fit.score}'),
+      score: fit.score ?? 0,
+      radius: radius,
     );
   }
 }

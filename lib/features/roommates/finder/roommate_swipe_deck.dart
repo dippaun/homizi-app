@@ -347,6 +347,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
                     percent: null,
                     matchBadge: FlatmateFitBadge(
                       userId: person.id,
+                      ring: true,
                       badgeKey: Key('roommate-percent-${person.id}'),
                     ),
                     reasons: reasons,
