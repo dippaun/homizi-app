@@ -18,6 +18,7 @@ import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
@@ -342,6 +343,12 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             _ =>
               'Message an owner from a listing, or a flatmate from their profile.',
           };
+    // Matches with no message yet wait in a ring row at the top, like
+    // stories.
+    final waiting = [
+      for (final row in rows)
+        if (row.lastMessage.startsWith('No messages yet')) row,
+    ];
     return ListView(
       key: const Key('chat-inbox-list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -357,28 +364,15 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
               message: searching ? 'No chats match this search.' : empty,
             ),
           )
-        else
+        else ...[
+          if (!host && !searching && _filter == 0 && waiting.isNotEmpty)
+            FadeUp(child: _waitingRow(context, waiting)),
           FadeUp(
-            child: DecoratedBox(
-              decoration: kitCardDecoration(),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < rows.length; i++) ...[
-                      if (i > 0)
-                        const Divider(
-                          height: 1,
-                          indent: 82,
-                          color: HomiziColors.hairline,
-                        ),
-                      _thread(context, rows[i], now),
-                    ],
-                  ],
-                ),
-              ),
+            child: Column(
+              children: [for (final row in rows) _thread(context, row, now)],
             ),
           ),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
           child: Row(
@@ -413,6 +407,118 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     );
   }
 
+  void _open(ConversationPreview row, String name, String? title) {
+    final other = row.otherUserId;
+    final direct = row.matchId.startsWith('direct:');
+    if (other != null && other.isNotEmpty && (isUuid(other) || direct)) {
+      unawaited(
+        openProfileChat(
+          context,
+          ref,
+          otherUserId: other,
+          name: name,
+          avatarUrl: row.avatarUrl,
+          listingId: row.listingId,
+          listingTitle: title,
+        ),
+      );
+      return;
+    }
+    context.push(
+      RoutePaths.inboxChat(
+        row.matchId,
+        name: name,
+        title: title,
+        otherUserId: row.otherUserId,
+        avatar: row.avatarUrl,
+      ),
+    );
+  }
+
+  Widget _waitingRow(BuildContext context, List<ConversationPreview> waiting) {
+    return Padding(
+      key: const Key('chat-waiting-matches'),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            homiziText(context, 'MATCHES WAITING FOR YOU'),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 11.5,
+              letterSpacing: 0.9,
+              color: HomiziColors.muted,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: waiting.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) {
+                final row = waiting[i];
+                final name = containsContactText(row.name) ? 'Match' : row.name;
+                final first = name.trim().split(RegExp(r'\s+')).first;
+                return GestureDetector(
+                  key: Key('chat-waiting-${row.matchId}'),
+                  onTap: () => _open(row, name, row.listingTitle),
+                  child: SizedBox(
+                    width: 64,
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                HomiziColors.brandOrange,
+                                HomiziColors.logoOrange,
+                                HomiziColors.brandRedOrange,
+                              ],
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: HomiziColors.soft,
+                            ),
+                            child: HostAvatar(
+                              name: name,
+                              photoRef: row.avatarUrl,
+                              radius: 27,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          homiziText(context, first),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                            color: HomiziColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const Divider(height: 18, color: HomiziColors.line),
+        ],
+      ),
+    );
+  }
+
   Widget _thread(BuildContext context, ConversationPreview row, DateTime now) {
     final name = containsContactText(row.name) ? 'Match' : row.name;
     final title =
@@ -429,42 +535,59 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     String name,
     String? title,
   ) {
+    final mate = _roommateChat(row);
+    final score = mate && row.otherUserId != null
+        ? watchFlatmateFit(ref, row.otherUserId!)
+        : null;
+    final tag =
+        title ??
+        (mate
+            ? (score != null && score.hasScore
+                  ? 'Flatmate · ${score.percentLabel} match'
+                  : 'Flatmate')
+            : null);
     return Material(
-      color: HomiziColors.white,
+      color: HomiziColors.clear,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         key: Key('chat-thread-${row.matchId}'),
         onTap: () {
-          final other = row.otherUserId;
-          final direct = row.matchId.startsWith('direct:');
-          if (other != null && other.isNotEmpty && (isUuid(other) || direct)) {
-            unawaited(
-              openProfileChat(
-                context,
-                ref,
-                otherUserId: other,
-                name: name,
-                avatarUrl: row.avatarUrl,
-                listingId: row.listingId,
-                listingTitle: title,
-              ),
-            );
-            return;
-          }
-          context.push(
-            RoutePaths.inboxChat(
-              row.matchId,
-              name: name,
-              title: title,
-              otherUserId: row.otherUserId,
-              avatar: row.avatarUrl,
-            ),
-          );
+          _open(row, name, title);
         },
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
           child: Row(
             children: [
-              HostAvatar(name: name, photoRef: row.avatarUrl, radius: 24),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  HostAvatar(name: name, photoRef: row.avatarUrl, radius: 26),
+                  if (!mate && (row.listingId ?? '').isNotEmpty)
+                    Positioned(
+                      right: -4,
+                      bottom: -4,
+                      child: Container(
+                        key: Key('chat-home-badge-${row.matchId}'),
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: HomiziColors.logoOrange,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: HomiziColors.soft,
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.home_rounded,
+                          size: 13,
+                          color: HomiziColors.white,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -492,12 +615,16 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                         ],
                       ],
                     ),
-                    if (title != null)
+                    if (tag != null)
                       Text(
-                        homiziText(context, title),
+                        homiziText(context, tag),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: handoffLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          color: HomiziColors.brandRedOrange,
+                        ),
                       ),
                     Text(
                       homiziText(context, row.lastMessage),
