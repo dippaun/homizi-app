@@ -542,7 +542,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     final tag =
         title ??
         (mate
-            ? (score != null && score.hasScore
+            ? (score != null && score.hasScore && (score.score ?? 0) > 0
                   ? 'Flatmate · ${score.percentLabel} match'
                   : 'Flatmate')
             : null);
