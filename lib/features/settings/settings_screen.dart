@@ -10,11 +10,9 @@ import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/account/account_gateway.dart';
-import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/account/delete_account_flow.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
-import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/moderation/moderation_providers.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/push/push_providers.dart';
@@ -39,113 +37,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   var _matchAlerts = true;
 
   Future<void> _deleteAccount() async {
-    var understood = false;
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return MinTouchScope(
-              child: AlertDialog(
-                title: Text(homiziText(context, 'Delete this account?')),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(
-                        context,
-                        'This removes the profile, listings, photos, messages, and contact row on this device, or on the connected local server. It does not call a payment provider, an identity provider, or a production backup.',
-                      ),
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: understood,
-                      onChanged: (value) =>
-                          setDialogState(() => understood = value ?? false),
-                      title: Text(
-                        homiziText(
-                          context,
-                          'I understand this cannot be undone here.',
-                        ),
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(homiziText(context, 'Cancel')),
-                  ),
-                  FilledButton(
-                    key: const Key('delete-account-confirm'),
-                    onPressed: understood
-                        ? () => Navigator.pop(context, true)
-                        : null,
-                    child: Text(homiziText(context, 'Delete account')),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
+    await confirmAndDeleteAccount(
+      context,
+      ref,
+      onWorking: (working) {
+        if (mounted) {
+          setState(() => _deleting = working);
+        }
       },
     );
-    if (accepted != true || !mounted) {
-      return;
-    }
-    if (demoModeOn(ref)) {
-      openDemoSuccess(
-        context,
-        title: 'Profile saved',
-        detail: 'This demo account stays signed in.',
-      );
-      return;
-    }
-    setState(() => _deleting = true);
-    try {
-      final message = await ref.read(accountGatewayProvider).deleteAccount();
-      if (!mounted) {
-        return;
-      }
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(
-            homiziText(context, message),
-            key: const Key('account-deletion-note'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(homiziText(context, 'OK')),
-            ),
-          ],
-        ),
-      );
-      ref.read(sessionProvider.notifier).completeAccountDeletion();
-    } on AccountFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(homiziText(context, error.message)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(homiziText(context, 'OK')),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _deleting = false);
-      }
-    }
   }
 
   @override

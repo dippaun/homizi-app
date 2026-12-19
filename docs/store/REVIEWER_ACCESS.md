@@ -1,6 +1,18 @@
 # Reviewer access
 
-DRAFT — NOT FOR SUBMISSION. Instructions for a Play reviewer or an internal tester. This uses the throwaway staging account. It is not a production login.
+DRAFT — NOT FOR SUBMISSION. Instructions for a Play reviewer, an App Review reviewer, or an internal tester.
+
+## Store build
+
+The build you upload uses `APP_ENV=prod` and the production Supabase project. It sends a real email code with `signInWithOtp`. `000000` is refused. A `qa+` mailbox is not a production login.
+
+Apple and Google reviewers sign in as `reviewer@homizi.in` with the 6-digit code stored as the Supabase secret `REVIEWER_SIGNIN_CODE`. The code is not in this repository, not compiled into the app, and not emailed. No phone number and no SMS are required. Steps, the secret name, and the note to paste into Play Console and App Store Connect are in `docs/release/STORE_CHECKLIST.md`.
+
+Staging `qa+…@homizi.in` with `000000` is unchanged on a staging build.
+
+## Staging build
+
+This section uses the throwaway staging account. It is not a production login.
 
 ## Which build
 

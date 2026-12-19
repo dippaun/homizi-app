@@ -129,6 +129,17 @@ class DemoAccountGateway
   }
 
   @override
+  Future<AccountSnapshot> signInWithReviewerCode({
+    required String email,
+    required String code,
+    required String policyVersion,
+  }) async {
+    throw const AccountFailure(
+      'The reviewer sign-in is only for the production project.',
+    );
+  }
+
+  @override
   Future<void> ensureStagingTestUser({required String email}) async {
     throw const AccountFailure(
       'Staging test accounts are only created on the hosted staging project.',

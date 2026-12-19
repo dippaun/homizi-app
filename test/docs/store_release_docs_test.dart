@@ -42,5 +42,19 @@ void main() {
     expect(ci, contains('Cursor Origin'));
     expect(ci, contains('FIREBASE_APP_ID'));
     expect(ci, contains('NETLIFY_AUTH_TOKEN'));
+
+    final checklist = File(
+      'docs/release/STORE_CHECKLIST.md',
+    ).readAsStringSync();
+    expect(checklist, contains('https://homizi.in/privacy'));
+    expect(checklist, contains('https://homizi.in/terms'));
+    expect(checklist, contains('https://homizi.in/delete-account'));
+    expect(checklist, contains('REVIEWER_SIGNIN_CODE'));
+    expect(checklist, contains('HOMIZI_MAPS_API_KEY'));
+    expect(checklist, contains('in.homizi.app'));
+    expect(checklist, contains('reviewer@homizi.in'));
+    expect(checklist, isNot(contains('github.io')));
+    expect(checklist, isNot(contains('AIza')));
+    expect(checklist.toLowerCase(), contains('no sql migration'));
   });
 }

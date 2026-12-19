@@ -30,3 +30,7 @@ With an empty key the app does not call Google. The person types the address. Of
 The Maps JavaScript script is added in the browser only after that key is present. Places and Routes send the key in the `X-Goog-Api-Key` header, and only from `GoogleMapsProvider`, which refuses an empty key.
 
 `LocationService` in `lib/core/location/` is the interface other screens use. `locationServiceProvider` reads `AppConfig.mapsApiKey`.
+
+## Android and iOS
+
+The same `MAPS_API_KEY` dart-define is the Dart key. The Android manifest placeholder `com.google.android.geo.API_KEY` and the built iOS Info.plist (`MAPS_API_KEY`, `GMSApiKey`) are filled at build time and are empty in git. Package `in.homizi.app`, the Play SHA-1, and the iOS bundle id restrictions are in `docs/release/STORE_CHECKLIST.md`. Do not commit a key.

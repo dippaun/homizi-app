@@ -27,6 +27,7 @@ class _CountingGateway
   int passwordSignUpCalls = 0;
   int ensureCalls = 0;
   int qaSignInCalls = 0;
+  int reviewerSignInCalls = 0;
   String? ensureError;
   String? lastEmail;
   String? lastRedirect;
@@ -143,6 +144,22 @@ class _CountingGateway
     lastEmail = email;
     return AccountSnapshot(
       userId: 'user-qa',
+      contact: email,
+      policyVersion: policyVersion,
+    );
+  }
+
+  @override
+  Future<AccountSnapshot> signInWithReviewerCode({
+    required String email,
+    required String code,
+    required String policyVersion,
+  }) async {
+    reviewerSignInCalls += 1;
+    lastEmail = email;
+    lastCode = code;
+    return AccountSnapshot(
+      userId: 'user-reviewer',
       contact: email,
       policyVersion: policyVersion,
     );
@@ -283,7 +300,7 @@ void main() {
       contact: 'ananya@example.test',
       code: AppConfig.devOtp,
     );
-    expect(error, contains('not connected'));
+    expect(error, contains('refused in production'));
     expect(calls.signInCalls, 0);
     expect(container.read(sessionProvider).phase, SessionPhase.signedOut);
   });
@@ -513,7 +530,7 @@ void main() {
       await prodSession.acceptConsent();
       expect(
         await prodSession.signIn(contact: 'test@homizi.in', code: '000000'),
-        contains('not connected'),
+        contains('refused in production'),
       );
       expect(prodCalls.passwordSignInCalls, 0);
       expect(prodCalls.ensureCalls, 0);
@@ -598,6 +615,88 @@ void main() {
     expect(calls.ensureCalls, 0);
     expect(calls.emailOtpCalls, 0);
     expect(container.read(sessionProvider).contact, 'qa+t65ten@homizi.in');
+  });
+
+  test('production reviewer code uses reviewer sign-in and not qa+', () async {
+    final calls = _CountingGateway();
+    final container = ProviderContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(
+          AppConfig.parse(
+            rawEnvironment: 'prod',
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseAnonKey: 'sb_publishable_example',
+            policyVersion: '2026-10-11-draft',
+            stagingTestPassword: 'REDACTED_STAGING_PASSWORD',
+          ),
+        ),
+        accountGatewayProvider.overrideWithValue(calls),
+      ],
+    );
+    addTearDown(container.dispose);
+    final session = container.read(sessionProvider.notifier);
+    await session.finishBoot();
+    await session.acceptConsent();
+
+    expect(
+      await session.signIn(contact: ' Reviewer@Homizi.in ', code: '000000'),
+      contains('refused in production'),
+    );
+    expect(calls.reviewerSignInCalls, 0);
+    expect(calls.qaSignInCalls, 0);
+    expect(calls.emailOtpCalls, 0);
+
+    expect(
+      await session.signIn(contact: 'reviewer@homizi.in', code: '482913'),
+      isNull,
+    );
+    expect(calls.reviewerSignInCalls, 1);
+    expect(calls.lastEmail, AppConfig.reviewerEmail);
+    expect(calls.lastCode, '482913');
+    expect(calls.qaSignInCalls, 0);
+    expect(calls.emailOtpCalls, 0);
+    expect(calls.passwordSignInCalls, 0);
+    expect(container.read(sessionProvider).contact, AppConfig.reviewerEmail);
+
+    expect(await session.requestEmailCode('reviewer@homizi.in'), isNull);
+    expect(calls.emailOtpCalls, 0);
+
+    expect(
+      await session.signIn(contact: 'qa+tenant@homizi.in', code: '000000'),
+      contains('refused in production'),
+    );
+    expect(calls.qaSignInCalls, 0);
+    expect(calls.reviewerSignInCalls, 1);
+  });
+
+  test('staging reviewer email still uses the emailed code', () async {
+    final calls = _CountingGateway();
+    final container = ProviderContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(
+          AppConfig.parse(
+            rawEnvironment: 'staging',
+            supabaseUrl: 'https://loraalfiuklespaldotd.supabase.co',
+            supabaseAnonKey: 'sb_publishable_example',
+            policyVersion: '2026-10-11-draft',
+          ),
+        ),
+        accountGatewayProvider.overrideWithValue(calls),
+      ],
+    );
+    addTearDown(container.dispose);
+    final session = container.read(sessionProvider.notifier);
+    await session.finishBoot();
+    await session.acceptConsent();
+
+    expect(
+      await session.signIn(contact: 'reviewer@homizi.in', code: '482913'),
+      isNull,
+    );
+    expect(calls.reviewerSignInCalls, 0);
+    expect(calls.qaSignInCalls, 0);
+    expect(calls.emailOtpCalls, 1);
+    expect(calls.lastCode, '482913');
   });
 
   test('another email with 000000 keeps the emailed-code flow', () async {
@@ -710,7 +809,7 @@ void main() {
 
     expect(
       await session.signIn(contact: 'qa+build-1019@homizi.in', code: '000000'),
-      contains('not connected'),
+      contains('refused in production'),
     );
     expect(calls.ensureCalls, 0);
     expect(calls.passwordSignInCalls, 0);
@@ -876,11 +975,11 @@ void main() {
 
     expect(
       await session.signIn(contact: 'test1@homizi.in', code: '000000'),
-      contains('not connected'),
+      contains('refused in production'),
     );
     expect(
       await session.signIn(contact: 'test5@homizi.in', code: '000000'),
-      contains('not connected'),
+      contains('refused in production'),
     );
     expect(calls.ensureCalls, 0);
     expect(calls.passwordSignInCalls, 0);

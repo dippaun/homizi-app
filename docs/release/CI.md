@@ -34,6 +34,9 @@ Origin stores `.github/workflows`. A push to Origin `main` does not start GitHub
 | `HOMIZI_UPLOAD_STORE_PASSWORD` | With the keystore | If the keystore secret is set and this is missing, the job fails without printing values. |
 | `HOMIZI_UPLOAD_KEY_ALIAS` | With the keystore | Same. |
 | `HOMIZI_UPLOAD_KEY_PASSWORD` | With the keystore | Same. |
+| `HOMIZI_MAPS_API_KEY` | Maps dart-define and native fallback | Omitted: Maps stays off. The value is not printed. |
+| `HOMIZI_MAPS_ANDROID_KEY` | Android manifest key when it differs | Omitted: the manifest uses `HOMIZI_MAPS_API_KEY`. |
+| `HOMIZI_MAPS_IOS_KEY` | iOS Info.plist key when it differs | Omitted: the built plist uses `HOMIZI_MAPS_API_KEY`. |
 
 4. Pull requests on the GitHub mirror run `ci.yml`. Pushes to GitHub `main`, and tags such as `v1.0.0`, run only `ci.yml`. Nothing is published on merge.
 5. To publish (Netlify web, Firebase App Distribution APK), open the GitHub Actions tab and run **Release artifacts** by hand. Do this only with Deep's yes.

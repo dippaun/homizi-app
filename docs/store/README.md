@@ -13,4 +13,4 @@ This folder is the Play listing pack for HOMIZI (`in.homizi.app`). It describes 
 | [REVIEWER_ACCESS.md](REVIEWER_ACCESS.md) | How a reviewer signs in with the staging test account |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | Phone screenshots and the feature graphic |
 
-Public policy URLs, once the web app is deployed, are `/privacy`, `/terms`, `/support`, and `/delete-account` on that site. The pages are marked Draft, pending legal review.
+Public policy URLs are `https://homizi.in/privacy`, `https://homizi.in/terms`, and `https://homizi.in/delete-account` (`StoreLegalUrls`). The in-app pages are marked Draft, pending legal review. Paste `docs/legal/HOMIZI_IN.md` onto the website. Do not list a GitHub Pages URL as the store policy.

@@ -141,7 +141,7 @@ It adds `profiles.email_confirmed_at` and `profiles.phone_confirmed_at`, copies 
 - No merge, no deploy, no `supabase db push`, no `supabase config push`.
 - No Resend, MSG91, hCaptcha, or DLT account was created.
 - No hosted Auth setting was changed.
-- Production still refuses `000000`.
+- Production still refuses `000000`. A production build connected to Supabase emails a real 6-digit code for every other mailbox. The one store-review mailbox is `reviewer@homizi.in`: the app calls `reviewer-signin` instead of sending mail or SMS. The code is the Supabase secret `REVIEWER_SIGNIN_CODE` and is not in the app. Staging `qa+` logins are unchanged. See `docs/release/STORE_CHECKLIST.md`.
 
 ## Registration mobile step (Twilio Verify, SMS and WhatsApp)
 

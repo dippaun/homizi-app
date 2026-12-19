@@ -18,4 +18,17 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: flutter build ios --no-codesign
+      - name: Build iOS
+        env:
+          HOMIZI_MAPS_API_KEY: ${{ secrets.HOMIZI_MAPS_API_KEY }}
+          HOMIZI_MAPS_IOS_KEY: ${{ secrets.HOMIZI_MAPS_IOS_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          maps_args=()
+          maps_file="${RUNNER_TEMP}/maps-defines.json"
+          python3 tool/maps_dart_define.py "${maps_file}"
+          if [ -f "${maps_file}" ]; then
+            maps_args+=(--dart-define-from-file="${maps_file}")
+          fi
+          flutter build ios --no-codesign "${maps_args[@]}"

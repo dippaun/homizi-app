@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -52,6 +53,75 @@ val releaseSigningReady =
         uploadStorePassword.isNotEmpty() &&
         uploadKeyAlias.isNotEmpty() &&
         uploadKeyPassword.isNotEmpty()
+
+// Maps key for the native manifest. Never printed.
+// Order: HOMIZI_MAPS_ANDROID_KEY, MAPS_API_KEY, HOMIZI_MAPS_API_KEY,
+// android/maps.properties, local.properties, then --dart-define=MAPS_API_KEY.
+fun mapsValue(name: String, properties: Properties): String {
+    val fromEnv = System.getenv(name)?.trim().orEmpty()
+    if (fromEnv.isNotEmpty()) {
+        return fromEnv
+    }
+    return properties.getProperty(name)?.trim().orEmpty()
+}
+
+fun dartDefine(name: String): String {
+    val encoded = project.findProperty("dart-defines") as? String ?: return ""
+    for (part in encoded.split(",")) {
+        val piece = part.trim()
+        if (piece.isEmpty()) {
+            continue
+        }
+        val decoded = try {
+            String(Base64.getDecoder().decode(piece), Charsets.UTF_8)
+        } catch (ignored: IllegalArgumentException) {
+            continue
+        }
+        val split = decoded.indexOf('=')
+        if (split <= 0) {
+            continue
+        }
+        if (decoded.substring(0, split) == name) {
+            return decoded.substring(split + 1).trim()
+        }
+    }
+    return ""
+}
+
+fun mapsProperties(file: File): Properties {
+    val loaded = Properties()
+    if (file.isFile) {
+        file.inputStream().use { loaded.load(it) }
+    }
+    return loaded
+}
+
+val mapsFile = mapsProperties(rootProject.file("maps.properties"))
+val localMapsFile = mapsProperties(rootProject.file("local.properties"))
+
+fun firstMapsKey(vararg values: String): String {
+    for (value in values) {
+        if (value.isNotEmpty()) {
+            return value
+        }
+    }
+    return ""
+}
+
+val androidMapsKey = firstMapsKey(
+    mapsValue("HOMIZI_MAPS_ANDROID_KEY", mapsFile),
+    mapsValue("HOMIZI_MAPS_ANDROID_KEY", localMapsFile),
+    mapsValue("MAPS_API_KEY", mapsFile),
+    mapsValue("MAPS_API_KEY", localMapsFile),
+    System.getenv("MAPS_API_KEY")?.trim().orEmpty(),
+    System.getenv("HOMIZI_MAPS_API_KEY")?.trim().orEmpty(),
+    dartDefine("MAPS_API_KEY"),
+)
+if (androidMapsKey.isEmpty()) {
+    println("HOMIZI Maps: no Android key at build time. Native Maps stays off. The value is not printed.")
+} else {
+    println("HOMIZI Maps: an Android key was provided at build time. The value is not printed.")
+}
 
 if (!releaseSigningReady) {
     val missing = buildList {
@@ -107,6 +177,7 @@ android {
         // See docs/release/VERSIONING.md.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = androidMapsKey
     }
 
     buildTypes {
