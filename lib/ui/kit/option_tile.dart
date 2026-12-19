@@ -69,7 +69,7 @@ class OptionTile extends StatelessWidget {
             : ChoicePhoto(
                 key: Key('choice-photo-${photoLabel ?? label}'),
                 asset: photo,
-                size: dense ? 48 : 68,
+                size: dense ? 52 : 78,
                 fallback: iconArt,
               ));
     final photoTile = photo != null;
@@ -86,7 +86,7 @@ class OptionTile extends StatelessWidget {
                 : selected
                 ? HomiziColors.logoOrange.withValues(alpha: 0.10)
                 : HomiziColors.soft,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
                   ? HomiziColors.logoOrange
@@ -174,10 +174,16 @@ class OptionTile extends StatelessWidget {
                     const Positioned(
                       top: 6,
                       right: 6,
-                      child: Icon(
-                        Icons.check_circle,
-                        size: 18,
-                        color: HomiziColors.logoOrange,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: HomiziColors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.check_circle,
+                          size: 24,
+                          color: HomiziColors.logoOrange,
+                        ),
                       ),
                     ),
                 ],
