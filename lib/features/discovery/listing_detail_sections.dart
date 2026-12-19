@@ -30,6 +30,7 @@ import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/maps/listing_area_map.dart';
+import 'package:homizi/features/nearby/nearby_art.dart';
 import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/nearby/nearby_places_page.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
@@ -1176,12 +1177,15 @@ class _NearbyPlaceRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              Icon(
-                _nearbyIcon(row.kind),
-                size: 16,
-                color: HomiziColors.logoOrange,
-              ),
-              const SizedBox(width: 6),
+              if (NearbyArt.kinds.contains(row.kind))
+                NearbyArt(kind: row.kind, size: 28)
+              else
+                Icon(
+                  _nearbyIcon(row.kind),
+                  size: 16,
+                  color: HomiziColors.logoOrange,
+                ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   homiziText(

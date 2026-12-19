@@ -34,7 +34,7 @@ import 'package:homizi/features/discovery/listing_share_sheet.dart';
 import 'package:homizi/features/discovery/own_contact_share.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
-import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/why_it_fits_card.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
@@ -480,8 +480,27 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    homiziText(context, 'Where it is'),
+                    style: handoffSectionTitle,
+                  ),
+                  const SizedBox(height: 10),
+                  ListingPlaceCards(
+                    listing: listing,
+                    point: areaPoint,
+                    onCommute: _onCommute,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(
+                      context,
+                      'The circle is the locality, not the building. The exact point stays hidden until a visit is agreed.',
+                    ),
+                    style: handoffLabel.copyWith(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 14),
                   if (!ownListing) ...[
-                    _FitCard(listing: listing),
+                    WhyItFitsCard(listingId: listing.id),
                     const SizedBox(height: 14),
                   ],
                   _GlassSection(
@@ -557,25 +576,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  Text(
-                    homiziText(context, 'Where it is'),
-                    style: handoffSectionTitle,
-                  ),
-                  const SizedBox(height: 10),
-                  ListingPlaceCards(
-                    listing: listing,
-                    point: areaPoint,
-                    onCommute: _onCommute,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    homiziText(
-                      context,
-                      'The circle is the locality, not the building. The exact point stays hidden until a visit is agreed.',
-                    ),
-                    style: handoffLabel.copyWith(fontSize: 12.5),
-                  ),
                   const SizedBox(height: 14),
                   _GlassSection(
                     child: Column(
@@ -737,37 +737,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FitCard extends StatelessWidget {
-  const _FitCard({required this.listing});
-
-  final Listing listing;
-
-  @override
-  Widget build(BuildContext context) {
-    return _GlassSection(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            homiziText(context, 'How well it fits you'),
-            style: handoffSectionTitle,
-          ),
-          const SizedBox(height: 10),
-          ListingFitBadge(listingId: listing.id, compact: false),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(
-              context,
-              'The same number as the card that opened this home.',
-            ),
-            style: handoffLabel,
           ),
         ],
       ),
