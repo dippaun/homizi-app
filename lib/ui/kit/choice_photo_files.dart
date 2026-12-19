@@ -131,6 +131,8 @@ const Set<String> choicePhotoFiles = {
   'social_balanced',
   'social_outgoing',
   'social_quiet',
+  'splash_flatmates',
+  'splash_homes',
   'step_areas',
   'step_photo',
   'step_rules',

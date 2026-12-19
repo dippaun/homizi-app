@@ -636,7 +636,7 @@ class _Cards extends StatelessWidget {
               child: _BannerCard(
                 key: const Key('splash-card-homes'),
                 ambient: ambient,
-                picture: 'assets/images/category/flats.webp',
+                picture: 'assets/images/choice/splash_homes.webp',
                 title: 'Homes',
                 words: const ['Move-in ready', 'In your city'],
                 offset: 0,
@@ -653,7 +653,7 @@ class _Cards extends StatelessWidget {
               child: _BannerCard(
                 key: const Key('splash-card-flatmates'),
                 ambient: ambient,
-                picture: 'assets/images/category/flatmates.webp',
+                picture: 'assets/images/choice/splash_flatmates.webp',
                 title: 'Flatmates',
                 words: const ['Matched to you', 'Lifestyle match'],
                 offset: 0.5,
