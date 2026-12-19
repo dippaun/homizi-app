@@ -284,13 +284,13 @@ void main() {
     await _until(
       tester,
       find.widgetWithText(
-        OutlinedButton,
+        FilledButton,
         'Sign in to create your tenant profile.',
       ),
     );
     await tester.tap(
       find.widgetWithText(
-        OutlinedButton,
+        FilledButton,
         'Sign in to create your tenant profile.',
       ),
     );
