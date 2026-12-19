@@ -77,7 +77,12 @@ void main() {
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('office-mode-walk')));
     await tester.tap(find.byKey(const Key('office-mode-walk')));
-    await tester.ensureVisible(find.byKey(const Key('office-minutes-45')));
+    // The photo tiles are taller now, so centre the tile above the save bar.
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('office-minutes-45'))),
+      alignment: 0.5,
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('office-minutes-45')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('office-save')));
