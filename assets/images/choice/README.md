@@ -27,3 +27,8 @@ people, no logos.
 Dec 19, 2026: the last 7 (1 RK, 1/2/3 BHK, shared room, house, and
 Unfurnished redone as a cutaway room) from the same run, so all 62
 sign-up choices have a picture.
+
+Dec 19, 2026: 40 more (room sharing, bathroom, meals, party, amenities,
+hobbies) from the same run. home_flat/villa/room/pg/flatmate are copies of
+the Home tiles in assets/images/category; am_cook and am_maid are copies of
+cook_hired and clean_help. prefer_not keeps its icon on purpose.
