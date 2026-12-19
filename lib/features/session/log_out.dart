@@ -22,52 +22,23 @@ import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 
 /// The only Log out control. Confirms, signs out of Supabase, drops the
 /// on-device session and this account's saved preferences, then opens Home.
 Future<void> confirmLogOut(BuildContext context, WidgetRef ref) async {
   final leave = await showDialog<bool>(
     context: context,
-    builder: (context) {
-      return AlertDialog(
-        key: const Key('log-out-confirm'),
-        backgroundColor: HomiziColors.white,
-        title: Text(
-          homiziText(context, 'Log out?'),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        content: Text(
-          homiziText(
-            context,
-            'You will leave this account on this device. Saved preferences on this device are cleared.',
-          ),
-          style: const TextStyle(color: HomiziColors.inkSoft),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(
-              homiziText(context, 'Cancel'),
-              style: const TextStyle(color: HomiziColors.ink),
-            ),
-          ),
-          TextButton(
-            key: const Key('log-out-confirm-yes'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              homiziText(context, 'Log out'),
-              style: const TextStyle(
-                color: HomiziColors.error,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      );
-    },
+    builder: (context) => const HomiziConfirmDialog(
+      key: Key('log-out-confirm'),
+      icon: Icons.logout_rounded,
+      title: 'Log out of HOMIZI?',
+      body:
+          'Your likes, chats and saved homes stay in your account. Settings saved on this device are cleared.',
+      confirmLabel: 'Log out',
+      cancelLabel: 'Stay signed in',
+      confirmKey: Key('log-out-confirm-yes'),
+    ),
   );
   if (leave != true || !context.mounted) {
     return;

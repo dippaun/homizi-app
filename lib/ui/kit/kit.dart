@@ -12,6 +12,7 @@ export 'handoff_layout.dart';
 export 'handoff_svg.dart';
 export 'handoff_widgets.dart';
 export 'homizi_animation.dart';
+export 'homizi_confirm_dialog.dart';
 export 'homizi_page_dots.dart';
 export 'homizi_pinned_bar.dart';
 export 'homizi_refresh_indicator.dart';
