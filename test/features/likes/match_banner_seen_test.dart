@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,14 @@ void main() {
     expect(await SeenMatchBannerStore.read(_userA), {_matchA, _matchB});
     expect(await SeenMatchBannerStore.read(_userB), {_matchB});
   });
+
+  test('a web reload reads the banner back from localStorage', () async {
+    SeenMatchBannerStore.remember(_userA, const [_matchA]);
+    await SeenMatchBannerStore.persist(_userA);
+    // A full page reload drops the in-memory copy and reads storage again.
+    SeenMatchBannerStore.debugReset();
+    expect(await SeenMatchBannerStore.read(_userA), {_matchA});
+  }, skip: !kIsWeb);
 
   testWidgets('banner is visible for an unseen mutual match', (tester) async {
     await _open(tester, userId: _userA);
