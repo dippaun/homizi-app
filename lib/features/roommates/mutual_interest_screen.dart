@@ -301,111 +301,129 @@ class _Celebration extends StatelessWidget {
                     icon: const Icon(Icons.close, color: HomiziColors.white),
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  homiziText(context, 'NEW FLATMATE MATCH'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11.5,
-                    letterSpacing: 0.9,
-                    color: Color(0xFFF9A27E),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  homiziText(context, 'You and $first\nboth said yes'),
-                  key: const Key('mutual-headline'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 36,
-                    height: 1.05,
-                    color: HomiziColors.white,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                HandoffPop(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Transform.rotate(
-                        angle: -0.105,
-                        child: _Face(
-                          name: 'You',
-                          photoRef: you?.url,
-                          bytes: you?.bytes,
-                        ),
-                      ),
-                      Transform.translate(
-                        offset: const Offset(-26, 0),
-                        child: Transform.rotate(
-                          angle: 0.105,
-                          child: _Face(
-                            name: seeker.name,
-                            photoRef: seeker.photoRef,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 26),
-                if (pill.isNotEmpty)
-                  Material(
-                    color: const Color(0x1AFFFFFF),
-                    borderRadius: BorderRadius.circular(99),
-                    child: InkWell(
-                      key: const Key('mutual-compatibility'),
-                      borderRadius: BorderRadius.circular(99),
-                      onTap: onScore,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        child: Row(
+                Expanded(
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 340,
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.star_outline_rounded,
-                              size: 18,
-                              color: HomiziColors.logoOrange,
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                pill,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                  color: HomiziColors.white,
-                                ),
+                            Text(
+                              homiziText(context, 'NEW FLATMATE MATCH'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11.5,
+                                letterSpacing: 0.9,
+                                color: Color(0xFFF9A27E),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.info_outline,
-                              size: 16,
-                              color: Color(0xB3FFFFFF),
+                            const SizedBox(height: 10),
+                            Text(
+                              homiziText(
+                                context,
+                                'You and $first\nboth said yes',
+                              ),
+                              key: const Key('mutual-headline'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 36,
+                                height: 1.05,
+                                color: HomiziColors.white,
+                              ),
                             ),
+                            const SizedBox(height: 28),
+                            HandoffPop(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Transform.rotate(
+                                    angle: -0.105,
+                                    child: _Face(
+                                      name: 'You',
+                                      photoRef: you?.url,
+                                      bytes: you?.bytes,
+                                    ),
+                                  ),
+                                  Transform.translate(
+                                    offset: const Offset(-26, 0),
+                                    child: Transform.rotate(
+                                      angle: 0.105,
+                                      child: _Face(
+                                        name: seeker.name,
+                                        photoRef: seeker.photoRef,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            if (pill.isNotEmpty)
+                              Material(
+                                color: const Color(0x1AFFFFFF),
+                                borderRadius: BorderRadius.circular(99),
+                                child: InkWell(
+                                  key: const Key('mutual-compatibility'),
+                                  borderRadius: BorderRadius.circular(99),
+                                  onTap: onScore,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.star_outline_rounded,
+                                          size: 18,
+                                          color: HomiziColors.logoOrange,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            pill,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14,
+                                              color: HomiziColors.white,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Icon(
+                                          Icons.info_outline,
+                                          size: 16,
+                                          color: Color(0xB3FFFFFF),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              TextButton(
+                                key: const Key('mutual-compatibility'),
+                                onPressed: onScore,
+                                child: Text(
+                                  homiziText(context, 'Compatibility'),
+                                  style: handoffLabel.copyWith(
+                                    color: HomiziColors.white,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
                     ),
-                  )
-                else
-                  TextButton(
-                    key: const Key('mutual-compatibility'),
-                    onPressed: onScore,
-                    child: Text(
-                      homiziText(context, 'Compatibility'),
-                      style: handoffLabel.copyWith(color: HomiziColors.white),
-                    ),
                   ),
-                const Spacer(),
+                ),
               ],
             ),
           ),
