@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -24,8 +25,10 @@ import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
+import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
@@ -164,6 +167,18 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   var _edit = true;
   var _loading = true;
   _ProfileFacts? _facts;
+  Future<ProfileActivity>? _activity;
+
+  /// Counts for the tiles on your own page. Read once; empty on failure.
+  Future<ProfileActivity> _activityFuture() {
+    return _activity ??= () async {
+      try {
+        return await ref.read(profileHubGatewayProvider).loadActivity();
+      } catch (_) {
+        return ProfileActivity.empty;
+      }
+    }();
+  }
 
   @override
   void initState() {
@@ -227,12 +242,23 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ? const Center(child: CircularProgressIndicator())
                 : Column(
                     children: [
-                      _bar(facts),
+                      if (widget.visitor) _bar(facts),
                       Expanded(
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            widget.visitor ? 8 : 12,
+                            16,
+                            24,
+                          ),
                           children: [
-                            _head(facts),
+                            if (widget.visitor)
+                              _head(facts)
+                            else ...[
+                              _myHead(facts),
+                              _myStats(facts),
+                              _strength(facts),
+                            ],
                             // Only seekers show up in people decks.
                             if (!widget.visitor &&
                                 (facts.role.wire == 'tenant' ||
@@ -414,7 +440,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             ),
           ),
         const SizedBox(height: 16),
-        if (!widget.visitor) _strength(facts),
       ],
     );
   }
@@ -427,8 +452,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return [for (final photo in facts.media.photos) ?store.urlFor(photo.path)];
   }
 
-  /// H1 "Profile strength": what is filled in, and the next thing to add.
-  Widget _strength(_ProfileFacts facts) {
+  /// How complete your profile is, and the next thing to add.
+  (int, String?) _strengthOf(_ProfileFacts facts) {
     final photos = facts.media.photos.length;
     final answered = facts.media.prompts
         .where((prompt) => prompt.answer.trim().isNotEmpty)
@@ -448,6 +473,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final done = steps.where((step) => step.$1).length;
     final percent = steps.isEmpty ? 100 : (done * 100 / steps.length).round();
     final next = steps.where((step) => !step.$1).map((step) => step.$2);
+    return (percent, next.isEmpty ? null : next.first);
+  }
+
+  /// "Finish your profile": the bar and the next thing to add.
+  Widget _strength(_ProfileFacts facts) {
+    final (percent, next) = _strengthOf(facts);
     return Padding(
       key: const Key('profile-strength'),
       padding: const EdgeInsets.only(bottom: 16),
@@ -472,27 +503,68 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             children: [
               Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Profile strength',
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15.5,
-                        color: HomiziColors.ink,
-                      ),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: HomiziColors.ink,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.verified_user_outlined,
+                      size: 22,
+                      color: _peach,
                     ),
                   ),
-                  Text(
-                    '$percent%',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: HomiziColors.primary,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          next == null
+                              ? 'Your profile is complete'
+                              : 'Finish your profile',
+                          style: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: HomiziColors.ink,
+                          ),
+                        ),
+                        const Text(
+                          'Owners reply faster to complete profiles',
+                          style: TextStyle(
+                            color: HomiziColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: HomiziColors.accentWash,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        '$percent%',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: HomiziColors.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
                 child: TweenAnimationBuilder<double>(
@@ -503,21 +575,375 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     value: value,
                     minHeight: 6,
                     backgroundColor: HomiziColors.line,
-                    color: HomiziColors.primary,
+                    color: HomiziColors.logoOrange,
                   ),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                next.isEmpty
-                    ? 'Your profile is complete.'
-                    : 'Next: ${next.first}.',
+                next == null ? 'Nothing left to add.' : 'Next: $next.',
                 style: const TextStyle(
                   color: HomiziColors.muted,
                   fontSize: 12.5,
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Your own page: a dark card with your photo in a ring that fills as
+  /// your profile does, your name, your roles and Settings.
+  Widget _myHead(_ProfileFacts facts) {
+    final photo = facts.avatarUrl.isNotEmpty
+        ? facts.avatarUrl
+        : facts.media.photos.isEmpty
+        ? null
+        : ProfileMediaStore.tryLive()?.urlFor(facts.media.photos.first.path);
+    final letter = facts.name.trim().isEmpty
+        ? '?'
+        : facts.name.trim().substring(0, 1).toUpperCase();
+    final (percent, _) = _strengthOf(facts);
+    return Padding(
+      key: const Key('profile-me-head'),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: HomiziColors.ink),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.topRight,
+                      radius: 1.1,
+                      colors: [Color(0x73F75620), Color(0x00F75620)],
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.bottomLeft,
+                      radius: 0.9,
+                      colors: [Color(0x40F75620), Color(0x00F75620)],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 20),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Spacer(),
+                        _glassButton(
+                          key: const Key('profile-me-settings'),
+                          icon: Icons.settings_outlined,
+                          label: 'Settings',
+                          onTap: () => context.push(RoutePaths.settings),
+                        ),
+                      ],
+                    ),
+                    _avatarTap(
+                      SizedBox(
+                        width: 112,
+                        height: 112,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: percent / 100),
+                                duration: const Duration(milliseconds: 1400),
+                                curve: const Cubic(0.65, 0, 0.35, 1),
+                                builder: (context, value, _) => CustomPaint(
+                                  key: const Key('profile-me-ring'),
+                                  painter: _RingPainter(value),
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: HomiziColors.ink,
+                                  width: 3,
+                                ),
+                              ),
+                              child: ClipOval(
+                                child: photo == null
+                                    ? DecoratedBox(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              HomiziColors.logoOrange,
+                                              HomiziColors.brandRedOrange,
+                                            ],
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            letter,
+                                            style: const TextStyle(
+                                              fontFamily: 'PlusJakartaSans',
+                                              fontSize: 38,
+                                              fontWeight: FontWeight.w800,
+                                              color: HomiziColors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : Image.network(photo, fit: BoxFit.cover),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      size: 112,
+                    ),
+                    Transform.translate(
+                      offset: const Offset(0, -12),
+                      child: DecoratedBox(
+                        key: const Key('profile-me-percent'),
+                        decoration: BoxDecoration(
+                          color: HomiziColors.logoOrange,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: HomiziColors.ink, width: 2),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            '$percent% complete',
+                            style: const TextStyle(
+                              color: HomiziColors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      facts.name.isEmpty ? 'Add your name' : facts.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 27,
+                        height: 1.15,
+                        letterSpacing: -0.6,
+                        fontWeight: FontWeight.w800,
+                        color: HomiziColors.white,
+                      ),
+                    ),
+                    if (facts.subtitle.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          facts.subtitle,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xD9FFFFFF),
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                    if (facts.roleNames.isNotEmpty)
+                      Padding(
+                        key: const Key('profile-role-chips'),
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            for (final name in facts.roleNames)
+                              _rolePill(name, dark: true),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _glassButton({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkResponse(
+        key: key,
+        onTap: onTap,
+        radius: 24,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            color: Color(0x24FFFFFF),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 19, color: HomiziColors.white),
+        ),
+      ),
+    );
+  }
+
+  /// Four picture tiles with your real counts. Each opens its list.
+  Widget _myStats(_ProfileFacts facts) {
+    final seeker = facts.role.wire == 'tenant' || facts.role.wire.isEmpty;
+    return FutureBuilder<ProfileActivity>(
+      future: _activityFuture(),
+      builder: (context, snapshot) {
+        final a = snapshot.data ?? ProfileActivity.empty;
+        final tiles = <_StatTile>[
+          if (seeker)
+            _StatTile(
+              'likes',
+              'home_flat',
+              a.savedCount,
+              'Liked homes',
+              RoutePaths.likes,
+            )
+          else
+            _StatTile(
+              'listings',
+              'home_flat',
+              facts.listings.length,
+              'My listings',
+              null,
+            ),
+          _StatTile(
+            'matches',
+            'home_flatmate',
+            a.matchCount,
+            'Matches',
+            RoutePaths.matches,
+          ),
+          _StatTile(
+            'visits',
+            'who_family',
+            a.visitCount,
+            'Visits',
+            seeker ? RoutePaths.tenantVisits : null,
+          ),
+          _StatTile(
+            'requests',
+            'work_home',
+            a.requestCount,
+            'Requests',
+            RoutePaths.profileInquiries,
+          ),
+        ];
+        return Padding(
+          key: const Key('profile-me-stats'),
+          padding: const EdgeInsets.only(bottom: 14),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.45,
+            children: [
+              for (var i = 0; i < tiles.length; i++)
+                _statTile(tiles[i], snapshot.hasData, i),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _statTile(_StatTile tile, bool ready, int index) {
+    final route = tile.route;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 420 + index * 90),
+      curve: Curves.easeOutBack,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 14),
+          child: child,
+        ),
+      ),
+      child: Material(
+        color: HomiziColors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: Key('profile-me-stat-${tile.id}'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: route == null ? null : () => context.push(route),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: HomiziColors.line),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        ready ? '${tile.count}' : '–',
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 24,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                      Text(
+                        tile.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Image.asset(
+                  'assets/images/choice/${tile.picture}.webp',
+                  width: 58,
+                  height: 50,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  errorBuilder: (context, error, stack) =>
+                      const SizedBox(width: 58, height: 50),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -661,7 +1087,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     ];
   }
 
-  Widget _rolePill(String name) {
+  Widget _rolePill(String name, {bool dark = false}) {
     final icon = switch (name) {
       'Owner' => Icons.home_outlined,
       'PG owner' => Icons.apartment_outlined,
@@ -671,7 +1097,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return DecoratedBox(
       key: Key('profile-role-${name.toLowerCase().replaceAll(' ', '-')}'),
       decoration: BoxDecoration(
-        color: HomiziColors.accentWash,
+        color: dark ? const Color(0x24FFFFFF) : HomiziColors.accentWash,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
@@ -679,12 +1105,16 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: HomiziColors.logoOrange),
+            Icon(
+              icon,
+              size: 15,
+              color: dark ? _peach : HomiziColors.logoOrange,
+            ),
             const SizedBox(width: 5),
             Text(
               name,
-              style: const TextStyle(
-                color: HomiziColors.ink,
+              style: TextStyle(
+                color: dark ? HomiziColors.white : HomiziColors.ink,
                 fontWeight: FontWeight.w700,
                 fontSize: 12.5,
               ),
@@ -1625,7 +2055,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 
   /// The profile photo is tappable while editing, with a small camera mark.
-  Widget _avatarTap(Widget child) {
+  Widget _avatarTap(Widget child, {double size = 92}) {
     final facts = _facts;
     if (widget.visitor || !_edit || facts == null) {
       return child;
@@ -1644,14 +2074,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         behavior: HitTestBehavior.opaque,
         onTap: _photoBusy ? null : () => unawaited(_avatarMenu(facts)),
         child: SizedBox(
-          width: 92,
-          height: 92,
+          width: size,
+          height: size,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               child,
               Positioned(
-                right: -2,
+                right: size > 100 ? 4 : -2,
                 bottom: 0,
                 child: Container(
                   key: const Key('profile-avatar-camera'),
@@ -3149,4 +3579,55 @@ class _HabitTile extends StatelessWidget {
       ),
     );
   }
+}
+
+const _peach = Color(0xFFFFB79C);
+
+class _StatTile {
+  const _StatTile(this.id, this.picture, this.count, this.label, this.route);
+
+  final String id;
+  final String picture;
+  final int count;
+  final String label;
+  final String? route;
+}
+
+/// Orange arc around your photo, filled to how complete your profile is.
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.value);
+
+  final double value;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final stroke = size.width * 0.055;
+    final arc = rect.deflate(stroke / 2);
+    canvas
+      ..drawArc(
+        arc,
+        0,
+        math.pi * 2,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..color = const Color(0x40FFFFFF),
+      )
+      ..drawArc(
+        arc,
+        -math.pi / 2,
+        math.pi * 2 * value.clamp(0.0, 1.0),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..color = HomiziColors.logoOrange,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) => oldDelegate.value != value;
 }
