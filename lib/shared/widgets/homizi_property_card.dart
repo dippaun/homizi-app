@@ -119,6 +119,9 @@ class HomiziPropertyCard extends StatefulWidget {
     this.scrollController,
     this.busy = false,
     this.photoAlignment = Alignment.center,
+    this.cornerBadge,
+    this.radius = 24,
+    this.topInset = 0,
   });
 
   final HomiziPropertyCardData data;
@@ -141,6 +144,16 @@ class HomiziPropertyCard extends StatefulWidget {
   /// Cover crop for the photo. People use `(0, -0.3)` so the face stays visible.
   final Alignment photoAlignment;
 
+  /// Sits alone in the top right corner of a full card, such as a
+  /// [MatchRing]. Leaves the save button out of that corner.
+  final Widget? cornerBadge;
+
+  /// Corner radius of a full card. Zero for a full-screen card.
+  final double radius;
+
+  /// Space kept clear at the top of a full card for chrome drawn over it.
+  final double topInset;
+
   @override
   State<HomiziPropertyCard> createState() => _HomiziPropertyCardState();
 }
@@ -156,19 +169,23 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
     }
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: HomiziColors.shadow,
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(widget.radius),
+        boxShadow: widget.radius == 0
+            ? null
+            : const [
+                BoxShadow(
+                  color: HomiziColors.shadow,
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
       ),
       child: Material(
         key: Key('property-card-${widget.data.id}'),
         color: HomiziColors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
         clipBehavior: Clip.antiAlias,
         child: _full(context),
       ),
@@ -327,12 +344,23 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
             ),
           ),
         if (full)
-          Positioned(left: 12, top: 12, right: 64, child: badges)
+          Positioned(
+            left: 12,
+            top: 12 + widget.topInset,
+            right: widget.cornerBadge == null ? 64 : 92,
+            child: badges,
+          )
         else
           Positioned(left: 12, right: 12, bottom: 12, child: badges),
-        if (full && widget.onSave != null)
+        if (full && widget.cornerBadge != null)
           Positioned(
-            top: 8,
+            top: 12 + widget.topInset,
+            right: 14,
+            child: widget.cornerBadge!,
+          )
+        else if (full && widget.onSave != null)
+          Positioned(
+            top: 8 + widget.topInset,
             right: 8,
             child: _SaveButton(
               saved: widget.data.saved,

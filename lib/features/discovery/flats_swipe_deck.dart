@@ -71,6 +71,7 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
     this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 4),
     this.showHint = true,
     this.empty,
+    this.fullScreen = false,
     super.key,
   });
 
@@ -84,6 +85,12 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
 
   /// Replaces the default empty card when there is nothing to swipe.
   final Widget? empty;
+
+  /// Search's full-screen deck: the photo runs edge to edge with square
+  /// corners and no buttons under it. Swiping right likes, left skips, up
+  /// saves for later. The match score shows as a ring in the top right,
+  /// below the chrome the screen draws over the card.
+  final bool fullScreen;
 
   @override
   ConsumerState<FlatsSwipeDeck> createState() => _FlatsSwipeDeckState();
@@ -800,50 +807,52 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
         children: [
           Expanded(child: _deckStack(listing, data, signedIn, stamp, behind)),
           // Text buttons under the card (UI kit, Dec 2026): no round icon
-          // buttons on cards. Swiping still works.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: OutlinedButton(
-                    key: const Key('search-deck-skip'),
-                    onPressed: _dismissing
-                        ? null
-                        : () => unawaited(_commit(BestMatchSwipe.skip)),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: HomiziColors.ink,
-                      backgroundColor: HomiziColors.white,
-                      side: const BorderSide(color: HomiziColors.hairline),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+          // buttons on cards. Swiping still works. The full-screen deck has
+          // none: swiping is the only way.
+          if (!widget.fullScreen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton(
+                      key: const Key('search-deck-skip'),
+                      onPressed: _dismissing
+                          ? null
+                          : () => unawaited(_commit(BestMatchSwipe.skip)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: HomiziColors.ink,
+                        backgroundColor: HomiziColors.white,
+                        side: const BorderSide(color: HomiziColors.hairline),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
+                      child: Text(homiziText(context, 'Skip')),
                     ),
-                    child: Text(homiziText(context, 'Skip')),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 3,
-                  child: FilledButton(
-                    key: const Key('search-deck-like'),
-                    onPressed: _dismissing
-                        ? null
-                        : () => unawaited(_commit(BestMatchSwipe.interested)),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 3,
+                    child: FilledButton(
+                      key: const Key('search-deck-like'),
+                      onPressed: _dismissing
+                          ? null
+                          : () => unawaited(_commit(BestMatchSwipe.interested)),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
+                      child: Text(homiziText(context, "I'm Interested")),
                     ),
-                    child: Text(homiziText(context, "I'm Interested")),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -860,7 +869,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
       clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
-        if (_index + 1 < widget.listings.length)
+        if (_index + 1 < widget.listings.length && !widget.fullScreen)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Transform.scale(
@@ -905,12 +914,21 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
                           context.push(RoutePaths.listing(listing.id));
                         },
 
-                        matchBadge: signedIn
+                        matchBadge: signedIn && !widget.fullScreen
                             ? ListingFitBadge(
                                 listingId: listing.id,
                                 badgeKey: Key('flats-match-${listing.id}'),
                               )
                             : null,
+                        cornerBadge: signedIn && widget.fullScreen
+                            ? ListingFitBadge(
+                                listingId: listing.id,
+                                ring: true,
+                                badgeKey: Key('flats-match-${listing.id}'),
+                              )
+                            : null,
+                        radius: widget.fullScreen ? 0 : 24,
+                        topInset: widget.fullScreen ? 56 : 0,
 
                         onNearby: () {
                           _noteInteraction();

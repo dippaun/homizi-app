@@ -17,6 +17,7 @@ class MatchBadge extends StatelessWidget {
     this.onTap,
     this.compact = false,
     this.badgeKey,
+    this.ring = false,
     super.key,
   });
 
@@ -25,11 +26,22 @@ class MatchBadge extends StatelessWidget {
   final bool compact;
   final Key? badgeKey;
 
+  /// Round orange ring on dark glass, for a full-screen photo card.
+  final bool ring;
+
   @override
   Widget build(BuildContext context) {
     final shown = fit;
     if (shown == null || !shown.hasScore) {
       return const SizedBox.shrink();
+    }
+    if (ring) {
+      return MatchRing(
+        score: shown.score,
+        label: shown.percentLabel,
+        onTap: onTap,
+        ringKey: badgeKey ?? const Key('match-badge'),
+      );
     }
     final colors = fitBandColors(shown);
     final percent = shown.percentLabel;
@@ -84,6 +96,111 @@ class MatchBadge extends StatelessWidget {
   }
 }
 
+/// The match score as a ring: an orange arc for the score on a faint track,
+/// around a dark glass disc that reads "82%" over "MATCH". Sits on photos.
+class MatchRing extends StatelessWidget {
+  const MatchRing({
+    required this.score,
+    required this.label,
+    this.onTap,
+    this.ringKey,
+    this.size = 68,
+    super.key,
+  });
+
+  final int score;
+  final String label;
+  final VoidCallback? onTap;
+  final Key? ringKey;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: onTap != null,
+      label: '$label match',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: ringKey,
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x47000000),
+                blurRadius: 22,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: CustomPaint(
+            painter: _RingPainter(score.clamp(0, 100) / 100),
+            child: Center(
+              child: Container(
+                width: size - 10,
+                height: size - 10,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xB8172033),
+                ),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      key: const Key('match-badge-percent'),
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontWeight: FontWeight.w800,
+                        fontSize: size * 0.27,
+                        height: 1,
+                        color: HomiziColors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      homiziText(context, 'MATCH'),
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        height: 1,
+                        letterSpacing: 0.8,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xD9FFFFFF),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.fraction);
+
+  final double fraction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final track = Paint()..color = const Color(0x47FFFFFF);
+    canvas.drawOval(rect, track);
+    final arc = Paint()..color = HomiziColors.logoOrange;
+    canvas.drawArc(rect, -1.5708, 6.28318 * fraction, true, arc);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.fraction != fraction;
+}
+
 class _Copy extends StatelessWidget {
   const _Copy({
     required this.percent,
@@ -136,12 +253,16 @@ class ListingFitBadge extends ConsumerWidget {
     this.compact = true,
     this.badgeKey,
     this.hideWithoutScore = false,
+    this.ring = false,
     super.key,
   });
 
   final String listingId;
   final bool compact;
   final Key? badgeKey;
+
+  /// Draws the score as a [MatchRing] for full-screen photo cards.
+  final bool ring;
 
   /// Shows nothing until the server has a real score, instead of 0%.
   final bool hideWithoutScore;
@@ -166,6 +287,7 @@ class ListingFitBadge extends ConsumerWidget {
     return MatchBadge(
       fit: fit,
       compact: compact,
+      ring: ring,
       badgeKey: badgeKey ?? Key('match-badge-$listingId'),
       onTap: loaded == null || !loaded.hasScore
           ? null

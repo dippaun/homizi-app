@@ -59,7 +59,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('search-deck-screen')), findsOneWidget);
-    // Results open as a list; the switch shows the swipe deck.
+    // Results open on the full-screen swipe deck; List switches to the list
+    // and Swipe brings the deck back.
+    expect(find.byKey(const Key('search-deck-card')), findsOneWidget);
+    expect(find.byKey(const Key('search-deck-like')), findsNothing);
+    await tester.tap(find.byKey(const Key('search-mode-list')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('search-list')), findsOneWidget);
     await tester.tap(find.byKey(const Key('search-mode-swipe')));
     await tester.pump();
