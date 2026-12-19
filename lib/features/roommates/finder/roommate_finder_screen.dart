@@ -638,22 +638,14 @@ class _OptInCard extends StatelessWidget {
   }
 }
 
-/// The white "homizi." mark that sits on the photo, as in the design.
+/// The white HOMIZI mark that sits on the photo.
 class _DeckWordmark extends StatelessWidget {
   const _DeckWordmark();
 
   @override
   Widget build(BuildContext context) {
     return const Text.rich(
-      TextSpan(
-        text: 'homizi',
-        children: [
-          TextSpan(
-            text: '.',
-            style: TextStyle(color: HomiziColors.logoOrange),
-          ),
-        ],
-      ),
+      TextSpan(text: 'HOMIZI'),
       style: TextStyle(
         fontFamily: 'PlusJakartaSans',
         fontSize: 22,

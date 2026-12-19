@@ -395,7 +395,7 @@ class _BrowseCard extends StatelessWidget {
                 onPressed: onInterested,
                 style: FilledButton.styleFrom(
                   backgroundColor: HomiziColors.primary,
-                  foregroundColor: HomiziColors.ink,
+                  foregroundColor: HomiziColors.onPrimary,
                 ),
                 child: Text(homiziText(context, 'Interested')),
               ),

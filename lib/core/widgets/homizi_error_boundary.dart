@@ -116,7 +116,7 @@ class HomiziErrorFallback extends StatelessWidget {
                     onPressed: onRetry,
                     style: FilledButton.styleFrom(
                       backgroundColor: HomiziColors.primary,
-                      foregroundColor: HomiziColors.ink,
+                      foregroundColor: HomiziColors.onPrimary,
                     ),
                     child: const Text('Try again'),
                   ),

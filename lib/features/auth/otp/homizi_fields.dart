@@ -36,11 +36,11 @@ InputDecoration homiziFieldDecoration({
   );
 }
 
-/// Orange action. Disabled ink sits on the pale wash, never white on orange.
+/// Orange action with white text. Disabled ink sits on the pale wash.
 ButtonStyle homiziPrimaryButtonStyle() {
   return FilledButton.styleFrom(
     backgroundColor: HomiziColors.primary,
-    foregroundColor: HomiziColors.ink,
+    foregroundColor: HomiziColors.onPrimary,
     disabledBackgroundColor: HomiziColors.accentWash,
     disabledForegroundColor: HomiziColors.ink,
     minimumSize: const Size.fromHeight(48),

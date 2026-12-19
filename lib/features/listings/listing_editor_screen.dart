@@ -461,8 +461,28 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       seen = field.text;
       if (!_filling) {
         _clearNotes();
+        _syncPostDraftSoon();
       }
     });
+  }
+
+  var _syncQueued = false;
+
+  /// The post flow's "next missing answer" line reads the saved draft, so a
+  /// typed or picked value is saved after the frame. Without this the line
+  /// kept asking for an answer that was already filled in until Continue.
+  void _syncPostDraftSoon() {
+    if (!widget.postFlow || _syncQueued) {
+      return;
+    }
+    _syncQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncQueued = false;
+      if (mounted) {
+        _persist();
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   /// The person changed the form, so an earlier error or notice no longer

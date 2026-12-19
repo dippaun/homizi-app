@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
 
@@ -207,6 +209,60 @@ void main() {
       );
       expect(find.byKey(const Key('chat-fit')), findsNothing);
       expect(find.textContaining('0%'), findsNothing);
+    });
+  });
+
+  group('ChatFitBadge with no home scored', () {
+    const roommateFit = FitResult(
+      id: _seekerA,
+      kind: 'flatmate',
+      score: 0,
+      band: 'low',
+      estimated: true,
+      missesMust: false,
+      factors: [],
+    );
+
+    Future<void> pump(WidgetTester tester, HomiziRole role) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            seekerHostFitProvider(_seekerA).overrideWith((ref) async => null),
+            flatmateFitProvider(
+              _seekerA,
+            ).overrideWith((ref) async => roommateFit),
+            currentRoleProvider.overrideWithValue(role),
+          ],
+          child: MaterialApp(
+            theme: HomiziTheme.light(),
+            home: const Scaffold(
+              body: ChatFitBadge(
+                otherUserId: _seekerA,
+                badgeKey: Key('chat-fit'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('a broker sees no stray flatmate 0% badge', (tester) async {
+      await pump(tester, HomiziRole.broker);
+      expect(find.textContaining('0%'), findsNothing);
+    });
+
+    testWidgets('an owner sees no stray flatmate 0% badge', (tester) async {
+      await pump(tester, HomiziRole.host);
+      expect(find.textContaining('0%'), findsNothing);
+    });
+
+    testWidgets('a flatmate seeker still sees their flatmate fit', (
+      tester,
+    ) async {
+      await pump(tester, HomiziRole.roommate);
+      expect(find.textContaining('0%'), findsOneWidget);
     });
   });
 }

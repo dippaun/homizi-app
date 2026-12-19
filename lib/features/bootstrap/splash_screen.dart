@@ -187,17 +187,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                           width: 140,
                           height: 40,
                           fallback: Text.rich(
-                            TextSpan(
-                              text: 'homizi',
-                              children: [
-                                TextSpan(
-                                  text: '.',
-                                  style: TextStyle(
-                                    color: HomiziColors.logoOrange,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            TextSpan(text: 'HOMIZI'),
                             key: Key('splash-wordmark'),
                             semanticsLabel: 'HOMIZI',
                             style: TextStyle(
