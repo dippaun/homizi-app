@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -96,9 +99,9 @@ class MatchBadge extends StatelessWidget {
   }
 }
 
-/// The match score as a ring: an orange arc for the score on a faint track,
-/// around a dark glass disc that reads "82%" over "MATCH". Sits on photos.
-class MatchRing extends StatelessWidget {
+/// The match score on a photo card: an orange tag that pops in once the
+/// [MatchGlowEdge] has run round the card. Tapping it explains the score.
+class MatchRing extends StatefulWidget {
   const MatchRing({
     required this.score,
     required this.label,
@@ -112,93 +115,240 @@ class MatchRing extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final Key? ringKey;
+
+  /// Kept for callers that sized the old ring. The tag sizes itself.
   final double size;
 
   @override
+  State<MatchRing> createState() => _MatchRingState();
+}
+
+class _MatchRingState extends State<MatchRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+  );
+  Timer? _delay;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pop.value = 1;
+    } else if (_delay == null && _pop.value == 0) {
+      // The glow edge takes about two seconds to reach the score.
+      _delay = Timer(MatchGlowEdge.runTime, () {
+        if (mounted) _pop.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      label: '$label match',
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: ringKey,
-        onTap: onTap,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x47000000),
-                blurRadius: 22,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: CustomPaint(
-            painter: _RingPainter(score.clamp(0, 100) / 100),
-            child: Center(
-              child: Container(
-                width: size - 10,
-                height: size - 10,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xB8172033),
-                ),
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      key: const Key('match-badge-percent'),
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontWeight: FontWeight.w800,
-                        fontSize: size * 0.27,
-                        height: 1,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      homiziText(context, 'MATCH'),
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        height: 1,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xD9FFFFFF),
-                      ),
-                    ),
-                  ],
-                ),
+    final tag = DecoratedBox(
+      decoration: BoxDecoration(
+        color: HomiziColors.logoOrange,
+        borderRadius: BorderRadius.circular(99),
+        boxShadow: const [
+          BoxShadow(color: Color(0xBFF75620), blurRadius: 22),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(13, 7, 10, 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.label,
+              key: const Key('match-badge-percent'),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                height: 1,
+                color: HomiziColors.white,
               ),
             ),
+            const SizedBox(width: 4),
+            Text(
+              homiziText(context, 'match'),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                height: 1,
+                color: HomiziColors.white,
+              ),
+            ),
+            if (widget.onTap != null) ...[
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.info_outline,
+                size: 16,
+                color: HomiziColors.white,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      button: widget.onTap != null,
+      label: '${widget.label} match',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: widget.ringKey,
+        onTap: widget.onTap,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.6, end: 1).animate(
+            CurvedAnimation(parent: _pop, curve: Curves.easeOutBack),
           ),
+          alignment: Alignment.centerLeft,
+          child: FadeTransition(opacity: _pop, child: tag),
         ),
       ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.fraction);
+/// An orange light that runs round the card's edge from the top left and
+/// stops at [score] percent of the way, then breathes softly.
+class MatchGlowEdge extends StatefulWidget {
+  const MatchGlowEdge({required this.score, this.radius = 0, super.key});
 
-  final double fraction;
+  /// How long the light takes to reach the score.
+  static const runTime = Duration(milliseconds: 2300);
+
+  final int score;
+  final double radius;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final track = Paint()..color = const Color(0x47FFFFFF);
-    canvas.drawOval(rect, track);
-    final arc = Paint()..color = HomiziColors.logoOrange;
-    canvas.drawArc(rect, -1.5708, 6.28318 * fraction, true, arc);
+  State<MatchGlowEdge> createState() => _MatchGlowEdgeState();
+}
+
+class _MatchGlowEdgeState extends State<MatchGlowEdge>
+    with TickerProviderStateMixin {
+  late final AnimationController _run = AnimationController(
+    vsync: this,
+    duration: MatchGlowEdge.runTime,
+  );
+  // Three soft pulses after the run, then the light holds still.
+  late final AnimationController _breathe = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _run.value = 1;
+      _breathe.stop();
+    } else if (_run.value == 0 && !_run.isAnimating) {
+      _run.forward().whenComplete(() {
+        if (mounted) _breathe.forward();
+      });
+    }
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.fraction != fraction;
+  void dispose() {
+    _run.dispose();
+    _breathe.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_run, _breathe]),
+          builder: (context, _) {
+            final run = Curves.easeInOutCubic.transform(_run.value);
+            final wave = 0.5 - 0.5 * math.cos(6 * math.pi * _breathe.value);
+            return CustomPaint(
+              key: const Key('match-glow-edge'),
+              painter: _GlowEdgePainter(
+                fraction: widget.score.clamp(0, 100) / 100 * run,
+                halo: 1 - 0.55 * wave,
+                radius: widget.radius,
+              ),
+              child: const SizedBox.expand(),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _GlowEdgePainter extends CustomPainter {
+  _GlowEdgePainter({
+    required this.fraction,
+    required this.halo,
+    required this.radius,
+  });
+
+  final double fraction;
+  final double halo;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(3);
+    final r = Radius.circular(radius == 0 ? 0 : radius - 3);
+    // Start at the top-left corner and run clockwise.
+    final path = Path()
+      ..moveTo(rect.left + r.x, rect.top)
+      ..lineTo(rect.right - r.x, rect.top)
+      ..arcToPoint(Offset(rect.right, rect.top + r.y), radius: r)
+      ..lineTo(rect.right, rect.bottom - r.y)
+      ..arcToPoint(Offset(rect.right - r.x, rect.bottom), radius: r)
+      ..lineTo(rect.left + r.x, rect.bottom)
+      ..arcToPoint(Offset(rect.left, rect.bottom - r.y), radius: r)
+      ..lineTo(rect.left, rect.top + r.y)
+      ..arcToPoint(Offset(rect.left + r.x, rect.top), radius: r);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = const Color(0x2EF75620),
+    );
+    if (fraction <= 0) return;
+    final metric = path.computeMetrics().first;
+    final lit = metric.extractPath(0, metric.length * fraction);
+    canvas.drawPath(
+      lit,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..color = HomiziColors.logoOrange.withValues(alpha: 0.45 * halo)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+    canvas.drawPath(
+      lit,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..color = HomiziColors.logoOrange,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlowEdgePainter old) =>
+      old.fraction != fraction || old.halo != halo || old.radius != radius;
 }
 
 class _Copy extends StatelessWidget {
@@ -337,6 +487,27 @@ class FlatmateFitBadge extends ConsumerWidget {
       onTap: loaded == null || !loaded.hasScore
           ? null
           : () => showWhyThisMatch(context, loaded),
+    );
+  }
+}
+
+/// The [MatchGlowEdge] for [listingId], once the server has a score.
+class ListingFitGlow extends ConsumerWidget {
+  const ListingFitGlow({required this.listingId, this.radius = 0, super.key});
+
+  final String listingId;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fit = watchListingFit(ref, listingId);
+    if (fit == null || !fit.hasScore) {
+      return const SizedBox.shrink();
+    }
+    return MatchGlowEdge(
+      key: ValueKey('glow-$listingId-${fit.score}'),
+      score: fit.score,
+      radius: radius,
     );
   }
 }

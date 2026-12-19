@@ -4,6 +4,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/discovery/homizi_portrait.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/homizi_page_dots.dart';
 
@@ -122,6 +123,9 @@ class HomiziPropertyCard extends StatefulWidget {
     this.cornerBadge,
     this.radius = 24,
     this.topInset = 0,
+    this.overlay,
+    this.storyTop,
+    this.showMatchesRow = false,
   });
 
   final HomiziPropertyCardData data;
@@ -153,6 +157,16 @@ class HomiziPropertyCard extends StatefulWidget {
 
   /// Space kept clear at the top of a full card for chrome drawn over it.
   final double topInset;
+
+  /// Drawn over the whole photo and ignores touches, such as a
+  /// [MatchGlowEdge].
+  final Widget? overlay;
+
+  /// Height of story-style photo bars. Null keeps the page dots.
+  final double? storyTop;
+
+  /// A row of pictures for what fits, left of a short label, under the rent.
+  final bool showMatchesRow;
 
   @override
   State<HomiziPropertyCard> createState() => _HomiziPropertyCardState();
@@ -313,6 +327,7 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
       children: [
         HomiziDotsPageView(
           key: Key('property-photos-${widget.data.id}'),
+          storyTop: full ? widget.storyTop : null,
           itemCount: photos.length,
           itemBuilder: (context, i) {
             return GestureDetector(
@@ -352,6 +367,8 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
           )
         else
           Positioned(left: 12, right: 12, bottom: 12, child: badges),
+        if (full && widget.overlay != null)
+          Positioned.fill(child: IgnorePointer(child: widget.overlay)),
         if (full && widget.cornerBadge != null)
           Positioned(
             top: 12 + widget.topInset,
@@ -420,6 +437,7 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
                     homiziText(context, widget.data.cityNote!),
                     key: Key('different-city-${widget.data.id}'),
                   ),
+                if (widget.showMatchesRow) _MatchesRow(data: widget.data),
               ],
             ),
           ),
@@ -543,6 +561,73 @@ class _SaveButton extends StatelessWidget {
           saved ? Icons.favorite : Icons.favorite_border,
           color: HomiziColors.logoOrange,
         ),
+      ),
+    );
+  }
+}
+
+/// Pictures of what fits, after a two-line label. Uses the match reasons
+/// when they have pictures, and the home's own details otherwise.
+class _MatchesRow extends StatelessWidget {
+  const _MatchesRow({required this.data});
+
+  final HomiziPropertyCardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    List<String> pictures(Iterable<String> labels) {
+      final out = <String>[];
+      for (final label in labels) {
+        final asset = choicePhotoAsset(label);
+        if (asset != null && !out.contains(asset)) out.add(asset);
+      }
+      return out;
+    }
+
+    final reasons = pictures(data.topReasons);
+    final fits = reasons.length >= 2;
+    final shown = fits
+        ? reasons
+        : pictures([
+            for (final detail in data.details) detail.label,
+            ...data.amenities,
+          ]);
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        key: const Key('property-matches-row'),
+        children: [
+          Container(
+            padding: const EdgeInsets.only(right: 10),
+            margin: const EdgeInsets.only(right: 10),
+            decoration: const BoxDecoration(
+              border: Border(right: BorderSide(color: Color(0x4DFFFFFF))),
+            ),
+            child: Text(
+              homiziText(context, fits ? 'MATCHES\nYOU' : 'HIGHLIGHTS'),
+              style: const TextStyle(
+                fontSize: 10.5,
+                height: 1.25,
+                letterSpacing: 1,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFFFB59A),
+              ),
+            ),
+          ),
+          for (final asset in shown.take(4))
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: Image.asset(
+                asset,
+                width: 44,
+                height: 40,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const SizedBox(width: 44),
+              ),
+            ),
+        ],
       ),
     );
   }

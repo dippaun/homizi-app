@@ -194,7 +194,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 10, 14, 0),
+                padding: const EdgeInsets.fromLTRB(18, 18, 14, 0),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -914,21 +914,22 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
                           context.push(RoutePaths.listing(listing.id));
                         },
 
-                        matchBadge: signedIn && !widget.fullScreen
-                            ? ListingFitBadge(
+                        matchBadge: !signedIn
+                            ? null
+                            : ListingFitBadge(
                                 listingId: listing.id,
+                                ring: widget.fullScreen,
                                 badgeKey: Key('flats-match-${listing.id}'),
-                              )
-                            : null,
-                        cornerBadge: signedIn && widget.fullScreen
-                            ? ListingFitBadge(
-                                listingId: listing.id,
-                                ring: true,
-                                badgeKey: Key('flats-match-${listing.id}'),
-                              )
+                              ),
+                        overlay: signedIn && widget.fullScreen
+                            ? ListingFitGlow(listingId: listing.id)
                             : null,
                         radius: widget.fullScreen ? 0 : 24,
-                        topInset: widget.fullScreen ? 56 : 0,
+                        topInset: widget.fullScreen ? 64 : 0,
+                        storyTop: widget.fullScreen
+                            ? MediaQuery.paddingOf(context).top + 6
+                            : null,
+                        showMatchesRow: widget.fullScreen,
 
                         onNearby: () {
                           _noteInteraction();
