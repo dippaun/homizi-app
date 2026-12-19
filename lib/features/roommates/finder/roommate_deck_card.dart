@@ -218,14 +218,20 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
             ),
             // The match light runs round the card to the score (Glow edge,
             // Deep's pick on Dec 19).
-            if (!widget.quiet && widget.percent != null)
+            if (!widget.quiet)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: MatchGlowEdge(
-                    key: Key('roommate-glow-${person.id}'),
-                    score: widget.percent!,
-                    radius: 28,
-                  ),
+                  child: widget.percent != null
+                      ? MatchGlowEdge(
+                          key: Key('roommate-glow-${person.id}'),
+                          score: widget.percent!,
+                          radius: 28,
+                        )
+                      : FlatmateFitGlow(
+                          key: Key('roommate-glow-${person.id}'),
+                          userId: person.id,
+                          radius: 28,
+                        ),
                 ),
               ),
             if (!widget.quiet && _pages > 1)
