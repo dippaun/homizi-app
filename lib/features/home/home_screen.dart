@@ -493,75 +493,159 @@ class _HostHeader extends ConsumerWidget {
         rows?.fold<int>(0, (sum, row) => sum + row.interests) ?? 0;
     final visits =
         rows?.fold<int>(0, (sum, row) => sum + row.visitRequests) ?? 0;
+    final picture = pg
+        ? 'assets/images/category/pgs.webp'
+        : role == HomiziRole.broker
+        ? 'assets/images/choice/broker_individual.webp'
+        : 'assets/images/choice/home_house.webp';
     return Padding(
       key: const Key('home-host-header'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text.rich(
-            TextSpan(
-              text: '${homiziText(context, 'Hi')}, ',
-              children: [
-                TextSpan(
-                  text: name.isEmpty ? homiziText(context, 'there') : name,
-                  style: const TextStyle(
-                    color: HomiziColors.primary,
-                    fontStyle: FontStyle.italic,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: HomiziColors.ink),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.topRight,
+                      radius: 1.1,
+                      colors: [Color(0x73F75620), Color(0x00F75620)],
+                    ),
                   ),
                 ),
-              ],
-            ),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 30,
-              height: 1.1,
-              letterSpacing: -1,
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            homiziText(
-              context,
-              '$label · ${rows == null ? 'loading your homes' : '${rows.length} ${rows.length == 1 ? 'listing' : 'listings'}'}',
-            ),
-            key: const Key('home-host-role'),
-            style: const TextStyle(fontSize: 14, color: HomiziColors.muted),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: HandoffStat(
-                  value: '$views',
-                  label: 'Views',
-                  meaning: IconTileMeaning.chat,
-                  icon: Icons.visibility_outlined,
+              ),
+              Positioned(
+                right: 6,
+                top: 10,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutBack,
+                  builder: (context, t, child) => Transform.translate(
+                    offset: Offset(0, (1 - t) * 18),
+                    child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
+                  ),
+                  child: Image.asset(
+                    picture,
+                    width: 128,
+                    height: 108,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (context, error, stack) =>
+                        const SizedBox(width: 128, height: 108),
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: HandoffStat(
-                  value: '$interested',
-                  label: 'Interested',
-                  meaning: IconTileMeaning.likes,
-                  icon: Icons.favorite_border,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: HandoffStat(
-                  value: '$visits',
-                  label: 'Visits',
-                  meaning: IconTileMeaning.safety,
-                  icon: Icons.calendar_today_outlined,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 120),
+                      child: Text(
+                        homiziText(
+                          context,
+                          '$label · ${rows == null ? 'loading your homes' : '${rows.length} ${rows.length == 1 ? 'listing' : 'listings'}'}',
+                        ),
+                        key: const Key('home-host-role'),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                          color: Color(0xFFFFB79C),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 120),
+                      child: Text(
+                        '${homiziText(context, 'Hi')}, ${name.isEmpty ? homiziText(context, 'there') : name}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 30,
+                          height: 1.1,
+                          letterSpacing: -1,
+                          fontWeight: FontWeight.w800,
+                          color: HomiziColors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        _HostStat(value: views, label: 'Views'),
+                        const SizedBox(width: 8),
+                        _HostStat(value: interested, label: 'Interested'),
+                        const SizedBox(width: 8),
+                        _HostStat(value: visits, label: 'Visits'),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One number on the dark host card, counting up when it first shows.
+class _HostStat extends StatelessWidget {
+  const _HostStat({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Semantics(
+        label: '$value ${homiziText(context, label)}',
+        excludeSemantics: true,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: const Color(0x1FFFFFFF),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: value.toDouble()),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => Text(
+                  '${v.round()}',
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 22,
+                    color: HomiziColors.white,
+                  ),
+                ),
+              ),
+              Text(
+                homiziText(context, label),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xC7FFFFFF),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
