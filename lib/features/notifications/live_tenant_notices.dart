@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -56,32 +57,52 @@ List<TenantLiveNotice> demoTenantNotices() {
 }
 
 /// Reads live rows the signed-in tenant can already see. No new table.
+///
+/// Sample alerts show only in demo mode. A signed-in tenant with no live
+/// rows, or whose reads fail, gets an empty list so the inbox shows its
+/// real empty state instead of made-up alerts.
 Future<List<TenantLiveNotice>> loadTenantLiveNotices(WidgetRef ref) async {
   final config = ref.read(appConfigProvider);
   final demo = !config.connectsToSupabase || ref.read(forceDemoModeProvider);
   if (demo) {
     return demoTenantNotices();
   }
-  final areas = await _areas(ref);
-  final live = <TenantLiveNotice>[];
+  final client = Supabase.instance.client;
+  final user = client.auth.currentUser;
+  final areas = user == null ? const <String>[] : await _areas(ref);
+  return resolveTenantNotices(
+    demo: false,
+    signedIn: user != null,
+    fetch: () async => [
+      ...await _postings(client, areas),
+      ...await _roommates(client, user!.id, areas),
+      ...await _likes(client, user.id),
+      ...await _messages(client, user.id),
+    ],
+  );
+}
+
+/// Picks what the "For you" list shows: samples in demo mode only,
+/// otherwise the live rows newest first, or nothing.
+@visibleForTesting
+Future<List<TenantLiveNotice>> resolveTenantNotices({
+  required bool demo,
+  required bool signedIn,
+  required Future<List<TenantLiveNotice>> Function() fetch,
+}) async {
+  if (demo) {
+    return demoTenantNotices();
+  }
+  if (!signedIn) {
+    return const [];
+  }
   try {
-    final client = Supabase.instance.client;
-    final user = client.auth.currentUser;
-    if (user == null) {
-      return demoTenantNotices();
-    }
-    live.addAll(await _postings(client, areas));
-    live.addAll(await _roommates(client, user.id));
-    live.addAll(await _likes(client, user.id));
-    live.addAll(await _messages(client, user.id));
+    final live = [...await fetch()]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return live;
   } on Object {
-    return demoTenantNotices();
+    return const [];
   }
-  live.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-  if (live.isEmpty) {
-    return demoTenantNotices();
-  }
-  return live;
 }
 
 Future<List<String>> _areas(WidgetRef ref) async {
@@ -143,33 +164,68 @@ Future<List<TenantLiveNotice>> _postings(
 Future<List<TenantLiveNotice>> _roommates(
   SupabaseClient client,
   String userId,
+  List<String> areas,
 ) async {
+  // roommate_card holds only tenants who opted in to flatmate search.
+  // It has no timestamp column, so these rows are stamped at read time.
   final raw = await client
-      .from('member_profile')
-      .select('user_id, public_name, occupation_type, active_roles')
+      .from('roommate_card')
+      .select('user_id, public_name, occupation_type, city')
       .limit(12);
+  return roommateNoticesFromRows(
+    _rows(raw),
+    userId: userId,
+    areas: areas,
+    now: DateTime.now().toUtc(),
+  );
+}
+
+/// Builds roommate alerts from `roommate_card` rows: public_name,
+/// occupation_type and city. Skips the tenant's own row and, when the
+/// tenant has a city or localities, people searching elsewhere.
+@visibleForTesting
+List<TenantLiveNotice> roommateNoticesFromRows(
+  List<Map<String, Object?>> rows, {
+  required String userId,
+  required List<String> areas,
+  required DateTime now,
+}) {
   final notices = <TenantLiveNotice>[];
-  for (final row in _rows(raw)) {
+  for (final row in rows) {
     final id = _text(row['user_id']);
     if (id.isEmpty || id == userId) {
       continue;
     }
-    final name = _text(row['public_name'] ?? row['display_name']);
-    final job = _text(row['occupation']);
+    final city = _text(row['city']).toLowerCase();
+    if (areas.isNotEmpty &&
+        city.isNotEmpty &&
+        !areas.any((area) => city.contains(area) || area.contains(city))) {
+      continue;
+    }
+    final name = _text(row['public_name']);
+    final job = _occupation(_text(row['occupation_type']));
     notices.add(
       TenantLiveNotice(
         id: 'roommate-$id',
-        title: 'New roommate with a good match',
+        title: 'New roommate in your area',
         detail: [
           if (name.isNotEmpty) name,
           if (job.isNotEmpty) job,
           if (name.isEmpty && job.isEmpty) 'A roommate profile is new',
         ].join(' · '),
-        createdAt: DateTime.now().toUtc(),
+        createdAt: now,
       ),
     );
   }
   return notices.take(6).toList();
+}
+
+String _occupation(String raw) {
+  final words = raw.replaceAll('_', ' ').trim();
+  if (words.isEmpty) {
+    return '';
+  }
+  return words[0].toUpperCase() + words.substring(1);
 }
 
 Future<List<TenantLiveNotice>> _likes(

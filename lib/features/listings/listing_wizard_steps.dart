@@ -1672,9 +1672,17 @@ class PhotosStep extends StatelessWidget {
           Text(
             homiziText(
               context,
-              'Add photos room by room. Room, Kitchen and WC are needed, '
-              'the rest are optional. The first Room photo is the cover; '
-              'tap the star on another to swap.',
+              isPgDraft(draft)
+                  ? 'Add photos room by room. Room and WC are needed, '
+                        'Kitchen and the rest are optional. The first photo '
+                        'is the cover. Tap the star on a Room, Kitchen, WC or '
+                        'Hall photo to swap. Balcony and building photos '
+                        'cannot be the cover.'
+                  : 'Add photos room by room. Room, Kitchen and WC are '
+                        'needed, the rest are optional. The first photo is '
+                        'the cover. Tap the star on a Room, Kitchen, WC or '
+                        'Hall photo to swap. Balcony and building photos '
+                        'cannot be the cover.',
             ),
           ),
           const SizedBox(height: 12),

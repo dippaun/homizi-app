@@ -94,10 +94,14 @@ class SupabaseAccountGateway implements AccountGateway {
     if (contact.usesSyntheticEmail) {
       await _storePhonePrivately(userId: user.id, phone: contact.phoneE164!);
     }
-    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final read = await _ensureConsent(
+      userId: user.id,
+      policyVersion: policyVersion,
+    );
     final snapshot = await _snapshotFor(
       user.id,
       policyVersion: policyVersion,
+      account: read,
       fallbackEmail: user.email,
     );
     return AccountSnapshot(
@@ -213,18 +217,9 @@ class SupabaseAccountGateway implements AccountGateway {
   /// update leaves the local verified flag in place. A number already stored
   /// for someone else is refused.
   Future<void> _rememberTestPhone(String userId, String phoneE164) async {
-    // Staging marks its reserved test numbers verified on the server, so
-    // role registration accepts them. Older databases lack the function and
-    // fall back to saving the number only.
-    try {
-      await _client.rpc<dynamic>(
-        'confirm_staging_test_mobile',
-        params: {'p_mobile': phoneE164},
-      );
-      return;
-    } on Object {
-      // Not deployed yet, or not a reserved number. Save it as before.
-    }
+    // confirm_staging_test_mobile is only in supabase/pending and was never
+    // applied, so calling it 404'd on every test-mobile sign-in. Save the
+    // number directly, which is what always ran after that miss.
     try {
       await _client.from('account_contacts').upsert({
         'user_id': userId,
@@ -288,10 +283,14 @@ class SupabaseAccountGateway implements AccountGateway {
     }
     final user = _requireUser();
     await _ensureOwnAccount(_client);
-    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final read = await _ensureConsent(
+      userId: user.id,
+      policyVersion: policyVersion,
+    );
     final snapshot = await _snapshotFor(
       user.id,
       policyVersion: policyVersion,
+      account: read,
       fallbackEmail: user.email,
     );
     return AccountSnapshot(
@@ -805,10 +804,14 @@ class SupabaseAccountGateway implements AccountGateway {
       return null;
     }
     await _ensureOwnAccount(_client);
-    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final read = await _ensureConsent(
+      userId: user.id,
+      policyVersion: policyVersion,
+    );
     return _snapshotFor(
       user.id,
       policyVersion: policyVersion,
+      account: read,
       fallbackEmail: user.email,
     );
   }
@@ -876,10 +879,14 @@ class SupabaseAccountGateway implements AccountGateway {
     }
     final user = _requireUser();
     await _ensureOwnAccount(_client);
-    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final read = await _ensureConsent(
+      userId: user.id,
+      policyVersion: policyVersion,
+    );
     final snapshot = await _snapshotFor(
       user.id,
       policyVersion: policyVersion,
+      account: read,
       fallbackEmail: user.email ?? normalized,
     );
     return AccountSnapshot(
@@ -920,10 +927,14 @@ class SupabaseAccountGateway implements AccountGateway {
   }) async {
     final user = _requireUser();
     await _ensureOwnAccount(_client);
-    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final read = await _ensureConsent(
+      userId: user.id,
+      policyVersion: policyVersion,
+    );
     final snapshot = await _snapshotFor(
       user.id,
       policyVersion: policyVersion,
+      account: read,
       fallbackEmail: user.email ?? email,
     );
     return AccountSnapshot(
@@ -995,10 +1006,14 @@ class SupabaseAccountGateway implements AccountGateway {
     }
     final user = _requireUser();
     await _ensureOwnAccount(_client);
-    await _ensureConsent(userId: user.id, policyVersion: policyVersion);
+    final read = await _ensureConsent(
+      userId: user.id,
+      policyVersion: policyVersion,
+    );
     final snapshot = await _snapshotFor(
       user.id,
       policyVersion: policyVersion,
+      account: read,
       fallbackEmail: user.email ?? email,
     );
     return AccountSnapshot(
@@ -1210,7 +1225,10 @@ class SupabaseAccountGateway implements AccountGateway {
     }
   }
 
-  Future<void> _ensureConsent({
+  /// Records terms and privacy when the account still lacks them. Returns
+  /// the account it read when nothing was written, so the snapshot that
+  /// follows can reuse it instead of reading `get_my_account` again.
+  Future<Map<String, dynamic>?> _ensureConsent({
     required String userId,
     required String policyVersion,
   }) async {
@@ -1221,7 +1239,7 @@ class SupabaseAccountGateway implements AccountGateway {
         if (item == 'terms' || item == 'privacy') item.toString(),
     ];
     if (missing.isEmpty && account != null) {
-      return;
+      return account;
     }
     final kinds = missing.isEmpty ? const ['terms', 'privacy'] : missing;
     await _guard(
@@ -1230,14 +1248,16 @@ class SupabaseAccountGateway implements AccountGateway {
         kinds: kinds,
       ),
     );
+    return null;
   }
 
   Future<AccountSnapshot> _snapshotFor(
     String userId, {
     required String policyVersion,
     String? fallbackEmail,
+    Map<String, dynamic>? account,
   }) async {
-    final account = await _guard(
+    account ??= await _guard(
       () => RegistrationRepository.accountForSession(userId),
     );
     final contacts = account?['contacts'];

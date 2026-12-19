@@ -13,6 +13,17 @@ values (tests.get_supabase_uid('s52_owner'), 'Kavyansh Morel'),
        (tests.get_supabase_uid('s52_other'), 'Advaitya Ranjole')
 on conflict (user_id) do update set public_name = excluded.public_name;
 
+-- Invites reach only active tenants the house knows (20261219120000): both
+-- are tenants and the owner liked both.
+insert into public.account_roles (user_id, role, status)
+select tests.get_supabase_uid(k), 'tenant'::public.registration_role,
+       'active'::public.role_registration_status
+  from unnest(array['s52_mate', 's52_other']) k
+on conflict (user_id, role) do update set status = excluded.status;
+insert into public.interests (actor_user_id, target_type, target_id, action) values
+  (tests.get_supabase_uid('s52_owner'), 'user', tests.get_supabase_uid('s52_mate'), 'like'),
+  (tests.get_supabase_uid('s52_owner'), 'user', tests.get_supabase_uid('s52_other'), 'like');
+
 select is(public.notification_category('homi_invite_accepted'), 'matches',
   'accept alerts sit under Matches');
 

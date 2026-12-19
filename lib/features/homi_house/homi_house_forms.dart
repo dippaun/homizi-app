@@ -45,7 +45,10 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final city = _city.text.trim();
+    // The server uses the city on your profile; the box is only used when
+    // the profile has none.
+    final profileCity = ref.read(ownCityProvider).asData?.value.trim() ?? '';
+    final city = profileCity.isNotEmpty ? profileCity : _city.text.trim();
     final rent = int.tryParse(_rent.text.replaceAll(RegExp(r'[^0-9]'), ''));
     if (name.length < 2) {
       setState(() => _error = 'Give your house a name, like "Kothrud flat".');
@@ -89,11 +92,13 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final city = ref.watch(ownCityProvider).asData?.value ?? '';
+    final city = (ref.watch(ownCityProvider).asData?.value ?? '').trim();
     if (!_cityFilled && city.isNotEmpty) {
       _cityFilled = true;
       _city.text = city;
     }
+    // The house's city comes from the profile, so it cannot be changed here.
+    final cityFromProfile = city.isNotEmpty;
     final preview = sampleHouse(
       id: 'preview',
       name: '',
@@ -152,8 +157,17 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
           TextField(
             key: const Key('homi-city'),
             controller: _city,
+            readOnly: cityFromProfile,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'City'),
+            decoration: InputDecoration(
+              labelText: 'City',
+              helperText: cityFromProfile
+                  ? 'From your profile. Change it in your profile.'
+                  : null,
+              suffixIcon: cityFromProfile
+                  ? const Icon(Icons.lock_outline, size: 18)
+                  : null,
+            ),
           ),
           const SizedBox(height: 8),
           TextField(

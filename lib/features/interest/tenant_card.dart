@@ -1,4 +1,5 @@
 import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 
 /// A personality card a host reviews. Age is a range the person chose.
@@ -47,13 +48,18 @@ class TenantCard {
     return 'From ${formatInr(min!)}';
   }
 
-  String get moveInLabel {
-    final day = moveInIso;
-    if (day == null || day.length < 10) {
-      return 'Move-in flexible';
-    }
-    return 'Move-in ${day.substring(0, 10)}';
+  String get moveInLabel => moveInDayLabel(moveInIso);
+}
+
+/// `Move-in 1 Dec 2026` from a stored `YYYY-MM-DD` (a timestamp's day part
+/// is used). Anything unreadable reads `Move-in flexible`, never a raw date.
+String moveInDayLabel(String? stored) {
+  final raw = (stored ?? '').trim();
+  final day = parseHomiziDay(raw.length > 10 ? raw.substring(0, 10) : raw);
+  if (day == null) {
+    return 'Move-in flexible';
   }
+  return 'Move-in ${formatHomiziDay(day)}';
 }
 
 TenantCard tenantCardFromRows({

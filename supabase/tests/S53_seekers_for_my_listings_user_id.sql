@@ -84,6 +84,14 @@ insert into public.properties (
   'One month rent, paid when the agreement is signed'
 );
 
+-- Only published homes are matched (20261219120000), so the home goes live.
+reset role;
+select tests.clear_authentication();
+update public.properties set status = 'published'
+where id = 'b5252101-0000-4000-8000-000000000001';
+select tests.authenticate_as('s52_broker');
+set local role authenticated;
+
 select is(
   (
     select count(*)

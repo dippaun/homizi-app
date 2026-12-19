@@ -34,25 +34,10 @@ String _nextLabel(List<PhotoSlot> photos) {
   return _suggestedLabels[photos.length % _suggestedLabels.length];
 }
 
-/// [photos] plus [slot], kept in the sequence order with the first one as
-/// the cover, which is what the listing wizard asks for.
-List<PhotoSlot> _withSlot(List<PhotoSlot> photos, PhotoSlot slot) {
-  int rank(PhotoSlot photo) {
-    final index = _suggestedLabels.indexOf(photo.label);
-    return index < 0 ? _suggestedLabels.length : index;
-  }
-
-  final all = [...photos, slot];
-  final ordered = [for (var i = 0; i < all.length; i++) (i, all[i])]
-    ..sort((a, b) {
-      final byRank = rank(a.$2).compareTo(rank(b.$2));
-      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
-    });
-  return [
-    for (var i = 0; i < ordered.length; i++)
-      ordered[i].$2.copyWith(isPrimary: i == 0),
-  ];
-}
+/// [photos] plus [slot], kept in the sequence order with the chosen cover
+/// first, which is what the listing wizard asks for.
+List<PhotoSlot> _withSlot(List<PhotoSlot> photos, PhotoSlot slot) =>
+    arrangeRoomPhotos([...photos, slot]);
 
 class PhotoManagerScreen extends ConsumerStatefulWidget {
   const PhotoManagerScreen({super.key});
@@ -457,8 +442,15 @@ class _PhotoRow extends ConsumerWidget {
                   icon: const Icon(Icons.arrow_downward),
                 ),
                 IconButton(
-                  tooltip: homiziText(context, 'Set primary'),
-                  onPressed: () => _makePrimary(ref),
+                  tooltip: homiziText(
+                    context,
+                    canBeCoverPhoto(photo.label)
+                        ? 'Set primary'
+                        : 'Balcony and building photos cannot be the cover',
+                  ),
+                  onPressed: canBeCoverPhoto(photo.label)
+                      ? () => _makePrimary(ref)
+                      : null,
                   icon: Icon(photo.isPrimary ? Icons.star : Icons.star_outline),
                 ),
                 IconButton(
@@ -485,6 +477,8 @@ class _PhotoRow extends ConsumerWidget {
     ref.read(listingDraftProvider.notifier).setPhotos(photos);
   }
 
+  /// Any Room, Kitchen, WC or Hall photo can be the cover. It moves first so
+  /// it is saved at sort_order 0.
   void _makePrimary(WidgetRef ref) {
     final photos = [
       for (var i = 0; i < ref.read(listingDraftProvider).photos.length; i++)
@@ -493,15 +487,16 @@ class _PhotoRow extends ConsumerWidget {
             .photos[i]
             .copyWith(isPrimary: i == index),
     ];
-    ref.read(listingDraftProvider.notifier).setPhotos(photos);
+    ref
+        .read(listingDraftProvider.notifier)
+        .setPhotos(arrangeRoomPhotos(photos));
   }
 
   void _remove(WidgetRef ref) {
     final photos = [...ref.read(listingDraftProvider).photos]..removeAt(index);
-    if (photos.isNotEmpty && !photos.any((photo) => photo.isPrimary)) {
-      photos[0] = photos[0].copyWith(isPrimary: true);
-    }
-    ref.read(listingDraftProvider.notifier).setPhotos(photos);
+    ref
+        .read(listingDraftProvider.notifier)
+        .setPhotos(arrangeRoomPhotos(photos));
   }
 }
 

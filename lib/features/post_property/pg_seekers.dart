@@ -83,40 +83,49 @@ final pgSeekersProvider = FutureProvider<List<PgSeeker>>((ref) async {
       !isUuid(self)) {
     return const [];
   }
-  final client = Supabase.instance.client;
-  final requirements = await client
-      .from('tenant_brief')
-      .select('user_id, city, budget_min_inr, budget_max_inr, looking_for')
-      .neq('user_id', self);
-  final wanted = <Map<String, dynamic>>[];
-  final ids = <String>{};
-  for (final raw in requirements) {
-    final row = Map<String, dynamic>.from(raw);
-    row['property_types'] = row['looking_for'];
-    final id = row['user_id']?.toString() ?? '';
-    if (!requirementWantsPg(row) || !isUuid(id) || !ids.add(id)) {
-      continue;
-    }
-    wanted.add(row);
-  }
-  if (wanted.isEmpty) {
+  // The server decides who a PG owner may see: same city as their published
+  // PGs (else their profile city), never someone hidden from hosts or
+  // blocked. Never read the seeker table directly.
+  final List<dynamic> rows;
+  try {
+    final raw = await Supabase.instance.client.rpc<dynamic>(
+      'host_live_seekers',
+    );
+    rows = raw is List ? raw : const [];
+  } on Object catch (error) {
+    debugPrint('host_live_seekers: $error');
     return const [];
   }
-  final profiles = await client
-      .from('member_profile')
-      .select('user_id, public_name')
-      .inFilter('user_id', ids.toList());
-  final byId = <String, Map<String, dynamic>>{
-    for (final raw in profiles)
-      if (raw['user_id'] is String)
-        raw['user_id'] as String: Map<String, dynamic>.from(raw),
-  };
-  return [
-    for (final row in wanted)
-      if (byId[row['user_id']] != null)
-        ?pgSeekerFromRows(requirement: row, profile: byId[row['user_id']]!),
-  ];
+  return pgSeekersFromHostRows(rows, self: self);
 });
+
+/// PG seekers from `host_live_seekers` rows: only people whose search
+/// includes a PG or a shared room, once each, never [self].
+List<PgSeeker> pgSeekersFromHostRows(
+  List<dynamic> rows, {
+  required String self,
+}) {
+  final seen = <String>{};
+  final out = <PgSeeker>[];
+  for (final raw in rows) {
+    if (raw is! Map) {
+      continue;
+    }
+    final row = Map<String, dynamic>.from(raw);
+    final id = row['user_id']?.toString() ?? '';
+    if (id == self || !isUuid(id) || !requirementWantsPg(row)) {
+      continue;
+    }
+    if (!seen.add(id)) {
+      continue;
+    }
+    final seeker = pgSeekerFromRows(requirement: row, profile: row);
+    if (seeker != null) {
+      out.add(seeker);
+    }
+  }
+  return out;
+}
 
 /// Pushed from My PG: people looking for a PG, with one Back.
 class PgSeekersScreen extends StatelessWidget {
@@ -158,7 +167,7 @@ class PgSeekerHome extends ConsumerWidget {
         Text(
           homiziText(
             context,
-            'Seekers whose preferences include a PG or a shared room.',
+            'Seekers in your city whose preferences include a PG or a shared room.',
           ),
           style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
         ),
@@ -177,7 +186,7 @@ class PgSeekerHome extends ConsumerWidget {
               return const _EmptySeekers(
                 title: 'No PG seekers yet',
                 detail:
-                    'When someone publishes a preference for a PG or a shared room, they show up here.',
+                    'When someone in your city looks for a PG or a shared room, they show up here.',
               );
             }
             return Column(

@@ -17,6 +17,27 @@ class HomiHouseFailure implements Exception {
 const homiNotReadyMessage =
     'Homi House is being set up on the server. Try again in a little while.';
 
+const homiInviteLimitMessage =
+    'You have sent 10 house invites today. You can send more tomorrow.';
+
+/// The sentence to show for a Homi House server error.
+String homiErrorText({required String? code, required String message}) {
+  // The server allows 10 house invites a day.
+  if (message == 'daily_limit') {
+    return homiInviteLimitMessage;
+  }
+  if (code == 'PGRST202' ||
+      message.contains('Could not find the function') ||
+      message.contains('does not exist')) {
+    return homiNotReadyMessage;
+  }
+  if (code == '23514' || code == '22P02') {
+    return 'Check the name, city and rent, then try again.';
+  }
+  // Our own functions raise plain sentences.
+  return message.isEmpty ? 'That did not work. Try again.' : message;
+}
+
 /// Reads and changes Homi Houses through the database functions. Without a
 /// Supabase project (the sample build) it keeps one sample house in memory.
 class HomiHouseRepository {
@@ -51,19 +72,8 @@ class HomiHouseRepository {
     }
   }
 
-  String _say(PostgrestException error) {
-    final text = error.message;
-    if (error.code == 'PGRST202' ||
-        text.contains('Could not find the function') ||
-        text.contains('does not exist')) {
-      return homiNotReadyMessage;
-    }
-    if (error.code == '23514' || error.code == '22P02') {
-      return 'Check the name, city and rent, then try again.';
-    }
-    // Our own functions raise plain sentences.
-    return text.isEmpty ? 'That did not work. Try again.' : text;
-  }
+  String _say(PostgrestException error) =>
+      homiErrorText(code: error.code, message: error.message);
 
   Future<HomiHouse?> mine() async {
     if (_sample) {
@@ -417,6 +427,8 @@ HomiHouse sampleHouse({
     rentPerBedInr: rent,
     ownerUserId: mine ? 'me' : (people.isEmpty ? '' : people.first.$1),
     joinCode: code,
+    // New houses start hidden; the server decides, the sample copies it.
+    listed: !mine,
     rooms: rooms,
     memberIds: [if (mine) 'me', for (final person in people) person.$1],
   );

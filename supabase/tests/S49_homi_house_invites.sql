@@ -11,6 +11,17 @@ values (tests.get_supabase_uid('s49_mate'), 'Zyvanna Qorte'),
        (tests.get_supabase_uid('s49_other'), 'Kabir Zyquell')
 on conflict (user_id) do update set public_name = excluded.public_name;
 
+-- Invites reach only active tenants the house knows (20261219120000): both
+-- are tenants and the owner liked both.
+insert into public.account_roles (user_id, role, status)
+select tests.get_supabase_uid(k), 'tenant'::public.registration_role,
+       'active'::public.role_registration_status
+  from unnest(array['s49_mate', 's49_other']) k
+on conflict (user_id, role) do update set status = excluded.status;
+insert into public.interests (actor_user_id, target_type, target_id, action) values
+  (tests.get_supabase_uid('s49_owner'), 'user', tests.get_supabase_uid('s49_mate'), 'like'),
+  (tests.get_supabase_uid('s49_owner'), 'user', tests.get_supabase_uid('s49_other'), 'like');
+
 select tests.authenticate_as('s49_owner');
 create temp table s49 as select public.create_homi_house('Baner flat', '2bhk', 'Pune') h;
 grant select on s49 to authenticated;

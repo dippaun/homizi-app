@@ -101,7 +101,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       setState(() {
         _loading = false;
         _error = error.message;
-        _live = demoTenantNotices();
+        _live = const [];
       });
     }
   }
@@ -270,7 +270,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 const SizedBox(height: 16),
                 if (_loading)
                   const LoadingState(message: 'Loading notifications…')
-                else if (empty)
+                else if (empty && _error == null)
                   const EmptyState(
                     key: Key('inbox-empty'),
                     title: 'No notifications yet',
@@ -283,7 +283,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     children: [
                       // Real inbox notices come first, today's and earlier
                       // ones, so an invite or a visit update is never buried
-                      // under the sample tiles, which come last.
+                      // under the "For you" tiles, which come last.
                       if (today.isNotEmpty)
                         const Padding(
                           padding: EdgeInsets.only(bottom: 8),
@@ -388,7 +388,7 @@ class _LiveTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = switch (notice.title) {
       'New posting in your area' => Icons.home_outlined,
-      'New roommate with a good match' => Icons.groups_outlined,
+      'New roommate in your area' => Icons.groups_outlined,
       'New message' => Icons.chat_bubble_outline,
       _ => Icons.favorite_border,
     };

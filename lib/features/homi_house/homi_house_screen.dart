@@ -311,8 +311,10 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
               value: house.listed,
               activeThumbColor: HomiziColors.primary,
               title: const Text('Show to people looking for a room'),
-              subtitle: const Text(
-                'They see the plan, the faces and the open beds. Never the code.',
+              subtitle: Text(
+                house.listed
+                    ? 'People in your city who fit your flatmate preferences see the plan, the faces and the open beds. Never the code.'
+                    : 'Hidden for now. Turn on to show your open beds to people in your city. They never see the code.',
               ),
               onChanged: _busy
                   ? null
@@ -721,6 +723,14 @@ class _Message extends StatelessWidget {
   }
 }
 
+/// Above the invite search: who it finds.
+const homiInviteSearchHint =
+    'Search people you or a flatmate matched, liked or chatted with. They get an invite and show on this bed once they accept. Anyone else can join with the house code.';
+
+/// When the invite search finds nobody.
+const homiInviteSearchEmpty =
+    'Nobody by that name among people you or a flatmate matched, liked or chatted with. Share the house code so anyone else can join.';
+
 /// Search HOMIZI people by name and pick one to invite for a bed.
 class HomiInviteSearchSheet extends ConsumerStatefulWidget {
   const HomiInviteSearchSheet({super.key});
@@ -769,9 +779,7 @@ class _HomiInviteSearchSheetState extends ConsumerState<HomiInviteSearchSheet> {
         setState(() {
           _results = found;
           _busy = false;
-          _error = found.isEmpty
-              ? 'Nobody on HOMIZI by that name, or they are already in a house.'
-              : null;
+          _error = found.isEmpty ? homiInviteSearchEmpty : null;
         });
       }
     } on HomiHouseFailure catch (error) {
@@ -809,7 +817,8 @@ class _HomiInviteSearchSheetState extends ConsumerState<HomiInviteSearchSheet> {
               ),
             ),
             const Text(
-              'Search by name. They get an invite and show on this bed once they accept.',
+              homiInviteSearchHint,
+              key: Key('homi-invite-hint'),
               style: TextStyle(color: HomiziColors.muted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),

@@ -151,20 +151,20 @@ select is(
   (select (e ->> 'host_rule')::boolean from public.seeker_fit_reasons_for_host(array[(select a from s49_ids)]) r,
           jsonb_array_elements(r.factors) e where e ->> 'key' = 'budget'),
   false, 'budget is never a host rule');
+-- 20261219120000 (Deep, 19 Dec 2026): a seeker hidden from hosts, or in a
+-- city where the owner has no published home, gets no row at all.
 select is(
-  (select factors from public.seeker_fit_reasons_for_host(array[(select h from s49_ids)])),
-  '[]'::jsonb, 'a seeker hidden from hosts gets no reasons');
-select isnt(
-  (select score from public.seeker_fit_reasons_for_host(array[(select h from s49_ids)])), null,
-  'but still has the same score row as before');
+  (select count(*) from public.seeker_fit_reasons_for_host(array[(select h from s49_ids)])),
+  0::bigint, 'a seeker hidden from hosts gets no reasons');
 select is(
-  (select count(*) from public.seeker_fit_reasons_for_host(array[(select f from s49_ids)]) r,
-          jsonb_array_elements(r.factors) e),
-  1::bigint, 'a seeker in another city gets one reason only');
+  (select count(*) from public.seeker_fit_for_host(array[(select h from s49_ids)])),
+  0::bigint, 'and no score row');
 select is(
-  (select e ->> 'theirs' from public.seeker_fit_reasons_for_host(array[(select f from s49_ids)]) r,
-          jsonb_array_elements(r.factors) e),
-  'Ahmedabad', 'and it only names the owner''s own city');
+  (select count(*) from public.seeker_fit_reasons_for_host(array[(select f from s49_ids)])),
+  0::bigint, 'a seeker in another city gets no reasons');
+select is(
+  (select count(*) from public.seeker_fit_for_host(array[(select f from s49_ids)])),
+  0::bigint, 'and no score row');
 reset role;
 
 -- 4. Access ----------------------------------------------------------------

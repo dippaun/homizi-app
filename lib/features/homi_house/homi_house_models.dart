@@ -124,7 +124,8 @@ class HomiHouse {
     joinCode: (json['join_code']?.toString() ?? '').isEmpty
         ? null
         : json['join_code'].toString(),
-    listed: json['is_listed'] != false,
+    // Hidden unless the server says it is shown.
+    listed: json['is_listed'] == true,
     rooms: [
       for (final room in (json['rooms'] as List? ?? const []))
         if (room is Map) HomiRoom.fromJson(Map<String, dynamic>.from(room)),
