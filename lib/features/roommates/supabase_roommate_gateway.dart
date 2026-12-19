@@ -7,6 +7,7 @@ import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/domain/roommate_traits.dart';
 import 'package:homizi/features/roommates/finder/viewer_roommate_answers.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
+import 'package:homizi/features/roommates/same_city.dart';
 import 'package:homizi/features/trust/user_badges.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -37,6 +38,10 @@ class SupabaseRoommateGateway implements RoommateGateway {
     final listed = RegistrationRepository.mergeSeekerRows(_list(raw), cards);
     final answers = await loadViewerRoommateAnswers();
     final mine = answers.ready && answers.userId == user.id;
+    // Deep, 19 Dec 2026: flatmates see only people in their own city. The
+    // server applies the same rule; this keeps a stale or older server
+    // function from showing other cities.
+    final viewerCity = mine ? answers.city : '';
     final blocked = await _blockedIds(user.id);
     final rows = <Map<String, dynamic>>[];
     final seen = <String>{};
@@ -46,6 +51,7 @@ class SupabaseRoommateGateway implements RoommateGateway {
       if (id.isEmpty ||
           id == user.id ||
           blocked.contains(id) ||
+          !showFlatmateInCity(viewerCity, row['city']) ||
           !seen.add(id)) {
         return;
       }
