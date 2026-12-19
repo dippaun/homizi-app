@@ -1243,14 +1243,27 @@ class HandoffBubble extends StatelessWidget {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: FadeUp(
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 280),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          constraints: const BoxConstraints(maxWidth: 290),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: mine ? HomiziColors.accent : HomiziColors.white,
-            borderRadius: BorderRadius.circular(16),
+            // Your messages in ink, theirs on white, each with a small
+            // tail corner on its own side.
+            color: mine ? HomiziColors.ink : HomiziColors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(20),
+              topRight: const Radius.circular(20),
+              bottomLeft: Radius.circular(mine ? 20 : 6),
+              bottomRight: Radius.circular(mine ? 6 : 20),
+            ),
             border: mine ? null : Border.all(color: HomiziColors.line),
           ),
-          child: Text(text, style: handoffBody),
+          child: Text(
+            text,
+            style: handoffBody.copyWith(
+              fontSize: 14.5,
+              color: mine ? HomiziColors.white : HomiziColors.ink,
+            ),
+          ),
         ),
       ),
     );
