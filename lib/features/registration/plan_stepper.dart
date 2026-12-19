@@ -92,6 +92,13 @@ class PlanStepper extends StatefulWidget {
 }
 
 class _PlanStepperState extends State<PlanStepper> {
+  /// City lists already filled once from the device's city, so a city the
+  /// person removes is not put back.
+  final _autoCities = <String>{};
+
+  /// The area list whose "Use my current area" lookup is running.
+  String? _locating;
+
   final _errors = <String, String>{};
   final _edits = <String, Object?>{};
   final _touched = <String>{};
@@ -1510,6 +1517,18 @@ class _PlanStepperState extends State<PlanStepper> {
     final areas = field.input == 'locality_multi';
     final city = areas ? _cityForAreas() : '';
     final atCap = selected.length >= 10;
+    // Cities you cover start with the city your location named.
+    final located = widget.areaCity?.trim() ?? '';
+    if (!areas &&
+        selected.isEmpty &&
+        located.isNotEmpty &&
+        _autoCities.add(field.key)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _edit(field, [catalogCityName(located)]);
+        }
+      });
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1564,6 +1583,28 @@ class _PlanStepperState extends State<PlanStepper> {
               _edit(field, [...selected, name]);
             },
           ),
+        if (areas && city.isNotEmpty && !atCap)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: Key('plan-places-locate-${field.key}'),
+              style: TextButton.styleFrom(
+                foregroundColor: HomiziColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              onPressed: _locating == field.key
+                  ? null
+                  : () => unawaited(_addCurrentArea(field, city)),
+              icon: _locating == field.key
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location_rounded, size: 18),
+              label: Text(homiziText(context, 'Use my current area')),
+            ),
+          ),
         Wrap(
           spacing: 8,
           children: [
@@ -1582,6 +1623,52 @@ class _PlanStepperState extends State<PlanStepper> {
         ),
       ],
     );
+  }
+
+  /// Adds the area the device is in now, named by Google from the location.
+  /// The point itself is not saved, only the area's name.
+  Future<void> _addCurrentArea(RegistrationField field, String city) async {
+    setState(() => _locating = field.key);
+    var message = '';
+    try {
+      final service = ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(locationServiceProvider);
+      final fix = await service.currentPosition();
+      final place = fix == null ? null : await service.reverseGeocode(fix);
+      if (!mounted) {
+        return;
+      }
+      final placeCity = place?.city?.trim() ?? '';
+      final name = place == null ? '' : pickedLocalityName(place, city);
+      final shown = _shown(field);
+      final selected = shown is List
+          ? [for (final item in shown) item.toString()]
+          : <String>[];
+      if (fix == null) {
+        message = 'Your location could not be read. Type your area instead.';
+      } else if (name.isEmpty) {
+        message = 'Your area could not be named. Type it instead.';
+      } else if (placeCity.isNotEmpty &&
+          catalogCityName(placeCity).toLowerCase() !=
+              catalogCityName(city).toLowerCase()) {
+        message = 'You are not in $city right now. Type your area instead.';
+      } else if (!selected.any((item) => samePlaceName(item, name))) {
+        _edit(field, [...selected, name]);
+      }
+    } on Object {
+      message = 'Your location could not be read. Type your area instead.';
+    } finally {
+      if (mounted) {
+        setState(() => _locating = null);
+      }
+    }
+    if (message.isNotEmpty && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(homiziText(context, message))));
+    }
   }
 
   /// Office or college place: Google suggestions (India). A pick sends the
