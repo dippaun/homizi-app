@@ -436,22 +436,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             hintText: homiziText(context, 'Write a message…'),
                             hintStyle: handoffLabel.copyWith(fontSize: 15),
                             filled: true,
-                            fillColor: HomiziColors.soft,
+                            fillColor: HomiziColors.field,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 12,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(
-                                color: HomiziColors.line,
-                              ),
+                              borderSide: BorderSide.none,
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(
-                                color: HomiziColors.line,
-                              ),
+                              borderSide: BorderSide.none,
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
@@ -469,7 +465,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       FilledButton(
                         key: const Key('chat-send'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: HomiziColors.accent,
+                          backgroundColor: HomiziColors.logoOrange,
                           foregroundColor: HomiziColors.onPrimary,
                           disabledBackgroundColor: HomiziColors.accentDisabled,
                           disabledForegroundColor: HomiziColors.ink,
@@ -478,7 +474,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           padding: EdgeInsets.zero,
                         ),
                         onPressed: _busy ? null : () => unawaited(_send()),
-                        child: const Icon(Icons.send, size: 20),
+                        child: const Icon(Icons.send_rounded, size: 20),
                       ),
                     ],
                   ),
