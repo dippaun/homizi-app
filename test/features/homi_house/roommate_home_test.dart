@@ -37,6 +37,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('roommate-home-create-house')), findsOneWidget);
     expect(find.byKey(const Key('roommate-home-join-house')), findsOneWidget);
+    expect(find.text('Build your HOMI house'), findsOneWidget);
+    expect(find.text('HOMI houses looking for you'), findsOneWidget);
     expect(find.text('Open beds in Pune'), findsOneWidget);
     expect(find.text('Kothrud 2 BHK'), findsOneWidget);
     expect(find.text('Roommates for you'), findsOneWidget);
