@@ -201,8 +201,8 @@ class _MyHouseCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: const [
+        const Row(
+          children: [
             _Seat(label: 'You', open: true),
             SizedBox(width: 10),
             _Seat(label: 'Open room', open: true),
