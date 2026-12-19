@@ -18,6 +18,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 enum _FinishPage { roles, done }
@@ -263,31 +264,31 @@ class _RegistrationFinishScreenState
         'tenant',
         'Looking for a home',
         'Rent a home, room or PG',
-        'assets/photos/living_04.webp',
+        'assets/images/category/flats.webp',
       ),
       (
         'finder',
         'Looking for a flatmate',
         'Share a flat with someone like you',
-        'assets/photos/bed_01.webp',
+        'assets/images/category/flatmates.webp',
       ),
       (
         'host',
         'I own a home',
         'Rent it out to verified tenants',
-        'assets/photos/exterior_01.webp',
+        'assets/images/category/villas.webp',
       ),
       (
         'pg',
         'I run a PG',
         'List beds, meals and rules',
-        'assets/photos/kitchen_01.webp',
+        'assets/images/category/pgs.webp',
       ),
       (
         'partner',
         'I am a broker',
         'Show listings, get verified leads',
-        'assets/photos/workspace_01.webp',
+        'assets/images/category/rooms.webp',
       ),
     ];
     return Column(
@@ -325,17 +326,19 @@ class _RegistrationFinishScreenState
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [
               const Text(
-                'What brings you here?',
+                'What brings you to HOMIZI?',
                 style: TextStyle(
                   fontFamily: 'PlusJakartaSans',
-                  fontSize: 24,
+                  fontSize: 28,
+                  height: 1.15,
+                  letterSpacing: -0.5,
                   fontWeight: FontWeight.w800,
                   color: HomiziColors.ink,
                 ),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Pick one to start. You can add more later from your profile, without filling anything twice.',
+                'You can switch any time from your profile.',
                 style: TextStyle(color: HomiziColors.muted, height: 1.5),
               ),
               const SizedBox(height: 12),
@@ -525,34 +528,38 @@ class _RolePhotoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Redesign 2026-12: a 3D studio tile, title and line, and a round tick.
     return PressScale(
       child: Material(
-        color: selected ? HomiziColors.cautionWash : HomiziColors.white,
+        color: HomiziColors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: selected ? HomiziColors.primary : HomiziColors.line,
-            width: selected ? 2 : 1,
-          ),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HomiziColors.line),
         ),
         child: InkWell(
           key: Key('profile-role-$roleId'),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    photo,
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.cover,
+                SizedBox(
+                  width: 76,
+                  height: 64,
+                  child: Center(
+                    child: SilhouetteOutline(
+                      enabled: selected,
+                      child: Image.asset(
+                        photo,
+                        width: 72,
+                        height: 62,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,10 +568,12 @@ class _RolePhotoRow extends StatelessWidget {
                         title,
                         style: const TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: HomiziColors.ink,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         subtitle,
                         style: const TextStyle(
@@ -575,7 +584,26 @@ class _RolePhotoRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: HomiziColors.muted),
+                const SizedBox(width: 8),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? HomiziColors.logoOrange : null,
+                    border: selected
+                        ? null
+                        : Border.all(color: HomiziColors.line, width: 2),
+                  ),
+                  child: selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: HomiziColors.white,
+                        )
+                      : null,
+                ),
               ],
             ),
           ),

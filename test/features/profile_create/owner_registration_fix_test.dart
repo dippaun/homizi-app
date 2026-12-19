@@ -164,7 +164,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('What brings you here?'), findsNothing);
+    expect(find.text('What brings you to HOMIZI?'), findsNothing);
     expect(find.byKey(const Key('plan-stub')), findsOneWidget);
     expect(store.draft.roles, ['tenant']);
   });

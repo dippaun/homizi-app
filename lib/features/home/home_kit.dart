@@ -21,6 +21,7 @@ import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 
 /// What the round category buttons on Home filter to.
 enum KitHomeKind { rooms, flats, villas, pgs, flatmates }
@@ -484,33 +485,21 @@ class _CategoryTile extends StatelessWidget {
                 clipBehavior: Clip.none,
                 alignment: Alignment.bottomCenter,
                 children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 60,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: selected
-                            ? HomiziColors.primary
-                            : Colors.transparent,
-                        width: 1.6,
-                      ),
-                    ),
-                  ),
                   Positioned(
-                    bottom: 6,
-                    child: Image.asset(
-                      'assets/images/category/${kind.name}.webp',
+                    bottom: 4,
+                    child: SilhouetteOutline(
                       key: Key('home-kit-kind-image-${kind.name}'),
-                      width: 52,
-                      height: 52,
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter,
-                      excludeFromSemantics: true,
-                      errorBuilder: (context, error, stack) =>
-                          Icon(icon, color: HomiziColors.ink),
+                      enabled: selected,
+                      child: Image.asset(
+                        'assets/images/category/${kind.name}.webp',
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                        excludeFromSemantics: true,
+                        errorBuilder: (context, error, stack) =>
+                            Icon(icon, color: HomiziColors.ink),
+                      ),
                     ),
                   ),
                 ],
@@ -524,9 +513,12 @@ class _CategoryTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? HomiziColors.primary : HomiziColors.muted,
+                color: selected
+                    ? HomiziColors.brandRedOrange
+                    : HomiziColors.muted,
               ),
             ),
+            PickedUnderline(selected: selected),
           ],
         ),
       ),

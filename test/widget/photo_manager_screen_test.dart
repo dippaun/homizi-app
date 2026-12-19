@@ -70,6 +70,12 @@ void main() {
   );
 
   testWidgets('a file that is not an image is refused', (tester) async {
+    // The suggested-photo tiles are taller since the Dec 2026 redesign, so
+    // the page needs a taller window to build the empty line below them.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final picker = _ScriptedPicker([
       PickedListingPhoto(
         bytes: Uint8List.fromList(const [1, 2, 3]),
