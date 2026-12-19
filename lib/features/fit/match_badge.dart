@@ -40,7 +40,7 @@ class MatchBadge extends StatelessWidget {
     }
     if (ring) {
       return MatchRing(
-        score: shown.score,
+        score: shown.score ?? 0,
         label: shown.percentLabel,
         onTap: onTap,
         ringKey: badgeKey ?? const Key('match-badge'),
@@ -505,7 +505,7 @@ class ListingFitGlow extends ConsumerWidget {
     }
     return MatchGlowEdge(
       key: ValueKey('glow-$listingId-${fit.score}'),
-      score: fit.score,
+      score: fit.score ?? 0,
       radius: radius,
     );
   }
