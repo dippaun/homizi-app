@@ -71,6 +71,7 @@ const Set<String> choicePhotoFiles = {
   'guests_sometimes',
   'hero_flatmates_roof',
   'hero_glass_city',
+  'hero_home_tower',
   'hob_art',
   'hob_cooking',
   'hob_fitness',
