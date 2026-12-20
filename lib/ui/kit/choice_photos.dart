@@ -85,6 +85,15 @@ const List<String> choicePhotoSlugs = [
   'splash_homes', 'splash_flatmates',
   // Splash background only
   'hero_glass_city', 'hero_flatmates_roof',
+  // Listing Nearby places only
+  'near_metro',
+  'near_hospital',
+  'near_mall',
+  'near_supermarket',
+  'near_school',
+  'near_gym',
+  'near_park',
+  'near_atm',
   // Splash belt only
   'glass_1bhk', 'glass_2bhk', 'glass_3bhk', 'glass_room', 'glass_pg',
   'glass_flatmates',
