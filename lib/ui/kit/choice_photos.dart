@@ -83,6 +83,8 @@ const List<String> choicePhotoSlugs = [
   'db_loud', 'db_overnight', 'db_bills',
   // Splash cards only
   'splash_homes', 'splash_flatmates',
+  // Splash background only
+  'hero_glass_city',
   // Role page only
   'role_home', 'role_flatmate', 'role_owner', 'role_pg', 'role_broker',
   // Sign-up next steps
