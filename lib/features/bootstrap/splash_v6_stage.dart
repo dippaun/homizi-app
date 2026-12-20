@@ -224,11 +224,11 @@ class _SplashV6StageState extends State<SplashV6Stage>
               right: 0,
               top: 0,
               height: waveTop,
-              child: const Semantics(
-                key: Key('splash-wordmark'),
+              child: Semantics(
+                key: const Key('splash-wordmark'),
                 label: 'HOMIZI',
                 header: true,
-                child: SizedBox.expand(),
+                child: const SizedBox.expand(),
               ),
             ),
             Positioned(
@@ -877,12 +877,8 @@ class SplashV6Painter extends CustomPainter {
           layer,
           Paint()
             ..blendMode = BlendMode.srcATop
-            ..shader = LinearGradient(
-              colors: const [
-                Color(0x00FFD6B4),
-                Color(0xE6FFD6B4),
-                Color(0x00FFD6B4),
-              ],
+            ..shader = const LinearGradient(
+              colors: [Color(0x00FFD6B4), Color(0xE6FFD6B4), Color(0x00FFD6B4)],
             ).createShader(Rect.fromLTRB(bx - 34 * u, 0, bx + 24 * u, 1)),
         );
       }
