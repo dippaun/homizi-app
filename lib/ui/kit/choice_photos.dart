@@ -88,6 +88,9 @@ const List<String> choicePhotoSlugs = [
   // Splash belt only
   'glass_1bhk', 'glass_2bhk', 'glass_3bhk', 'glass_room', 'glass_pg',
   'glass_flatmates',
+  'glass_flatmates_men', 'glass_flatmates_women',
+  // Splash scene pieces only
+  'scene_verified', 'scene_chat', 'scene_visit', 'scene_commute',
   // Role page only
   'role_home', 'role_flatmate', 'role_owner', 'role_pg', 'role_broker',
   // Sign-up next steps
