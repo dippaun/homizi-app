@@ -622,90 +622,22 @@ class _Cards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: map.u(250),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _ShowcaseCard(
-              t: t,
-              ambient: ambient,
-              start: 3.30,
-              tilt: -2.5 * math.pi / 180,
-              child: _HomesCard(t: t, ambient: ambient, start: 3.30),
-            ),
-          ),
-          SizedBox(width: map.u(16)),
-          Expanded(
-            child: _ShowcaseCard(
-              t: t,
-              ambient: ambient,
-              start: 3.42,
-              tilt: 2.5 * math.pi / 180,
-              child: _FlatmatesCard(t: t, start: 3.42),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ShowcaseCard extends StatelessWidget {
-  const _ShowcaseCard({
-    required this.t,
-    required this.ambient,
-    required this.start,
-    required this.tilt,
-    required this.child,
-  });
-
-  final double t;
-  final double ambient;
-  final double start;
-  final double tilt;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = splashProg(t, start, start + 0.70);
+    final progress = splashProg(t, 3.30, 4.10);
     final sprung = splashSpring(progress);
     final opacity =
-        splashClamp(splashProg(t, start, start + 0.35)) *
+        splashClamp(splashProg(t, 3.30, 3.65)) *
         (1 - splashEaseCss(splashProg(t, 4.95, 5.22)));
-    final breathe =
-        math.sin(ambient * 1.5 + start) *
-        3 *
-        splashClamp((progress - 0.6) / 0.4);
     return Opacity(
       opacity: opacity.clamp(0, 1),
       child: Transform.translate(
-        offset: Offset(0, (1 - sprung) * 36 + breathe),
-        child: Transform.rotate(
-          angle: tilt * sprung,
-          child: Transform.scale(
-            scale: splashLerp(0.92, 1, sprung),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: HomiziColors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: HomiziColors.line),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x24171A21),
-                    blurRadius: 18,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(width: 210, height: 116, child: child),
-                ),
-              ),
+        offset: Offset((1 - sprung) * 120, 0),
+        child: SizedBox(
+          height: map.u(400),
+          child: OverflowBox(
+            maxWidth: double.infinity,
+            child: SizedBox(
+              width: MediaQuery.sizeOf(context).width * 2.4,
+              child: _Belt(map: map),
             ),
           ),
         ),
@@ -714,92 +646,250 @@ class _ShowcaseCard extends StatelessWidget {
   }
 }
 
-class _HomesCard extends StatelessWidget {
-  const _HomesCard({
-    required this.t,
-    required this.ambient,
-    required this.start,
+/// Listing tiles of our studio pictures that glide left without stopping,
+/// over a dark ticker that flows right. Still in tests and with reduced
+/// motion.
+class _Belt extends StatefulWidget {
+  const _Belt({required this.map});
+
+  final SplashMap map;
+
+  static const tiles = <(String, String, String)>[
+    ('bhk_2', '2 BHK · Kharadi', '₹26k'),
+    ('splash_flatmates', '94% match', '♥'),
+    ('home_master_room', 'Room · Baner', '₹11.5k'),
+    ('furnished', 'Fully furnished', 'New'),
+    ('splash_homes', 'Move-in ready', '✓'),
+    ('bhk_1', '1 BHK · Viman Nagar', '₹18k'),
+    ('bhk_3', '3 BHK · Wakad', '₹34k'),
+    ('share_double', 'PG · Hinjewadi', '₹9k'),
+  ];
+
+  static const ticker = <String>[
+    'Verified owners',
+    'A match % on every home',
+    'Real photos of every room',
+    'Flatmates who live like you',
+  ];
+
+  @override
+  State<_Belt> createState() => _BeltState();
+}
+
+class _BeltState extends State<_Belt> with TickerProviderStateMixin {
+  late final AnimationController _tiles = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 34),
+  );
+  late final AnimationController _tick = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 22),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tests = WidgetsBinding.instance.runtimeType.toString().contains(
+      'Test',
+    );
+    final still =
+        tests ||
+        !TickerMode.valuesOf(context).enabled ||
+        MediaQuery.disableAnimationsOf(context);
+    if (still) {
+      _tiles.stop();
+      _tick.stop();
+    } else {
+      if (!_tiles.isAnimating) _tiles.repeat();
+      if (!_tick.isAnimating) _tick.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _tiles.dispose();
+    _tick.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final map = widget.map;
+    final tileW = map.u(365);
+    final gap = map.u(28);
+    final loopW = (tileW + gap) * _Belt.tiles.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: map.u(290),
+          child: ClipRect(
+            child: AnimatedBuilder(
+              animation: _tiles,
+              builder: (context, child) => Transform.translate(
+                offset: Offset(-loopW * _tiles.value, 0),
+                child: child,
+              ),
+              child: OverflowBox(
+                maxWidth: double.infinity,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var round = 0; round < 3; round++)
+                      for (final tile in _Belt.tiles)
+                        Padding(
+                          padding: EdgeInsets.only(right: gap),
+                          child: _BeltTile(
+                            map: map,
+                            width: tileW,
+                            slug: tile.$1,
+                            label: tile.$2,
+                            value: tile.$3,
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: map.u(18)),
+        SizedBox(
+          height: map.u(84),
+          child: ColoredBox(
+            color: const Color(0xFF2E0B05),
+            child: ClipRect(
+              child: Builder(
+                builder: (context) {
+                  final row = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final word in _Belt.ticker)
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: map.u(32)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: map.u(14),
+                                height: map.u(14),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFFB79C),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              SizedBox(width: map.u(20)),
+                              Text(
+                                homiziText(context, word).toUpperCase(),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: map.u(30),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: map.u(3.6),
+                                  color: HomiziColors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                  return OverflowBox(
+                    maxWidth: double.infinity,
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedBuilder(
+                      animation: _tick,
+                      builder: (context, child) => FractionalTranslation(
+                        translation: Offset(_tick.value / 2 - 0.5, 0),
+                        child: child,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [row, row],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BeltTile extends StatelessWidget {
+  const _BeltTile({
+    required this.map,
+    required this.width,
+    required this.slug,
+    required this.label,
+    required this.value,
   });
 
-  final double t;
-  final double ambient;
-  final double start;
+  final SplashMap map;
+  final double width;
+  final String slug;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final light = splashProg(t, start + 0.35, start + 1.25);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
-      child: Row(
+    return SizedBox(
+      width: width,
+      height: map.u(290),
+      child: Column(
         children: [
           Expanded(
-            flex: 5,
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (rect) {
-                return const LinearGradient(
-                  colors: [
-                    Color(0x00FFFFFF),
-                    Color(0xFFFFFFFF),
-                    Color(0xFFFFFFFF),
-                  ],
-                  stops: [0, 0.16, 1],
-                ).createShader(rect);
-              },
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(
-                    'assets/images/category/flats.webp',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
-                  CustomPaint(
-                    painter: _WindowGlowPainter(light: light, time: ambient),
-                  ),
-                ],
-              ),
+            child: Image.asset(
+              'assets/images/choice/$slug.webp',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+          SizedBox(height: map.u(8)),
+          Container(
+            height: map.u(64),
+            padding: EdgeInsets.symmetric(horizontal: map.u(18)),
+            decoration: BoxDecoration(
+              color: HomiziColors.white,
+              borderRadius: BorderRadius.circular(map.u(24)),
+              border: Border.all(color: HomiziColors.line),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x24172033),
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
               children: [
+                Expanded(
+                  child: Text(
+                    homiziText(context, label),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: map.u(26),
+                      fontWeight: FontWeight.w700,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                ),
                 Text(
-                  homiziText(context, 'Homes'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  value,
+                  style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    fontSize: 16,
+                    fontSize: map.u(27),
                     fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'Move-in ready'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
                     color: HomiziColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  homiziText(context, 'In your city'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: HomiziColors.muted,
                   ),
                 ),
               ],
@@ -808,221 +898,6 @@ class _HomesCard extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Window centres on the 240×217 flats artwork, with the face they sit on.
-const _flatWindows = <(double, double, bool)>[
-  (64, 47, true),
-  (82, 44, true),
-  (63, 69, true),
-  (81, 66, true),
-  (63, 91, true),
-  (81, 88, true),
-  (62, 113, true),
-  (80, 110, true),
-  (62, 134, true),
-  (80, 131, true),
-  (107, 60, false),
-  (132, 66, false),
-  (107, 82, false),
-  (132, 88, false),
-  (107, 104, false),
-  (132, 110, false),
-  (107, 126, false),
-  (132, 132, false),
-];
-
-class _WindowGlowPainter extends CustomPainter {
-  const _WindowGlowPainter({required this.light, required this.time});
-
-  final double light;
-  final double time;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (light <= 0 || size.isEmpty) {
-      return;
-    }
-    const artW = 240.0;
-    const artH = 217.0;
-    final fit = math.min(size.width / artW, size.height / artH);
-    final left = (size.width - artW * fit) / 2;
-    final top = (size.height - artH * fit) / 2;
-    for (var i = 0; i < _flatWindows.length; i++) {
-      if (i % 6 == 4) {
-        continue;
-      }
-      final window = _flatWindows[i];
-      final on = splashEaseCss(
-        splashProg(light, (i % 7) * 0.07, (i % 7) * 0.07 + 0.42),
-      );
-      if (on <= 0) {
-        continue;
-      }
-      final pulse = 0.72 + 0.28 * math.sin(time * 2.1 + i * 1.3);
-      final center = Offset(left + window.$1 * fit, top + window.$2 * fit);
-      final radius = (window.$3 ? 7.5 : 8.5) * fit * 2.2;
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              Color.fromRGBO(255, 214, 110, 0.9 * on * pulse),
-              const Color(0x00FFAA3C),
-            ],
-          ).createShader(Rect.fromCircle(center: center, radius: radius)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WindowGlowPainter oldDelegate) {
-    return oldDelegate.light != light || oldDelegate.time != time;
-  }
-}
-
-class _FlatmatesCard extends StatelessWidget {
-  const _FlatmatesCard({required this.t, required this.start});
-
-  final double t;
-  final double start;
-
-  @override
-  Widget build(BuildContext context) {
-    final sweep = splashEaseOut(splashProg(t, start + 0.30, start + 1.35));
-    final percent = (96 * sweep).round();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 64,
-            height: 64,
-            child: CustomPaint(
-              painter: _MatchRingPainter(sweep: sweep),
-              child: Center(
-                child: Text(
-                  '$percent%',
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  homiziText(context, 'Flatmates'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'Matched to you'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: HomiziColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  homiziText(context, 'Lifestyle match'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: HomiziColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MatchRingPainter extends CustomPainter {
-  const _MatchRingPainter({required this.sweep});
-
-  final double sweep;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 4;
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..color = HomiziColors.field;
-    canvas.drawCircle(center, radius, track);
-    if (sweep <= 0) {
-      return;
-    }
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
-        colors: [HomiziColors.logoOrange, HomiziColors.brandGolden],
-      ).createShader(Offset.zero & size);
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      sweep * 0.96 * math.pi * 2,
-      false,
-      arc,
-    );
-    _person(canvas, center + const Offset(-8, 2), 10, HomiziColors.primary);
-    _person(canvas, center + const Offset(8, 2), 10, HomiziColors.brandDarkRed);
-  }
-
-  void _person(Canvas canvas, Offset center, double s, Color color) {
-    final paint = Paint()..color = color;
-    canvas.drawCircle(center + Offset(0, -s * 0.35), s * 0.28, paint);
-    final path = Path()
-      ..moveTo(center.dx - s * 0.46, center.dy + s * 0.45)
-      ..quadraticBezierTo(
-        center.dx - s * 0.46,
-        center.dy - s * 0.05,
-        center.dx,
-        center.dy - s * 0.05,
-      )
-      ..quadraticBezierTo(
-        center.dx + s * 0.46,
-        center.dy - s * 0.05,
-        center.dx + s * 0.46,
-        center.dy + s * 0.45,
-      )
-      ..close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MatchRingPainter oldDelegate) {
-    return oldDelegate.sweep != sweep;
   }
 }
 

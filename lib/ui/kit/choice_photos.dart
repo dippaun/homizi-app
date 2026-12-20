@@ -81,6 +81,16 @@ const List<String> choicePhotoSlugs = [
   'live_any', 'live_women', 'live_men',
   // Flatmate deal-breakers
   'db_loud', 'db_overnight', 'db_bills',
+  // Splash cards only
+  'splash_homes', 'splash_flatmates',
+  // Splash background only
+  'hero_glass_city', 'hero_flatmates_roof',
+  // Splash belt only
+  'glass_1bhk', 'glass_2bhk', 'glass_3bhk', 'glass_room', 'glass_pg',
+  'glass_flatmates',
+  'glass_flatmates_men', 'glass_flatmates_women',
+  // Splash scene pieces only
+  'scene_verified', 'scene_chat',
   // Role page only
   'role_home', 'role_flatmate', 'role_owner', 'role_pg', 'role_broker',
   // Sign-up next steps
