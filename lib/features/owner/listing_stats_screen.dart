@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/owner/listing_stats_chart.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
@@ -78,6 +79,13 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
             0,
             (max, day) => day.views > max ? day.views : max,
           );
+          // Nothing has happened on this home yet: say so plainly instead
+          // of an empty chart.
+          final quiet =
+              data.viewsFor(_days) == 0 &&
+              data.saves == 0 &&
+              data.interests == 0 &&
+              data.visitRequests == 0;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [
@@ -185,11 +193,20 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
                   ),
                 ),
               const SizedBox(height: 12),
-              ListingStatsChart(days: window),
-              const SizedBox(height: 16),
-              _StatTile(label: '${data.saves} saves'),
-              _StatTile(label: '${data.interests} interests'),
-              _StatTile(label: '${data.visitRequests} visit requests'),
+              if (quiet)
+                const EmptyState(
+                  key: Key('listing-stats-empty'),
+                  title: 'No views yet',
+                  message:
+                      'Counts start as soon as seekers in your city open this home.',
+                )
+              else ...[
+                ListingStatsChart(days: window),
+                const SizedBox(height: 16),
+                _StatTile(label: '${data.saves} saves'),
+                _StatTile(label: '${data.interests} interests'),
+                _StatTile(label: '${data.visitRequests} visit requests'),
+              ],
             ],
           );
         },

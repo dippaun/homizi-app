@@ -380,7 +380,16 @@ class HomiHouseStart extends StatelessWidget {
           style: TextStyle(color: HomiziColors.muted, height: 1.4),
         ),
         const SizedBox(height: 16),
-        HomiHousePlan(house: sampleOpenHouses().first),
+        // An empty plan: no made-up people, only how a flat looks here.
+        HomiHousePlan(
+          house: sampleHouse(
+            id: 'example-plan',
+            name: '2 BHK',
+            layout: '2bhk',
+            city: '',
+            bedsPerBedroom: 2,
+          ),
+        ),
         const SizedBox(height: 16),
         FilledButton.icon(
           key: const Key('homi-create'),

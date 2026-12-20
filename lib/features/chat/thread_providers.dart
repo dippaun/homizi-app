@@ -18,8 +18,12 @@ final threadGatewayProvider = Provider<ThreadGateway>((ref) {
       session.phase == SessionPhase.ready &&
       session.userId != null &&
       session.userId!.isNotEmpty;
-  if (!config.connectsToSupabase || forceDemo || !signedIn) {
+  if (!config.connectsToSupabase || forceDemo) {
     return DemoThreadGateway(seedDemoInbox: true);
+  }
+  // Staging and live: no made-up chats before sign-in, only an empty inbox.
+  if (!signedIn) {
+    return DemoThreadGateway();
   }
   return RoutingThreadGateway(
     SupabaseThreadGateway(Supabase.instance.client),

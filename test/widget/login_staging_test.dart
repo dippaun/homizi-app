@@ -43,7 +43,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('password-sign-in')), findsOneWidget);
-      expect(find.byKey(const Key('use-demo-mode')), findsOneWidget);
+      expect(find.byKey(const Key('use-demo-mode')), findsNothing);
       expect(find.text('Enter the 6-digit code from the email.'), findsNothing);
       expect(find.textContaining('Optional'), findsNothing);
     },

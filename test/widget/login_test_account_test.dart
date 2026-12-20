@@ -307,7 +307,7 @@ void main() {
       expect(background, HomiziColors.brandOrange);
       await tester.tap(find.byKey(const Key('staging-tools-link')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('use-demo-mode')), findsOneWidget);
+      expect(find.byKey(const Key('use-demo-mode')), findsNothing);
       expect(find.byKey(const Key('continue-demo-mode')), findsNothing);
     },
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
@@ -356,7 +356,7 @@ void main() {
   );
 
   testWidgets(
-    'a failed code offers demo mode on the same screen',
+    'a failed code does not offer demo mode',
     (tester) async {
       final pumped = await _pumpLogin(tester);
       pumped.calls.otpError =
@@ -378,22 +378,10 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('staging-tools-link')));
       await tester.tap(find.byKey(const Key('staging-tools-link')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('continue-demo-mode')), findsOneWidget);
+      // Real accounts only: a failed code never offers sample data.
+      expect(find.byKey(const Key('continue-demo-mode')), findsNothing);
+      expect(pumped.container.read(forceDemoModeProvider), isFalse);
       expect(find.byKey(const Key('login-confirmed')), findsNothing);
-      expect(find.byType(BackButton), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('continue-demo-mode')));
-      await tester.pumpAndSettle();
-
-      expect(pumped.container.read(forceDemoModeProvider), isTrue);
-      expect(pumped.calls.signInCalls, 1);
-      expect(find.byKey(const Key('login-confirmed')), findsOneWidget);
-      expect(find.text('demo@homizi.in'), findsOneWidget);
-      expect(find.byKey(const Key('login-test-account')), findsNothing);
-      expect(
-        pumped.container.read(sessionProvider).phase,
-        SessionPhase.needsRole,
-      );
     },
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
