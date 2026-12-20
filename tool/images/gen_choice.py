@@ -27,6 +27,12 @@ session = new_session("isnet-general-use")
 
 
 def finish(png: bytes, slug: str) -> None:
+    if slug.startswith("bg_"):
+        # A full scene that keeps its own background: no cut-out, no trim.
+        img = Image.open(io.BytesIO(png)).convert("RGB")
+        img.thumbnail((1024, 1024), Image.LANCZOS)
+        img.save(f"{DEST}/{slug}.webp", "WEBP", quality=90, method=6)
+        return
     img = remove(Image.open(io.BytesIO(png)).convert("RGBA"), session=session)
     box = img.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     if box:
