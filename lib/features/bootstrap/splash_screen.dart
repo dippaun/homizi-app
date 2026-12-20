@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
-import 'package:homizi/features/bootstrap/splash_v4_stage.dart';
+import 'package:homizi/features/bootstrap/splash_v6_stage.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -152,7 +152,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return Scaffold(
       key: const Key('splash-search'),
       backgroundColor: HomiziColors.logoOrange,
-      body: SplashV4Stage(
+      body: SplashV6Stage(
         restoring: _restoring,
         error: _error,
         onGetStarted: _openSignup,
