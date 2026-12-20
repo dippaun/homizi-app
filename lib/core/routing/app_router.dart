@@ -13,6 +13,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/admin/admin_post_screen.dart';
 import 'package:homizi/features/admin/admin_screens.dart';
 import 'package:homizi/features/admin/official_posts.dart';
@@ -685,6 +686,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Agent B replaces this line with the tenant flow.
       GoRoute(
         path: RoutePaths.flowTenant,
+        // This walk-through is built on sample homes and people. A build on
+        // the hosted database shows only real accounts, so it opens Search.
+        redirect: (context, state) =>
+            ref.read(appConfigProvider).connectsToSupabase &&
+                !ref.read(forceDemoModeProvider)
+            ? RoutePaths.tenantSearch
+            : null,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const TenantFlowScreen()),
       ),

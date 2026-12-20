@@ -161,20 +161,8 @@ final savedSearchesProvider = FutureProvider<List<SavedSearch>>((ref) async {
       rethrow;
     }
   }
-  final sample = await DemoExploreGateway().savedSearches();
-  return [
-    for (final search in sample)
-      SavedSearch(
-        id: search.id,
-        label: '${search.label} · Sample',
-        city: search.city,
-        locality: search.locality,
-        filters: search.filters,
-        lastCheckedAt: search.lastCheckedAt,
-        newCount: search.newCount,
-        rawFilters: search.rawFilters,
-      ),
-  ];
+  // The table is not there yet: an empty list, never sample searches.
+  return const [];
 });
 
 final remoteSearchProvider = FutureProvider<List<Listing>>((ref) async {

@@ -704,38 +704,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
-  Future<void> _continueInDemo() async {
-    setState(() {
-      _busy = true;
-      _confirmed = false;
-      _showError(null, _LoginField.code);
-    });
-    _confirmHold.hold();
-    await ref.read(sessionProvider.notifier).enterForcedDemo();
-    if (!mounted) {
-      return;
-    }
-    final phase = ref.read(sessionProvider).phase;
-    final signedIn =
-        phase == SessionPhase.needsRole || phase == SessionPhase.ready;
-    if (!signedIn) {
-      _releaseHold();
-      setState(() {
-        _busy = false;
-        _showError(
-          'Demo mode did not start. Try again from this screen.',
-          _LoginField.code,
-        );
-      });
-      return;
-    }
-    setState(() {
-      _busy = false;
-      _confirmed = true;
-      _confirmedContact = ref.read(sessionProvider).contact;
-    });
-  }
-
   void _showError(String? error, _LoginField action) {
     final friendly = error == null ? null : friendlyAuthCopy(error);
     _error = friendly;
@@ -1460,7 +1428,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (config.connectsToSupabase)
+              // Sample data is never offered on the hosted database. This
+              // button only turns off a demo switch left on by an older build.
+              if (config.connectsToSupabase && demo)
                 TextButton(
                   key: Key(demo ? 'use-staging-sign-in' : 'use-demo-mode'),
                   onPressed: _busy
@@ -1557,14 +1527,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     color: HomiziColors.muted,
                     fontSize: 12,
                   ),
-                ),
-              ],
-              if (_error != null && config.connectsToSupabase) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  key: const Key('continue-demo-mode'),
-                  onPressed: _busy ? null : () => unawaited(_continueInDemo()),
-                  child: Text(homiziText(context, 'Continue in demo mode')),
                 ),
               ],
             ],

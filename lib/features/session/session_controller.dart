@@ -1289,6 +1289,13 @@ class SessionController extends Notifier<SessionState> {
     if (saved == null) {
       return false;
     }
+    // A build on the hosted database shows real accounts only. An on-device
+    // test session saved by an older build is dropped, so the person signs
+    // in and sees their own data instead of sample homes.
+    if (ref.read(appConfigProvider).connectsToSupabase) {
+      await ref.read(demoSessionStoreProvider).clear();
+      return false;
+    }
     ref.read(forceDemoModeProvider.notifier).setEnabled(true);
     final policy =
         saved.policyVersion ?? ref.read(appConfigProvider).policyVersion;
