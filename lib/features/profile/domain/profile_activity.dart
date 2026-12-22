@@ -32,12 +32,27 @@ class ActivityVisit {
     this.matchId,
     this.listingId,
     this.listingTitle,
+    this.at,
   });
 
   final String status;
 
   /// Calendar day, `YYYY-MM-DD`.
   final String onIso;
+
+  /// The visit time from visit_requests.proposed_slots: the earliest time
+  /// still ahead, else the first one asked. Null when no time is saved.
+  final DateTime? at;
+
+  /// The visit's own day when a time is saved, else [onIso].
+  String get dayIso {
+    final when = at?.toLocal();
+    if (when == null) {
+      return onIso;
+    }
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${when.year}-${two(when.month)}-${two(when.day)}';
+  }
 
   final String? visitId;
   final String? matchId;
