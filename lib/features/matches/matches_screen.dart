@@ -662,12 +662,6 @@ class _NewMatchCard extends ConsumerWidget {
   }
 }
 
-bool _isToday(DateTime when, DateTime now) {
-  return when.year == now.year &&
-      when.month == now.month &&
-      when.day == now.day;
-}
-
 class _MatchCard extends ConsumerWidget {
   const _MatchCard({
     required this.match,
