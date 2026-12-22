@@ -5,7 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// A reference [PersonPhoto] can paint.
 ///
 /// Assets, data URLs, and https URLs pass through. A storage key saved in
-/// `profiles.avatar_path` becomes the public avatars-bucket URL. Null means
+/// `profiles.avatar_path` becomes the public avatars-bucket URL. Every URL
+/// goes through [storageImageUrl], so it is never a 403 render address. Null means
 /// there is no photo, so the portrait may fall back to initials.
 String? displayAvatarRef(String? ref) {
   final value = ref?.trim() ?? '';
@@ -14,7 +15,7 @@ String? displayAvatarRef(String? ref) {
   }
   final known = photoRefForDisplay(value);
   if (known != null) {
-    return avatarObjectUrl(known);
+    return known;
   }
   if (!supabaseReady()) {
     return null;
@@ -24,7 +25,9 @@ String? displayAvatarRef(String? ref) {
     return null;
   }
   try {
-    return Supabase.instance.client.storage.from('avatars').getPublicUrl(key);
+    return storageImageUrl(
+      Supabase.instance.client.storage.from('avatars').getPublicUrl(key),
+    );
   } on Object {
     return null;
   }
