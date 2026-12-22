@@ -206,10 +206,6 @@ class _Link extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HzChip(
-      label: label,
-      selected: false,
-      onTap: () => context.go(path),
-    );
+    return HzChip(label: label, selected: false, onTap: () => context.go(path));
   }
 }

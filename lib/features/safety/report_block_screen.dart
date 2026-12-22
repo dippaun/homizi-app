@@ -265,9 +265,7 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: Hz.danger,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: Hz.danger.withValues(
-                        alpha: 0.6,
-                      ),
+                      disabledBackgroundColor: Hz.danger.withValues(alpha: 0.6),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),

@@ -467,67 +467,67 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     plain: 'The',
                     italic: 'basics',
                     children: [
-                    _row(
-                      label: 'Name',
-                      value: _nickname,
-                      empty: 'Add your name',
-                      rowKey: const Key('profile-edit-name'),
-                      onTap: () => unawaited(
-                        _editText(
-                          title: 'Name',
-                          initial: _nickname,
-                          capitalization: TextCapitalization.words,
-                          apply: (value) => _nickname = value,
-                        ),
-                      ),
-                    ),
-                    if (engineShowsDetail(EngineDetail.surname)) ...[
                       _row(
-                        label: 'Surname',
-                        value: _surname,
-                        empty: 'Add your surname',
-                        rowKey: const Key('profile-edit-surname'),
+                        label: 'Name',
+                        value: _nickname,
+                        empty: 'Add your name',
+                        rowKey: const Key('profile-edit-name'),
                         onTap: () => unawaited(
                           _editText(
-                            title: 'Surname',
-                            initial: _surname,
+                            title: 'Name',
+                            initial: _nickname,
                             capitalization: TextCapitalization.words,
-                            apply: (value) => _surname = value,
+                            apply: (value) => _nickname = value,
                           ),
                         ),
                       ),
-                    ],
-                    if (engineShowsDetail(EngineDetail.surname)) ...[
+                      if (engineShowsDetail(EngineDetail.surname)) ...[
+                        _row(
+                          label: 'Surname',
+                          value: _surname,
+                          empty: 'Add your surname',
+                          rowKey: const Key('profile-edit-surname'),
+                          onTap: () => unawaited(
+                            _editText(
+                              title: 'Surname',
+                              initial: _surname,
+                              capitalization: TextCapitalization.words,
+                              apply: (value) => _surname = value,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (engineShowsDetail(EngineDetail.surname)) ...[
+                        _row(
+                          label: 'Full name',
+                          value: fullName,
+                          empty: 'Full name stays private',
+                          caption: 'Stays private',
+                          rowKey: const Key('profile-edit-full-name'),
+                          onTap: () => unawaited(_editFullName()),
+                        ),
+                      ],
                       _row(
-                        label: 'Full name',
-                        value: fullName,
-                        empty: 'Full name stays private',
-                        caption: 'Stays private',
-                        rowKey: const Key('profile-edit-full-name'),
-                        onTap: () => unawaited(_editFullName()),
+                        label: 'Date of birth',
+                        value: birth,
+                        empty: 'Add your date of birth',
+                        rowKey: const Key('profile-edit-dob'),
+                        onTap: () => unawaited(_editBirth()),
                       ),
-                    ],
-                    _row(
-                      label: 'Date of birth',
-                      value: birth,
-                      empty: 'Add your date of birth',
-                      rowKey: const Key('profile-edit-dob'),
-                      onTap: () => unawaited(_editBirth()),
-                    ),
-                    _row(
-                      label: 'Gender',
-                      value: gender,
-                      empty: 'Add your gender',
-                      rowKey: const Key('profile-edit-gender'),
-                      onTap: () => unawaited(
-                        _editChoice(
-                          title: 'Gender',
-                          options: profileGenderOptions,
-                          selected: _gender,
-                          apply: (value) => _gender = value,
+                      _row(
+                        label: 'Gender',
+                        value: gender,
+                        empty: 'Add your gender',
+                        rowKey: const Key('profile-edit-gender'),
+                        onTap: () => unawaited(
+                          _editChoice(
+                            title: 'Gender',
+                            options: profileGenderOptions,
+                            selected: _gender,
+                            apply: (value) => _gender = value,
+                          ),
                         ),
                       ),
-                    ),
                     ],
                   ),
                   _Group(
@@ -535,52 +535,52 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     plain: 'About',
                     italic: 'you',
                     children: [
-                    if (engineShowsDetail(EngineDetail.bio)) ...[
-                      _row(
-                        label: 'Bio',
-                        value: _about,
-                        empty: 'Add a bio',
-                        rowKey: const Key('profile-edit-about'),
-                        onTap: () => unawaited(
-                          _editText(
-                            title: 'Bio',
-                            initial: _about,
-                            maxLines: 5,
-                            fieldKey: const Key('profile-edit-about-field'),
-                            capitalization: TextCapitalization.sentences,
-                            apply: (value) => _about = value,
+                      if (engineShowsDetail(EngineDetail.bio)) ...[
+                        _row(
+                          label: 'Bio',
+                          value: _about,
+                          empty: 'Add a bio',
+                          rowKey: const Key('profile-edit-about'),
+                          onTap: () => unawaited(
+                            _editText(
+                              title: 'Bio',
+                              initial: _about,
+                              maxLines: 5,
+                              fieldKey: const Key('profile-edit-about-field'),
+                              capitalization: TextCapitalization.sentences,
+                              apply: (value) => _about = value,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                    if (engineShowsDetail(EngineDetail.occupation)) ...[
-                      _row(
-                        label: 'Occupation',
-                        value: _occupation ?? '',
-                        empty: 'Add your occupation',
-                        rowKey: const Key('profile-edit-occupation'),
-                        onTap: () => unawaited(_editOccupation()),
-                      ),
-                    ],
-                    if (engineShowsDetail(EngineDetail.company)) ...[
-                      _row(
-                        label: 'Company',
-                        value: _company,
-                        empty: 'Add your company',
-                        rowKey: const Key('profile-edit-company'),
-                        onTap: () => unawaited(
-                          _editText(
-                            title: 'Company',
-                            initial: _company,
-                            capitalization: TextCapitalization.words,
-                            apply: (value) {
-                              _company = value;
-                              unawaited(_saveOrganisation(value));
-                            },
+                      ],
+                      if (engineShowsDetail(EngineDetail.occupation)) ...[
+                        _row(
+                          label: 'Occupation',
+                          value: _occupation ?? '',
+                          empty: 'Add your occupation',
+                          rowKey: const Key('profile-edit-occupation'),
+                          onTap: () => unawaited(_editOccupation()),
+                        ),
+                      ],
+                      if (engineShowsDetail(EngineDetail.company)) ...[
+                        _row(
+                          label: 'Company',
+                          value: _company,
+                          empty: 'Add your company',
+                          rowKey: const Key('profile-edit-company'),
+                          onTap: () => unawaited(
+                            _editText(
+                              title: 'Company',
+                              initial: _company,
+                              capitalization: TextCapitalization.words,
+                              apply: (value) {
+                                _company = value;
+                                unawaited(_saveOrganisation(value));
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
                     ],
                   ),
                   _Group(
@@ -588,20 +588,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     plain: 'Where you',
                     italic: 'live',
                     children: [
-                    _row(
-                      label: 'Current city',
-                      value: _city,
-                      empty: 'Add your city',
-                      rowKey: const Key('profile-edit-city-row'),
-                      onTap: () => unawaited(_editCity()),
-                    ),
-                    _row(
-                      label: 'Languages',
-                      value: _languages.join(', '),
-                      empty: 'Add languages',
-                      rowKey: const Key('profile-edit-languages'),
-                      onTap: () => unawaited(_editLanguages()),
-                    ),
+                      _row(
+                        label: 'Current city',
+                        value: _city,
+                        empty: 'Add your city',
+                        rowKey: const Key('profile-edit-city-row'),
+                        onTap: () => unawaited(_editCity()),
+                      ),
+                      _row(
+                        label: 'Languages',
+                        value: _languages.join(', '),
+                        empty: 'Add languages',
+                        rowKey: const Key('profile-edit-languages'),
+                        onTap: () => unawaited(_editLanguages()),
+                      ),
                     ],
                   ),
                   _Group(
@@ -609,39 +609,53 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     plain: 'How you',
                     italic: 'live',
                     children: [
-                    _choiceRow('Smoking', _smoking, profileSmokingOptions, (value) {
-                      _smoking = value;
-                    }),
-                    _choiceRow('Drinking', _drinking, profileDrinkingOptions, (value) {
-                      _drinking = value;
-                    }),
-                    _choiceRow('Food', _food, profileFoodOptions, (value) {
-                      _food = value;
-                    }),
-                    _choiceRow('Cooking', _cooking, profileCookingOptions, (value) {
-                      _cooking = value;
-                    }),
-                    if (engineShowsDetail(EngineDetail.cleaningStyle))
-                      _choiceRow('Cleaning', _cleaning, profileCleaningOptions, (value) {
-                        _cleaning = value;
+                      _choiceRow('Smoking', _smoking, profileSmokingOptions, (
+                        value,
+                      ) {
+                        _smoking = value;
                       }),
-                    _choiceRow('Pets', _pets, profilePetOptions, (value) {
-                      _pets = value;
-                    }),
-                    _row(
-                      label: 'Tags',
-                      value: _tags.join(', '),
-                      empty: 'Add tags',
-                      rowKey: const Key('profile-edit-tags'),
-                      onTap: () => unawaited(_editTags()),
-                    ),
-                    _row(
-                      label: 'Documents',
-                      value: _documents.join(', '),
-                      empty: 'Add a document',
-                      rowKey: const Key('profile-edit-documents'),
-                      onTap: () => unawaited(_addDocument()),
-                    ),
+                      _choiceRow(
+                        'Drinking',
+                        _drinking,
+                        profileDrinkingOptions,
+                        (value) {
+                          _drinking = value;
+                        },
+                      ),
+                      _choiceRow('Food', _food, profileFoodOptions, (value) {
+                        _food = value;
+                      }),
+                      _choiceRow('Cooking', _cooking, profileCookingOptions, (
+                        value,
+                      ) {
+                        _cooking = value;
+                      }),
+                      if (engineShowsDetail(EngineDetail.cleaningStyle))
+                        _choiceRow(
+                          'Cleaning',
+                          _cleaning,
+                          profileCleaningOptions,
+                          (value) {
+                            _cleaning = value;
+                          },
+                        ),
+                      _choiceRow('Pets', _pets, profilePetOptions, (value) {
+                        _pets = value;
+                      }),
+                      _row(
+                        label: 'Tags',
+                        value: _tags.join(', '),
+                        empty: 'Add tags',
+                        rowKey: const Key('profile-edit-tags'),
+                        onTap: () => unawaited(_editTags()),
+                      ),
+                      _row(
+                        label: 'Documents',
+                        value: _documents.join(', '),
+                        empty: 'Add a document',
+                        rowKey: const Key('profile-edit-documents'),
+                        onTap: () => unawaited(_addDocument()),
+                      ),
                     ],
                   ),
                   _Group(
@@ -649,36 +663,37 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     plain: 'Profile',
                     italic: 'information',
                     children: [
-                    _link(
-                      label: 'Preferences',
-                      value: 'Priorities',
-                      rowKey: const Key('profile-edit-preferences'),
-                      onTap: () => context.push(RoutePaths.priorities),
-                    ),
-                    _link(
-                      label: 'Verification',
-                      value: widget.verified ? 'Verified' : 'Get verified',
-                      rowKey: const Key('profile-edit-verification'),
-                      onTap: () => context.push(RoutePaths.verifyIdentity),
-                    ),
-                    _link(
-                      label: 'Contact options',
-                      value: 'Email, phone',
-                      rowKey: const Key('profile-edit-contact'),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => const ProfileContactOptionsPage(),
-                          ),
-                        );
-                      },
-                    ),
-                    _link(
-                      label: 'Role',
-                      value: role,
-                      rowKey: const Key('profile-change-role'),
-                      onTap: () => context.push(RoutePaths.role),
-                    ),
+                      _link(
+                        label: 'Preferences',
+                        value: 'Priorities',
+                        rowKey: const Key('profile-edit-preferences'),
+                        onTap: () => context.push(RoutePaths.priorities),
+                      ),
+                      _link(
+                        label: 'Verification',
+                        value: widget.verified ? 'Verified' : 'Get verified',
+                        rowKey: const Key('profile-edit-verification'),
+                        onTap: () => context.push(RoutePaths.verifyIdentity),
+                      ),
+                      _link(
+                        label: 'Contact options',
+                        value: 'Email, phone',
+                        rowKey: const Key('profile-edit-contact'),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (context) =>
+                                  const ProfileContactOptionsPage(),
+                            ),
+                          );
+                        },
+                      ),
+                      _link(
+                        label: 'Role',
+                        value: role,
+                        rowKey: const Key('profile-change-role'),
+                        onTap: () => context.push(RoutePaths.role),
+                      ),
                     ],
                   ),
                   Container(
@@ -887,7 +902,9 @@ class _FormRow extends StatelessWidget {
                       ),
                     ),
                     Icon(
-                      chevron ? Icons.chevron_right_rounded : Icons.edit_outlined,
+                      chevron
+                          ? Icons.chevron_right_rounded
+                          : Icons.edit_outlined,
                       color: Hz.muted,
                       size: chevron ? 20 : 16,
                     ),
@@ -1005,7 +1022,10 @@ class _PhotoCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  homiziText(context, 'A clear face photo gets 2x more replies'),
+                  homiziText(
+                    context,
+                    'A clear face photo gets 2x more replies',
+                  ),
                   style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                 ),
               ],

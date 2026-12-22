@@ -244,9 +244,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: Hz.danger,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: Hz.danger.withValues(
-                        alpha: 0.4,
-                      ),
+                      disabledBackgroundColor: Hz.danger.withValues(alpha: 0.4),
                       disabledForegroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),

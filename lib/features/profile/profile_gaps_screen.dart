@@ -76,7 +76,8 @@ class _ProfileGapsScreenState extends State<ProfileGapsScreen> {
                                 TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: '${homiziText(context, 'Profile')} ',
+                                      text:
+                                          '${homiziText(context, 'Profile')} ',
                                     ),
                                     TextSpan(
                                       text: '${score.percent}%',
@@ -165,11 +166,18 @@ class _ProfileGapsScreenState extends State<ProfileGapsScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.check_rounded, size: 18, color: Hz.muted),
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Hz.muted,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            homiziText(context, 'Saved answers stay as they are.'),
+                            homiziText(
+                              context,
+                              'Saved answers stay as they are.',
+                            ),
                             style: const TextStyle(
                               fontSize: 13.5,
                               color: Hz.muted,
