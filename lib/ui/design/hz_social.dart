@@ -665,7 +665,11 @@ class HzEmptyPage extends StatelessWidget {
           child: Text(
             homiziText(context, body),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Hz.muted, fontSize: 13.5, height: 1.5),
+            style: const TextStyle(
+              color: Hz.muted,
+              fontSize: 13.5,
+              height: 1.5,
+            ),
           ),
         ),
         if (steps.isNotEmpty) ...[

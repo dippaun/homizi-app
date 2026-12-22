@@ -334,8 +334,10 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
         : switch (_filter) {
             1 => flats,
             2 => roommates,
-            _ => [...flats, ...roommates]
-              ..sort((a, b) => b.lastAt.compareTo(a.lastAt)),
+            _ => [
+              ...flats,
+              ...roommates,
+            ]..sort((a, b) => b.lastAt.compareTo(a.lastAt)),
           };
     final empty = host
         ? 'Tenants who message you about a listing show up here.'
