@@ -104,8 +104,9 @@ class HzDeskBanner extends StatelessWidget {
             left: 20,
             right: 12,
             bottom: 14,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Row(
                 children: [
                   for (var i = 0; i < pills.length; i++) ...[
