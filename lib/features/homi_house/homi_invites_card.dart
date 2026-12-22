@@ -211,7 +211,10 @@ extension on _HomiInvitesCardState {
                   key: Key('homi-invite-decline-${invite.id}'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Hz.ink,
-                    side: const BorderSide(color: Color(0xFFE2D6CC), width: 1.5),
+                    side: const BorderSide(
+                      color: Color(0xFFE2D6CC),
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

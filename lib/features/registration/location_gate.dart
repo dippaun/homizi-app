@@ -492,13 +492,20 @@ class _MapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFF5F0));
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFFFF5F0),
+    );
     final park = Paint()..color = const Color(0xFFD7EFD9);
     canvas
       ..drawCircle(Offset(w * 0.72, h * 0.22), 34, park)
       ..drawCircle(Offset(w * 0.16, h * 0.78), 26, park)
       ..drawOval(
-        Rect.fromCenter(center: Offset(w * 0.9, h * 0.86), width: 88, height: 70),
+        Rect.fromCenter(
+          center: Offset(w * 0.9, h * 0.86),
+          width: 88,
+          height: 70,
+        ),
         Paint()..color = const Color(0xFFD6E9F7),
       );
     final street = Paint()..color = Colors.white;

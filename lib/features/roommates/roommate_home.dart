@@ -97,8 +97,7 @@ class RoommateHome extends ConsumerWidget {
                   style: Hz.display.copyWith(fontSize: 21, height: 1.2),
                 ),
               ),
-              if (onNotifications != null)
-                _Bell(onPressed: onNotifications!),
+              if (onNotifications != null) _Bell(onPressed: onNotifications!),
             ],
           ),
           const SizedBox(height: 18),
@@ -286,7 +285,10 @@ class _HouseCard extends StatelessWidget {
         ('fee_fixed', '${formatInr(h.rentPerBedInr!)} each'),
       (
         'home_flat',
-        [h.layoutLabel, h.locality ?? h.city].where((s) => s.isNotEmpty).join(' · '),
+        [
+          h.layoutLabel,
+          h.locality ?? h.city,
+        ].where((s) => s.isNotEmpty).join(' · '),
       ),
     ];
     return Container(
@@ -567,7 +569,11 @@ class _BedTile extends StatelessWidget {
                       ? const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFFE04A1A), Hz.accent, Color(0xFFA82F0C)],
+                          colors: [
+                            Color(0xFFE04A1A),
+                            Hz.accent,
+                            Color(0xFFA82F0C),
+                          ],
                         )
                       : null,
                   boxShadow: const [
@@ -579,7 +585,11 @@ class _BedTile extends StatelessWidget {
                   ],
                 ),
                 child: open
-                    ? const Icon(Icons.add_rounded, color: Colors.white, size: 18)
+                    ? const Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      )
                     : PersonPhoto(
                         name: person!.name,
                         photoRef: person!.avatarPath,
