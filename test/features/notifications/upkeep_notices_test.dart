@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
 import 'package:homizi/features/notifications/domain/notice_category.dart';
 import 'package:homizi/features/notifications/notice_done_screen.dart';
-import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/features/notifications/upkeep_actions.dart';
 import 'package:homizi/features/push/domain/push_rules.dart';
+import 'package:homizi/ui/design/hz.dart';
 
 void main() {
   test('loop notices read plainly and sit in the right tab', () {
