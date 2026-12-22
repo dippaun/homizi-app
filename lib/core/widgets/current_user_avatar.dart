@@ -247,7 +247,7 @@ class _FilledHeaderPhoto extends StatelessWidget {
               );
       } else if (url.startsWith('http')) {
         image = Image.network(
-          url,
+          storageImageUrl(url),
           width: side,
           height: side,
           fit: BoxFit.cover,
