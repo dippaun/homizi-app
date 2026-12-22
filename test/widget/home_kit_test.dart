@@ -46,7 +46,7 @@ void main() {
     expect(find.byKey(const Key('home-kit-filters')), findsOneWidget);
     // Posting lives on the owner side, not on the seeker Home.
     expect(find.byKey(const Key('home-kit-post')), findsNothing);
-    expect(find.text('Top matches for you'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Top .* for you$')), findsOneWidget);
     expect(_cards(), findsWidgets);
     // Listing cards carry no icon buttons; the card itself opens the home.
     expect(
@@ -55,12 +55,13 @@ void main() {
     );
   });
 
-  testWidgets('categories and sort change the Top matches row', (tester) async {
+  testWidgets('categories change the Top homes row', (tester) async {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('home-kit-kind-flats')));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const Key('home-kit-sort-price')));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Top flats for you'), findsOneWidget);
+    // The canvas Home has no Best fit / Newest / Price switch.
+    expect(find.byKey(const Key('home-kit-sort-price')), findsNothing);
     expect(tester.takeException(), isNull);
     expect(
       _cards().evaluate().isNotEmpty ||
@@ -84,7 +85,6 @@ void main() {
     await _pump(tester);
     expect(find.byKey(const Key('home-tagline-banner')), findsOneWidget);
     expect(find.byKey(const Key('home-kit-kind-all')), findsNothing);
-    expect(find.text('Top matches for you'), findsOneWidget);
     await tester.tap(find.byKey(const Key('home-kit-kind-pgs')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Top PGs for you'), findsOneWidget);

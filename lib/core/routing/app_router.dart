@@ -93,6 +93,7 @@ import 'package:homizi/features/roommates/roommate_screen.dart';
 import 'package:homizi/features/roommates/shared_rooms_screen.dart';
 import 'package:homizi/features/safety/report_block_screen.dart';
 import 'package:homizi/features/saved/saved_screen.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
 import 'package:homizi/features/search_properties/search_entry.dart';
 import 'package:homizi/features/search_properties/search_properties_screen.dart';
 import 'package:homizi/features/seekers/host_match_deck.dart';
@@ -476,7 +477,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.filters,
-        redirect: (context, state) => RoutePaths.searchStart,
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const FiltersScreen()),
       ),
       GoRoute(
         path: RoutePaths.recentlyViewed,
