@@ -1,22 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/auth/login_skyline.dart';
 import 'package:homizi/features/shell/min_touch.dart';
-
-/// How strongly the sign-in skyline shows through the bar.
-///
-/// The painter's near strokes are already about 0.92 orange. At 0.4 the
-/// lines land near 0.1 alpha once the white veil below is applied, so the
-/// art stays a watermark.
-const double _skylineOpacity = 0.4;
-
-/// White veil over the icon row. Glyphs are painted above this, and the
-/// veil keeps skyline strokes out of the letter counters.
-const double _rowVeil = 0.74;
-
-/// Lighter veil in the home-indicator band, where no labels sit.
-const double _insetVeil = 0.42;
 
 /// Full-width bar docked to the bottom edge of the phone frame.
 ///
@@ -56,6 +41,9 @@ class GlassyNavigationBar extends StatelessWidget {
   /// readable while reading as quieter than the active tab.
   static const double inactiveOpacity = 0.72;
 
+  /// The canvas's idle tab colour.
+  static const idleColor = Color(0xFF7A8396);
+
   /// Space the bar takes at the bottom of the screen, including the
   /// home-indicator inset the surface paints into.
   static double slotHeight(double bottomInset) => barHeight + bottomInset;
@@ -81,16 +69,10 @@ class GlassyNavigationBar extends StatelessWidget {
     return KeyedSubtree(
       key: const Key('glassy-nav'),
       child: DecoratedBox(
+        // The canvas bar: near-white, one warm hairline on top, no art.
         decoration: const BoxDecoration(
-          color: HomiziColors.white,
-          border: Border(top: BorderSide(color: HomiziColors.line)),
-          boxShadow: [
-            BoxShadow(
-              color: HomiziColors.shadowSoft,
-              blurRadius: 8,
-              offset: Offset(0, -2),
-            ),
-          ],
+          color: Color(0xF7FFFFFF),
+          border: Border(top: BorderSide(color: Color(0xFFEEE9E4))),
         ),
         child: SizedBox(
           height: slotHeight(inset),
@@ -98,8 +80,6 @@ class GlassyNavigationBar extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const IgnorePointer(child: SizedBox.expand(child: _NavSkyline())),
-              IgnorePointer(child: _NavVeil(inset: inset)),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -121,58 +101,6 @@ class GlassyNavigationBar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _NavSkyline extends StatelessWidget {
-  const _NavSkyline();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ClipRect(
-      child: Opacity(
-        key: Key('nav-skyline'),
-        opacity: _skylineOpacity,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: SizedBox(
-            height: LoginSkyline.artHeight,
-            width: double.infinity,
-            child: CustomPaint(painter: CitySkylinePainter(reveal: 1)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavVeil extends StatelessWidget {
-  const _NavVeil({required this.inset});
-
-  final double inset;
-
-  @override
-  Widget build(BuildContext context) {
-    final row = HomiziColors.white.withValues(alpha: _rowVeil);
-    final chin = HomiziColors.white.withValues(alpha: _insetVeil);
-    final gradient = inset <= 0
-        ? LinearGradient(colors: [row, row], stops: const [0, 1])
-        : LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [row, row, chin],
-            stops: [
-              0,
-              GlassyNavigationBar.barHeight /
-                  GlassyNavigationBar.slotHeight(inset),
-              1,
-            ],
-          );
-    return DecoratedBox(
-      key: const Key('nav-skyline-scrim'),
-      decoration: BoxDecoration(gradient: gradient),
-      child: const SizedBox.expand(),
     );
   }
 }
@@ -204,9 +132,7 @@ class _NavItemState extends State<_NavItem> {
   Widget build(BuildContext context) {
     final color = widget.selected
         ? HomiziColors.logoOrange
-        : HomiziColors.ink.withValues(
-            alpha: GlassyNavigationBar.inactiveOpacity,
-          );
+        : GlassyNavigationBar.idleColor;
     final iconWidget = widget.selected
         ? (widget.destination.selectedIcon ?? widget.destination.icon)
         : widget.destination.icon;
@@ -218,7 +144,7 @@ class _NavItemState extends State<_NavItem> {
         (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
           fontSize: widget.compact ? 10 : 11,
           height: 1.1,
-          fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w600,
           color: color,
         );
     return Semantics(
@@ -289,7 +215,7 @@ class _NavItemState extends State<_NavItem> {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: widget.selected
-                                    ? HomiziColors.primaryTint
+                                    ? const Color(0xFFFFF1EB)
                                     : HomiziColors.clear,
                                 borderRadius: BorderRadius.circular(15),
                               ),
