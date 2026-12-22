@@ -143,7 +143,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(width: 14),
                     Text(
                       homiziText(context, 'Settings'),
-                      style: Hz.serif.copyWith(fontSize: 30, height: 1.1),
+                      style: Hz.serif.copyWith(fontSize: 24, height: 1.1),
                     ),
                   ],
                 ),

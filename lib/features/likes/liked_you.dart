@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/split_section.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One person who liked you and is still waiting for your answer.
@@ -201,19 +200,16 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
             if (!_answered.contains(row.userId)) row,
         ];
         if (widget.embedded) {
-          return SplitSection(
-            sectionKey: const Key('likes-section-incoming'),
-            icon: Icons.favorite_border,
-            title: 'Liked you',
-            count: open.length,
-            tint: HomiziColors.accentWash,
-            accent: HomiziColors.logoOrange,
-            emptyLine: 'No one has liked you yet. Likes you get show up here.',
+          return Column(
+            key: const Key('likes-section-incoming'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < open.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
-                _row(open[i], now),
-              ],
+              if (open.isEmpty)
+                const HzEmptyLine(
+                  'No one has liked you yet. Likes you get show up here.',
+                  art: 'scene_verified',
+                ),
+              for (final person in open) _row(person, now),
             ],
           );
         }
@@ -238,76 +234,35 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
         ? 'An owner liked your requirement'
         : 'Liked you as a flatmate';
     final place = person.city.isEmpty ? '' : ' · ${person.city}';
-    return DecoratedBox(
+    return Column(
       key: Key('liked-you-${person.userId}'),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomiziColors.hairline),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: HomiziColors.primary,
-              foregroundImage: person.avatarUrl.isEmpty
-                  ? null
-                  : NetworkImage(person.avatarUrl),
-              child: Text(
-                person.name.isEmpty
-                    ? '?'
-                    : person.name.characters.first.toUpperCase(),
-                style: const TextStyle(
-                  color: HomiziColors.onPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    person.name.isEmpty
-                        ? homiziText(context, 'Someone')
-                        : person.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15.5,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${homiziText(context, who)}$place · '
-                    '${likedAgo(person.likedAt, now)}',
-                    style: const TextStyle(
-                      color: HomiziColors.muted,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                  if (person.homeTitle.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    HostFitReasonLines(
-                      userId: person.userId,
-                      showHomeCaption: true,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              key: Key('liked-you-back-${person.userId}'),
-              onPressed: () => unawaited(_likeBack(person)),
-              child: Text(homiziText(context, 'Like back')),
-            ),
-          ],
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HzPersonRow(
+          photo: person.avatarUrl,
+          title: person.name.isEmpty
+              ? homiziText(context, 'Someone')
+              : person.name,
+          subtitle:
+              '${homiziText(context, who)}$place · '
+              '${likedAgo(person.likedAt, now)}',
+          fresh: true,
+          trailing: HzPillButton(
+            key: Key('liked-you-back-${person.userId}'),
+            label: 'Like back',
+            icon: Icons.favorite_rounded,
+            onPressed: () => unawaited(_likeBack(person)),
+          ),
         ),
-      ),
+        if (person.homeTitle.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(92, 0, 20, 8),
+            child: HostFitReasonLines(
+              userId: person.userId,
+              showHomeCaption: true,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -317,38 +272,11 @@ class _LikedYouEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.favorite_outline,
-              size: 44,
-              color: HomiziColors.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, 'No new likes yet'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: HomiziColors.ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              homiziText(
-                context,
-                'When a flatmate or an owner likes you, they show up here. '
-                'Like them back to match and chat.',
-              ),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: HomiziColors.muted, height: 1.5),
-            ),
-          ],
-        ),
+    return const Center(
+      child: HzEmptyLine(
+        'When a flatmate or an owner likes you, they show up here. '
+        'Like them back to match and chat.',
+        art: 'scene_verified',
       ),
     );
   }

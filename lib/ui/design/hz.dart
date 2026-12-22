@@ -47,7 +47,11 @@ abstract final class Hz {
     borderRadius: BorderRadius.circular(radius),
     boxShadow: const [
       BoxShadow(color: Color(0x0F172033), blurRadius: 2, offset: Offset(0, 1)),
-      BoxShadow(color: Color(0x12172033), blurRadius: 28, offset: Offset(0, 10)),
+      BoxShadow(
+        color: Color(0x12172033),
+        blurRadius: 28,
+        offset: Offset(0, 10),
+      ),
     ],
   );
 }
@@ -98,29 +102,23 @@ class HzBackButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: homiziText(context, 'Back'),
-      child: Material(
-        color: Colors.white,
-        shape: const CircleBorder(),
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: Ink(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x1A172033),
-                  blurRadius: 12,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.chevron_left_rounded, color: Hz.ink),
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x1A172033),
+                blurRadius: 12,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
+          child: const Icon(Icons.chevron_left_rounded, color: Hz.ink),
         ),
       ),
     );
