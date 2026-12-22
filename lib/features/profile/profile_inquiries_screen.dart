@@ -6,8 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
@@ -15,6 +13,8 @@ import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Inquiries counted on the profile stats row.
@@ -74,145 +74,206 @@ class _ProfileInquiriesScreenState
     }
   }
 
-  Widget _incoming(BuildContext context, WidgetRef ref, SocialSnapshot graph) {
-    final city = ref.watch(feedCityProvider);
-    final rows = graph.incomingInterests(city);
-    return HandoffScaffold(
-      scaffoldKey: const Key('profile-inquiries-screen'),
-      bar: HandoffBar(
-        title: homiziText(context, 'Who asked about you'),
-        onBack: () => handoffLeave(context),
-      ),
-      body: rows.isEmpty
-          ? const EmptyState(
-              title: 'No inquiries yet',
-              message:
-                  'When someone likes you or a home you listed, it shows up here.',
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              children: [
-                Text(
-                  homiziText(
-                    context,
-                    'People in your city who said they are interested.',
-                  ),
-                  style: handoffLabel,
-                ),
-                const SizedBox(height: 12),
-                HandoffRowGroup(
-                  children: [
-                    for (var index = 0; index < rows.length; index++)
-                      HandoffRow(
-                        rowKey: Key('profile-inquiry-$index'),
-                        title: rows[index].person.name,
-                        subtitle: rows[index].home == null
-                            ? 'Liked your profile'
-                            : rows[index].home!.title,
-                        leading: PersonPhoto(
-                          name: rows[index].person.name,
-                          photoRef: rows[index].person.photoRef,
-                          diameter: 40,
-                        ),
-                        trailing: IconButton(
-                          key: Key('profile-inquiry-message-$index'),
-                          tooltip: homiziText(context, 'Message'),
-                          onPressed: () => unawaited(
-                            openProfileChat(
-                              context,
-                              ref,
-                              otherUserId: rows[index].person.id,
-                              name: rows[index].person.name,
-                              avatarUrl: rows[index].person.photoRef,
-                              listingId: rows[index].home?.id,
-                              listingTitle: rows[index].home?.title,
-                              profilePath: RoutePaths.roommatePerson(
-                                rows[index].person.id,
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.chat_bubble_outline),
-                        ),
-                        onTap: () {
-                          final home = rows[index].home;
-                          if (home != null) {
-                            context.push(RoutePaths.listing(home.id));
-                            return;
-                          }
-                          context.push(
-                            RoutePaths.roommatePerson(rows[index].person.id),
-                          );
-                        },
-                        divider: index < rows.length - 1,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-    );
-  }
+  var _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final graph = ref.watch(socialGraphProvider).asData?.value;
-    if (graph != null && graph.live) {
-      return _incoming(context, ref, graph);
-    }
+    final liked = graph != null && graph.live
+        ? graph.incomingInterests(ref.watch(feedCityProvider))
+        : null;
     final activity = _activity;
     final requests = [
       for (final request in activity?.requests ?? const <ActivityRequest>[])
         if (request.city.trim().isNotEmpty) request,
     ];
-    return HandoffScaffold(
-      scaffoldKey: const Key('profile-inquiries-screen'),
-      bar: HandoffBar(
-        title: homiziText(context, 'Who asked about you'),
-        onBack: () => handoffLeave(context),
-      ),
-      body: _loading
-          ? const LoadingState(message: 'Opening inquiries…')
-          : _error != null
-          ? ErrorState(
-              title: 'Inquiries did not load',
-              message: _error!,
-              onRetry: () => unawaited(_load()),
-            )
-          : requests.isEmpty
-          ? const EmptyState(
-              title: 'No inquiries yet',
-              message:
-                  'When someone asks about a home, or you send a request, it shows up here.',
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              children: [
-                Text(
-                  homiziText(
-                    context,
-                    'Owners and flatmates who opened your profile or asked about you.',
-                  ),
-                  style: handoffLabel,
-                ),
-                const SizedBox(height: 12),
-                HandoffRowGroup(
-                  children: [
-                    for (var index = 0; index < requests.length; index++)
-                      HandoffRow(
-                        rowKey: Key('profile-inquiry-$index'),
-                        title: requests[index].city.trim(),
-                        subtitle:
-                            '${formatInr(requests[index].budgetMinInr)} – ${formatInr(requests[index].budgetMaxInr)}',
-                        leading: const IconTile(
-                          icon: Icons.mail_outline,
-                          meaning: IconTileMeaning.chat,
-                          label: 'Inquiry',
-                        ),
-                        divider: index < requests.length - 1,
-                      ),
-                  ],
-                ),
-              ],
+    final tab = liked == null ? 1 : _tab;
+    return Scaffold(
+      key: const Key('profile-inquiries-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HzTitleBar(
+              plain: 'Who asked',
+              italic: 'about you',
+              subtitle: 'People who noticed your profile',
+              onBack: () => handoffLeave(context),
             ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                children: [
+                  Row(
+                    children: [
+                      if (liked != null)
+                        Expanded(
+                          child: _Count(
+                            art: 'glass_room',
+                            value: liked.length,
+                            label: 'liked you',
+                          ),
+                        ),
+                      Expanded(
+                        child: _Count(
+                          art: 'visit_common',
+                          value: _loading ? null : requests.length,
+                          label: 'requests',
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (liked != null) ...[
+                    const SizedBox(height: 14),
+                    HzSegments(
+                      keyPrefix: 'profile-inquiries-tab',
+                      labels: const ['Liked you', 'Requests'],
+                      selected: tab,
+                      onSelected: (index) => setState(() => _tab = index),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  if (tab == 0)
+                    ..._likedRows(context, liked!)
+                  else
+                    ..._requestRows(requests),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Iterable<Widget> _empty(String title, String italic, String body) sync* {
+    yield HzEmptyPage(
+      art: 'scene_verified',
+      badge: 'Tenants searching now',
+      title: title,
+      italic: italic,
+      body: body,
+      steps: const [
+        ('step_photo', 'Add a photo', 'People trust a face'),
+        ('step_rules', 'Fill your profile', 'Habits and budget'),
+        ('scene_chat', 'Say hello', 'Like people back'),
+      ],
+      cta: 'Edit my profile',
+      onCta: () => context.push(RoutePaths.profile),
+    );
+  }
+
+  Iterable<Widget> _likedRows(BuildContext context, List<IncomingInterest> rows) sync* {
+    if (rows.isEmpty) {
+      yield* _empty(
+        'No inquiries',
+        'yet',
+        'When someone likes you or a home you listed, it shows up here.',
+      );
+      return;
+    }
+    for (var index = 0; index < rows.length; index++) {
+      final row = rows[index];
+      yield HzPersonRow(
+        rowKey: Key('profile-inquiry-$index'),
+        photo: row.person.photoRef ?? '',
+        title: row.person.name,
+        subtitle: row.home == null ? 'Liked your profile' : row.home!.title,
+        trailing: HzIconButton(
+          buttonKey: Key('profile-inquiry-message-$index'),
+          label: 'Message',
+          icon: Icons.chat_bubble_outline,
+          onPressed: () => unawaited(
+            openProfileChat(
+              context,
+              ref,
+              otherUserId: row.person.id,
+              name: row.person.name,
+              avatarUrl: row.person.photoRef,
+              listingId: row.home?.id,
+              listingTitle: row.home?.title,
+              profilePath: RoutePaths.roommatePerson(row.person.id),
+            ),
+          ),
+        ),
+        onTap: () {
+          final home = row.home;
+          if (home != null) {
+            context.push(RoutePaths.listing(home.id));
+            return;
+          }
+          context.push(RoutePaths.roommatePerson(row.person.id));
+        },
+      );
+    }
+  }
+
+  Iterable<Widget> _requestRows(List<ActivityRequest> requests) sync* {
+    if (_loading) {
+      yield const Padding(
+        padding: EdgeInsets.all(32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+      return;
+    }
+    if (_error != null) {
+      yield HzEmptyLine(_error!, art: 'scene_chat', title: 'Inquiries did not load');
+      yield const SizedBox(height: 12);
+      yield HzCta(label: 'Try again', onPressed: () => unawaited(_load()));
+      return;
+    }
+    if (requests.isEmpty) {
+      yield* _empty(
+        'No inquiries',
+        'yet',
+        'When someone asks about a home, or you send a request, it shows up here.',
+      );
+      return;
+    }
+    yield HzCardList(
+      children: [
+        for (var index = 0; index < requests.length; index++)
+          HzRow(
+            rowKey: Key('profile-inquiry-$index'),
+            art: 'visit_common',
+            title: requests[index].city.trim(),
+            subtitle:
+                '${formatInr(requests[index].budgetMinInr)} – ${formatInr(requests[index].budgetMaxInr)}',
+          ),
+      ],
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count({required this.art, required this.value, required this.label});
+
+  final String art;
+  final int? value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        HzArt(art, size: 48),
+        const SizedBox(height: 4),
+        if (value != null)
+          Text(
+            '$value',
+            style: Hz.serif.copyWith(fontSize: 24, color: Hz.ink),
+          ),
+        Text(
+          homiziText(context, label),
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: Hz.muted,
+          ),
+        ),
+      ],
     );
   }
 }
