@@ -6,6 +6,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/features/owner/owner_view_weeks.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
@@ -113,6 +114,12 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
       counts[_bucket(row)]++;
     }
     final views = rows.fold<int>(0, (sum, row) => sum + row.views);
+    // This week's views from the server (my_listing_view_weeks). Null keeps
+    // the all-time total.
+    final weekly = ref.watch(ownerViewWeeksProvider).asData?.value;
+    final week = weekly == null
+        ? null
+        : totalViewWeeks(weekly, [for (final row in rows) row.id]);
     final shown = [
       for (final row in rows)
         if (_bucket(row) == _tab) row,
@@ -120,7 +127,7 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
       children: [
-        _ViewsBanner(views: views, homes: rows.length),
+        _ViewsBanner(views: views, homes: rows.length, week: week),
         const SizedBox(height: 16),
         HzSegments(
           keyPrefix: 'owner-listings-tab',
@@ -143,10 +150,13 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
 }
 
 class _ViewsBanner extends StatelessWidget {
-  const _ViewsBanner({required this.views, required this.homes});
+  const _ViewsBanner({required this.views, required this.homes, this.week});
 
   final int views;
   final int homes;
+
+  /// Views this week and last week. Null shows the all-time total.
+  final ViewWeeks? week;
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +186,13 @@ class _ViewsBanner extends StatelessWidget {
                 Text(
                   homiziText(
                     context,
-                    homes == 1 ? 'Your home' : 'Across $homes homes',
+                    week != null
+                        ? (homes == 1
+                              ? 'This week'
+                              : 'This week, across $homes homes')
+                        : homes == 1
+                        ? 'Your home'
+                        : 'Across $homes homes',
                   ),
                   style: const TextStyle(
                     fontSize: 12.5,
@@ -188,7 +204,7 @@ class _ViewsBanner extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '$views ',
+                        text: '${week?.thisWeek ?? views} ',
                         style: Hz.display.copyWith(
                           fontSize: 32,
                           color: Colors.white,
@@ -204,6 +220,16 @@ class _ViewsBanner extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (week != null && viewWeeksNote(week!).isNotEmpty)
+                  Text(
+                    homiziText(context, viewWeeksNote(week!)),
+                    key: const Key('owner-listings-week-note'),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xE6FFFFFF),
+                    ),
+                  ),
               ],
             ),
           ),

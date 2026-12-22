@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:homizi/features/owner/owner_view_weeks.dart';
 import 'package:homizi/features/post_property/pg_seekers.dart';
 import 'package:homizi/features/seekers/host_seeker_cards.dart';
 
@@ -93,5 +94,19 @@ void main() {
     expect(out.last.age, 24);
     expect(out.last.score, isNull);
     expect(out.last.detail, isNotEmpty);
+  });
+
+  test('weekly views add up and read as a change', () {
+    final week = totalViewWeeks(
+      {
+        'a': const ViewWeeks(thisWeek: 5, lastWeek: 2),
+        'b': const ViewWeeks(thisWeek: 1, lastWeek: 6),
+      },
+      ['a', 'b', 'c'],
+    );
+    expect(week.thisWeek, 6);
+    expect(week.lastWeek, 8);
+    expect(viewWeeksNote(week), 'Down from 8 last week');
+    expect(viewWeeksNote(const ViewWeeks(thisWeek: 0, lastWeek: 0)), isEmpty);
   });
 }

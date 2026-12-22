@@ -2,7 +2,7 @@
 -- Tests supabase/migrations/20261223040000_lister_real_data.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 select tests.create_supabase_user('s64_host', 's64_host@example.test', '+919800006401');
 select tests.create_supabase_user('s64_seek', 's64_seek@example.test', '+919800006402');
@@ -179,6 +179,26 @@ select is(
 select is(
   (select count(*)::int from public.host_seeker_cards(array[tests.get_supabase_uid('s64_hidden')])),
   0, 'another account gets no card for a hidden person');
+
+-- ── 5. Weekly views ──────────────────────────────────────────────────
+select tests.clear_authentication();
+insert into public.listing_views (viewer_id, property_id, viewed_on) values
+  (tests.get_supabase_uid('s64_seek'), '64646464-6464-4646-8646-646464646401',
+   (now() at time zone 'Asia/Kolkata')::date),
+  (tests.get_supabase_uid('s64_pg'), '64646464-6464-4646-8646-646464646401',
+   (now() at time zone 'Asia/Kolkata')::date - 2),
+  (tests.get_supabase_uid('s64_far'), '64646464-6464-4646-8646-646464646401',
+   (now() at time zone 'Asia/Kolkata')::date - 9)
+on conflict do nothing;
+select tests.authenticate_as('s64_host');
+select is(
+  (select array[views_this_week, views_last_week] from public.my_listing_view_weeks()
+    where property_id = '64646464-6464-4646-8646-646464646401'),
+  array[2, 1], 'the owner sees views this week and last week');
+select tests.authenticate_as('s64_other');
+select is(
+  (select count(*)::int from public.my_listing_view_weeks()), 0,
+  'another account sees no view counts');
 
 select tests.clear_authentication();
 select is(

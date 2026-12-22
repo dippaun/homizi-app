@@ -33,6 +33,10 @@
 --    visit request's status and asked-for times (proposed_slots), and the
 --    person's public photo and shown age.
 --
+-- 5. public.my_listing_view_weeks(): for each of the caller's own homes, the
+--    views in the last 7 India days and the 7 before (listing_views), so My
+--    listings can show "this week" and the change. Counts only, no viewers.
+--
 -- Needs 20261219120000_launch_safety_city.sql (private.seeker_city_key,
 -- private.host_seeker_cities, private.seeker_hidden_from_hosts).
 -- Test: supabase/tests/S64_lister_real_data.sql.
@@ -246,5 +250,40 @@ grant execute on function public.host_lead_extras(uuid[]) to authenticated;
 
 comment on function public.host_lead_extras(uuid[]) is
   'For the caller''s own leads: the person''s latest chat message (hidden when it has a phone number or email), the visit request status and asked-for times, public photo and shown age.';
+
+-- ------------------------------------------------------------------ 5
+create or replace function public.my_listing_view_weeks()
+returns table (
+  property_id     uuid,
+  views_this_week integer,
+  views_last_week integer
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  with today as (
+    select (now() at time zone 'Asia/Kolkata')::date as d
+  )
+  select p.id,
+         count(v.property_id) filter (where v.viewed_on > t.d - 7)::integer,
+         count(v.property_id) filter (
+           where v.viewed_on <= t.d - 7 and v.viewed_on > t.d - 14)::integer
+    from public.properties p
+    cross join today t
+    left join public.listing_views v
+      on v.property_id = p.id
+     and v.viewed_on > t.d - 14
+   where (select auth.uid()) is not null
+     and p.host_user_id = (select auth.uid())
+   group by p.id
+$fn$;
+
+revoke all on function public.my_listing_view_weeks() from public, anon;
+grant execute on function public.my_listing_view_weeks() to authenticated;
+
+comment on function public.my_listing_view_weeks() is
+  'Views on the caller''s own homes in the last 7 India days and the 7 before. Counts only, no viewer ids.';
 
 commit;
