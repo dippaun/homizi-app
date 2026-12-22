@@ -83,7 +83,10 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
             minWidth: width,
             maxWidth: width,
             child: Semantics(
-              label: homiziText(context, 'HOMIZI. Find a home. Find your people.'),
+              label: homiziText(
+                context,
+                'HOMIZI. Find a home. Find your people.',
+              ),
               excludeSemantics: true,
               child: const _WaveHero(),
             ),
@@ -252,14 +255,8 @@ class _WaveHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                homiziText(context, 'Find a home.'),
-                style: _heroLine,
-              ),
-              Text(
-                homiziText(context, 'Find your people.'),
-                style: _heroLine,
-              ),
+              Text(homiziText(context, 'Find a home.'), style: _heroLine),
+              Text(homiziText(context, 'Find your people.'), style: _heroLine),
             ],
           ),
         ),
