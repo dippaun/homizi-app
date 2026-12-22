@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
 
@@ -12,11 +13,15 @@ class HzField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.textCapitalization = TextCapitalization.none,
+    this.onChanged,
+    this.inputFormatters,
     super.key,
   });
 
   final String label;
   final TextEditingController controller;
+  final ValueChanged<String>? onChanged;
+  final List<TextInputFormatter>? inputFormatters;
   final Key? fieldKey;
   final String? hint;
   final TextInputType? keyboardType;
@@ -47,6 +52,8 @@ class HzField extends StatelessWidget {
           keyboardType: keyboardType,
           maxLines: maxLines,
           textCapitalization: textCapitalization,
+          onChanged: onChanged,
+          inputFormatters: inputFormatters,
           style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w500,
@@ -412,4 +419,116 @@ String hzDay(DateTime day) {
     'Dec',
   ];
   return '${day.day} ${months[day.month - 1]} ${day.year}';
+}
+
+/// `.stp`: a label with round minus and plus buttons and a big count.
+class HzStepper extends StatelessWidget {
+  const HzStepper({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.min = 0,
+    this.max = 99,
+    this.keyPrefix = 'hz-stepper',
+    super.key,
+  });
+
+  final String label;
+
+  /// Below [min]+1 shows a dash: not answered yet.
+  final int value;
+  final ValueChanged<int> onChanged;
+  final int min;
+  final int max;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget round(String id, IconData icon, VoidCallback? onTap) {
+      return Semantics(
+        button: true,
+        child: GestureDetector(
+          key: Key('$keyPrefix-$id'),
+          onTap: onTap,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFE7DCD3), width: 1.5),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: onTap == null ? const Color(0xFFC9C2BB) : Hz.ink,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            homiziText(context, label),
+            style: Hz.display.copyWith(fontSize: 15),
+          ),
+        ),
+        round(
+          'minus',
+          Icons.remove_rounded,
+          value > min ? () => onChanged(value - 1) : null,
+        ),
+        SizedBox(
+          width: 64,
+          child: Text(
+            value <= min ? '–' : '$value',
+            key: Key('$keyPrefix-value'),
+            textAlign: TextAlign.center,
+            style: Hz.display.copyWith(fontSize: 20),
+          ),
+        ),
+        round(
+          'plus',
+          Icons.add_rounded,
+          value < max ? () => onChanged(value + 1) : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// `.box`: a soft white panel with a warm hairline.
+BoxDecoration hzBox() => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(20),
+  border: Border.all(color: const Color(0xFFEFE4DA)),
+  boxShadow: const [
+    BoxShadow(color: Color(0x0D172033), blurRadius: 24, offset: Offset(0, 10)),
+  ],
+);
+
+/// `.lbl2`: a small spaced grey capital label above a group.
+class HzGroupLabel extends StatelessWidget {
+  const HzGroupLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        homiziText(context, text).toUpperCase(),
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.1,
+          color: Color(0xFF7A8396),
+        ),
+      ),
+    );
+  }
 }

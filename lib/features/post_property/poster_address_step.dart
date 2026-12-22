@@ -7,12 +7,13 @@ import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/homizi_map_view.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
-import 'package:homizi/features/post_property/post_property_chrome.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch8.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 /// First page of a PG, broker, or room-sharer listing.
 ///
@@ -217,26 +218,56 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
         : cityCentreFor(_searchCity(draft) ?? '');
     return Column(
       key: const Key('poster-address-step'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(context, 'Where is this home?'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: homiziText(
+                            context,
+                            widget.rooms ? 'Where is your ' : 'Where is this ',
+                          ),
+                        ),
+                        TextSpan(
+                          text: homiziText(
+                            context,
+                            widget.rooms ? 'PG?' : 'home?',
+                          ),
+                          style: Hz.serif.copyWith(fontSize: 25),
+                        ),
+                      ],
+                    ),
+                    style: Hz.display.copyWith(fontSize: 24),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    homiziText(
+                      context,
+                      'Pick the building from Places. Street, locality, city, and pincode fill in from that place. You can edit them.',
+                    ),
+                    style: const TextStyle(
+                      color: Hz.muted,
+                      fontSize: 13.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            HzArt(widget.rooms ? 'home_pg' : 'role_home', size: 72),
+          ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          homiziText(
-            context,
-            'Pick the building from Places. Street, locality, city, and pincode fill in from that place. You can edit them.',
-          ),
-          style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
+        const HzGroupLabel('Name'),
         PlaceAutocompleteField(
           fieldKey: const Key('poster-building'),
           controller: _building,
@@ -248,24 +279,25 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
           biasPoint: bias,
           // Same city only: the listing's city, else the poster's own city.
           restrictToCity: _searchCity(draft),
-          prefixIcon: const Icon(
-            Icons.apartment,
-            color: HomiziColors.logoOrange,
-          ),
+          prefixIcon: const Icon(Icons.apartment, color: Hz.orange),
           onSelected: (place) => _place(place),
         ),
         const SizedBox(height: 12),
-        HomiziMapView(
-          mapsEnabled: config.mapsEnabled,
-          apiKey: config.mapsApiKey,
-          latitude: draft.latitude,
-          longitude: draft.longitude,
-          pinned: draft.latitude != null && draft.longitude != null,
-          label: _locality.text.trim().isEmpty
-              ? 'Your home'
-              : _locality.text.trim(),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: HomiziMapView(
+            mapsEnabled: config.mapsEnabled,
+            apiKey: config.mapsApiKey,
+            latitude: draft.latitude,
+            longitude: draft.longitude,
+            pinned: draft.latitude != null && draft.longitude != null,
+            label: _locality.text.trim().isEmpty
+                ? 'Your home'
+                : _locality.text.trim(),
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 18),
+        const HzGroupLabel('Area'),
         PlaceAutocompleteField(
           fieldKey: const Key('poster-street'),
           controller: _street,
@@ -299,108 +331,87 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
           },
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('poster-pincode'),
-          controller: _pin,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(6),
-          ],
-          decoration: postFieldDecoration(
-            context,
-            'Pincode',
-            Icons.markunread_mailbox_outlined,
-          ),
-          onChanged: (value) => _emit(pin: value),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('poster-flat'),
-          controller: _flat,
-          textCapitalization: TextCapitalization.characters,
-          decoration: postFieldDecoration(
-            context,
-            'House / flat no. (optional)',
-            Icons.door_front_door_outlined,
-            hint: 'B-1204',
-          ),
-          onChanged: (value) => _emit(flat: value),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          key: const Key('poster-flat-private'),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: HomiziColors.primaryTint,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: HomiziColors.logoOrange),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.lock_outline, color: HomiziColors.logoOrange),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  homiziText(
-                    context,
-                    'Private: never shown on your public listing or profile',
-                  ),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: HzField(
+                fieldKey: const Key('poster-pincode'),
+                label: 'Pincode',
+                controller: _pin,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                onChanged: (value) => _emit(pin: value),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: HzField(
+                fieldKey: const Key('poster-flat'),
+                label: 'House / flat no. (optional)',
+                hint: 'B-1204',
+                controller: _flat,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (value) => _emit(flat: value),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const HzNote(
+          'Private: never shown on your public listing or profile',
+          art: 'scene_verified',
+          key: Key('poster-flat-private'),
         ),
         if (widget.rooms) ...[
           const SizedBox(height: 18),
-          Text(
-            homiziText(context, 'Rooms available'),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            homiziText(
-              context,
-              'How many rooms or beds are free, and how they are shared.',
-            ),
-            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.3),
-          ),
-          const SizedBox(height: 10),
-          OptionGrid(
-            minTileWidth: 72,
-            maxColumns: 4,
-            children: [
-              for (var count = 1; count <= 8; count++)
-                OptionTile(
-                  key: Key('poster-rooms-$count'),
-                  label: '$count',
-                  icon: Icons.bed_outlined,
-                  selected: draft.occupancy == count,
-                  onTap: () => _emit(rooms: count),
+          const HzGroupLabel('Size'),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: hzBox(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                HzStepper(
+                  keyPrefix: 'poster-rooms',
+                  label: 'Rooms available',
+                  value: draft.occupancy,
+                  max: 50,
+                  onChanged: (count) => _emit(rooms: count),
                 ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  homiziText(
+                    context,
+                    'How many rooms or beds are free, and how they are shared.',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: Hz.muted,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          OptionGrid(
+          const SizedBox(height: 18),
+          const HzGroupLabel('Sharing'),
+          HzPickGrid(
+            columns: 3,
             children: [
               for (final option in const [
-                ('single', 'Single', Icons.person_outline),
-                ('double', 'Double', Icons.people_outline),
-                ('triple', 'Triple', Icons.groups_outlined),
+                ('single', 'Single', 'share_single'),
+                ('double', 'Double', 'share_double'),
+                ('triple', 'Triple', 'share_triple'),
               ])
-                OptionTile(
+                HzPickTile(
                   key: Key('poster-sharing-${option.$1}'),
+                  art: option.$3,
                   label: option.$2,
-                  icon: option.$3,
+                  artSize: 54,
                   selected: draft.rentableArea == option.$1,
                   onTap: () => _emit(sharing: option.$1),
                 ),
