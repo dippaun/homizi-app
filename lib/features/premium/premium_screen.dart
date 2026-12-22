@@ -174,9 +174,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         child: TextButton(
                           key: const Key('premium-restore'),
                           style: TextButton.styleFrom(foregroundColor: Hz.ink),
-                          onPressed: _busy
-                              ? null
-                              : () => unawaited(_restore()),
+                          onPressed: _busy ? null : () => unawaited(_restore()),
                           child: Text(
                             homiziText(context, 'Restore purchase'),
                             style: const TextStyle(
@@ -254,10 +252,7 @@ class _Hero extends StatelessWidget {
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-          const Align(
-            alignment: Alignment.topLeft,
-            child: HomiziBackButton(),
-          ),
+          const Align(alignment: Alignment.topLeft, child: HomiziBackButton()),
           Positioned(
             left: 0,
             right: 150,

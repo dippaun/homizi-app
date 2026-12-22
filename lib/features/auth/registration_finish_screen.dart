@@ -454,15 +454,12 @@ class _RegistrationFinishScreenState
           decoration: Hz.card(),
           child: Row(
             children: [
-              HzArt(
-                switch (wire) {
-                  'host' => 'role_owner',
-                  'broker' => 'role_broker',
-                  'roommate' => 'role_flatmate',
-                  _ => 'role_home',
-                },
-                size: 72,
-              ),
+              HzArt(switch (wire) {
+                'host' => 'role_owner',
+                'broker' => 'role_broker',
+                'roommate' => 'role_flatmate',
+                _ => 'role_home',
+              }, size: 72),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(

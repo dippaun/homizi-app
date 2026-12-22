@@ -973,9 +973,7 @@ class _PlanStepperState extends State<PlanStepper> {
                     label: homiziText(context, title),
                     child: HzStepBars(
                       count: count - lead,
-                      done: progress >= 1
-                          ? count - lead
-                          : index - lead + 1,
+                      done: progress >= 1 ? count - lead : index - lead + 1,
                     ),
                   ),
                   const SizedBox(height: 10),

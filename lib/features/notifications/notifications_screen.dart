@@ -205,10 +205,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     // The canvas empty page has no filters and no small print.
     final quiet =
-        !_loading &&
-        empty &&
-        _error == null &&
-        _filter == NoticeCategory.all;
+        !_loading && empty && _error == null && _filter == NoticeCategory.all;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -272,28 +269,29 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       if (!quiet)
                         SizedBox(
                           height: 44,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                          children: [
-                            for (final category in const [
-                              NoticeCategory.all,
-                              NoticeCategory.matches,
-                              NoticeCategory.visits,
-                              NoticeCategory.listings,
-                            ]) ...[
-                              HzChip(
-                                label: category == NoticeCategory.listings
-                                    ? 'Homes'
-                                    : categoryLabel(category),
-                                selected: _filter == category,
-                                onTap: () => setState(() => _filter = category),
-                              ),
-                              const SizedBox(width: 8),
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                            children: [
+                              for (final category in const [
+                                NoticeCategory.all,
+                                NoticeCategory.matches,
+                                NoticeCategory.visits,
+                                NoticeCategory.listings,
+                              ]) ...[
+                                HzChip(
+                                  label: category == NoticeCategory.listings
+                                      ? 'Homes'
+                                      : categoryLabel(category),
+                                  selected: _filter == category,
+                                  onTap: () =>
+                                      setState(() => _filter = category),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
                       if (_error != null) ...[
                         const SizedBox(height: 12),
                         Padding(
@@ -343,69 +341,69 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             // never buried under the "For you" tiles.
                             if (today.isNotEmpty) const _Section('TODAY'),
                             for (final notice in today)
-                          Dismissible(
-                            key: ValueKey(notice.id),
-                            direction: DismissDirection.endToStart,
-                            onDismissed: (_) => unawaited(
-                              _apply(
-                                () => ref
-                                    .read(notificationGatewayProvider)
-                                    .dismiss(notice.id),
-                              ),
-                            ),
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              color: Hz.dangerWash,
-                              padding: const EdgeInsets.only(right: 20),
-                              child: const Icon(
-                                Icons.delete_outline,
-                                color: Hz.danger,
-                              ),
-                            ),
-                            child: _NoticeTile(
-                              notice: notice,
-                              onMarkRead: () => unawaited(
-                                _apply(
-                                  () => ref
-                                      .read(notificationGatewayProvider)
-                                      .markRead(notice.id),
+                              Dismissible(
+                                key: ValueKey(notice.id),
+                                direction: DismissDirection.endToStart,
+                                onDismissed: (_) => unawaited(
+                                  _apply(
+                                    () => ref
+                                        .read(notificationGatewayProvider)
+                                        .dismiss(notice.id),
+                                  ),
+                                ),
+                                background: Container(
+                                  alignment: Alignment.centerRight,
+                                  color: Hz.dangerWash,
+                                  padding: const EdgeInsets.only(right: 20),
+                                  child: const Icon(
+                                    Icons.delete_outline,
+                                    color: Hz.danger,
+                                  ),
+                                ),
+                                child: _NoticeTile(
+                                  notice: notice,
+                                  onMarkRead: () => unawaited(
+                                    _apply(
+                                      () => ref
+                                          .read(notificationGatewayProvider)
+                                          .markRead(notice.id),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
                             if (earlier.isNotEmpty) ...[
                               const _Section('EARLIER'),
                               for (final notice in earlier)
-                          Dismissible(
-                            key: ValueKey(notice.id),
-                            direction: DismissDirection.endToStart,
-                            onDismissed: (_) => unawaited(
-                              _apply(
-                                () => ref
-                                    .read(notificationGatewayProvider)
-                                    .dismiss(notice.id),
-                              ),
-                            ),
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              color: Hz.dangerWash,
-                              padding: const EdgeInsets.only(right: 20),
-                              child: const Icon(
-                                Icons.delete_outline,
-                                color: Hz.danger,
-                              ),
-                            ),
-                            child: _NoticeTile(
-                              notice: notice,
-                              onMarkRead: () => unawaited(
-                                _apply(
-                                  () => ref
-                                      .read(notificationGatewayProvider)
-                                      .markRead(notice.id),
+                                Dismissible(
+                                  key: ValueKey(notice.id),
+                                  direction: DismissDirection.endToStart,
+                                  onDismissed: (_) => unawaited(
+                                    _apply(
+                                      () => ref
+                                          .read(notificationGatewayProvider)
+                                          .dismiss(notice.id),
+                                    ),
+                                  ),
+                                  background: Container(
+                                    alignment: Alignment.centerRight,
+                                    color: Hz.dangerWash,
+                                    padding: const EdgeInsets.only(right: 20),
+                                    child: const Icon(
+                                      Icons.delete_outline,
+                                      color: Hz.danger,
+                                    ),
+                                  ),
+                                  child: _NoticeTile(
+                                    notice: notice,
+                                    onMarkRead: () => unawaited(
+                                      _apply(
+                                        () => ref
+                                            .read(notificationGatewayProvider)
+                                            .markRead(notice.id),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ),
                             ],
                             if (live.isNotEmpty) ...[
                               const _Section('FOR YOU'),
@@ -424,15 +422,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                           child: Text(
                             homiziText(context, InboxCopy.safety),
-                          key: const Key('inbox-safety'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: Hz.muted,
+                            key: const Key('inbox-safety'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: Hz.muted,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
