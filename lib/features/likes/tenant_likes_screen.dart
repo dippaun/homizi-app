@@ -196,8 +196,8 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                   ],
                 ),
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 280),
+                  // No cross-fade: a dismissed banner must leave at once.
+                  child: KeyedSubtree(
                     child: switch (_segment) {
                       TenantLikeSegment.liked => _LikedPane(
                         key: const ValueKey('liked'),
