@@ -102,7 +102,7 @@ void main() {
       expect(find.text('Rohan M.'), findsWidgets);
       expect(find.text('Verified Host'), findsOneWidget);
       expect(find.byKey(const Key('listing-view-profile')), findsOneWidget);
-      expect(find.text('Why this matches?'), findsOneWidget);
+      expect(find.text('HOMIZI AI brief'), findsOneWidget);
       expect(find.byKey(const Key('listing-skip')), findsOneWidget);
       expect(find.byKey(const Key('listing-save')), findsOneWidget);
       expect(find.byKey(const Key('interested-button')), findsOneWidget);

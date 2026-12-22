@@ -1304,6 +1304,7 @@ class ListingHostRow extends ConsumerWidget {
       if (kind.isNotEmpty && kind != 'Host') kind,
       if (count != null && count > 0) '$count $listingsWord',
     ].join(' • ');
+    final business = engineShowsDetail(EngineDetail.hostBusinessDetails);
     return Column(
       key: const Key('listing-host'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1315,12 +1316,11 @@ class ListingHostRow extends ConsumerWidget {
               child: HostAvatar(
                 name: listing.hostDisplayName,
                 photoRef: listing.hostAvatarUrl,
-                radius: 24,
+                radius: 26,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              flex: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1331,23 +1331,19 @@ class ListingHostRow extends ConsumerWidget {
                           homiziText(context, listing.hostDisplayName),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
+                          style: Hz.display.copyWith(fontSize: 16.5),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      PosterKindBadge(kind: listingPosterKind(listing)),
+                      // Only a real status shows. There is no "pending"
+                      // record to read, so an unverified host shows none.
+                      if (verifiedHost) ...[
+                        const SizedBox(width: 6),
+                        const _VerifiedHostBadge(),
+                      ],
                     ],
                   ),
-                  // Only a real status shows. There is no "pending" record to
-                  // read, so an unverified host shows no badge.
-                  if (verifiedHost) ...[
-                    const SizedBox(height: 4),
-                    const _VerifiedHostBadge(),
-                  ],
+                  const SizedBox(height: 4),
+                  PosterKindBadge(kind: listingPosterKind(listing)),
                   if (meta.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -1355,53 +1351,55 @@ class ListingHostRow extends ConsumerWidget {
                       key: const Key('listing-host-meta'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: HomiziColors.muted),
+                      style: const TextStyle(fontSize: 13, color: Hz.muted),
+                    ),
+                  ],
+                  if (business && replyLabel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      homiziText(context, replyLabel!),
+                      key: const Key('owner-reply-badge'),
+                      style: const TextStyle(fontSize: 13, color: Hz.muted),
                     ),
                   ],
                 ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerRight,
-          child: OutlinedButton(
-            key: const Key('listing-view-profile'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: HomiziColors.ink,
-              backgroundColor: HomiziColors.white,
-              side: const BorderSide(color: HomiziColors.line),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              minimumSize: const Size(48, 40),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: () => openHostPublicProfile(context, listing),
-            child: Text(
-              homiziText(context, 'View Profile >'),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
+            const SizedBox(width: 8),
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+                side: const BorderSide(color: Hz.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const Key('listing-view-profile'),
+                onTap: () => openHostPublicProfile(context, listing),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Text(
+                    homiziText(context, 'Profile'),
+                    style: const TextStyle(
+                      color: Hz.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
-        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
-            listing.hostOccupation.isNotEmpty) ...[
-          const SizedBox(height: 8),
+        if (business && listing.hostOccupation.isNotEmpty) ...[
+          const SizedBox(height: 10),
           Text(
             homiziText(context, listing.hostOccupation),
-            style: const TextStyle(color: HomiziColors.inkSoft),
-          ),
-        ],
-        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
-            replyLabel != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, replyLabel!),
-            key: const Key('owner-reply-badge'),
-            style: const TextStyle(color: HomiziColors.inkSoft),
+            style: const TextStyle(fontSize: 13, color: Hz.muted),
           ),
         ],
       ],
@@ -1414,31 +1412,13 @@ class _VerifiedHostBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Tooltip(
       key: const Key('listing-verified-host'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: HomiziColors.success,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.verified, size: 14, color: HomiziColors.onSuccess),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              homiziText(context, 'Verified Host'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: HomiziColors.onSuccess,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-              ),
-            ),
-          ),
-        ],
+      message: homiziText(context, 'Verified Host'),
+      child: const Icon(
+        Icons.verified_user_outlined,
+        size: 17,
+        color: Hz.orange,
       ),
     );
   }
@@ -1471,11 +1451,11 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
     final fit = watchListingFit(ref, widget.listing.id);
     final factors = fit?.factors ?? const <FitFactor>[];
     return Material(
-      color: HomiziColors.white,
-      borderRadius: BorderRadius.circular(24),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: const Key('listing-why-match'),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         onTap: fit == null || !fit.hasScore
             ? null
             : () => showWhyThisMatch(context, fit),
@@ -1483,17 +1463,7 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
           label: widget.listing.title,
           child: Ink(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: HomiziColors.line),
-              boxShadow: const [
-                BoxShadow(
-                  color: HomiziColors.shadow,
-                  blurRadius: 16,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
+            decoration: Hz.card(),
             child: FadeTransition(
               opacity: CurvedAnimation(parent: _motion, curve: Curves.easeOut),
               child: Column(
@@ -1501,22 +1471,48 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
                 children: [
                   Row(
                     children: [
-                      ListingFitBadge(
-                        listingId: widget.listing.id,
-                        compact: false,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [Hz.orange, Hz.accent],
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.auto_awesome,
+                          size: 20,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          homiziText(context, 'Why this matches?'),
-                          style: const TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 20,
-                            height: 1.15,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homiziText(context, 'HOMIZI AI brief'),
+                              style: Hz.display.copyWith(fontSize: 17),
+                            ),
+                            Text(
+                              homiziText(
+                                context,
+                                "From the owner's listing and your sign-up answers",
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.3,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      const SizedBox(width: 8),
+                      ListingFitBadge(
+                        listingId: widget.listing.id,
+                        compact: false,
                       ),
                     ],
                   ),
@@ -1532,9 +1528,9 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
                     homiziText(context, fit?.summaryLine ?? ''),
                     key: const Key('why-match-summary'),
                     style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      color: HomiziColors.inkSoft,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                      height: 1.5,
+                      color: Hz.ink,
                     ),
                   ),
                 ],
