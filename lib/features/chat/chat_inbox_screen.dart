@@ -8,6 +8,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/chat/chat_fit.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
@@ -18,7 +19,6 @@ import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
-import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
@@ -474,11 +474,12 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
   ) {
     final mate = _roommateChat(row);
     final listingId = (row.listingId ?? '').trim();
-    final fit = mate && row.otherUserId != null
-        ? watchFlatmateFit(ref, row.otherUserId!)
-        : listingId.isNotEmpty
-        ? watchListingFit(ref, listingId)
-        : null;
+    // The same server fit as the thread header (ChatFitBadge).
+    final fit = watchChatFit(
+      ref,
+      otherUserId: row.otherUserId,
+      listingId: listingId,
+    );
     final scored = fit != null && fit.hasScore && (fit.score ?? 0) > 0;
     final reasons = [
       if (fit != null)

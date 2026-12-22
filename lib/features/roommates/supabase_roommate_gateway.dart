@@ -71,27 +71,22 @@ class SupabaseRoommateGateway implements RoommateGateway {
         add(_rowFromCard(card), fromServer: false);
       }
     }
-    final people = await Future.wait([
+    final people = [
       for (final row in rows)
         _withScore(row, serverScored.contains(row['user_id']?.toString())),
-    ]);
+    ];
     return _withPublicBios(people);
   }
 
-  Future<RoommateSeeker> _withScore(
-    Map<String, dynamic> row,
-    bool fromServer,
-  ) async {
+  RoommateSeeker _withScore(Map<String, dynamic> row, bool fromServer) {
     final seeker = _seeker(row);
     if (fromServer) {
       return seeker;
     }
-    try {
-      final score = await breakdown(seeker);
-      return seeker.copyWith(score: score.score);
-    } on Object {
-      return seeker.copyWith(score: 0);
-    }
+    // A same-city card the list function did not return has no server
+    // score here. The card, sheet and profile read flatmate_fit; the older
+    // compatibility breakdown is a different formula, so it is not used.
+    return seeker.copyWith(score: 0);
   }
 
   Future<Set<String>> _blockedIds(String userId) async {
@@ -215,9 +210,10 @@ class SupabaseRoommateGateway implements RoommateGateway {
       }
     }
     final people = await load(const RoommateQuery());
+    // Mutual means both said yes: they liked you and you liked them.
     return [
       for (final seeker in people)
-        if (seeker.likesYou || liked.contains(seeker.id)) seeker,
+        if (seeker.likesYou && liked.contains(seeker.id)) seeker,
     ];
   }
 
@@ -334,6 +330,7 @@ RoommateSeeker _seeker(Map<String, dynamic> row) {
     seekingRole: _text(row['seeking_role'], ''),
     score: _int(row['score']) ?? 0,
     bio: _text(row['public_bio'] ?? row['bio'] ?? row['about'], ''),
+    passedByMe: _flag(row['passed_by_me']),
     // "Profile complete" was worked out here from a flag. Only the saved
     // identity checks show now.
     trust: UserBadges(aadhaarVerified: aadhaar, faceVerified: face),

@@ -15,7 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const profilePromptQuestions = <String, String>{
   'sunday_at_home': 'A perfect Sunday at home looks like',
   'the_flatmate_i_am': 'The flatmate I am',
-  'what_i_do_differently': 'What I do differently',
+  'what_i_do_differently': 'House rule I live by',
 };
 
 class ProfilePhotoTile {

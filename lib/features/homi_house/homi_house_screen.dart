@@ -9,6 +9,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/homi_house/homi_house_extras.dart';
 import 'package:homizi/features/homi_house/homi_house_models.dart';
 import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
@@ -303,6 +304,23 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
         ],
         const SizedBox(height: 16),
         _People(house: house, me: me),
+        HomiRentRulesCard(
+          house: house,
+          owner: owner,
+          onSave: (day, remind, rules) => _run(
+            () => ref
+                .read(homiHouseRepositoryProvider)
+                .setDetails(
+                  house.id,
+                  rentDueDay: day,
+                  remind: remind,
+                  rules: rules,
+                ),
+            done: 'Rent and rules saved.',
+          ),
+        ),
+        if (member && house.joinCode != null)
+          HomiHouseChatCard(houseId: house.id, me: me),
         if (owner) ...[
           const SizedBox(height: 12),
           DecoratedBox(
