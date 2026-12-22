@@ -25,6 +25,9 @@ class PartnerDashboardScreen extends ConsumerWidget {
     // The briefs tile counts the same page the Tenant briefs list shows.
     final briefs = ref.watch(brokerBriefCountProvider).asData?.value;
     void listProperty() => context.push('${RoutePaths.postOwner}?broker=1');
+    // A new partner with nothing posted yet sees only the canvas empty desk
+    // (PartnerHomeEmpty): the title, then the empty page.
+    final fresh = listings != null && listings.isEmpty;
     return Scaffold(
       key: const Key('partner-dashboard'),
       backgroundColor: Colors.white,
@@ -65,9 +68,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (listings != null && listings.isEmpty)
-                  // A new partner with nothing posted yet: the canvas
-                  // empty desk.
+                if (fresh)
                   HzEmptyPage(
                     key: const Key('partner-empty'),
                     art: 'am_maid',
@@ -95,118 +96,120 @@ class PartnerDashboardScreen extends ConsumerWidget {
                     count: demand?.seekers,
                     onTap: () => context.go(RoutePaths.seekers),
                   ),
-                const SizedBox(height: 22),
-                Text(
-                  homiziText(context, 'Your work'),
-                  style: Hz.display.copyWith(fontSize: 19),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _WorkTile(
-                        tileKey: const Key('broker-tile-listings'),
-                        value: live == null ? null : '$live',
-                        unit: 'live',
-                        title: 'My listings',
-                        detail: 'Homes you post for owners',
-                        art: 'home_flat',
-                        // Real rows with Edit, Pause and Delete.
-                        onTap: () => context.push(RoutePaths.brokerListings),
+                if (!fresh) ...[
+                  const SizedBox(height: 22),
+                  Text(
+                    homiziText(context, 'Your work'),
+                    style: Hz.display.copyWith(fontSize: 19),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _WorkTile(
+                          tileKey: const Key('broker-tile-listings'),
+                          value: live == null ? null : '$live',
+                          unit: 'live',
+                          title: 'My listings',
+                          detail: 'Homes you post for owners',
+                          art: 'home_flat',
+                          // Real rows with Edit, Pause and Delete.
+                          onTap: () => context.push(RoutePaths.brokerListings),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _WorkTile(
-                        tileKey: const Key('broker-tile-leads'),
-                        title: 'Leads',
-                        detail: 'People who ask about a home',
-                        art: 'visit_common',
-                        onTap: () => context.push(RoutePaths.brokerLeads),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _WorkTile(
+                          tileKey: const Key('broker-tile-leads'),
+                          title: 'Leads',
+                          detail: 'People who ask about a home',
+                          art: 'visit_common',
+                          onTap: () => context.push(RoutePaths.brokerLeads),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _WorkTile(
-                        tileKey: const Key('broker-tile-seeker-briefs'),
-                        value: briefs == null ? null : '$briefs',
-                        unit: 'open',
-                        title: 'Seeker briefs',
-                        detail: 'Answer to win a deal',
-                        art: 'step_areas',
-                        onTap: () => context.push(RoutePaths.brokerBriefs),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _WorkTile(
+                          tileKey: const Key('broker-tile-seeker-briefs'),
+                          value: briefs == null ? null : '$briefs',
+                          unit: 'open',
+                          title: 'Seeker briefs',
+                          detail: 'Answer to win a deal',
+                          art: 'step_areas',
+                          onTap: () => context.push(RoutePaths.brokerBriefs),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _WorkTile(
-                        tileKey: const Key('partner-list-property'),
-                        value: '+',
-                        title: 'List a property',
-                        detail: 'Add a home you manage',
-                        art: 'step_photo',
-                        onTap: listProperty,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _WorkTile(
+                          tileKey: const Key('partner-list-property'),
+                          value: '+',
+                          title: 'List a property',
+                          detail: 'Add a home you manage',
+                          art: 'step_photo',
+                          onTap: listProperty,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _WorkTile(
-                  title: 'Visits',
-                  detail: 'Visits seekers asked for',
-                  art: 'visit_yes',
-                  onTap: () => context.push(RoutePaths.brokerVisits),
-                ),
-                const SizedBox(height: 18),
-                Material(
-                  color: const Color(0xFFF8F3EF),
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    key: const Key('broker-home-create-profile'),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _WorkTile(
+                    title: 'Visits',
+                    detail: 'Visits seekers asked for',
+                    art: 'visit_yes',
+                    onTap: () => context.push(RoutePaths.brokerVisits),
+                  ),
+                  const SizedBox(height: 18),
+                  Material(
+                    color: const Color(0xFFF8F3EF),
                     borderRadius: BorderRadius.circular(18),
-                    onTap: () => context.push(
-                      '${RoutePaths.registerPlan}?role=broker&after=profile',
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          const HzArt('broker_individual', size: 48),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  homiziText(context, 'Edit partner details'),
-                                  style: Hz.display.copyWith(
-                                    fontSize: 15,
-                                    letterSpacing: 0,
+                    child: InkWell(
+                      key: const Key('broker-home-create-profile'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => context.push(
+                        '${RoutePaths.registerPlan}?role=broker&after=profile',
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            const HzArt('broker_individual', size: 48),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    homiziText(context, 'Edit partner details'),
+                                    style: Hz.display.copyWith(
+                                      fontSize: 15,
+                                      letterSpacing: 0,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  homiziText(
-                                    context,
-                                    'Firm, areas and documents',
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Firm, areas and documents',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Hz.muted,
+                                    ),
                                   ),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: Hz.muted,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const Icon(Icons.chevron_right, color: Hz.muted),
-                        ],
+                            const Icon(Icons.chevron_right, color: Hz.muted),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
