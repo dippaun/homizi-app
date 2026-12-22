@@ -389,7 +389,8 @@ class _LiveTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final art = switch (notice.title) {
       'New posting in your area' => 'assets/images/choice/bhk_2.webp',
-      'New roommate in your area' => 'assets/images/choice/glass_flatmates.webp',
+      'New roommate in your area' =>
+        'assets/images/choice/glass_flatmates.webp',
       'New message' => 'assets/images/choice/scene_chat.webp',
       _ => 'assets/images/choice/who_couple.webp',
     };
