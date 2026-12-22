@@ -15,7 +15,9 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class BrokerListingsScreen extends ConsumerWidget {
   const BrokerListingsScreen({super.key});
@@ -24,43 +26,74 @@ class BrokerListingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(ownerListingsProvider);
     final count = listings.asData?.value.length;
-    return HandoffScaffold(
-      scaffoldKey: const Key('broker-listings-screen'),
-      bar: HandoffBar(
-        // The broker's Listings tab: no Back arrow.
-        title: count == null ? 'My listings' : 'My listings · $count',
-        trailing: TextButton(
-          key: const Key('broker-new-listing'),
-          onPressed: () => context.push('${RoutePaths.postOwner}?broker=1'),
-          child: const Text(
-            '+ Add',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              color: HomiziColors.accent,
+    return Scaffold(
+      key: const Key('broker-listings-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The broker's Listings tab: no Back arrow.
+            HzTitleBar(
+              plain: 'My',
+              italic: 'listings',
+              subtitle: count == null
+                  ? ''
+                  : count == 1
+                  ? '1 home'
+                  : '$count homes',
+              onBack: null,
+              trailing: HzIconButton(
+                buttonKey: const Key('broker-new-listing'),
+                icon: Icons.add,
+                label: 'Add a listing',
+                onPressed: () =>
+                    context.push('${RoutePaths.postOwner}?broker=1'),
+              ),
             ),
-          ),
+            Expanded(
+              child: listings.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stack) => _Message(
+                  text: error is OwnerFailure
+                      ? error.message
+                      : 'Listings did not load.',
+                  action: 'Try again',
+                  onAction: () => ref.invalidate(ownerListingsProvider),
+                ),
+                data: (rows) {
+                  if (rows.isEmpty) {
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                      children: [
+                        HzEmptyPage(
+                          key: const Key('broker-listings-empty'),
+                          art: 'home_flat',
+                          badge: 'Seekers searching now',
+                          title: 'No listings',
+                          italic: 'yet',
+                          body:
+                              'Homes you list for owners show up here. A draft stays private until you publish.',
+                          steps: const [
+                            ('step_rules', 'Add details', 'Rent, rooms, rules'),
+                            ('step_photo', 'Add photos', 'At least 5'),
+                            ('scene_verified', 'Go live', 'Meet tenants'),
+                          ],
+                          cta: 'New listing',
+                          onCta: () =>
+                              context.push('${RoutePaths.postOwner}?broker=1'),
+                          footnote: 'Only homes whose owner allowed you',
+                        ),
+                      ],
+                    );
+                  }
+                  return _BrokerListingTabs(rows: rows);
+                },
+              ),
+            ),
+          ],
         ),
-      ),
-      body: listings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => _Message(
-          text: error is OwnerFailure
-              ? error.message
-              : 'Listings did not load.',
-          action: 'Try again',
-          onAction: () => ref.invalidate(ownerListingsProvider),
-        ),
-        data: (rows) {
-          if (rows.isEmpty) {
-            return _Message(
-              text: 'No listings yet. A draft stays private until you publish.',
-              action: 'New listing',
-              onAction: () => context.push('${RoutePaths.postOwner}?broker=1'),
-            );
-          }
-          return _BrokerListingTabs(rows: rows);
-        },
       ),
     );
   }
@@ -121,30 +154,40 @@ class BrokerListingScreen extends ConsumerWidget {
           children: [
             _ListingSummary(listing: current),
             const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('broker-listing-edit'),
+            HzCta(
+              buttonKey: const Key('broker-listing-edit'),
+              label: 'Edit listing',
               onPressed: () =>
                   context.push('${RoutePaths.listingEditor}?id=${current.id}'),
-              child: Text(homiziText(context, 'Edit listing')),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              key: const Key('broker-listing-leads'),
-              onPressed: () => context.push(RoutePaths.brokerLeads),
-              child: Text(homiziText(context, 'Leads')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              key: const Key('broker-listing-visits'),
-              onPressed: () => context.push(RoutePaths.brokerVisits),
-              child: Text(homiziText(context, 'Visits')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              key: const Key('broker-listing-stats'),
-              onPressed: () =>
-                  context.push(RoutePaths.listingStats(current.id)),
-              child: Text(homiziText(context, 'Listing performance')),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: HzCardButton(
+                    buttonKey: const Key('broker-listing-leads'),
+                    label: 'Leads',
+                    onPressed: () => context.push(RoutePaths.brokerLeads),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: HzCardButton(
+                    buttonKey: const Key('broker-listing-visits'),
+                    label: 'Visits',
+                    onPressed: () => context.push(RoutePaths.brokerVisits),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: HzCardButton(
+                    buttonKey: const Key('broker-listing-stats'),
+                    label: 'Stats',
+                    onPressed: () =>
+                        context.push(RoutePaths.listingStats(current.id)),
+                  ),
+                ),
+              ],
             ),
             if (canDeleteDraft(current.status)) ...[
               const SizedBox(height: 8),
@@ -285,56 +328,74 @@ class _BrokerListingTabsState extends State<_BrokerListingTabs> {
       2 => rented,
       _ => live,
     };
-    String label(String name, int count) => count > 0 ? '$name · $count' : name;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
       children: [
-        HandoffTabs(
-          labels: [
-            label('Live', live.length),
-            label('Draft', drafts.length),
-            label('Rented', rented.length),
-          ],
-          index: _tab,
-          onChanged: (index) => setState(() => _tab = index),
+        HzSegments(
+          keyPrefix: 'broker-listings-tab',
+          labels: const ['Live', 'Draft', 'Rented'],
+          counts: [live.length, drafts.length, rented.length],
+          selected: _tab,
+          onSelected: (index) => setState(() => _tab = index),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         if (shown.isEmpty)
-          Text(
-            homiziText(context, 'Nothing in this tab yet.'),
-            style: handoffLabel,
-          )
+          const HzEmptyLine('Nothing in this tab yet.', art: 'home_flat')
         else
-          HandoffRowGroup(
-            children: [
-              for (var i = 0; i < shown.length; i++)
-                HandoffRow(
-                  rowKey: Key('broker-listing-card-${shown[i].id}'),
-                  title: shown[i].title,
-                  subtitle: [
-                    if (shown[i].place.trim().isNotEmpty &&
-                        shown[i].place.trim() != ',')
-                      shown[i].place.trim(),
-                    '${shown[i].views} views',
-                  ].join(' · '),
-                  divider: i != shown.length - 1,
-                  trailing: HandoffPill(
-                    label: ownerChipLabel(shown[i].chip),
-                    tone: shown[i].chip == 'live'
-                        ? HandoffTone.success
-                        : HandoffTone.caution,
+          for (final row in shown)
+            BrokerTapCard(
+              cardKey: Key('broker-listing-card-${row.id}'),
+              onTap: () => context.push(RoutePaths.brokerListing(row.id)),
+              child: Row(
+                children: [
+                  const HzArt('home_flat', size: 56),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          row.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Hz.display.copyWith(
+                            fontSize: 15,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                        Text(
+                          [
+                            formatInr(row.rentInr),
+                            if (row.place.trim().isNotEmpty &&
+                                row.place.trim() != ',')
+                              row.place.trim(),
+                            '${row.views} views',
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Hz.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        HzStatusPill(
+                          label: ownerChipLabel(row.chip),
+                          tone: row.chip == 'live'
+                              ? 'live'
+                              : row.chip == 'draft'
+                              ? 'wait'
+                              : 'off',
+                        ),
+                      ],
+                    ),
                   ),
-                  onTap: () =>
-                      context.push(RoutePaths.brokerListing(shown[i].id)),
-                ),
-            ],
-          ),
-        const SizedBox(height: 12),
-        const HandoffBanner(
-          text:
-              'List only homes whose owner has allowed you to. Keep their written permission; HOMIZI may ask to see it.',
-          tone: HandoffTone.success,
-          icon: Icons.verified_user_outlined,
+                ],
+              ),
+            ),
+        const SizedBox(height: 4),
+        const HzNote(
+          'List only homes whose owner has allowed you to. Keep their written permission; HOMIZI may ask to see it.',
         ),
       ],
     );
@@ -360,12 +421,9 @@ class _Message extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(homiziText(context, text), textAlign: TextAlign.center),
+            HzEmptyLine(text, art: 'home_flat'),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onAction,
-              child: Text(homiziText(context, action)),
-            ),
+            HzCta(label: action, onPressed: onAction),
           ],
         ),
       ),
