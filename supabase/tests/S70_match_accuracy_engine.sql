@@ -66,7 +66,7 @@ select u.who, h.k, f.score, f.band, f.misses_must, f.factors
   from (values ('s70_t1'), ('s70_thin'), ('s70_mate'), ('s70_share'), ('s70_late'), ('s70_nogen')) u(who)
   cross join s70_homes h
   cross join lateral private.flat_fit_as(tests.get_supabase_uid(u.who), array[h.id]) f;
-grant select on s70_fit to public;
+grant select on s70_fit, s70_homes to public;
 
 create or replace function pg_temp.credit(p_who text, p_k text, p_key text) returns numeric
 language sql as $$
