@@ -1084,96 +1084,66 @@ class RulesStep extends StatelessWidget {
           wizardAnchor(
             context,
             'suitable',
-            Text(homiziText(context, 'Suitable for')),
+            const _RuleTitle('Suitable for'),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in const [
-                ('bachelors', 'Bachelors'),
-                ('couple', 'Couple'),
-                ('married', 'Married'),
-              ])
-                FilterChip(
-                  key: Key('listing-suitable-${item.$1}'),
-                  label: Text(homiziText(context, item.$2)),
-                  selected: draft.suitableFor.contains(item.$1),
-                  onSelected: (_) => onSuitable(item.$1),
-                ),
+          _PickGrid(
+            keyPrefix: 'listing-suitable-',
+            items: const [
+              ('bachelors', 'Bachelors', 'who_single'),
+              ('couple', 'Couple', 'who_couple'),
+              ('married', 'Married', 'who_family'),
             ],
+            selected: draft.suitableFor.contains,
+            onTap: onSuitable,
           ),
           const SizedBox(height: 16),
-          Text(homiziText(context, 'Friendly tags')),
+          const _RuleTitle('Friendly tags'),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in const [
-                ('couple_friendly', 'Couple friendly'),
-                ('lgbtq_friendly', 'LGBTQ+ friendly'),
-              ])
-                FilterChip(
-                  key: Key('listing-tag-${item.$1}'),
-                  label: Text(homiziText(context, item.$2)),
-                  selected: draft.friendlyTags.contains(item.$1),
-                  onSelected: (_) => onFriendlyTag(item.$1),
-                ),
+          _PickGrid(
+            keyPrefix: 'listing-tag-',
+            items: const [
+              ('couple_friendly', 'Couple friendly', 'who_couple'),
+              ('lgbtq_friendly', 'LGBTQ+ friendly', 'who_friends'),
             ],
+            selected: draft.friendlyTags.contains,
+            onTap: onFriendlyTag,
           ),
           const SizedBox(height: 16),
           wizardAnchor(
             context,
             'gender',
-            Text(homiziText(context, 'Open for')),
+            const _RuleTitle('Open for'),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final item in const [
-                ('male', 'Male'),
-                ('female', 'Female'),
-                ('any', 'Any'),
-              ])
-                FilterChip(
-                  key: Key('listing-gender-${item.$1}'),
-                  label: Text(homiziText(context, item.$2)),
-                  selected: draft.genderPreference == item.$1,
-                  onSelected: (_) => onGender(item.$1),
-                ),
+          _PickGrid(
+            keyPrefix: 'listing-gender-',
+            items: const [
+              ('male', 'Male', 'live_men'),
+              ('female', 'Female', 'live_women'),
+              ('any', 'Any', 'live_any'),
             ],
+            selected: (value) => draft.genderPreference == value,
+            onTap: onGender,
           ),
         ],
         const SizedBox(height: 16),
         wizardAnchor(
           context,
           'occupation',
-          Text(homiziText(context, 'Preferred occupation')),
+          const _RuleTitle('Preferred occupation'),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in const [
-              ('working_professional', 'Working professional'),
-              ('student', 'Student'),
-              ('any', 'Any'),
-            ])
-              FilterChip(
-                key: Key('listing-occupation-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
-                selected: occupationChoices(
-                  draft.preferredOccupation,
-                ).contains(item.$1),
-                onSelected: (_) => onOccupation(
-                  toggleOccupation(draft.preferredOccupation, item.$1),
-                ),
-              ),
+        _PickGrid(
+          keyPrefix: 'listing-occupation-',
+          items: const [
+            ('working_professional', 'Working professional', 'job_working'),
+            ('student', 'Student', 'job_student'),
+            ('any', 'Any', 'live_any'),
           ],
+          selected: occupationChoices(draft.preferredOccupation).contains,
+          onTap: (value) =>
+              onOccupation(toggleOccupation(draft.preferredOccupation, value)),
         ),
       ],
     );
@@ -1951,6 +1921,68 @@ class YesNoField extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A rule group's title, like "Kitchen" or "Who can stay" on the canvas.
+class _RuleTitle extends StatelessWidget {
+  const _RuleTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      homiziText(context, text),
+      style: const TextStyle(
+        color: Hz.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+/// Two-column grid of canvas picture cards.
+class _PickGrid extends StatelessWidget {
+  const _PickGrid({
+    required this.keyPrefix,
+    required this.items,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String keyPrefix;
+
+  /// Value, label and art name.
+  final List<(String, String, String)> items;
+  final bool Function(String value) selected;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 10) / 2;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 12,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: width,
+                child: _YesNoCard(
+                  key: Key('$keyPrefix${item.$1}'),
+                  label: item.$2,
+                  art: item.$3,
+                  selected: selected(item.$1),
+                  onTap: () => onTap(item.$1),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
