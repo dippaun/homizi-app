@@ -425,13 +425,38 @@ class LocationStep extends StatelessWidget {
           wizardAnchor(
             context,
             'configuration',
-            _ListingMenu(
-              fieldKey: const Key('listing-configuration'),
-              label: 'Property configuration',
-              icon: Icons.meeting_room_outlined,
-              value: draft.configuration,
-              options: configurationOptions,
-              onChanged: onConfiguration,
+            Column(
+              key: const Key('listing-configuration'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _ChoiceLabel(icon: Icons.meeting_room_outlined, label: 'Size'),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final option in configurationOptions)
+                        SizedBox(
+                          width: 84,
+                          child: HzPictureChoice(
+                            key: Key('listing-configuration-${option.$1}'),
+                            art: switch (option.$1) {
+                              '1rk' => 'bhk_1rk',
+                              '1bhk' => 'bhk_1',
+                              '2bhk' => 'bhk_2',
+                              '3bhk' => 'bhk_3',
+                              _ => 'bhk_4',
+                            },
+                            title: option.$2,
+                            artSize: 56,
+                            selected: draft.configuration == option.$1,
+                            onTap: () => onConfiguration(option.$1),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
