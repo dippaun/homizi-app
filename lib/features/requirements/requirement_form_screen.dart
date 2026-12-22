@@ -847,7 +847,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('City and localities'),
+        const _StepHead('City and localities'),
         const SizedBox(height: 8),
         Text(
           homiziText(
@@ -889,7 +889,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('Monthly budget'),
+        const _StepHead('Monthly budget'),
         const SizedBox(height: 8),
         Text(homiziText(context, 'Rent you can pay, including a range.')),
         const SizedBox(height: 16),
@@ -930,7 +930,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('When you move'),
+        const _StepHead('When you move'),
         const SizedBox(height: 16),
         MergeSemantics(
           child: Column(
@@ -1201,7 +1201,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('Amenities'),
+        const _StepHead('Amenities'),
         const SizedBox(height: 8),
         Text(homiziText(context, 'Pick what the home should have.')),
         const SizedBox(height: 12),
@@ -1232,7 +1232,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('About you'),
+        const _StepHead('About you'),
         const SizedBox(height: 8),
         Text(
           homiziText(
@@ -1259,7 +1259,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('Who can find you'),
+        const _StepHead('Who can find you'),
         const SizedBox(height: 8),
         Text(
           homiziText(
@@ -1285,7 +1285,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('Flatmate fit'),
+        const _StepHead('Flatmate fit'),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Sleep schedule')),
         const SizedBox(height: 8),
@@ -1423,7 +1423,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepHead('Review'),
+        const _StepHead('Review'),
         const SizedBox(height: 12),
         Text(
           homiziText(
