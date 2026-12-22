@@ -6,12 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -321,51 +324,63 @@ class _BrokerBriefScreenState extends ConsumerState<BrokerBriefScreen> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
+    final header = HzBrokerTop(
+      plain: 'Requirement',
+      italic: 'brief',
+      sub: seeker == null
+          ? ''
+          : [
+              if (seeker.seekerKind == 'roommate') 'Flatmate' else 'Tenant',
+              if (seeker.city.trim().isNotEmpty) seeker.city.trim(),
+            ].join(' · '),
+      onBack: () => HomiziBackButton.leave(context),
+    );
     if (seeker == null) {
-      return BrokerPage(
+      return HzBrokerDetail(
         screenKey: const Key('broker-brief-screen'),
-        title: 'Requirement brief',
+        header: header,
+        bottom: HzCta(
+          buttonKey: const Key('broker-brief-home'),
+          label: 'Broker home',
+          onPressed: () => context.go(RoutePaths.home),
+        ),
         children: [
-          Text(homiziText(context, _error ?? 'This brief is not available.')),
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('broker-brief-home'),
-            onPressed: () => context.go(RoutePaths.home),
-            child: Text(homiziText(context, 'Broker home')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            child: HzEmptyLine(
+              _error ?? 'This brief is not available.',
+              art: 'step_rules',
+            ),
           ),
         ],
       );
     }
-    return BrokerPage(
+    return HzBrokerDetail(
       screenKey: const Key('broker-brief-screen'),
-      title: 'Requirement brief',
-      children: [
-        _BriefSummary(seeker: seeker),
-        if (seeker.aboutMe.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(homiziText(context, seeker.aboutMe)),
-        ],
-        const SizedBox(height: 20),
-        // Visits are asked for and agreed in the chat.
-        if (seeker.userId.isNotEmpty)
-          HzCta(
-            buttonKey: const Key('broker-brief-chat'),
-            label: 'Message',
-            onPressed: () => unawaited(
-              openProfileChat(
-                context,
-                ref,
-                otherUserId: seeker.userId,
-                name: seeker.displayName,
-                listingTitle: 'Requirement brief',
+      header: header,
+      // Visits are asked for and agreed in the chat.
+      bottom: seeker.userId.isEmpty
+          ? null
+          : HzCta(
+              buttonKey: const Key('broker-brief-chat'),
+              label: 'Message',
+              onPressed: () => unawaited(
+                openProfileChat(
+                  context,
+                  ref,
+                  otherUserId: seeker.userId,
+                  name: seeker.displayName,
+                  listingTitle: 'Requirement brief',
+                ),
               ),
             ),
-          ),
-      ],
+      children: [_BriefSummary(seeker: seeker)],
     );
   }
 }
 
+/// The brief on the canvas: the orange person card, "What they need" and
+/// the broker's home that fits.
 class _BriefSummary extends StatelessWidget {
   const _BriefSummary({required this.seeker});
 
@@ -374,43 +389,250 @@ class _BriefSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kind = seeker.seekerKind == 'roommate' ? 'Flatmate' : 'Tenant';
+    final percent = seeker.matchPercent;
+    final rooms = seeker.roomType.trim().isEmpty
+        ? ''
+        : joinRequirementLabels(
+            seeker.roomType.split(','),
+            requirementRoomTypeLabel,
+          );
+    final areas = seeker.localities.where((a) => a.trim().isNotEmpty).toList();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(context, seeker.displayName),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          homiziText(
-            context,
-            '$kind · ${seeker.city} · ${seeker.localities.join(', ')}',
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          padding: const EdgeInsets.all(18),
+          decoration: hzBrokerHot(),
+          child: Row(
+            children: [
+              HzBrokerFace(name: seeker.displayName, size: 76),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, seeker.displayName),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Hz.display.copyWith(
+                        fontSize: 20,
+                        color: Colors.white,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      homiziText(
+                        context,
+                        seeker.profession.trim().isEmpty
+                            ? kind
+                            : '${seeker.profession.trim()} · $kind',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xE0FFFFFF),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (percent != null) ...[
+                const SizedBox(width: 10),
+                HomiziWaterScore(percent: percent, size: 56),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          homiziText(
-            context,
-            [
-              '${formatInr(seeker.budgetMinInr)} – ${formatInr(seeker.budgetMaxInr)}',
-              if (seeker.matchPercent case final percent?) '$percent% match',
-            ].join(' · '),
+        const HzBrokerHead('What they need', note: 'From their brief'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Fact(
+                art: 'bhk_2',
+                label: 'Looking for',
+                value: rooms.isEmpty ? 'A home to rent' : rooms,
+                wide: true,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _Fact(
+                      art: 'step_areas',
+                      label: 'Areas',
+                      value: areas.isEmpty ? seeker.city : areas.join(', '),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Fact(
+                      art: 'fee_fixed',
+                      label: 'Budget',
+                      value:
+                          '${formatInr(seeker.budgetMinInr)} – ${formatInr(seeker.budgetMaxInr)}',
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        if (seeker.roomType.trim().isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            homiziText(
-              context,
-              joinRequirementLabels(
-                seeker.roomType.split(','),
-                requirementRoomTypeLabel,
+        if (seeker.aboutMe.trim().isNotEmpty) ...[
+          const HzBrokerHead('In their words'),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF4EEE9),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+                bottomRight: Radius.circular(20),
+                bottomLeft: Radius.circular(6),
+              ),
+            ),
+            child: Text(
+              homiziText(context, seeker.aboutMe.trim()),
+              style: const TextStyle(
+                fontSize: 14.5,
+                height: 1.5,
+                color: Hz.ink,
               ),
             ),
           ),
         ],
+        if (seeker.listingTitle.trim().isNotEmpty) ...[
+          const HzBrokerHead('Your homes that fit', note: '1 match'),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1AD63E12),
+                  blurRadius: 24,
+                  offset: Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 84,
+                  height: 70,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const RadialGradient(
+                      center: Alignment(-0.4, -0.6),
+                      radius: 0.9,
+                      colors: [Color(0xFFFFF1E8), Color(0xFFFBE3D4)],
+                    ),
+                  ),
+                  child: const HzArt('bhk_2', size: 62),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'BEST FIT'),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                          color: Hz.accent,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        homiziText(context, seeker.listingTitle.trim()),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.display.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (percent != null) ...[
+                  const SizedBox(width: 10),
+                  HomiziWaterScore(percent: percent, size: 46),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+/// `.ft2 div`: a picture, a small capital label and a bold value.
+class _Fact extends StatelessWidget {
+  const _Fact({
+    required this.art,
+    required this.label,
+    required this.value,
+    this.wide = false,
+  });
+
+  final String art;
+  final String label;
+  final String value;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: wide ? 0 : 6),
+          child: Text(
+            homiziText(context, label).toUpperCase(),
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: Color(0xFF7A8396),
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          homiziText(context, value),
+          style: Hz.display.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0,
+          ),
+        ),
+      ],
+    );
+    if (wide) {
+      return Row(
+        children: [
+          HzArt(art, size: 48),
+          const SizedBox(width: 12),
+          Expanded(child: text),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [HzArt(art), text],
     );
   }
 }
