@@ -2,27 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
-import 'package:homizi/features/home/home_kit.dart';
+import 'package:homizi/features/discovery/results_list_card.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/ranking/deck_rank.dart';
-import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/features/session/sign_in_source.dart';
-import 'package:homizi/features/shell/min_touch.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
-/// Search tab. The city, magnifier, and Filters sit in the app bar.
-/// Results show as a list of kit cards (B2); a List / Swipe switch opens
-/// the swipe deck for one home at a time.
+/// Search tab (canvas Results, ResultsEmpty and ResultsSwipe). Results open
+/// on the full-screen swipe deck; the List / Swipe switch shows the list of
+/// canvas cards under the place, the applied filters and the count.
 class SearchDeckScreen extends ConsumerStatefulWidget {
   const SearchDeckScreen({super.key});
 
@@ -34,128 +31,169 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
   // Results open on the full-screen swipe deck (Deep, 19 Dec 2026). The
   // List / Swipe switch on top changes to the list.
   bool _swipe = true;
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
-    final signedIn = ref.watch(signedInProvider);
     final located = ref.watch(locatedListingsProvider);
     final listings = homeSwipeListings(
       located,
       scores: watchListingOrder(ref, [for (final row in located) row.id]),
     );
-    // Same two empty states #250 used on Home. Liked, saved or skipped
-    // same-city homes leave the deck; other cities are never included.
+    // Liked, saved or skipped same-city homes leave the deck; other cities
+    // are never included.
     final seenAll = orderListingsByCity(
       ref.watch(discoveryProvider).listings,
       ref.watch(feedCityProvider),
     ).isNotEmpty;
     final empty = seenAll
-        ? EmptyState(
+        ? HzEmptyPage(
             key: const Key('search-deck-seen-all'),
-            title: 'You have seen every home in your city',
-            message:
+            art: 'glass_room',
+            badge: '0 new homes to see',
+            title: 'You have seen every',
+            italic: 'home',
+            body:
                 'Homes you liked or saved are in Likes. New homes in your city show up here with your match %.',
-            actionLabel: 'Open Likes',
-            onAction: () => context.go(RoutePaths.likes),
+            steps: const [
+              ('step_areas', 'Add areas', 'Nearby localities'),
+              ('paid_tenant', 'Raise budget', 'Small steps help'),
+              ('scene_chat', 'Save search', 'Get an alert'),
+            ],
+            cta: 'Open Likes',
+            onCta: () => context.go(RoutePaths.likes),
+            footnote: "We'll show new homes here with your match %",
           )
-        : const EmptyState(
-            key: Key('search-deck-empty-city'),
-            title: 'No homes in your city yet',
-            animation: HomiziAnim.emptyListings,
-            message:
-                'New homes in your city show up here with your match %. Post what you are looking for so owners and brokers can find you.',
+        : HzEmptyPage(
+            key: const Key('search-deck-empty-city'),
+            art: 'glass_room',
+            badge: '0 homes for these filters',
+            title: 'No homes',
+            italic: 'yet',
+            body:
+                "Nothing fits these filters today. Change one filter, or save this search and we'll tell you when one goes live.",
+            steps: const [
+              ('step_areas', 'Add areas', 'Nearby localities'),
+              ('paid_tenant', 'Raise budget', 'Small steps help'),
+              ('scene_chat', 'Save search', 'Get an alert'),
+            ],
+            cta: 'Edit filters',
+            ctaKey: const Key('search-empty-edit-filters'),
+            onCta: () => context.push(RoutePaths.searchStart),
+            footnote: "Can't find it? Post your brief to owners",
           );
     if (_swipe && listings.isNotEmpty) {
       return _fullScreenDeck(context, listings, empty);
     }
-    return Scaffold(
-      key: const Key('search-deck-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    if (listings.isEmpty) {
+      return Scaffold(
+        key: const Key('search-deck-screen'),
         backgroundColor: HomiziColors.white,
-        surfaceTintColor: HomiziColors.white,
-        elevation: 0,
-        titleSpacing: 12,
-        title: const _SearchHeader(),
-        actions: [if (signedIn) const _NotifyButton()],
-      ),
-      body: HomiziErrorBoundary(
-        child: Column(
-          children: [
-            const OfficialPostsStrip(
-              padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
-              max: 1,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      homiziText(
-                        context,
-                        listings.isEmpty
-                            ? 'No homes yet'
-                            : '${listings.length} homes for you',
-                      ),
-                      key: const Key('search-count'),
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 26,
-                        letterSpacing: -0.6,
-                        fontWeight: FontWeight.w800,
-                        color: HomiziColors.ink,
-                      ),
-                    ),
-                  ),
-                  _ModeSwitch(
-                    swipe: _swipe,
-                    onChanged: (v) => setState(() => _swipe = v),
-                  ),
-                ],
-              ),
-            ),
-            if (!_swipe)
-              Expanded(
-                child: listings.isEmpty
-                    ? empty
-                    : ListView.separated(
-                        key: const Key('search-list'),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-                        itemCount: listings.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 14),
-                        itemBuilder: (context, i) =>
-                            KitListingCard(listing: listings[i]),
-                      ),
-              )
-            else
-              Expanded(
-                child: FlatsSwipeDeck(
-                  listings: listings,
-                  returnPath: RoutePaths.explore,
-                  padding: EdgeInsets.zero,
-                  showHint: false,
-                  empty: empty,
-                  cardKey: const Key('search-deck-card'),
-                  surfaceKey: const Key('search-deck-surface'),
-                  hintKey: const Key('search-deck-hint'),
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
+            children: [
+              Text(
+                homiziText(context, 'Search results'),
+                key: const Key('search-count'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: Hz.ink,
                 ),
               ),
-          ],
+              const SizedBox(height: 16),
+              empty,
+            ],
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      key: const Key('search-deck-screen'),
+      backgroundColor: HomiziColors.white,
+      body: HomiziErrorBoundary(
+        child: SafeArea(
+          bottom: false,
+          child: CustomScrollView(
+            key: const Key('search-list'),
+            slivers: [
+              const SliverToBoxAdapter(child: _ResultsHeader()),
+              const SliverToBoxAdapter(
+                child: OfficialPostsStrip(
+                  padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  max: 1,
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: homiziText(
+                                  context,
+                                  '${listings.length} homes',
+                                ),
+                                style: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: Hz.ink,
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' ${homiziText(context, 'fit you')}',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Hz.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          key: const Key('search-count'),
+                        ),
+                      ),
+                      _ModeSwitch(
+                        swipe: _swipe,
+                        onChanged: (v) => setState(() => _swipe = v),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                sliver: SliverList.separated(
+                  itemCount: listings.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) =>
+                      ResultsListCard(listing: listings[i]),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   /// Swipe mode: one home fills the screen, edge to edge, with no buttons.
-  /// The city, the count and the List / Swipe switch float on top.
+  /// The place, the count and the List / Swipe switch float on top.
   Widget _fullScreenDeck(
     BuildContext context,
     List<Listing> listings,
     Widget empty,
   ) {
-    final city = ref.watch(feedCityProvider).trim();
+    final place = _placeLine(ref);
+    final at = (_index + 1).clamp(1, listings.length);
     return Scaffold(
       key: const Key('search-deck-screen'),
       backgroundColor: HomiziColors.ink,
@@ -169,23 +207,33 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
               padding: EdgeInsets.zero,
               showHint: false,
               fullScreen: true,
-              empty: empty,
+              empty: ColoredBox(
+                color: HomiziColors.white,
+                child: SafeArea(
+                  bottom: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 70, 20, 120),
+                    child: empty,
+                  ),
+                ),
+              ),
               cardKey: const Key('search-deck-card'),
               surfaceKey: const Key('search-deck-surface'),
               hintKey: const Key('search-deck-hint'),
+              onIndexChanged: (i) => setState(() => _index = i),
             ),
             const Positioned(
               left: 0,
               right: 0,
               top: 0,
-              height: 140,
+              height: 150,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x8C172033), Color(0x00172033)],
+                      colors: [Color(0x99172033), Color(0x00172033)],
                     ),
                   ),
                 ),
@@ -194,7 +242,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 14, 0),
+                padding: const EdgeInsets.fromLTRB(18, 22, 14, 0),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -203,15 +251,14 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            homiziText(
-                              context,
-                              city.isEmpty ? 'Homes for you' : 'Homes in $city',
-                            ),
+                            place.isEmpty
+                                ? homiziText(context, 'Homes for you')
+                                : place,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontFamily: 'PlusJakartaSans',
-                              fontSize: 16,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               color: HomiziColors.white,
                             ),
@@ -219,11 +266,12 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
                           Text(
                             homiziText(
                               context,
-                              '${listings.length} homes for you',
+                              '${listings.length} homes fit you · $at of ${listings.length}',
                             ),
                             key: const Key('search-count'),
                             style: const TextStyle(
                               fontSize: 12,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xD9FFFFFF),
                             ),
                           ),
@@ -246,61 +294,160 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
   }
 }
 
-class _NotifyButton extends ConsumerWidget {
-  const _NotifyButton();
+/// The place the person searches: the area from the filters, else the
+/// city Home uses.
+String _placeLine(WidgetRef ref) {
+  final filters = ref.watch(listingFilterProvider);
+  final locality = filters.locality?.trim() ?? '';
+  if (locality.isNotEmpty) {
+    return locality;
+  }
+  return ref.watch(feedCityProvider).trim();
+}
+
+/// Canvas Results header: back button, areas picture, the place in serif
+/// italic, the filters in one line, and the filter chips below.
+class _ResultsHeader extends ConsumerWidget {
+  const _ResultsHeader();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return IconButton(
-      key: const Key('search-deck-notifications'),
-      tooltip: homiziText(context, 'Notifications'),
-      style: minTouchIconStyle(),
-      onPressed: () => openAccountPath(
-        context,
-        ref.read(sessionProvider),
-        RoutePaths.notifications,
-      ),
-      icon: const Icon(Icons.notifications_outlined),
+    final place = _placeLine(ref);
+    final chips = appliedFilterChips(ref.watch(listingFilterProvider));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
+          child: Row(
+            children: [
+              HzBackButton(onPressed: () => context.go(RoutePaths.home)),
+              const SizedBox(width: 10),
+              const HzArt('step_areas', size: 34),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place.isEmpty
+                          ? homiziText(context, 'Homes for you')
+                          : place,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Fraunces',
+                        fontSize: 18,
+                        height: 1.2,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.ink,
+                      ),
+                    ),
+                    if (chips.isNotEmpty)
+                      Text(
+                        chips.take(3).map((c) => homiziText(context, c)).join(
+                          ' · ',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Hz.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const Key('deep-search'),
+                tooltip: homiziText(context, 'Deep search'),
+                onPressed: () => context.push(RoutePaths.deepSearch),
+                icon: const Icon(Icons.search, size: 21, color: Hz.ink),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              _FilterChip(
+                key: const Key('search-filters'),
+                label: chips.isEmpty
+                    ? homiziText(context, 'Filters')
+                    : '${homiziText(context, 'Filters')} · ${chips.length}',
+                icon: Icons.tune,
+                onTap: () => context.push(RoutePaths.searchStart),
+              ),
+              for (final chip in chips) ...[
+                const SizedBox(width: 8),
+                _FilterChip(
+                  label: homiziText(context, chip),
+                  on: true,
+                  onTap: () => context.push(RoutePaths.searchStart),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _SearchHeader extends ConsumerWidget {
-  const _SearchHeader();
+/// `.chip`: a white pill with a thin line, or dark ink when [on].
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.on = false,
+    super.key,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool on;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final city = ref.watch(feedCityProvider).trim();
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            homiziText(
-              context,
-              city.isEmpty ? 'Homes for you' : 'Homes in $city',
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
+  Widget build(BuildContext context) {
+    final fg = on ? HomiziColors.white : Hz.ink;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: on ? Hz.ink : HomiziColors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? Hz.ink : Hz.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: fg),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ],
           ),
         ),
-        IconButton(
-          key: const Key('deep-search'),
-          tooltip: homiziText(context, 'Deep search'),
-          onPressed: () => context.push(RoutePaths.deepSearch),
-          icon: const Icon(Icons.search, color: HomiziColors.ink),
-        ),
-        HandoffPill(
-          label: homiziText(context, 'Filters'),
-          icon: Icons.tune,
-          onTap: () => context.push(RoutePaths.searchStart),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -320,8 +467,9 @@ class _ModeSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget item(String label, bool value, Key key) {
+    Widget item(String label, IconData icon, bool value, Key key) {
       final on = swipe == value;
+      final fg = on ? Hz.ink : (dark ? HomiziColors.white : Hz.muted);
       return Semantics(
         button: true,
         selected: on,
@@ -330,31 +478,36 @@ class _ModeSwitch extends StatelessWidget {
           onTap: () => onChanged(value),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: on ? HomiziColors.white : null,
               borderRadius: BorderRadius.circular(9),
               boxShadow: on
                   ? const [
                       BoxShadow(
-                        color: HomiziColors.glassShadowSoft,
-                        blurRadius: 6,
-                        offset: Offset(0, 2),
+                        color: Color(0x14000000),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
                       ),
                     ]
                   : null,
             ),
-            child: Text(
-              homiziText(context, label),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                color: on
-                    ? HomiziColors.ink
-                    : (dark ? HomiziColors.white : HomiziColors.muted),
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: fg),
+                const SizedBox(width: 5),
+                Text(
+                  homiziText(context, label),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -364,14 +517,25 @@ class _ModeSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: dark ? const Color(0x8C172033) : HomiziColors.field,
+        color: dark ? const Color(0x8C172033) : const Color(0xFFF1ECE7),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          item('List', false, const Key('search-mode-list')),
-          item('Swipe', true, const Key('search-mode-swipe')),
+          item(
+            'List',
+            Icons.format_list_bulleted,
+            false,
+            const Key('search-mode-list'),
+          ),
+          const SizedBox(width: 2),
+          item(
+            'Swipe',
+            Icons.copy_outlined,
+            true,
+            const Key('search-mode-swipe'),
+          ),
         ],
       ),
     );

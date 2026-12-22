@@ -72,6 +72,7 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
     this.showHint = true,
     this.empty,
     this.fullScreen = false,
+    this.onIndexChanged,
     super.key,
   });
 
@@ -91,6 +92,9 @@ class FlatsSwipeDeck extends ConsumerStatefulWidget {
   /// saves for later. The match score shows as a ring in the top right,
   /// below the chrome the screen draws over the card.
   final bool fullScreen;
+
+  /// Called with the new card number after a card leaves the deck.
+  final ValueChanged<int>? onIndexChanged;
 
   @override
   ConsumerState<FlatsSwipeDeck> createState() => _FlatsSwipeDeckState();
@@ -587,6 +591,7 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
         _trackedId = null;
         _nearbyRows = null;
       });
+      widget.onIndexChanged?.call(nextIndex);
       _syncNearby();
       _warmUpcoming();
       WidgetsBinding.instance.addPostFrameCallback((_) {
