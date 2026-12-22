@@ -1523,7 +1523,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
             SafeArea(
               bottom: false,
               child: HzWizardHeader(
-                title: 'Post your property',
+                title: widget.pgMode ? 'Add a PG' : 'Post your property',
                 onBack: _listingBack,
                 backKey: const Key('post-property-back'),
                 onSaveDraft: _busy || _loading
