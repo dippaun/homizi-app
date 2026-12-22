@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -12,6 +13,7 @@ import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -29,6 +31,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
   var _loading = true;
   String? _error;
   String? _busyId;
+  Map<String, HostLeadExtra> _extras = const {};
 
   @override
   void initState() {
@@ -53,6 +56,15 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
         ];
         _loading = false;
       });
+      final client = supabaseClientOrNull();
+      if (client != null && _rows.isNotEmpty && !demoModeOn(ref)) {
+        final extras = await loadHostLeadExtras(client, [
+          for (final row in _rows) row.lead.id,
+        ]);
+        if (mounted && extras.isNotEmpty) {
+          setState(() => _extras = extras);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -183,6 +195,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                           for (final row in _rows) ...[
                             _VisitCard(
                               row: row,
+                              extra: _extras[row.lead.id],
                               busy: _busyId != null,
                               onChat: () => unawaited(_openChat(row)),
                               onReply: () => unawaited(_reply(row.lead.id)),
@@ -209,9 +222,13 @@ class _VisitCard extends StatelessWidget {
     required this.busy,
     required this.onChat,
     required this.onReply,
+    this.extra,
   });
 
   final HostLeadRow row;
+
+  /// Asked-for times, photo and shown age. Null before they load.
+  final HostLeadExtra? extra;
   final bool busy;
   final VoidCallback onChat;
   final VoidCallback onReply;
@@ -229,14 +246,19 @@ class _VisitCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const HzArt('live_any', size: 48),
+              if ((extra?.photoUrl ?? '').isNotEmpty)
+                HzRing(photo: extra!.photoUrl, name: lead.nameLabel, size: 48)
+              else
+                const HzArt('live_any', size: 48),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      homiziText(context, lead.nameLabel),
+                      extra?.age == null
+                          ? homiziText(context, lead.nameLabel)
+                          : '${homiziText(context, lead.nameLabel)}, ${extra!.age}',
                       style: Hz.display.copyWith(
                         fontSize: 16,
                         letterSpacing: 0,
@@ -294,6 +316,22 @@ class _VisitCard extends StatelessWidget {
                         homiziText(context, 'The home they asked about'),
                         style: const TextStyle(fontSize: 12, color: Hz.muted),
                       ),
+                      if (extra?.visitSlots.isNotEmpty ?? false)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            homiziText(
+                              context,
+                              'Asked for ${[for (final slot in extra!.visitSlots) leadVisitTimeLabel(slot)].join(' · ')}',
+                            ),
+                            key: Key('host-visit-${lead.id}-times'),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Hz.accent,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
