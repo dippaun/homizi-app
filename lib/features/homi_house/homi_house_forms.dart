@@ -500,6 +500,8 @@ class HomiHouseDoneScreen extends ConsumerWidget {
                       height: 1.45,
                     ),
                   ),
+                  if (joined && house != null)
+                    _JoinedCard(house: house, me: me),
                   if (code != null) ...[
                     const SizedBox(height: 18),
                     _CodeCard(code: code),
@@ -586,6 +588,167 @@ class HomiHouseDoneScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Canvas HouseJoined: your flatmates and your spot in the plan.
+class _JoinedCard extends StatelessWidget {
+  const _JoinedCard({required this.house, required this.me});
+
+  final HomiHouse house;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    final mates = [
+      for (final person in house.occupants)
+        if (person.userId != me) person,
+    ];
+    HomiRoom? room;
+    HomiBed? bed;
+    for (final r in house.rooms) {
+      for (final b in r.beds) {
+        if (me != null && b.occupant?.userId == me) {
+          room = r;
+          bed = b;
+        }
+      }
+    }
+    if (mates.isEmpty && bed == null) {
+      return const SizedBox.shrink();
+    }
+    final names = mates.map((m) => m.firstName).toList();
+    final who = names.length <= 1
+        ? names.join()
+        : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+    return Padding(
+      key: const Key('homi-joined-card'),
+      padding: const EdgeInsets.only(top: 18),
+      child: DecoratedBox(
+        decoration: Hz.card(),
+        child: Column(
+          children: [
+            if (mates.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 44.0 + 26 * (mates.take(3).length - 1),
+                      height: 44,
+                      child: Stack(
+                        children: [
+                          for (var i = 0; i < mates.take(3).length; i++)
+                            Positioned(
+                              left: 26.0 * i,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8EEF9),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Text(
+                                  _initials(mates[i].name),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF24408E),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            who,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Hz.display.copyWith(fontSize: 15),
+                          ),
+                          const Text(
+                            'Live here · your flatmates',
+                            style: TextStyle(fontSize: 12.5, color: Hz.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (mates.isNotEmpty && bed != null)
+              const Divider(
+                height: 1,
+                indent: 14,
+                endIndent: 14,
+                color: Color(0xFFF0EBE6),
+              ),
+            if (bed != null && room != null)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    const HzArt('home_room', size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${room.label} · Bed ${bed.position}',
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: Hz.ink,
+                            ),
+                          ),
+                          const Text(
+                            'Your spot in the plan',
+                            style: TextStyle(fontSize: 12.5, color: Hz.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 9),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE7F5EC),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: const Text(
+                        'Yours',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E6B3A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  return parts.take(2).map((p) => p[0].toUpperCase()).join();
 }
 
 const _fieldLabel = TextStyle(
