@@ -1911,28 +1911,135 @@ class YesNoField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final art = _yesNoArt(label);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: HomiziColors.logoOrange, size: 20),
-          const SizedBox(width: 8),
-          Expanded(child: Text(homiziText(context, label))),
-          IconChoiceChip(
-            key: Key(yesKey),
-            multi: false,
-            label: Text(homiziText(context, 'Yes')),
-            selected: value == true,
-            onSelected: (_) => onChanged(true),
+          Text(
+            homiziText(context, label),
+            style: const TextStyle(
+              color: Hz.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(width: 8),
-          IconChoiceChip(
-            key: Key(noKey),
-            multi: false,
-            label: Text(homiziText(context, 'No')),
-            selected: value == false,
-            onSelected: (_) => onChanged(false),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _YesNoCard(
+                  key: Key(yesKey),
+                  label: 'Yes',
+                  art: art?.$1,
+                  selected: value == true,
+                  onTap: () => onChanged(true),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _YesNoCard(
+                  key: Key(noKey),
+                  label: 'No',
+                  art: art?.$2,
+                  selected: value == false,
+                  onTap: () => onChanged(false),
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Canvas art for a yes/no house rule, or null when there is none.
+(String, String)? _yesNoArt(String label) {
+  final text = label.toLowerCase();
+  if (text.contains('pets')) return ('pets_ok', 'pets_none');
+  if (text.contains('smok')) return ('smoke_yes', 'smoke_no');
+  if (text.contains('non-veg')) return ('food_non_veg', 'food_veg');
+  if (text.contains('drink')) return ('drink_yes', 'drink_no');
+  if (text.contains('guest')) return ('guests_often', 'guests_rare');
+  if (text.contains('cook')) return ('cook_hired', 'cook_myself');
+  if (text.contains('maid')) return ('clean_help', 'clean_myself');
+  if (text.contains('meal')) return ('meal_three', 'meal_none');
+  return null;
+}
+
+/// WizardDetails rule card: art and name, orange wash and tick when picked.
+class _YesNoCard extends StatelessWidget {
+  const _YesNoCard({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.art,
+    super.key,
+  });
+
+  final String label;
+  final String? art;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: selected ? Hz.wash : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: selected ? const Color(0xFFF5B69C) : Hz.line,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Row(
+                  children: [
+                    if (art != null) ...[
+                      HzArt(art!, size: 36),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(
+                        homiziText(context, label),
+                        style: TextStyle(
+                          color: selected ? Hz.accent : Hz.ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (selected)
+            Positioned(
+              right: -6,
+              top: -6,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: const BoxDecoration(
+                  color: Hz.orange,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check, size: 13, color: Colors.white),
+              ),
+            ),
         ],
       ),
     );
