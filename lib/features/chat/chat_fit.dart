@@ -7,7 +7,8 @@ import 'package:homizi/features/roles/role_provider.dart';
 
 /// The one server fit for a chat, chosen exactly as [ChatFitBadge] chooses
 /// the thread header's score, so the inbox pill and the header never differ:
-/// - you host homes: the seeker's score on your home (`seeker_host_fit`);
+/// - you host homes: the seeker's score on the home the chat is about
+///   (`seeker_fit_by_home_for_host`), else on your best home;
 /// - a host or broker with no home in their city: nothing;
 /// - about a home: your `flat_fit` on it;
 /// - otherwise: your `flatmate_fit` with the person.
@@ -27,6 +28,19 @@ FitResult? watchChatFit(
     final asHost = host.asData?.value;
     if (asHost != null && !asHost.result.hasScore) {
       return null;
+    }
+    if (asHost != null && isUuid(listing) && listing != asHost.listingId) {
+      // A chat about another of your homes: that home's score.
+      final home = ref.watch(
+        seekerHomeFitProvider(seekerHomeFitKey(other, listing)),
+      );
+      if (home.isLoading) {
+        return null;
+      }
+      final fit = home.asData?.value;
+      if (fit != null) {
+        return fit.hasScore ? fit : null;
+      }
     }
     if (asHost != null && (listing.isEmpty || listing == asHost.listingId)) {
       return asHost.result;

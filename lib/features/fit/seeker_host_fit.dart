@@ -94,6 +94,67 @@ SeekerHostFit? seekerHostFitFromRows(
   return null;
 }
 
+/// The [seekerHomeFitProvider] key for a seeker and one of the viewer's homes.
+String seekerHomeFitKey(String userId, String listingId) =>
+    '${userId.trim()}|${listingId.trim()}';
+
+/// A seeker's score on ONE of the viewer's own homes (the home a chat is
+/// about), from `seeker_fit_by_home_for_host`: the same engine, gate and
+/// owner-safe factors as [seekerHostFitProvider], which only gives the best
+/// home. Null when that home is not the viewer's, is in another city, or the
+/// function is not on the database yet.
+final seekerHomeFitProvider = FutureProvider.family<FitResult?, String>((
+  ref,
+  key,
+) async {
+  ref.watch(fitEpochProvider);
+  final parts = key.split('|');
+  if (parts.length != 2 || !isUuid(parts[0]) || !isUuid(parts[1])) {
+    return null;
+  }
+  final config = ref.watch(appConfigProvider);
+  if (!config.connectsToSupabase ||
+      ref.watch(forceDemoModeProvider) ||
+      !ref.watch(signedInProvider)) {
+    return null;
+  }
+  try {
+    final raw = await Supabase.instance.client.rpc<dynamic>(
+      'seeker_fit_by_home_for_host',
+      params: {
+        'p_user_ids': [parts[0]],
+      },
+    );
+    return seekerHomeFitFromRows(
+      [
+        for (final row in raw is List ? raw : const <dynamic>[])
+          if (row is Map) row,
+      ],
+      userId: parts[0],
+      listingId: parts[1],
+    );
+  } on Object {
+    return null;
+  }
+});
+
+/// The row of [rows] (from `seeker_fit_by_home_for_host`) for [userId] on
+/// [listingId], or null.
+FitResult? seekerHomeFitFromRows(
+  Iterable<Map<dynamic, dynamic>> rows, {
+  required String userId,
+  required String listingId,
+}) {
+  for (final row in rows) {
+    if ('${row['user_id']}' == userId &&
+        '${row['listing_id']}' == listingId &&
+        row['score'] is num) {
+      return fitResultFromRow(row, kind: 'seeker');
+    }
+  }
+  return null;
+}
+
 /// The chat header score. For the owner of [listingId] it is the seeker's
 /// score on that home, the same number the seeker sees. Otherwise it is the
 /// viewer's own `flat_fit` (or `flatmate_fit` when there is no home).
@@ -121,6 +182,29 @@ class ChatFitBadge extends ConsumerWidget {
       // The viewer hosts homes, none in this seeker's city: no score, and no
       // 0% badge. The Tenant briefs card shows no percent either.
       return const SizedBox.shrink();
+    }
+    if (asHost != null && isUuid(listing) && listing != asHost.listingId) {
+      // A chat about another of the viewer's homes: that home's score.
+      final home = ref.watch(
+        seekerHomeFitProvider(seekerHomeFitKey(otherUserId, listing)),
+      );
+      if (home.isLoading) {
+        return const SizedBox.shrink();
+      }
+      final fit = home.asData?.value;
+      if (fit != null) {
+        if (!fit.hasScore) {
+          return const SizedBox.shrink();
+        }
+        return MatchBadge(
+          fit: fit,
+          ring: true,
+          badgeKey: badgeKey,
+          onTap: fit.factors.isEmpty
+              ? null
+              : () => showWhyThisMatch(context, fit),
+        );
+      }
     }
     if (asHost != null && (listing.isEmpty || listing == asHost.listingId)) {
       return MatchBadge(
