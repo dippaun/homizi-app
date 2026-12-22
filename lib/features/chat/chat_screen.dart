@@ -440,32 +440,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         if (safeTitle != null) ...[
                           HzListingStrip(
                             title: safeTitle,
-                            line: homiziText(
-                              context,
-                              connected
-                                  ? 'Number stays private until you both share'
-                                  : 'On this device until you sign in',
-                            ),
+                            line: homiziText(context, 'About this home'),
                             onTap: null,
                           ),
-                          const SizedBox(height: 12),
-                        ] else
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              homiziText(
-                                context,
-                                connected
-                                    ? 'Phone numbers and emails stay private in chat.'
-                                    : 'This chat stays on the device until you sign in.',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Hz.muted,
-                              ),
+                          const SizedBox(height: 10),
+                        ],
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            homiziText(
+                              context,
+                              connected
+                                  ? 'Messages arrive as they are sent. '
+                                        'Phone numbers and emails stay private.'
+                                  : 'This chat stays on the device until you '
+                                        'sign in. Phone numbers and emails are '
+                                        'still refused.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Hz.muted,
                             ),
                           ),
+                        ),
                         if (_note == ThreadCopy.contactRejected)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
