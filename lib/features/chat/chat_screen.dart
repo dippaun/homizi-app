@@ -491,7 +491,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                         const SizedBox(height: 10),
                         if (_thread.messages.isEmpty)
-                          HzEmptyLine(
+                          const HzEmptyLine(
                             'No messages yet. Say hello without a phone '
                             'number or an email address.',
                             art: 'scene_chat',
