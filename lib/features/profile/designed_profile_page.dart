@@ -725,7 +725,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         decoration: BoxDecoration(
                           color: HomiziColors.logoOrange,
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: HomiziColors.white, width: 2),
+                          border: Border.all(
+                            color: HomiziColors.white,
+                            width: 2,
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -776,8 +779,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           spacing: 8,
                           runSpacing: 6,
                           children: [
-                            for (final name in facts.roleNames)
-                              _rolePill(name),
+                            for (final name in facts.roleNames) _rolePill(name),
                           ],
                         ),
                       ),
@@ -812,9 +814,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           decoration: const BoxDecoration(
             color: HomiziColors.white,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(color: HomiziColors.shadow, blurRadius: 10),
-            ],
+            boxShadow: [BoxShadow(color: HomiziColors.shadow, blurRadius: 10)],
           ),
           child: Icon(icon, size: 19, color: HomiziColors.ink),
         ),
