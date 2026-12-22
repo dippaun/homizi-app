@@ -393,6 +393,44 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (widget.data.hostVerified ||
+                    widget.data.hostIdentityVerified)
+                  Container(
+                    key: const Key('property-verified-owner'),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1F7A4D),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.verified_user_outlined,
+                          size: 13,
+                          color: HomiziColors.white,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          homiziText(
+                            context,
+                            widget.data.hostRole.trim().isEmpty
+                                ? 'Verified owner'
+                                : 'Verified ${widget.data.hostRole.trim().toLowerCase()}',
+                          ),
+                          style: const TextStyle(
+                            color: HomiziColors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Text(
                   widget.data.title,
                   key: const Key('property-card-title'),
@@ -401,36 +439,51 @@ class _HomiziPropertyCardState extends State<HomiziPropertyCard> {
                   style: const TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     color: HomiziColors.white,
-                    fontSize: 23,
+                    fontSize: 26,
+                    height: 1.15,
+                    letterSpacing: -0.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.data.place,
-                  key: const Key('property-card-place'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: HomiziColors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: Color(0xE6FFFFFF),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        [
+                          widget.data.place,
+                          if (widget.data.commuteLabel != null)
+                            homiziText(context, widget.data.commuteLabel!),
+                        ].join(' · '),
+                        key: const Key('property-card-place'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xE6FFFFFF),
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  widget.data.rentLabel,
-                  key: const Key('property-card-rent'),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: HomiziColors.white,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                  ),
+                const SizedBox(height: 6),
+                _RentLine(
+                  label: widget.data.rentLabel,
+                  rentKey: const Key('property-card-rent'),
                 ),
                 if (widget.data.commuteLabel != null)
-                  Text(
-                    homiziText(context, widget.data.commuteLabel!),
-                    key: const Key('property-commute'),
-                    style: const TextStyle(color: HomiziColors.white),
+                  Offstage(
+                    child: Text(
+                      homiziText(context, widget.data.commuteLabel!),
+                      key: const Key('property-commute'),
+                    ),
                   ),
                 if (widget.data.cityNote != null)
                   Text(
@@ -566,8 +619,49 @@ class _SaveButton extends StatelessWidget {
   }
 }
 
-/// Pictures of what fits, after a two-line label. Uses the match reasons
-/// when they have pictures, and the home's own details otherwise.
+/// The big rent with a quiet "/month" after it, as the canvas.
+class _RentLine extends StatelessWidget {
+  const _RentLine({required this.label, required this.rentKey});
+
+  final String label;
+  final Key rentKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final cut = label.indexOf('/');
+    final amount = cut < 0 ? label.trim() : label.substring(0, cut).trim();
+    final per = cut < 0 ? '' : label.substring(cut).replaceAll(' ', '');
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: amount,
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (per.isNotEmpty)
+            TextSpan(
+              text: ' $per',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xD9FFFFFF),
+              ),
+            ),
+        ],
+      ),
+      key: rentKey,
+      semanticsLabel: label,
+      style: const TextStyle(color: HomiziColors.white),
+    );
+  }
+}
+
+/// "Matches you": ticked picture circles with a word under each, from the
+/// match reasons that have pictures, or the home's own details.
 class _MatchesRow extends StatelessWidget {
   const _MatchesRow({required this.data});
 
@@ -575,11 +669,13 @@ class _MatchesRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    List<String> pictures(Iterable<String> labels) {
-      final out = <String>[];
+    List<(String, String)> pictures(Iterable<String> labels) {
+      final out = <(String, String)>[];
       for (final label in labels) {
         final asset = choicePhotoAsset(label);
-        if (asset != null && !out.contains(asset)) out.add(asset);
+        if (asset != null && !out.any((row) => row.$1 == asset)) {
+          out.add((asset, label));
+        }
       }
       return out;
     }
@@ -594,39 +690,111 @@ class _MatchesRow extends StatelessWidget {
           ]);
     if (shown.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
         key: const Key('property-matches-row'),
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.only(right: 10),
-            margin: const EdgeInsets.only(right: 10),
-            decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: Color(0x4DFFFFFF))),
+            height: 1,
+            margin: const EdgeInsets.only(bottom: 12),
+            color: const Color(0x33FFFFFF),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: HomiziColors.logoOrange,
+              borderRadius: BorderRadius.circular(99),
             ),
-            child: Text(
-              homiziText(context, fits ? 'MATCHES\nYOU' : 'HIGHLIGHTS'),
-              style: const TextStyle(
-                fontSize: 10.5,
-                height: 1.25,
-                letterSpacing: 1,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFFFFB59A),
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: HomiziColors.white,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  homiziText(context, fits ? 'MATCHES YOU' : 'HIGHLIGHTS'),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w800,
+                    color: HomiziColors.white,
+                  ),
+                ),
+              ],
             ),
           ),
-          for (final asset in shown.take(4))
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: Image.asset(
-                asset,
-                width: 44,
-                height: 40,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => const SizedBox(width: 44),
-              ),
-            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final row in shown.take(5))
+                Expanded(
+                  child: Column(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0x1FFFFFFF),
+                              border: Border.all(
+                                color: const Color(0x4DFFFFFF),
+                              ),
+                            ),
+                            padding: const EdgeInsets.all(6),
+                            child: Image.asset(
+                              row.$1,
+                              fit: BoxFit.contain,
+                              excludeFromSemantics: true,
+                              errorBuilder: (_, _, _) => const SizedBox(),
+                            ),
+                          ),
+                          if (fits)
+                            Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                width: 17,
+                                height: 17,
+                                decoration: BoxDecoration(
+                                  color: HomiziColors.logoOrange,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: HomiziColors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  size: 11,
+                                  color: HomiziColors.white,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        homiziText(context, row.$2),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: HomiziColors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
