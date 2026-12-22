@@ -1,0 +1,27 @@
+# Throwaway: builds the web app on sample data (no database, demo sign-in)
+# so every screen can be photographed for the redesign. Never deployed.
+name: demo-web-shots
+
+on:
+  push:
+    branches: [claude/demo-web-shots]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.9"
+          cache: true
+      - run: flutter pub get
+      - run: |
+          echo '{"APP_ENV":"dev","DEMO_SKIP_LOGIN":"true","DEMO_LOGIN":"true"}' > /tmp/demo.json
+          flutter build web --release --base-href /homizi-demo/ --dart-define-from-file=/tmp/demo.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-web
+          path: build/web
+          retention-days: 3
