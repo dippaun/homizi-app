@@ -213,8 +213,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final premiumOn =
         premium != null && premium.status == 'active' && planName.isNotEmpty;
     final config = ref.watch(appConfigProvider);
-    final testMode =
-        !config.connectsToSupabase || config.razorpayTestCheckout;
+    final testMode = !config.connectsToSupabase || config.razorpayTestCheckout;
     Widget page(List<Widget> children) => Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -276,7 +275,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           cta: 'Find a home',
           ctaKey: const Key('payments-empty-find'),
           onCta: () => context.go(RoutePaths.explore),
-          footnote: testMode ? 'Payments in HOMIZI are demo only for now' : null,
+          footnote: testMode
+              ? 'Payments in HOMIZI are demo only for now'
+              : null,
         ),
       ]);
     }
@@ -519,10 +520,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         onPressed: _openReceipts,
         child: Text(
           homiziText(context, 'Rent receipt'),
-          style: const TextStyle(
-            color: Hz.accent,
-            fontWeight: FontWeight.w700,
-          ),
+          style: const TextStyle(color: Hz.accent, fontWeight: FontWeight.w700),
         ),
       ),
     ]);
