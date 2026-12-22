@@ -168,7 +168,11 @@ class _HomiziTaglineBannerState extends State<HomiziTaglineBanner>
                       'Find the best flat, flatmate, PG, room or villa.',
                     ),
                     excludeSemantics: true,
-                    child: _line(context),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topLeft,
+                      child: _line(context),
+                    ),
                   ),
                 ),
                 const Positioned(
