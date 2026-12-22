@@ -93,24 +93,30 @@ void main() {
     expect(find.byKey(const Key('pg-manage-no-rooms')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('pg-manage-add-room')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('pg-room-label')), 'Room 101');
     await tester.enterText(find.byKey(const Key('pg-room-rent')), '9000');
     await tester.ensureVisible(find.byKey(const Key('pg-room-save')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('pg-room-save')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('0 of 2 beds full'), findsOneWidget);
 
     final bed = (await gateway.rooms('pg1')).single.beds.first;
     await tester.tap(find.byKey(Key('pg-bed-${bed.id}')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('pg-allocate-name')), 'Ananya');
     await tester.ensureVisible(find.byKey(const Key('pg-allocate-save')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('pg-allocate-save')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('1 of 2 beds full'), findsOneWidget);
     expect(find.text('Rent for December 2026'), findsOneWidget);
