@@ -169,10 +169,7 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
                               ),
                               const Text(
                                 'Follows the flat size',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Hz.muted,
-                                ),
+                                style: TextStyle(fontSize: 12, color: Hz.muted),
                               ),
                             ],
                           ),
@@ -495,9 +492,7 @@ class HomiHouseDoneScreen extends ConsumerWidget {
                     ),
                   const SizedBox(height: 8),
                   Text(
-                    left
-                        ? 'Your bed opens up for someone new. $text'
-                        : text,
+                    left ? 'Your bed opens up for someone new. $text' : text,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Hz.muted,
@@ -547,8 +542,7 @@ class HomiHouseDoneScreen extends ConsumerWidget {
                     const _NextRow(
                       art: 'share_double',
                       title: 'Your bed is open again',
-                      line:
-                          'Your old flatmates can add someone new to it.',
+                      line: 'Your old flatmates can add someone new to it.',
                     ),
                     const SizedBox(height: 10),
                     _NextRow(
@@ -646,10 +640,7 @@ class _HouseField extends StatelessWidget {
         child,
         if (helper != null) ...[
           const SizedBox(height: 6),
-          Text(
-            helper!,
-            style: const TextStyle(fontSize: 12.5, color: Hz.ink),
-          ),
+          Text(helper!, style: const TextStyle(fontSize: 12.5, color: Hz.ink)),
         ],
       ],
     );
@@ -867,10 +858,7 @@ class _CodeCard extends StatelessWidget {
                 // found; the boxes above draw it.
                 Opacity(
                   opacity: 0,
-                  child: SelectableText(
-                    code,
-                    key: const Key('homi-done-code'),
-                  ),
+                  child: SelectableText(code, key: const Key('homi-done-code')),
                 ),
               ],
             ),
@@ -885,9 +873,9 @@ class _CodeCard extends StatelessWidget {
           TextButton.icon(
             onPressed: () {
               unawaited(Clipboard.setData(ClipboardData(text: code)));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Code copied.')),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Code copied.')));
             },
             style: TextButton.styleFrom(
               foregroundColor: Hz.ink,
@@ -986,10 +974,7 @@ class _NextRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: Hz.display.copyWith(fontSize: 14.5),
-                    ),
+                    Text(title, style: Hz.display.copyWith(fontSize: 14.5)),
                     Text(
                       line,
                       style: const TextStyle(fontSize: 12.5, color: Hz.muted),
