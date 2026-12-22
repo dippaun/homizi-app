@@ -353,8 +353,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     final backPct = (back * 100).round();
     final due = open.refundDueOn;
     // Saved on the server (reminder_set_at) or just set in this visit.
-    final reminded =
-        open.reminderSetAt != null || _reminded.contains(open.id);
+    final reminded = open.reminderSetAt != null || _reminded.contains(open.id);
     return [
       const SizedBox(height: 6),
       HzMoneyHero(
