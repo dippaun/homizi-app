@@ -231,14 +231,15 @@ select tests.create_supabase_user('s71_z', 's71_z@example.test', '+910000000721'
 delete from public.role_tenant where user_id = tests.get_supabase_uid('s71_z');
 update public.account_identity set gender = null, languages = '{}', date_of_birth = null, current_city = null
  where user_id = tests.get_supabase_uid('s71_z');
+-- food, smoking and sleep are multi-select text[] here (20261019103000).
 insert into public.roommate_profiles (user_id, discoverable, open_to_flatmates, city, localities,
   budget_min_inr, budget_max_inr, move_in_date, gender, food, smoking, sleep, languages)
 values (tests.get_supabase_uid('s71_z'), true, true, 'Pune', '{Baner}', 12000, 16000,
-  private.today_ist() + 20, 'woman', 'veg', 'never', 'night', '{hi}')
+  private.today_ist() + 20, 'woman', '{veg}', '{never}', '{night}', '{hi}')
 on conflict (user_id) do update set discoverable = true, open_to_flatmates = true, city = 'Pune',
   localities = '{Baner}', budget_min_inr = 12000, budget_max_inr = 16000,
-  move_in_date = private.today_ist() + 20, gender = 'woman', food = 'veg', smoking = 'never',
-  sleep = 'night', languages = '{hi}', social = null, wfh = null, guests = null, cleanliness = null,
+  move_in_date = private.today_ist() + 20, gender = 'woman', food = '{veg}', smoking = '{never}',
+  sleep = '{night}', languages = '{hi}', social = null, wfh = null, guests = null, cleanliness = null,
   pets = null, gender_preference = null, age = null;
 delete from public.role_tenant_flatmate_wants where user_id = tests.get_supabase_uid('s71_z');
 delete from public.match_preferences where user_id = tests.get_supabase_uid('s71_z');

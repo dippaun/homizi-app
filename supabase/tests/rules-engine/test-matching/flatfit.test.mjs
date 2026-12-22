@@ -28,8 +28,8 @@ await db.exec(fs.readFileSync(process.argv[2], 'utf8'));
 await db.exec(`alter table public.account_identity add column if not exists current_city text;
 create table if not exists public.roommate_profiles (user_id uuid primary key, discoverable boolean not null default false,
   open_to_flatmates boolean not null default false, city text not null default '', localities text[] not null default '{}',
-  budget_min_inr int, budget_max_inr int, move_in_date date, gender text, gender_preference text, food text, smoking text,
-  pets text, sleep text, cleanliness smallint, social text, wfh text, cooking text, guests text,
+  budget_min_inr int, budget_max_inr int, move_in_date date, gender text, gender_preference text, food text[], smoking text[],
+  pets text[], sleep text[], cleanliness smallint, social text[], wfh text, cooking text[], guests text[],
   languages text[] not null default '{}', age smallint);`);
 const fix = fs.readFileSync(process.argv[3], 'utf8');
 await db.exec(fix);
@@ -153,7 +153,7 @@ values ('${Y}', 'Pune', '{Baner}', 12000, 15000, private.today_ist() + 10, true)
 const Z = id('11');
 await db.exec(`insert into public.users values ('${Z}');
 insert into public.roommate_profiles (user_id, discoverable, open_to_flatmates, city, localities, budget_min_inr, budget_max_inr, move_in_date, gender, food, smoking, sleep, languages)
-values ('${Z}', true, true, 'Pune', '{Baner}', 12000, 16000, private.today_ist() + 20, 'woman', 'veg', 'never', 'night', '{hi}');`);
+values ('${Z}', true, true, 'Pune', '{Baner}', 12000, 16000, private.today_ist() + 20, 'woman', '{veg}', '{never}', '{night}', '{hi}');`);
 const sparse = Object.fromEntries((await q(`select * from public.flatmate_fit(array['${Y}','${Z}']::uuid[])`)).map((r) => [r.user_id, r]));
 // Y: budget, areas and move-in only, both ways -> 100, marked estimated
 assert.equal(sparse[Y].score, 100); assert.equal(sparse[Y].estimated, true); assert.equal(sparse[Y].band, 'great');

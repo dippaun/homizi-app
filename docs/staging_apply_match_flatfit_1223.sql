@@ -1,6 +1,6 @@
 -- HOMIZI staging: flatmate fit accuracy (23 Dec 2026)
 -- Paste into the staging SQL editor. Same as supabase/migrations/20261223140000_match_accuracy_flatfit.sql.
--- Needs 20261208100000 (engine), 20261219120000 and 20261223020000 already applied. Safe to run twice.
+-- Run after 20261223130000_match_accuracy_engine (it does not touch flat_fit, fit_result or deck_rank). Safe to run twice.
 
 -- =====================================================================
 -- HOMIZI · Flatmate fit accuracy (the match % is the USP)
@@ -127,6 +127,21 @@ set search_path = ''
 as $f$ select 3 $f$;
 revoke all on function private.mate_min_answered() from public, anon, authenticated;
 
+-- One answer from an older roommate_profiles column, which may be text or
+-- a multi-select text[] (20261019103000): the first value.
+create or replace function private.rp_one(p jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $f$
+  select case jsonb_typeof(p)
+           when 'array' then nullif(btrim(p ->> 0), '')
+           when 'string' then nullif(btrim(p #>> '{}'), '')
+         end
+$f$;
+revoke all on function private.rp_one(jsonb) from public, anon, authenticated;
+
 -- ── 3. One direction: a's wants against b's answers ─────────────────
 
 create or replace function private.mate_direction(a uuid, b uuid)
@@ -168,37 +183,37 @@ begin
     tb.user_id := b; tb.search_city := nullif(btrim(rb.city), '');
     tb.preferred_localities := rb.localities; tb.budget_min_inr := rb.budget_min_inr;
     tb.budget_max_inr := rb.budget_max_inr; tb.move_in_date := rb.move_in_date;
-    tb.pets := case rb.pets when 'has' then 'other' when 'none' then 'none' end;
+    tb.pets := case private.rp_one(to_jsonb(rb.pets)) when 'has' then 'other' when 'none' then 'none' end;
   end if;
   if la.user_id is null and ra.user_id is not null then
     la.user_id := ra.user_id;
-    la.food := case when ra.food in ('veg','eggetarian','non_veg') then ra.food end;
-    la.smoking := case ra.smoking when 'never' then 'no' when 'sometimes' then 'occasional'
+    la.food := case when private.rp_one(to_jsonb(ra.food)) in ('veg','eggetarian','non_veg') then private.rp_one(to_jsonb(ra.food)) end;
+    la.smoking := case private.rp_one(to_jsonb(ra.smoking)) when 'never' then 'no' when 'sometimes' then 'occasional'
                                   when 'regularly' then 'yes' end;
-    la.sleep_schedule := case ra.sleep when 'early' then 'early_riser' when 'night' then 'night_owl'
+    la.sleep_schedule := case private.rp_one(to_jsonb(ra.sleep)) when 'early' then 'early_riser' when 'night' then 'night_owl'
                                        when 'flexible' then 'flexible' end;
     la.cleanliness := case when ra.cleanliness between 1 and 5 then ra.cleanliness end;
-    la.guests := case ra.guests when 'rare' then 'rarely' when 'sometimes' then 'occasionally'
+    la.guests := case private.rp_one(to_jsonb(ra.guests)) when 'rare' then 'rarely' when 'sometimes' then 'occasionally'
                                 when 'often' then 'frequently' end;
     la.work_from_home := case ra.wfh when 'office' then 'never' when 'hybrid' then 'hybrid'
                                      when 'home' then 'always' end;
     -- roommate_profiles.social is the quiet / balanced / social home question
-    la.noise_level := case when ra.social in ('quiet','balanced','social') then ra.social end;
+    la.noise_level := case when private.rp_one(to_jsonb(ra.social)) in ('quiet','balanced','social') then private.rp_one(to_jsonb(ra.social)) end;
   end if;
   if lb.user_id is null and rb.user_id is not null then
     lb.user_id := rb.user_id;
-    lb.food := case when rb.food in ('veg','eggetarian','non_veg') then rb.food end;
-    lb.smoking := case rb.smoking when 'never' then 'no' when 'sometimes' then 'occasional'
+    lb.food := case when private.rp_one(to_jsonb(rb.food)) in ('veg','eggetarian','non_veg') then private.rp_one(to_jsonb(rb.food)) end;
+    lb.smoking := case private.rp_one(to_jsonb(rb.smoking)) when 'never' then 'no' when 'sometimes' then 'occasional'
                                   when 'regularly' then 'yes' end;
-    lb.sleep_schedule := case rb.sleep when 'early' then 'early_riser' when 'night' then 'night_owl'
+    lb.sleep_schedule := case private.rp_one(to_jsonb(rb.sleep)) when 'early' then 'early_riser' when 'night' then 'night_owl'
                                        when 'flexible' then 'flexible' end;
     lb.cleanliness := case when rb.cleanliness between 1 and 5 then rb.cleanliness end;
-    lb.guests := case rb.guests when 'rare' then 'rarely' when 'sometimes' then 'occasionally'
+    lb.guests := case private.rp_one(to_jsonb(rb.guests)) when 'rare' then 'rarely' when 'sometimes' then 'occasionally'
                                 when 'often' then 'frequently' end;
     lb.work_from_home := case rb.wfh when 'office' then 'never' when 'hybrid' then 'hybrid'
                                      when 'home' then 'always' end;
     -- roommate_profiles.social is the quiet / balanced / social home question
-    lb.noise_level := case when rb.social in ('quiet','balanced','social') then rb.social end;
+    lb.noise_level := case when private.rp_one(to_jsonb(rb.social)) in ('quiet','balanced','social') then private.rp_one(to_jsonb(rb.social)) end;
   end if;
   if ia.gender is null and ra.gender in ('woman','man') then ia.gender := ra.gender; end if;
   if ib.gender is null and rb.gender in ('woman','man') then ib.gender := rb.gender; end if;
