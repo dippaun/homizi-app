@@ -384,10 +384,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
         bottom: false,
         child: Column(
           children: [
-            _Header(
-              subtitle: _subtitle(context),
-              onBack: _back,
-            ),
+            _Header(subtitle: _subtitle(context), onBack: _back),
             Expanded(
               child: ListView(
                 key: Key('split-step-${_step.name}'),
@@ -612,7 +609,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
               buttonKey: const Key('split-people-minus'),
               tooltip: 'Fewer people',
               icon: Icons.remove_rounded,
-              onPressed: _people > 1 ? () => setState(() => _people -= 1) : null,
+              onPressed: _people > 1
+                  ? () => setState(() => _people -= 1)
+                  : null,
             ),
             SizedBox(
               width: 36,
@@ -739,10 +738,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
             const _Pic('db_bills', size: 44),
             const SizedBox(width: 10),
             Expanded(
-              child: _ReadBox(
-                label: 'Bills',
-                value: formatInr(_home.billsInr),
-              ),
+              child: _ReadBox(label: 'Bills', value: formatInr(_home.billsInr)),
             ),
           ],
         ],
@@ -1256,7 +1252,11 @@ class _Title extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             homiziText(context, line),
-            style: const TextStyle(fontSize: 13.5, height: 1.5, color: Hz.muted),
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: Hz.muted,
+            ),
           ),
         ],
       ],
@@ -2287,8 +2287,14 @@ class _HowItWorks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const points = <(String, String)>[
-      ('home_master_room', 'Considers room size (larger vs standard vs smaller).'),
-      ('am_balcony', 'Adds weight for an attached bathroom or private balcony.'),
+      (
+        'home_master_room',
+        'Considers room size (larger vs standard vs smaller).',
+      ),
+      (
+        'am_balcony',
+        'Adds weight for an attached bathroom or private balcony.',
+      ),
       ('glass_flatmates', 'Splits a room’s share between the people in it.'),
       ('paid_both', 'You can switch to an equal split or set a custom split.'),
       ('scene_chat', 'Everyone reviews and agrees before it is final.'),
