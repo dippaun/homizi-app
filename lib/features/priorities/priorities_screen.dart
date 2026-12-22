@@ -496,7 +496,8 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
     });
     if (_failed) {
       return _PriorityError(
-        message: 'Your saved priorities could not load. Check your '
+        message:
+            'Your saved priorities could not load. Check your '
             'connection and try again.',
         onRetry: () => unawaited(_load()),
       );
