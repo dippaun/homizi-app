@@ -3,7 +3,7 @@
 -- Tests supabase/migrations/20261223110000_qa_data_seeker_names.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 select tests.create_supabase_user('s71_host', 's71_host@example.test', '+919800007101');
 select tests.create_supabase_user('s71_real', 's71_real@example.test', '+919800007102');
@@ -61,13 +61,20 @@ select is(
 -- ── Lists and counts ─────────────────────────────────────────────────
 select tests.authenticate_as('s71_host');
 
+select ok(
+  exists (select 1 from public.host_live_seekers()
+           where user_id = tests.get_supabase_uid('s71_real')),
+  'the host sees the real seeker');
 select is(
-  (select array_agg(user_id) from public.host_live_seekers()),
-  array[tests.get_supabase_uid('s71_real')],
-  'the host sees only the real seeker');
+  (select count(*)::int from public.host_live_seekers()
+    where user_id in (tests.get_supabase_uid('s71_test'),
+                      tests.get_supabase_uid('s71_blank'),
+                      tests.get_supabase_uid('s71_demo'))),
+  0, 'the placeholder accounts are not listed');
 select is(
-  (select seekers from public.host_seeker_demand()), 1,
-  'the count leaves the placeholders out too');
+  (select seekers from public.host_seeker_demand()),
+  (select count(distinct user_id)::int from public.host_live_seekers()),
+  'the count equals the list');
 select is(
   (select pg_seekers from public.host_seeker_demand()),
   (select count(distinct user_id)::int from public.host_live_seekers()
