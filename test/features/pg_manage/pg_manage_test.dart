@@ -93,6 +93,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('pg-room-label')), 'Room 101');
     await tester.enterText(find.byKey(const Key('pg-room-rent')), '9000');
+    await tester.ensureVisible(find.byKey(const Key('pg-room-save')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('pg-room-save')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
@@ -102,6 +104,8 @@ void main() {
     await tester.tap(find.byKey(Key('pg-bed-${bed.id}')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('pg-allocate-name')), 'Ananya');
+    await tester.ensureVisible(find.byKey(const Key('pg-allocate-save')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('pg-allocate-save')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));

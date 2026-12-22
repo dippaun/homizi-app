@@ -550,7 +550,7 @@ class _AddRoomSheetState extends State<_AddRoomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         4,
@@ -656,7 +656,7 @@ class _AllocateSheetState extends State<_AllocateSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         4,
