@@ -1552,7 +1552,7 @@ class _StepHead extends StatelessWidget {
     };
     return Row(
       children: [
-        if (art != null) ...[HzArt(art, size: 44), const SizedBox(width: 12)],
+        if (art != null) ...[HzArt(art), const SizedBox(width: 12)],
         Expanded(
           child: Text(
             homiziText(context, title),

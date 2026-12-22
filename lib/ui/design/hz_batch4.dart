@@ -292,7 +292,7 @@ class HzPeachNote extends StatelessWidget {
       ),
       child: Row(
         children: [
-          HzArt(art, size: 44),
+          HzArt(art),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
