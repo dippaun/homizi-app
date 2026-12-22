@@ -222,7 +222,9 @@ class _KitHomeState extends ConsumerState<KitHome> {
           LayoutBuilder(
             builder: (context, constraints) {
               final full = constraints.maxWidth - 40;
-              final width = top.length == 1 ? full : (full - 50).clamp(240, 320);
+              final width = top.length == 1
+                  ? full
+                  : (full - 50).clamp(240, 320);
               return SingleChildScrollView(
                 key: const Key('home-kit-top'),
                 scrollDirection: Axis.horizontal,
@@ -677,10 +679,7 @@ class _TopPicks extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      homiziText(
-                        context,
-                        'Your top picks: ${_kindWord(kind)}',
-                      ),
+                      homiziText(context, 'Your top picks: ${_kindWord(kind)}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1108,10 +1107,7 @@ class KitListingCard extends ConsumerWidget {
                           listingCardPlaceLine(listing.locality, listing.city),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Hz.muted,
-                          ),
+                          style: const TextStyle(fontSize: 13, color: Hz.muted),
                         ),
                       ),
                       Text(
