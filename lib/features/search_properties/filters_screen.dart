@@ -254,8 +254,9 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
                             art: art,
                             label: label,
                             selected: type == t,
-                            onTap: () =>
-                                _edit(withHomeType(draft, type == t ? null : t)),
+                            onTap: () => _edit(
+                              withHomeType(draft, type == t ? null : t),
+                            ),
                           ),
                         ),
                     ],
