@@ -543,10 +543,10 @@ class _BedTile extends StatelessWidget {
         child: Column(
           children: [
             if (open)
-              Opacity(
+              const Opacity(
                 opacity: 0.35,
                 child: ColorFiltered(
-                  colorFilter: const ColorFilter.matrix([
+                  colorFilter: ColorFilter.matrix([
                     0.2126, 0.7152, 0.0722, 0, 0, //
                     0.2126, 0.7152, 0.0722, 0, 0, //
                     0.2126, 0.7152, 0.0722, 0, 0, //
