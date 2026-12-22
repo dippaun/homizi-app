@@ -33,6 +33,15 @@ abstract final class Hz {
     color: accent,
   );
 
+  /// Upright Fraunces, for names on profile pages.
+  static const serifName = TextStyle(
+    fontFamily: 'Fraunces',
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+    letterSpacing: -0.6,
+    color: ink,
+  );
+
   /// `.d`: Plus Jakarta Sans display.
   static const display = TextStyle(
     fontFamily: 'PlusJakartaSans',
