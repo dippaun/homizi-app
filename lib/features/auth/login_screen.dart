@@ -1222,11 +1222,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 8),
-          Text(
-            homiziText(
-              context,
-              phone ? 'Enter the 6-digit code' : 'Enter the email code',
+          const SignInPhoneArt(height: 150),
+          const SizedBox(height: 18),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: homiziText(
+                    context,
+                    phone ? 'Enter the 6-digit ' : 'Enter the email ',
+                  ),
+                ),
+                TextSpan(
+                  text: homiziText(context, 'code'),
+                  style: const TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: HomiziColors.primary,
+                  ),
+                ),
+              ],
             ),
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
