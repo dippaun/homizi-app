@@ -501,12 +501,15 @@ DepositTracker? _deposit(
     return null;
   }
   final due = row['refund_due_on'];
+  // Older databases have no reminder_set_at column: no reminder shows.
+  final reminded = row['reminder_set_at'];
   return DepositTracker(
     id: id,
     propertyLabel: label,
     depositPaidInr: _int(row['deposit_paid_inr']),
     refundDueOn: due == null ? null : _date(due),
     deductions: deductions[id] ?? const [],
+    reminderSetAt: reminded is String ? DateTime.tryParse(reminded) : null,
   );
 }
 
