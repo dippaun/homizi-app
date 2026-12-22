@@ -18,7 +18,7 @@ insert into s71_people values
   ('s71_host',  'Ojasvi Merrow'),
   ('s71_real',  'Tanvika Rell'),
   ('s71_test',  'test user'),
-  ('s71_blank', 'K'),
+  ('s71_blank', 'K.'),
   ('s71_demo',  'Fresh Demo');
 
 insert into public.account_identity (user_id, public_name, current_city)

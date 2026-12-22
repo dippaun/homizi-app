@@ -47,9 +47,7 @@ class PgPlan {
   int get beds => rooms * bedsPerRoom;
 
   /// Room names: Room 1, Room 2…
-  List<String> get roomLabels => [
-    for (var i = 1; i <= rooms; i++) 'Room $i',
-  ];
+  List<String> get roomLabels => [for (var i = 1; i <= rooms; i++) 'Room $i'];
 }
 
 /// Creates the planned rooms, each with its open beds, through the same
