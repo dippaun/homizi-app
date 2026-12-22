@@ -348,66 +348,82 @@ class _SeekerCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // QA 23 Dec 2026: the Message button and score squeezed the text into
+    // a narrow column of small grey lines. The text now has the full width
+    // in a darker, larger style; Message sits on its own row.
+    const line = TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFF4A4F5C));
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: Hz.card(),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HzRing(photo: seeker.photo, name: seeker.name, size: 52),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  seeker.name,
-                  key: Key('pg-seeker-${seeker.userId}'),
-                  style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
-                ),
-                if (seeker.age != null || seeker.detail.isNotEmpty)
-                  Text(
-                    homiziText(
-                      context,
-                      [
-                        if (seeker.age != null) '${seeker.age} years',
-                        if (seeker.detail.isNotEmpty) seeker.detail,
-                      ].join(' · '),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HzRing(photo: seeker.photo, name: seeker.name, size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      seeker.name,
+                      key: Key('pg-seeker-${seeker.userId}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Hz.display.copyWith(fontSize: 17, letterSpacing: 0),
                     ),
-                    key: Key('pg-seeker-detail-${seeker.userId}'),
-                    style: const TextStyle(fontSize: 12, color: Hz.muted),
-                  ),
-                Text(
-                  [
-                    seeker.looking,
-                    if (seeker.city.isNotEmpty) seeker.city,
-                  ].join(' · '),
-                  style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    if (seeker.age != null || seeker.detail.isNotEmpty)
+                      Text(
+                        homiziText(
+                          context,
+                          [
+                            if (seeker.age != null) '${seeker.age} years',
+                            if (seeker.detail.isNotEmpty) seeker.detail,
+                          ].join(' · '),
+                        ),
+                        key: Key('pg-seeker-detail-${seeker.userId}'),
+                        style: line,
+                      ),
+                    Text(
+                      [
+                        seeker.looking,
+                        if (seeker.city.isNotEmpty) seeker.city,
+                      ].join(' · '),
+                      style: line,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                HzFitPill(label: seeker.budget, art: 'fee_fixed'),
+              ),
+              if (seeker.score != null) ...[
+                const SizedBox(width: 8),
+                HomiziWaterScore(
+                  key: Key('pg-seeker-fit-${seeker.userId}'),
+                  percent: seeker.score,
+                  size: 44,
+                ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: 8),
-          if (seeker.score != null) ...[
-            HomiziWaterScore(
-              key: Key('pg-seeker-fit-${seeker.userId}'),
-              percent: seeker.score,
-              size: 44,
-            ),
-            const SizedBox(width: 8),
-          ],
-          HzCardButton(
-            buttonKey: Key('pg-seeker-message-${seeker.userId}'),
-            primary: true,
-            label: 'Message',
-            onPressed: () => openProfileChat(
-              context,
-              ref,
-              otherUserId: seeker.userId,
-              name: seeker.name,
-            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Flexible(child: HzFitPill(label: seeker.budget, art: 'fee_fixed')),
+              const Spacer(),
+              HzCardButton(
+                buttonKey: Key('pg-seeker-message-${seeker.userId}'),
+                primary: true,
+                label: 'Message',
+                onPressed: () => openProfileChat(
+                  context,
+                  ref,
+                  otherUserId: seeker.userId,
+                  name: seeker.name,
+                ),
+              ),
+            ],
           ),
         ],
       ),
