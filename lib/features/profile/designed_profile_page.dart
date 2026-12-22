@@ -249,44 +249,41 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                       Expanded(
                         child: ListView(
                           padding: EdgeInsets.fromLTRB(
-                            16,
+                            0,
                             widget.visitor ? 8 : 0,
-                            16,
+                            0,
                             110,
                           ),
                           children: [
-                            if (widget.visitor)
-                              _head(facts)
-                            else ...[
-                              // The hero runs edge to edge, as the canvas.
-                              OverflowBox(
-                                alignment: Alignment.topCenter,
-                                fit: OverflowBoxFit.deferToChild,
-                                minWidth: 0,
-                                maxWidth: double.infinity,
-                                child: Builder(
-                                  builder: (context) => SizedBox(
-                                    width: MediaQuery.sizeOf(
-                                      context,
-                                    ).width.clamp(0, 390).toDouble(),
-                                    child: _myHead(facts),
-                                  ),
-                                ),
+                            // Your own hero runs edge to edge, as the canvas.
+                            if (!widget.visitor) _myHead(facts),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
                               ),
-                              _myStats(facts),
-                              _strength(facts),
-                              _myMenu(facts),
-                            ],
-                            // Only seekers show up in people decks.
-                            if (!widget.visitor &&
-                                (facts.role.wire == 'tenant' ||
-                                    facts.role.wire.isEmpty))
-                              const ProfileQualityCard(),
-                            if (!widget.visitor) _tabs(),
-                            if (!widget.visitor && _edit)
-                              ..._editBody(facts)
-                            else
-                              ..._viewBody(facts),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (widget.visitor)
+                                    _head(facts)
+                                  else ...[
+                                    _myStats(facts),
+                                    _strength(facts),
+                                    _myMenu(facts),
+                                  ],
+                                  // Only seekers show up in people decks.
+                                  if (!widget.visitor &&
+                                      (facts.role.wire == 'tenant' ||
+                                          facts.role.wire.isEmpty))
+                                    const ProfileQualityCard(),
+                                  if (!widget.visitor) _tabs(),
+                                  if (!widget.visitor && _edit)
+                                    ..._editBody(facts)
+                                  else
+                                    ..._viewBody(facts),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -3919,7 +3916,6 @@ class _HabitTile extends StatelessWidget {
   }
 }
 
-const _peach = Color(0xFFFFB79C);
 
 class _StatTile {
   const _StatTile(this.id, this.picture, this.count, this.label, this.route);
