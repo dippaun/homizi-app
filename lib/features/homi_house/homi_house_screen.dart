@@ -311,7 +311,7 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  const HzArt('glass_flatmates', size: 44),
+                  const HzArt('glass_flatmates'),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
