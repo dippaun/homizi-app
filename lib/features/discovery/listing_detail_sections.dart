@@ -38,6 +38,7 @@ import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Company and office place on one line. A company that repeats the place
@@ -213,10 +214,7 @@ class ListingTitleBlock extends ConsumerWidget {
         Expanded(
           child: Text(
             homiziText(context, listing.title),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-            ),
+            style: Hz.serifName.copyWith(fontSize: 28, height: 1.15),
           ),
         ),
         // The owner sees no fit % on their own home.
@@ -241,8 +239,8 @@ class ListingPlaceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.location_on, color: HomiziColors.logoOrange, size: 18),
-        const SizedBox(width: 4),
+        const Icon(Icons.location_on_outlined, color: Hz.muted, size: 16),
+        const SizedBox(width: 5),
         Expanded(
           child: Text(
             homiziText(
@@ -251,8 +249,9 @@ class ListingPlaceRow extends StatelessWidget {
             ),
             key: const Key('listing-detail-place'),
             style: const TextStyle(
-              color: HomiziColors.inkSoft,
-              fontWeight: FontWeight.w600,
+              color: Hz.muted,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

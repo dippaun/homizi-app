@@ -44,6 +44,7 @@ import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
+import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -428,45 +429,77 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Wrap(
-                        spacing: 6,
+                        spacing: 8,
                         runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (badges.verified)
-                            VerifiedBadge(
-                              label: homiziText(context, 'Verified'),
-                              showCheck: true,
+                          if (badges.verified || badges.hostVerified)
+                            Container(
+                              key: const Key('listing-verified-owner'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE6F4EC),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.verified_user_outlined,
+                                    size: 13,
+                                    color: Color(0xFF16794A),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    homiziText(context, 'Verified owner'),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF16794A),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           if (badges.verifiedListing)
-                            const VerifiedBadge(
-                              label: 'Verified listing',
-                              showCheck: true,
+                            Text(
+                              homiziText(context, 'Verified listing'),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Hz.muted,
+                              ),
                             ),
-                          VerifiedBadge(
-                            label: badges.photosVerified
-                                ? 'Photos verified'
-                                : 'Photos declared',
-                            showCheck: badges.photosVerified,
+                          Text(
+                            [
+                              homiziText(
+                                context,
+                                badges.photosVerified
+                                    ? 'Photos verified'
+                                    : 'Photos declared',
+                              ),
+                              if (listing.depositInr > 0)
+                                '${formatInr(listing.depositInr)} deposit',
+                            ].join(' · '),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Hz.muted,
+                            ),
                           ),
-                          VerifiedBadge(label: listing.hostKind),
                         ],
                       ),
                       const SizedBox(height: 8),
                       ListingTitleBlock(listing: listing),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       ListingPlaceRow(listing: listing),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 14),
+                      _ListingStats(listing: listing),
+                      const SizedBox(height: 14),
                       ListingPriceBlock(listing: listing),
-                      if (listing.depositInr > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            homiziText(
-                              context,
-                              'Deposit ${formatInr(listing.depositInr)}',
-                            ),
-                            style: handoffLabel,
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -783,6 +816,67 @@ class _GlassSection extends StatelessWidget {
       blur: 22,
       padding: padding,
       child: SizedBox(width: double.infinity, child: child),
+    );
+  }
+}
+
+/// Four facts with pictures under the title, as the canvas: bedrooms,
+/// bathrooms or occupancy, size, furnishing. Only what the listing has.
+class _ListingStats extends StatelessWidget {
+  const _ListingStats({required this.listing});
+
+  final Listing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    final bhk = listing.bedrooms.clamp(1, 4);
+    final furnishing = listing.furnishing.trim();
+    final items = <(String, String, String)>[
+      if (listing.bedroomsGiven && listing.bedrooms > 0)
+        ('bhk_$bhk', '${listing.bedrooms}', 'Bedrooms'),
+      if (listing.occupancyMax > 0)
+        ('who_friends', '${listing.occupancyMax}', 'People'),
+      if ((listing.areaSqft ?? 0) > 0)
+        ('glass_2bhk', '${listing.areaSqft}', 'sq ft'),
+      if (furnishing.isNotEmpty)
+        (
+          furnishing.startsWith('semi')
+              ? 'semi_furnished'
+              : furnishing.startsWith('un')
+              ? 'unfurnished'
+              : 'furnished',
+          furnishing.startsWith('semi')
+              ? 'Semi'
+              : furnishing.startsWith('un')
+              ? 'No'
+              : 'Full',
+          'Furnished',
+        ),
+    ];
+    if (items.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Row(
+      key: const Key('listing-stats'),
+      children: [
+        for (final item in items.take(4))
+          Expanded(
+            child: Column(
+              children: [
+                HzArt(item.$1, size: 46),
+                const SizedBox(height: 4),
+                Text(
+                  item.$2,
+                  style: Hz.display.copyWith(fontSize: 16),
+                ),
+                Text(
+                  homiziText(context, item.$3),
+                  style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
