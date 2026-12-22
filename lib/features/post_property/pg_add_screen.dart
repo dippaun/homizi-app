@@ -19,6 +19,7 @@ import 'package:homizi/features/post_property/pg_listing.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_desk.dart';
 import 'package:homizi/ui/design/hz_final_pgadd.dart';
+import 'package:homizi/ui/design/hz_listing_data.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
 /// "Add another PG" on the canvas: one page with the PG's name, area,
@@ -45,6 +46,8 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
 
   var _gender = '';
   bool? _meals;
+  int? _rooms;
+  int? _bedsPerRoom;
   final _amenities = <String>{};
   var _busy = false;
   String? _error;
@@ -121,6 +124,8 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
     triplePrice: _triple.text.trim(),
     meals: _meals,
     gender: _gender,
+    rooms: _rooms,
+    bedsPerRoom: _bedsPerRoom,
   );
 
   ListingDraft _draft() {
@@ -226,11 +231,33 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
       for (final item in _genders)
         if (item.$1 == _gender) homiziText(context, item.$4),
     ];
+    final rooms = _rooms;
+    final beds = _bedsPerRoom;
+    if (rooms != null) {
+      parts.add('$rooms ${homiziText(context, rooms == 1 ? 'room' : 'rooms')}');
+    }
+    if (rooms != null && beds != null) {
+      final total = rooms * beds;
+      parts.add('$total ${homiziText(context, total == 1 ? 'bed' : 'beds')}');
+    }
     final lowest = lowestPgSharingRent(_details.encode());
     if (lowest != null) {
       parts.add('${homiziText(context, 'From')} ₹$lowest');
     }
     return parts.join(' · ');
+  }
+
+  /// "6 rooms and 18 beds are set up. " when the owner gave both.
+  String _sizeLine() {
+    final rooms = _rooms;
+    final beds = _bedsPerRoom;
+    if (rooms == null || beds == null) {
+      return '';
+    }
+    return '$rooms ${homiziText(context, rooms == 1 ? 'room' : 'rooms')} '
+        '${homiziText(context, 'and')} ${rooms * beds} '
+        '${homiziText(context, rooms * beds == 1 ? 'bed' : 'beds')} '
+        '${homiziText(context, 'are set up.')} ';
   }
 
   String _previewFootnote() {
@@ -405,6 +432,37 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
               ),
             ),
             _section(
+              'Size',
+              Container(
+                key: const Key('pg-add-size'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                decoration: Hz.card(),
+                child: Column(
+                  children: [
+                    HzCountStepper(
+                      keyPrefix: 'pg-add-rooms',
+                      label: 'Rooms',
+                      value: _rooms,
+                      max: 500,
+                      onChanged: (value) => setState(() => _rooms = value),
+                    ),
+                    HzCountStepper(
+                      keyPrefix: 'pg-add-beds',
+                      label: 'Beds per room',
+                      value: _bedsPerRoom,
+                      max: 12,
+                      start: 2,
+                      onChanged: (value) =>
+                          setState(() => _bedsPerRoom = value),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _section(
               'Sharing and price',
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -556,7 +614,7 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 280),
                 child: Text(
-                  '${homiziText(context, 'Saved as a draft in')} $area. '
+                  '${_sizeLine()}${homiziText(context, 'Saved as a draft in')} $area. '
                   '${homiziText(context, 'Add photos so seekers can find it.')}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 14, color: Hz.muted),

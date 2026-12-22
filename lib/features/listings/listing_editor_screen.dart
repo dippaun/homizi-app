@@ -1873,6 +1873,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                       (current) =>
                                           current.copyWith(wcType: value),
                                     ),
+                                    onBathrooms: draft.listingIntent == 'pg'
+                                        ? null
+                                        : (value) => _set(
+                                            (current) => current.copyWith(
+                                              bathroomsText: value,
+                                            ),
+                                          ),
                                     onWater: (value) => _set(
                                       (current) =>
                                           current.copyWith(waterSupply: value),

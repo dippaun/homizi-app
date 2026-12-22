@@ -47,6 +47,7 @@ Map<String, Object?> listingDraftToJson(ListingDraft draft) => {
   'parkingKind': draft.parkingKind,
   'propertyAgeText': draft.propertyAgeText,
   'wcType': draft.wcType,
+  'bathroomsText': draft.bathroomsText,
   'waterSupply': draft.waterSupply,
   'waterHours': draft.waterHours,
   'inFlatAmenities': draft.inFlatAmenities,
@@ -157,6 +158,9 @@ ListingDraft listingDraftFromJson(Map<String, Object?> j) => ListingDraft(
       ? j['propertyAgeText'] as String
       : '',
   wcType: j['wcType'] is String ? j['wcType'] as String : '',
+  bathroomsText: j['bathroomsText'] is String
+      ? j['bathroomsText'] as String
+      : '',
   waterSupply: j['waterSupply'] is String ? j['waterSupply'] as String : '',
   waterHours: j['waterHours'] is String ? j['waterHours'] as String : '',
   inFlatAmenities: [

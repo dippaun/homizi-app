@@ -176,6 +176,10 @@ String listingAboutTitle(Listing listing) {
 }
 
 String listingBathsValue(Listing listing) {
+  final count = listing.bathrooms;
+  if (count != null && count > 0) {
+    return '$count';
+  }
   final bath = listing.bathroom.trim().toLowerCase();
   switch (bath) {
     case 'attached':
