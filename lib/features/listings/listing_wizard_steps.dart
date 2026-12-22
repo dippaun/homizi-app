@@ -19,6 +19,7 @@ import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/listings/room_share_offer.dart';
 import 'package:homizi/features/nearby/nearby_icons.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 OutlineInputBorder _fieldBorder(Color color, [double width = 1.5]) {
@@ -481,13 +482,32 @@ class LocationStep extends StatelessWidget {
           wizardAnchor(
             context,
             'configuration',
-            _ListingMenu(
-              fieldKey: const Key('listing-configuration'),
-              label: 'Property configuration',
-              icon: Icons.meeting_room_outlined,
-              value: draft.configuration,
-              options: configurationOptions,
-              onChanged: onConfiguration,
+            Column(
+              key: const Key('listing-configuration'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const HzFormLabel('Size'),
+                HzPickGrid(
+                  children: [
+                    for (final (value, label) in configurationOptions)
+                      HzPickTile(
+                        key: Key('listing-configuration-$value'),
+                        art: switch (value) {
+                          '1rk' => 'bhk_1rk',
+                          '1bhk' => 'bhk_1',
+                          '2bhk' => 'bhk_2',
+                          '3bhk' => 'bhk_3',
+                          _ => 'bhk_4',
+                        },
+                        artSize: 52,
+                        label: label,
+                        underline: true,
+                        selected: draft.configuration == value,
+                        onTap: () => onConfiguration(value),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -833,53 +853,46 @@ class LivingStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        wizardAnchor(
-          context,
-          'furnishing',
-          const _ChoiceLabel(icon: Icons.chair_outlined, label: 'Furnishing'),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        wizardAnchor(context, 'furnishing', const HzFormLabel('Furnishing')),
+        HzPickGrid(
           children: [
             for (final item in const [
-              ('furnished', 'Furnished'),
-              ('semi_furnished', 'Semi-furnished'),
-              ('unfurnished', 'Non-furnished'),
+              ('furnished', 'Furnished', 'furnished'),
+              ('semi_furnished', 'Semi', 'semi_furnished'),
+              ('unfurnished', 'Empty', 'unfurnished'),
             ])
-              FilterChip(
+              HzPickTile(
                 key: Key('listing-furnishing-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
+                art: item.$3,
+                artSize: 56,
+                label: item.$2,
+                underline: true,
                 selected: furnishingPicked && draft.furnishing == item.$1,
-                onSelected: (_) => onFurnishing(item.$1),
+                onTap: () => onFurnishing(item.$1),
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         wizardAnchor(
           context,
           'parking',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _ChoiceLabel(
-                icon: Icons.local_parking_outlined,
-                label: 'Parking',
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              const HzFormLabel('Parking'),
+              HzPickGrid(
                 children: [
                   for (final item in const [
-                    ('car', 'Car'),
-                    ('bike', 'Bike'),
-                    ('none', 'No parking'),
+                    ('car', 'Car parking', 'park_car'),
+                    ('bike', 'Bike parking', 'park_bike'),
+                    ('none', 'No parking', 'park_none'),
                   ])
-                    FilterChip(
+                    HzPickTile(
                       key: Key('listing-parking-${item.$1}'),
-                      label: Text(homiziText(context, item.$2)),
+                      art: item.$3,
+                      label: item.$2,
                       selected: draft.parkingKind == item.$1,
-                      onSelected: (_) => onParking(item.$1),
+                      onTap: () => onParking(item.$1),
                     ),
                 ],
               ),
@@ -954,45 +967,18 @@ class LivingStep extends StatelessWidget {
           wizardAnchor(
             context,
             'amenities',
-            const _ChoiceLabel(
-              icon: Icons.chair_outlined,
-              label: 'In-flat amenities',
-            ),
+            const HzFormLabel('What it has', trailing: 'Tick all that apply'),
           ),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 3.3,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 8,
+          HzPickGrid(
             children: [
               for (final key in inFlatAmenityKeys)
-                Row(
+                HzPickTile(
                   key: Key('listing-amenity-$key'),
-                  children: [
-                    Checkbox(
-                      value: draft.inFlatAmenities.contains(key),
-                      onChanged: (selected) =>
-                          onAmenity(key, selected ?? false),
-                    ),
-                    Icon(
-                      _amenityIcon(key),
-                      size: 18,
-                      color: HomiziColors.logoOrange,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, _amenityTitle(key)),
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          color: HomiziColors.ink,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
+                  art: hzAmenityArt(key),
+                  label: _amenityTitle(key),
+                  selected: draft.inFlatAmenities.contains(key),
+                  onTap: () =>
+                      onAmenity(key, !draft.inFlatAmenities.contains(key)),
                 ),
             ],
           ),
@@ -1808,45 +1794,6 @@ class _ListingMenu extends StatelessWidget {
     );
   }
 }
-
-class _ChoiceLabel extends StatelessWidget {
-  const _ChoiceLabel({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: HomiziColors.logoOrange, size: 20),
-          const SizedBox(width: 8),
-          Text(
-            homiziText(context, label),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-IconData _amenityIcon(String key) => switch (key) {
-  'wifi' => Icons.wifi,
-  'fridge' => Icons.kitchen_outlined,
-  'ac' => Icons.ac_unit,
-  'fans' => Icons.air,
-  'washing_machine' => Icons.local_laundry_service_outlined,
-  'tv' => Icons.tv_outlined,
-  'gas_pipeline' => Icons.local_fire_department_outlined,
-  _ => Icons.check_box_outline_blank,
-};
 
 String _amenityTitle(String key) => switch (key) {
   'wifi' => 'WiFi',
