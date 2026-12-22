@@ -6,12 +6,7 @@ import 'package:homizi/ui/design/hz.dart';
 
 /// `.sh`: a section heading, with its picture when the canvas has one.
 class HzReqHead extends StatelessWidget {
-  const HzReqHead({
-    required this.title,
-    this.subtitle,
-    this.art,
-    super.key,
-  });
+  const HzReqHead({required this.title, this.subtitle, this.art, super.key});
 
   final String title;
   final String? subtitle;

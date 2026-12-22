@@ -766,9 +766,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         title: 'Private room',
         subtitle: 'In a shared flat',
         selected: _rooms.contains('private_room'),
-        onTap: () => _edit(
-          () => _toggle(_rooms, 'private_room', requirementRoomTypes),
-        ),
+        onTap: () =>
+            _edit(() => _toggle(_rooms, 'private_room', requirementRoomTypes)),
       ),
       HzReqTile(
         key: const Key('requirement-type-shared'),
@@ -810,9 +809,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                   key: Key('requirement-room-$size'),
                   label: requirementRoomTypeLabel(size),
                   selected: _rooms.contains(size),
-                  onTap: () => _edit(
-                    () => _toggle(_rooms, size, requirementRoomTypes),
-                  ),
+                  onTap: () =>
+                      _edit(() => _toggle(_rooms, size, requirementRoomTypes)),
                 ),
             ],
           ),
@@ -1488,8 +1486,7 @@ class _RingThumb extends RangeSliderThumbShape {
   const _RingThumb();
 
   @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
-      const Size(24, 24);
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(24, 24);
 
   @override
   void paint(
