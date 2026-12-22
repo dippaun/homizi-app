@@ -17,9 +17,8 @@ import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
-import 'package:homizi/ui/kit/choice_photos.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 
 enum _FinishPage { roles, done }
 
@@ -239,19 +238,17 @@ class _RegistrationFinishScreenState
     }
     return Scaffold(
       key: const Key('registration-finish-screen'),
-      backgroundColor: HomiziColors.soft,
-      body: ColoredBox(
-        color: HomiziColors.soft,
-        child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: switch (_page) {
-                _FinishPage.roles => _rolesPage(),
-                _FinishPage.done => _success(),
-              },
-            ),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: switch (_page) {
+              _FinishPage.roles => _rolesPage(),
+              _FinishPage.done => _success(),
+            },
           ),
         ),
       ),
@@ -262,89 +259,75 @@ class _RegistrationFinishScreenState
     const rows = <(String, String, String, String)>[
       (
         'tenant',
-        'Looking for a home',
-        'Rent a home, room or PG',
+        'Find a home',
+        'Flats, rooms and PGs that fit you',
         'assets/images/choice/role_home.webp',
       ),
       (
         'finder',
-        'Looking for a flatmate',
-        'Share a flat with someone like you',
+        'Find a flatmate',
+        'People who live the way you do',
         'assets/images/choice/role_flatmate.webp',
       ),
       (
         'host',
-        'I own a home',
-        'Rent it out to verified tenants',
+        'List my property',
+        'Owners: post free, meet verified tenants',
         'assets/images/choice/role_owner.webp',
       ),
       (
         'pg',
-        'I run a PG',
-        'List beds, meals and rules',
+        'Run a PG',
+        'Fill beds and manage enquiries',
         'assets/images/choice/role_pg.webp',
       ),
       (
         'partner',
-        'I am a broker',
-        'Show listings, get verified leads',
+        "I'm a broker",
+        'Briefs and leads in your area',
         'assets/images/choice/role_broker.webp',
       ),
     ];
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Column(
       children: [
-        SizedBox(
-          height: 56,
-          child: Row(
-            children: [
-              IconButton(
-                key: const Key('registration-role-back'),
-                tooltip: 'Back',
-                // Signed in but not registered, the router sends /login
-                // straight back here, so Back did nothing. Offer to log out
-                // so another account can be used.
-                onPressed: () => unawaited(confirmLogOut(context, ref)),
-                icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
-              ),
-              const Expanded(
-                child: Text(
-                  'Welcome to HOMIZI',
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-            ],
-          ),
-        ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
             children: [
-              const Text(
-                'What brings you to HOMIZI?',
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 28,
-                  height: 1.15,
-                  letterSpacing: -0.5,
-                  fontWeight: FontWeight.w800,
-                  color: HomiziColors.ink,
+              Align(
+                alignment: Alignment.centerLeft,
+                // Signed in but not registered, the router sends /login
+                // straight back here, so Back offers to log out so another
+                // account can be used.
+                child: HzOutlineBack(
+                  buttonKey: const Key('registration-role-back'),
+                  onPressed: () => unawaited(confirmLogOut(context, ref)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  homiziText(context, 'What brings you to HOMIZI?'),
+                  style: Hz.display.copyWith(fontSize: 28, height: 1.15),
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'You can switch any time from your profile.',
-                style: TextStyle(color: HomiziColors.muted, height: 1.5),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  homiziText(
+                    context,
+                    'You can switch any time from your profile.',
+                  ),
+                  style: const TextStyle(fontSize: 14.5, color: Hz.muted),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 22),
               for (final row in rows)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: _RolePhotoRow(
                     roleId: row.$1,
                     title: row.$2,
@@ -361,16 +344,20 @@ class _RegistrationFinishScreenState
                   ),
                 ),
               if (_error != null)
-                Text(
-                  homiziText(context, _error!),
-                  key: const Key('registration-error'),
-                  style: const TextStyle(color: HomiziColors.error),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    homiziText(context, _error!),
+                    key: const Key('registration-error'),
+                    style: const TextStyle(color: Hz.danger),
+                  ),
                 ),
             ],
           ),
         ),
-        StickyCta(
-          child: ShGradientButton(
+        Padding(
+          padding: EdgeInsets.fromLTRB(24, 8, 24, 16 + bottom),
+          child: HzSignupButton(
             buttonKey: const Key('registration-role-continue'),
             label: 'Continue',
             busy: _busy,
@@ -393,74 +380,121 @@ class _RegistrationFinishScreenState
       'roommate' => 'Flatmate matches around $place are ready.',
       _ => 'Homes in $place are ready on your feed.',
     };
-    return Stack(
-      fit: StackFit.expand,
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(24, 14, 24, 24 + bottom),
       children: [
-        Image.asset('assets/photos/living_04.webp', fit: BoxFit.cover),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [HomiziColors.shadowNight, HomiziColors.heroScrim],
-            ),
-          ),
-        ),
-        Column(
+        Row(
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
-                child: Column(
-                  children: [
-                    const HandoffPop(child: DrawnTick(size: 96)),
-                    const SizedBox(height: 16),
-                    Text(
-                      homiziText(context, "You're all set"),
-                      key: const Key('registration-success'),
-                      textAlign: TextAlign.center,
-                      style: handoffHeadline.copyWith(
-                        fontSize: 26,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      homiziText(
-                        context,
-                        'Your answers are saved once and used across HOMIZI, so nobody asks twice.',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: handoffLabel.copyWith(
-                        fontSize: 15,
-                        height: 1.5,
-                        color: HomiziColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    HandoffSection(child: Text(detail, style: handoffBody)),
-                  ],
-                ),
+            Text(
+              'HOMIZI',
+              style: Hz.label.copyWith(
+                color: Hz.accent,
+                fontSize: 14,
+                letterSpacing: 3,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            HandoffBottomBar(
-              child: seeker
-                  ? _matchQuestion()
-                  : HandoffCta(
-                      buttonKey: const Key('registration-home'),
-                      label: homiziText(context, switch (wire) {
-                        'host' => 'List my home',
-                        'broker' => 'Open my desk',
-                        _ => 'Show my matches',
-                      }),
-                      onPressed: () => _home(
-                        justFinished: true,
-                        target: wire == 'host' ? RoutePaths.postProperty : null,
-                      ),
-                    ),
+            const Spacer(),
+            _Pill(
+              text: homiziText(
+                context,
+                wire == 'host' ? 'Home ready to list' : 'Profile complete',
+              ),
             ),
           ],
         ),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5EC),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: Color(0xFF15803D),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  homiziText(context, "You're signed up. Profile saved."),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF166534),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          homiziText(context, "You're all set"),
+          key: const Key('registration-success'),
+          style: Hz.display.copyWith(fontSize: 30, height: 1.15),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          homiziText(
+            context,
+            'Your answers are saved once and used across HOMIZI, so nobody asks twice.',
+          ),
+          style: const TextStyle(fontSize: 15, height: 1.45, color: Hz.muted),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: Hz.card(),
+          child: Row(
+            children: [
+              HzArt(
+                switch (wire) {
+                  'host' => 'role_owner',
+                  'broker' => 'role_broker',
+                  'roommate' => 'role_flatmate',
+                  _ => 'role_home',
+                },
+                size: 72,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  homiziText(context, detail),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 15,
+                    height: 1.4,
+                    fontWeight: FontWeight.w700,
+                    color: Hz.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+        if (seeker)
+          _matchQuestion()
+        else
+          HzSignupButton(
+            buttonKey: const Key('registration-home'),
+            label: switch (wire) {
+              'host' => 'List my home',
+              'broker' => 'Open my desk',
+              _ => 'Show my matches',
+            },
+            onPressed: () => _home(
+              justFinished: true,
+              target: wire == 'host' ? RoutePaths.postProperty : null,
+            ),
+          ),
       ],
     );
   }
@@ -477,12 +511,7 @@ extension on _RegistrationFinishScreenState {
       children: [
         Text(
           homiziText(context, 'Do you want a match % on every card?'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: HomiziColors.ink,
-          ),
+          style: Hz.display.copyWith(fontSize: 18),
         ),
         const SizedBox(height: 4),
         Text(
@@ -490,21 +519,92 @@ extension on _RegistrationFinishScreenState {
             context,
             'Rank what matters most to you. Every home and flatmate then shows how well they fit, in percent.',
           ),
-          style: const TextStyle(color: HomiziColors.muted, height: 1.4),
+          style: const TextStyle(color: Hz.muted, height: 1.4),
         ),
-        const SizedBox(height: 12),
-        HandoffCta(
+        const SizedBox(height: 14),
+        HzSignupButton(
           buttonKey: const Key('registration-priorities-yes'),
-          label: homiziText(context, 'Yes, set my priorities'),
+          label: 'Yes, set my priorities',
           onPressed: () => _home(target: RoutePaths.priorities),
         ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('registration-home'),
-          onPressed: () => _home(justFinished: true),
-          child: Text(homiziText(context, 'Not now, show my matches')),
+        const SizedBox(height: 12),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Hz.line, width: 1.5),
+          ),
+          child: InkWell(
+            key: const Key('registration-home'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _home(justFinished: true),
+            child: SizedBox(
+              height: 54,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      homiziText(context, 'Not now, show my matches'),
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: Hz.ink,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5EC),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: Color(0xFF15803D),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF166534),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -528,85 +628,51 @@ class _RolePhotoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Redesign 2026-12: a 3D studio tile, title and line, and a round tick.
-    return PressScale(
-      child: Material(
-        color: HomiziColors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: HomiziColors.line),
-        ),
-        child: InkWell(
-          key: Key('profile-role-$roleId'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 76,
-                  height: 64,
-                  child: Center(
-                    child: SilhouetteOutline(
-                      enabled: selected,
-                      child: Image.asset(
-                        photo,
-                        width: 72,
-                        height: 62,
-                        fit: BoxFit.contain,
-                      ),
+    return InkWell(
+      key: Key('profile-role-$roleId'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 6, 6, 6),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 96,
+              height: 80,
+              child: Center(
+                child: HzGlowArt(
+                  asset: photo,
+                  selected: selected,
+                  width: 96,
+                  height: 80,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    homiziText(context, title),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.ink,
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
-                          color: HomiziColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          color: HomiziColors.muted,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    homiziText(context, subtitle),
+                    style: const TextStyle(color: Hz.muted, fontSize: 13),
                   ),
-                ),
-                const SizedBox(width: 8),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected ? HomiziColors.logoOrange : null,
-                    border: selected
-                        ? null
-                        : Border.all(color: HomiziColors.line, width: 2),
-                  ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 16,
-                          color: HomiziColors.white,
-                        )
-                      : null,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            HzTick(selected: selected),
+          ],
         ),
       ),
     );

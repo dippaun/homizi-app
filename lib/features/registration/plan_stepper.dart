@@ -36,6 +36,8 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 import 'package:image_picker/image_picker.dart';
@@ -882,28 +884,26 @@ class _PlanStepperState extends State<PlanStepper> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                IconTile(
-                  icon: _stepIcon(step.key),
-                  meaning: _stepMeaning(step.key),
-                  label: step.title,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    homiziText(context, step.title),
-                    key: const Key('plan-step-title'),
-                    style: handoffHeadline,
-                  ),
-                ),
-              ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                homiziText(context, step.title),
+                key: const Key('plan-step-title'),
+                style: Hz.display.copyWith(fontSize: 26, height: 1.2),
+              ),
             ),
             if (step.subtitle != null) ...[
               const SizedBox(height: 6),
-              Text(
-                homiziText(context, step.subtitle!),
-                style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  homiziText(context, step.subtitle!),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    height: 1.45,
+                    color: Hz.muted,
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 16),
@@ -932,76 +932,89 @@ class _PlanStepperState extends State<PlanStepper> {
     final count = plan.steps.isEmpty ? 1 : plan.steps.length;
     final index = plan.steps.isEmpty ? 0 : _index.clamp(0, count - 1);
     final lead = index >= _hiddenLead ? _hiddenLead : 0;
-    final label = 'Step ${index - lead + 1} of ${count - lead}';
-    return HandoffScaffold(
-      scaffoldKey: const Key('plan-stepper'),
-      bar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          HandoffBar(
-            title: homiziText(context, title),
-            subtitle: label,
-            onBack: _saving ? null : _back,
-            backKey: const Key('plan-back'),
-          ),
-          HandoffStepFill(progress: progress.clamp(0, 1), label: label),
-        ],
-      ),
-      body: ListView(
-        // A new step opens at its top, not where the last one was scrolled.
-        key: ValueKey('plan-scroll-$index'),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          AnimatedSwitcher(
-            duration: Motion.base,
-            switchInCurve: Motion.enter,
-            switchOutCurve: Motion.enter,
-            child: body,
-          ),
-        ],
-      ),
-      bottom: HandoffBottomBar(
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton(
-            key: const Key('plan-continue'),
-            style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.onPrimary,
-              disabledBackgroundColor: HomiziColors.accent.withValues(
-                alpha: 0.5,
-              ),
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
+    final label = 'Step ${index - lead + 1} of ${count - lead}'.toUpperCase();
+    final last = plan.nextKey == null && _index >= plan.steps.length - 1;
+    final cta = _saving
+        ? 'Saving'
+        : widget.standaloneEdit
+        ? (_nextEditStep(
+                    plan,
+                    plan.steps[_index.clamp(0, plan.steps.length - 1)].key,
+                  ) ==
+                  null
+              ? 'Save'
+              : 'Continue')
+        : (last ? 'Finish' : 'Continue');
+    return Scaffold(
+      key: const Key('plan-stepper'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              child: Row(
+                children: [
+                  HzOutlineBack(
+                    buttonKey: const Key('plan-back'),
+                    onPressed: _saving ? null : _back,
+                  ),
+                  const Spacer(),
+                ],
               ),
             ),
-            onPressed: _saving ? null : () => unawaited(_continue()),
-            child: Text(
-              homiziText(
-                context,
-                _saving
-                    ? 'Saving'
-                    : widget.standaloneEdit
-                    ? (_nextEditStep(
-                                plan,
-                                plan
-                                    .steps[_index.clamp(
-                                      0,
-                                      plan.steps.length - 1,
-                                    )]
-                                    .key,
-                              ) ==
-                              null
-                          ? 'Save'
-                          : 'Continue')
-                    : (plan.nextKey == null && _index >= plan.steps.length - 1
-                          ? 'Finish'
-                          : 'Continue'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    label: homiziText(context, title),
+                    child: HzStepBars(
+                      count: count - lead,
+                      done: progress >= 1
+                          ? count - lead
+                          : index - lead + 1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(label, style: Hz.label),
+                ],
               ),
             ),
-          ),
+            Expanded(
+              child: ListView(
+                // A new step opens at its top, not where the last one was
+                // scrolled.
+                key: ValueKey('plan-scroll-$index'),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  AnimatedSwitcher(
+                    duration: Motion.base,
+                    switchInCurve: Motion.enter,
+                    switchOutCurve: Motion.enter,
+                    child: body,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                16 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: HzSignupButton(
+                buttonKey: const Key('plan-continue'),
+                label: cta,
+                onPressed: _saving ? null : () => unawaited(_continue()),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1757,37 +1770,6 @@ class _PlanStepperState extends State<PlanStepper> {
     final hour = picked.hour.toString().padLeft(2, '0');
     final minute = picked.minute.toString().padLeft(2, '0');
     _edit(field, '$hour:$minute:00');
-  }
-
-  IconData _stepIcon(String key) {
-    if (key.contains('budget') || key.contains('fee')) {
-      return Icons.payments_outlined;
-    }
-    if (key.contains('city') || key.contains('local') || key == 'place') {
-      return Icons.place_outlined;
-    }
-    if (key.contains('verify') || key == 'kyc' || key == 'photo') {
-      return Icons.verified_user_outlined;
-    }
-    return Icons.home_outlined;
-  }
-
-  IconTileMeaning _stepMeaning(String key) {
-    if (key.contains('budget') || key.contains('fee')) {
-      return IconTileMeaning.money;
-    }
-    if (key.contains('city') || key.contains('local')) {
-      return IconTileMeaning.location;
-    }
-    if (key.contains('life') ||
-        key.contains('flatmate') ||
-        key.contains('about')) {
-      return IconTileMeaning.people;
-    }
-    if (key.contains('verify')) {
-      return IconTileMeaning.safety;
-    }
-    return IconTileMeaning.home;
   }
 }
 

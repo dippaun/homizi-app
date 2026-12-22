@@ -302,7 +302,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('About you'), findsWidgets);
-      expect(find.text('Step 3 of 3'), findsOneWidget);
+      expect(find.text('STEP 3 OF 3'), findsOneWidget);
 
       await tester.pumpWidget(
         _app(
@@ -316,8 +316,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Your mobile'), findsWidgets);
-      expect(find.text('Step 1 of 6'), findsOneWidget);
-      expect(find.text('Step 3 of 3'), findsNothing);
+      expect(find.text('STEP 1 OF 6'), findsOneWidget);
+      expect(find.text('STEP 3 OF 3'), findsNothing);
     },
   );
   for (final value in <Object?>[true, 'true']) {
