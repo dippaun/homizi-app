@@ -280,12 +280,14 @@ class _WaveHero extends StatelessWidget {
   }
 }
 
+/// The canvas hero lines: Fraunces italic in white.
 const _heroLine = TextStyle(
-  fontFamily: 'PlusJakartaSans',
-  fontSize: 17,
+  fontFamily: 'Fraunces',
+  fontSize: 19,
   height: 1.3,
   fontStyle: FontStyle.italic,
-  fontWeight: FontWeight.w600,
+  fontWeight: FontWeight.w500,
+  fontVariations: [FontVariation('wght', 500)],
   color: HomiziColors.white,
 );
 

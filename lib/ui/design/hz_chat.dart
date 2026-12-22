@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/ui/design/hz.dart';
 
@@ -40,12 +41,7 @@ class HzChatHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(6, 8, 8, 10),
           child: Row(
             children: [
-              IconButton(
-                tooltip: homiziText(context, 'Back'),
-                onPressed: onBack,
-                icon: const Icon(Icons.chevron_left_rounded, size: 30),
-                color: Hz.ink,
-              ),
+              HomiziBackButton(onPressed: onBack),
               Expanded(
                 child: InkWell(
                   key: profileKey,
