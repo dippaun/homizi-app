@@ -21,6 +21,7 @@ import 'package:homizi/features/owner/owner_leads_sheet.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/owner/owner_top_seekers.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/trust/trust_badge_section.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
@@ -170,6 +171,7 @@ class _OwnerDeskHome extends StatelessWidget {
             subtitle: 'Ranked by HOMIZI fit',
             onTap: () => context.push(RoutePaths.hostSeekers),
           ),
+          const OwnerTopSeekers(),
           HzDeskHead(rows.length > 1 ? 'Your listings' : 'Your listing'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
