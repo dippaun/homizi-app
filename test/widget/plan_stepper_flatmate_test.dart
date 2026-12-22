@@ -151,16 +151,8 @@ void main() {
     expect(find.byKey(const Key('plan-extra-photo-1')), findsOneWidget);
 
     final prompt = find.byKey(const Key('plan-prompt-sunday_at_home'));
-    await tester.scrollUntilVisible(
-      prompt,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('plan-scroll-0')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    await tester.ensureVisible(prompt);
+    await tester.pumpAndSettle();
     await tester.tap(prompt);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('plan-prompt-answer')), findsOneWidget);
