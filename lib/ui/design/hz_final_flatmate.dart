@@ -615,10 +615,7 @@ class HzPromptChoice extends StatelessWidget {
         color: selected ? const Color(0xFFFFF8F4) : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: selected ? Hz.orange : Hz.line,
-            width: 1.5,
-          ),
+          side: BorderSide(color: selected ? Hz.orange : Hz.line, width: 1.5),
         ),
         child: InkWell(
           customBorder: RoundedRectangleBorder(

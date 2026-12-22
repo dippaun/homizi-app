@@ -1510,115 +1510,118 @@ class _PlanStepperState extends State<PlanStepper> {
           const SizedBox(height: 12),
           _extraPhotoSlots(),
         ] else ...[
-        Text(
-          homiziText(context, field.label),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: Hz.ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if ((field.help ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              homiziText(context, field.help!),
-              style: const TextStyle(color: Hz.muted, height: 1.35),
+          Text(
+            homiziText(context, field.label),
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: Hz.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        const SizedBox(height: 12),
-        // The canvas main-photo card: the whole card opens the gallery.
-        DecoratedBox(
-          decoration: Hz.card(),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: Key('plan-photo-choose-${field.key}'),
-              onTap: busy
-                  ? null
-                  : () => unawaited(_pickPhoto(field, ImageSource.gallery)),
-              child: SizedBox(
-                height: 230,
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 150,
-                            height: 150,
-                            child: busy
-                                ? const Center(
-                                    child: CircularProgressIndicator(),
-                                  )
-                                : _photoBytes != null
-                                ? PersonPhoto(
-                                    name: 'You',
-                                    bytes: _photoBytes,
-                                    diameter: 150,
-                                  )
-                                : has
-                                ? HostAvatar(
-                                    name: 'You',
-                                    photoRef: displayAvatarRef(shown),
-                                    radius: 75,
-                                  )
-                                : const HzArt('step_photo', size: 150),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            homiziText(
-                              context,
-                              has
-                                  ? 'Change photo'
-                                  : 'Tap to add your real photo',
+          if ((field.help ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                homiziText(context, field.help!),
+                style: const TextStyle(color: Hz.muted, height: 1.35),
+              ),
+            ),
+          const SizedBox(height: 12),
+          // The canvas main-photo card: the whole card opens the gallery.
+          DecoratedBox(
+            decoration: Hz.card(),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: Key('plan-photo-choose-${field.key}'),
+                onTap: busy
+                    ? null
+                    : () => unawaited(_pickPhoto(field, ImageSource.gallery)),
+                child: SizedBox(
+                  height: 230,
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 150,
+                              height: 150,
+                              child: busy
+                                  ? const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  : _photoBytes != null
+                                  ? PersonPhoto(
+                                      name: 'You',
+                                      bytes: _photoBytes,
+                                      diameter: 150,
+                                    )
+                                  : has
+                                  ? HostAvatar(
+                                      name: 'You',
+                                      photoRef: displayAvatarRef(shown),
+                                      radius: 75,
+                                    )
+                                  : const HzArt('step_photo', size: 150),
                             ),
+                            const SizedBox(height: 12),
+                            Text(
+                              homiziText(
+                                context,
+                                has
+                                    ? 'Change photo'
+                                    : 'Tap to add your real photo',
+                              ),
+                              style: const TextStyle(
+                                color: Hz.muted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 14,
+                        top: 14,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x14172033),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            homiziText(context, 'Main photo'),
                             style: const TextStyle(
-                              color: Hz.muted,
-                              fontSize: 12.5,
+                              color: Hz.ink,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      left: 14,
-                      top: 14,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: const [
-                            BoxShadow(color: Color(0x14172033), blurRadius: 8),
-                          ],
-                        ),
-                        child: Text(
-                          homiziText(context, 'Main photo'),
-                          style: const TextStyle(
-                            color: Hz.ink,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
                         ),
                       ),
-                    ),
-                    if (camera != null)
-                      Positioned(right: 12, top: 12, child: camera),
-                  ],
+                      if (camera != null)
+                        Positioned(right: 12, top: 12, child: camera),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         ],
         const SizedBox(height: 12),
         Wrap(
@@ -1717,10 +1720,7 @@ class _PlanStepperState extends State<PlanStepper> {
           HzSectionCard(child: _field(field)),
           const SizedBox(height: 16),
         ],
-      HzSectionCard(
-        key: const Key('plan-prompt-card'),
-        child: _promptPicker(),
-      ),
+      HzSectionCard(key: const Key('plan-prompt-card'), child: _promptPicker()),
       const SizedBox(height: 8),
     ];
   }
