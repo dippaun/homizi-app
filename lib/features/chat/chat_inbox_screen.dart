@@ -842,19 +842,6 @@ class _EmptyChats extends StatelessWidget {
       ctaKey: Key(flatmates ? 'chat-empty-flatmates' : 'chat-empty-homes'),
       onCta: () =>
           context.go(flatmates ? RoutePaths.roommate : RoutePaths.explore),
-      secondary: flatmates || filter == 1
-          ? null
-          : TextButton(
-              key: const Key('chat-empty-flatmates'),
-              onPressed: () => context.go(RoutePaths.roommate),
-              child: Text(
-                homiziText(context, 'Find flatmates instead'),
-                style: const TextStyle(
-                  color: Hz.accent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
       footnote: 'Chats are only with verified people',
     );
   }

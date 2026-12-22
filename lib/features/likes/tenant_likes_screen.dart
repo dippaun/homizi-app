@@ -532,10 +532,28 @@ class _LikedPane extends ConsumerWidget {
       children: [
         if (unseenMatchIds.isNotEmpty)
           _MatchBackBanner(count: unseenMatchIds.length, onTap: onOpenMatches),
-        if (items.isEmpty)
-          const HzEmptyLine(
-            'Nothing liked yet. Homes you swipe right and people you mark '
-            'Interested show up here.',
+        if (items.isEmpty && unseenMatchIds.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: HzEmptyPage(
+              key: const Key('likes-empty'),
+              art: 'glass_2bhk',
+              badge: 'Your likes show here',
+              title: 'No liked homes',
+              italic: 'yet',
+              body:
+                  'Tap the heart on a home you like. Owners see it and can '
+                  'reply, and the home stays here for you.',
+              steps: const [
+                ('home_flat', 'Swipe homes', 'Matched to you'),
+                ('scene_chat', 'Tap the heart', 'Owner gets told'),
+                ('visit_yes', 'Book a visit', 'See it in person'),
+              ],
+              cta: 'Start swiping',
+              ctaKey: const Key('likes-empty-swipe'),
+              onCta: () => context.go(RoutePaths.explore),
+              footnote: 'Likes are private between you and the owner',
+            ),
           ),
         _Section(
           sectionKey: Key(
