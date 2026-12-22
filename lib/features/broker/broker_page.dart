@@ -25,10 +25,7 @@ class BrokerPage extends StatelessWidget {
     if (words.length < 2) {
       return ('', title.trim());
     }
-    return (
-      words.sublist(0, words.length - 1).join(' '),
-      words.last,
-    );
+    return (words.sublist(0, words.length - 1).join(' '), words.last);
   }
 
   @override
