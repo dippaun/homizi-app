@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/owner/listing_stats_chart.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
@@ -141,17 +143,21 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
           HzEmptyPage(
             key: const Key('listing-stats-empty'),
             art: 'step_photo',
-            badge: 'Tenants searching now',
+            badge: 'Live, waiting for views',
             title: 'No views',
             italic: 'yet',
-            body: 'Counts start as soon as seekers in your city open this home.',
+            body:
+                'Views, saves and leads show up here as tenants find your home. Good photos bring the first views fastest.',
             steps: const [
-              ('step_photo', 'Add photos', 'At least 5'),
-              ('step_rules', 'Fill details', 'Rent, rooms, rules'),
-              ('live_any', 'Like seekers', 'They see you first'),
+              ('step_photo', 'More photos', 'Every room'),
+              ('scene_chat', 'Share it', 'With your circle'),
+              ('live_any', 'See matches', 'Tenants for you'),
             ],
-            cta: 'Back to my listing',
-            onCta: () => handoffLeave(context),
+            cta: 'Add photos',
+            onCta: () => context.push(
+              '${RoutePaths.listingEditor}?id=${widget.propertyId}&photos=1',
+            ),
+            footnote: 'Numbers update every hour',
           )
         else ...[
           _Funnel(data: data, views: views),

@@ -161,17 +161,19 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                           HzEmptyPage(
                             key: const Key('host-visits-empty'),
                             art: 'visit_yes',
-                            badge: 'Tenants searching now',
-                            title: 'No visit',
-                            italic: 'requests yet',
+                            badge: 'Requests show here',
+                            title: 'No visit requests',
+                            italic: 'yet',
                             body:
-                                'When a tenant asks to see your home, the request shows up here. You agree the time in chat.',
+                                'Tenants who want to see your home ask for a time here. You confirm or suggest another time.',
                             steps: const [
-                              ('live_any', 'Tenant asks', 'From your listing'),
-                              ('scene_chat', 'Agree a time', 'In the chat'),
-                              ('visit_yes', 'Meet', 'Address shared then'),
+                              ('visit_yes', 'Set times', "When you're free"),
+                              ('live_any', 'Tenant asks', 'Pick or change'),
+                              ('scene_verified', 'Meet them', 'Verified tenants'),
                             ],
-                            cta: 'Open leads',
+                            cta: 'Back to leads',
+                            footnote:
+                                "You'll get a reminder before each visit",
                             onCta: () => context.push(RoutePaths.hostLeads),
                           )
                         else

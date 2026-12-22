@@ -151,16 +151,17 @@ class _ProfileInquiriesScreenState
   Iterable<Widget> _empty(String title, String italic, String body) sync* {
     yield HzEmptyPage(
       art: 'scene_verified',
-      badge: 'Tenants searching now',
+      badge: 'Views show here',
       title: title,
       italic: italic,
       body: body,
       steps: const [
-        ('step_photo', 'Add a photo', 'People trust a face'),
-        ('step_rules', 'Fill your profile', 'Habits and budget'),
-        ('scene_chat', 'Say hello', 'Like people back'),
+        ('step_photo', 'Add photos', 'Your best ones'),
+        ('step_rules', 'Your habits', 'Better matches'),
+        ('scene_verified', 'Get verified', 'More trust'),
       ],
-      cta: 'Edit my profile',
+      cta: 'Finish my profile',
+      footnote: 'Only verified people can see your profile',
       onCta: () => context.push(RoutePaths.profile),
     );
   }
@@ -168,9 +169,9 @@ class _ProfileInquiriesScreenState
   Iterable<Widget> _likedRows(BuildContext context, List<IncomingInterest> rows) sync* {
     if (rows.isEmpty) {
       yield* _empty(
-        'No inquiries',
+        'No one has asked',
         'yet',
-        'When someone likes you or a home you listed, it shows up here.',
+        'People who view or like your profile show up here. A full profile with photos gets seen more.',
       );
       return;
     }

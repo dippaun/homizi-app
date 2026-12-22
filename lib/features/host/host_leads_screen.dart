@@ -268,17 +268,19 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                           const SizedBox(height: 18),
                           HzEmptyPage(
                             art: 'visit_common',
-                            badge: 'Tenants searching now',
+                            badge: 'Verified tenants only',
                             title: 'No leads',
                             italic: 'yet',
                             body:
-                                'When a tenant likes your home or asks for a visit, it shows up here.',
+                                'When a tenant likes your home or asks a question, it shows up here for you to reply.',
                             steps: const [
-                              ('step_photo', 'Add photos', 'Homes with 5+ get more'),
-                              ('live_any', 'Like seekers', 'They see you first'),
-                              ('visit_yes', 'Offer visits', 'Pick your times'),
+                              ('step_photo', 'Add photos', 'Get seen more'),
+                              ('live_any', 'See matches', 'Invite tenants'),
+                              ('scene_chat', 'Reply fast', 'Win the tenant'),
                             ],
-                            cta: 'Find seekers',
+                            cta: 'See matched tenants',
+                            footnote:
+                                'No spam calls · your number stays private',
                             onCta: () => context.push(RoutePaths.hostSeekers),
                           ),
                         ] else if (visible.isEmpty) ...[
