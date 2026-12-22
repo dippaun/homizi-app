@@ -429,7 +429,10 @@ class LocationStep extends StatelessWidget {
               key: const Key('listing-configuration'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _ChoiceLabel(icon: Icons.meeting_room_outlined, label: 'Size'),
+                const _ChoiceLabel(
+                  icon: Icons.meeting_room_outlined,
+                  label: 'Size',
+                ),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -1106,11 +1109,7 @@ class RulesStep extends StatelessWidget {
         // PG gender and who it suits are set in the PG details instead.
         if (!pg) ...[
           const SizedBox(height: 8),
-          wizardAnchor(
-            context,
-            'suitable',
-            const _RuleTitle('Suitable for'),
-          ),
+          wizardAnchor(context, 'suitable', const _RuleTitle('Suitable for')),
           const SizedBox(height: 8),
           _PickGrid(
             keyPrefix: 'listing-suitable-',
@@ -1135,11 +1134,7 @@ class RulesStep extends StatelessWidget {
             onTap: onFriendlyTag,
           ),
           const SizedBox(height: 16),
-          wizardAnchor(
-            context,
-            'gender',
-            const _RuleTitle('Open for'),
-          ),
+          wizardAnchor(context, 'gender', const _RuleTitle('Open for')),
           const SizedBox(height: 8),
           _PickGrid(
             keyPrefix: 'listing-gender-',
