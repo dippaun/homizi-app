@@ -178,7 +178,7 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
                 place: row.place,
                 detail: row.detail,
                 status: row.status,
-                when: _extras[row.leadId]?.visitAt,
+                visitAt: _extras[row.leadId]?.visitAt,
               ),
             ),
           if (!_loading && _leads.isEmpty)
@@ -414,7 +414,7 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
           place: row.place,
           detail: row.detail,
           status: row.status,
-          when: _extra?.visitAt,
+          visitAt: _extra?.visitAt,
         ),
         HzBrokerHead('At the home', note: _locality(row.place)),
         const HzBrokerNote(
@@ -490,7 +490,7 @@ class _VisitSummary extends StatelessWidget {
     required this.place,
     required this.detail,
     required this.status,
-    this.when,
+    this.visitAt,
   });
 
   final String seeker;
@@ -499,7 +499,7 @@ class _VisitSummary extends StatelessWidget {
   final String status;
 
   /// The asked-for time (`host_lead_extras`). Null hides it.
-  final DateTime? when;
+  final DateTime? visitAt;
 
   @override
   Widget build(BuildContext context) {
@@ -603,13 +603,13 @@ class _VisitSummary extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        when == null
+                        visitAt == null
                             ? homiziText(context, 'Asked to visit on HOMIZI')
                             : homiziText(
                                 context,
-                                'Asked for ${leadVisitTimeLabel(when!)}',
+                                'Asked for ${leadVisitTimeLabel(visitAt!)}',
                               ),
-                        key: when == null
+                        key: visitAt == null
                             ? null
                             : const Key('broker-visit-time'),
                         style: const TextStyle(
