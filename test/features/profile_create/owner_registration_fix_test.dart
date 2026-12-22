@@ -189,6 +189,8 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('registration-success')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('registration-home')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('registration-home')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -220,6 +222,8 @@ void _priorityQuestionTests() {
       findsOneWidget,
     );
     expect(find.text('Do you want a match % on every card?'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('registration-priorities-yes')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('registration-priorities-yes')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
