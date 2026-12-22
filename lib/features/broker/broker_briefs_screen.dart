@@ -6,12 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class BrokerBriefsScreen extends ConsumerStatefulWidget {
@@ -64,85 +66,110 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
       for (final seeker in page?.seekers ?? const <SeekerMatch>[])
         ...seeker.localities.where((item) => item.trim().isNotEmpty),
     };
-    return HandoffScaffold(
-      scaffoldKey: const Key('broker-briefs-screen'),
-      bar: HandoffBar(
-        title: 'Tenant briefs',
-        subtitle: 'In your areas',
-        onBack: () => handoffLeave(context),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              children: [
-                if (areas.isNotEmpty)
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final area in areas)
-                        HandoffPill(label: area, tone: HandoffTone.caution),
-                    ],
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  homiziText(
-                    context,
-                    page?.basis ??
-                        'Briefs from people who opted in. Phone numbers stay hidden.',
-                  ),
-                  style: handoffLabel,
-                ),
-                const SizedBox(height: 12),
-                if (_error != null)
-                  Text(
-                    homiziText(context, _error!),
-                    key: const Key('broker-briefs-error'),
-                  )
-                else if (page == null || page.seekers.isEmpty)
-                  Text(
-                    homiziText(
-                      context,
-                      'No discoverable briefs match your listings yet.',
-                    ),
-                    key: const Key('broker-briefs-empty'),
-                  ),
-                for (final seeker
-                    in page?.seekers ?? const <SeekerMatch>[]) ...[
-                  const SizedBox(height: 12),
-                  _BriefCard(
-                    seeker: seeker,
-                    onOpen: () => context.push(
-                      RoutePaths.brokerBrief(seeker.requirementId),
-                    ),
-                    onMessage: seeker.userId.isEmpty
-                        ? null
-                        : () => unawaited(
-                            openProfileChat(
-                              context,
-                              ref,
-                              otherUserId: seeker.userId,
-                              name: seeker.displayName,
-                              listingTitle: 'Requirement brief',
-                            ),
-                          ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                const HandoffBanner(
-                  text: 'Tenant numbers stay hidden until they reply to you.',
-                  tone: HandoffTone.roommate,
-                  icon: Icons.lock_outline,
-                ),
-                const SizedBox(height: 12),
-                HandoffSecondaryCta(
-                  buttonKey: const Key('broker-briefs-listings'),
-                  label: 'Manage listings',
-                  onPressed: () => context.go(RoutePaths.brokerListings),
-                ),
-              ],
+    return Scaffold(
+      key: const Key('broker-briefs-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HzTitleBar(
+              plain: 'Tenant',
+              italic: 'briefs',
+              subtitle: 'In your areas',
+              onBack: () => handoffLeave(context),
             ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                      children: [
+                        if (areas.isNotEmpty) ...[
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final area in areas)
+                                HzFitPill(label: area, art: 'step_areas'),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        Text(
+                          homiziText(
+                            context,
+                            page?.basis ??
+                                'Briefs from people who opted in. Phone numbers stay hidden.',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Hz.muted,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (_error != null)
+                          HzEmptyLine(
+                            _error!,
+                            key: const Key('broker-briefs-error'),
+                            art: 'live_any',
+                            title: 'Briefs did not load',
+                          )
+                        else if (page == null || page.seekers.isEmpty)
+                          HzEmptyPage(
+                            key: const Key('broker-briefs-empty'),
+                            art: 'live_any',
+                            badge: 'Seekers searching now',
+                            title: 'No briefs',
+                            italic: 'yet',
+                            body:
+                                'No discoverable briefs match your listings yet. Add homes in more areas to see more seekers.',
+                            steps: const [
+                              ('step_areas', 'Pick areas', 'Where you work'),
+                              ('home_flat', 'Add listings', 'Homes you manage'),
+                              ('live_any', 'Get briefs', 'Matched seekers'),
+                            ],
+                            cta: 'Manage listings',
+                            onCta: () => context.go(RoutePaths.brokerListings),
+                          ),
+                        for (final seeker
+                            in page?.seekers ?? const <SeekerMatch>[])
+                          _BriefCard(
+                            seeker: seeker,
+                            onOpen: () => context.push(
+                              RoutePaths.brokerBrief(seeker.requirementId),
+                            ),
+                            onMessage: seeker.userId.isEmpty
+                                ? null
+                                : () => unawaited(
+                                    openProfileChat(
+                                      context,
+                                      ref,
+                                      otherUserId: seeker.userId,
+                                      name: seeker.displayName,
+                                      listingTitle: 'Requirement brief',
+                                    ),
+                                  ),
+                          ),
+                        const SizedBox(height: 4),
+                        const HzNote(
+                          'Tenant numbers stay hidden until they reply to you.',
+                        ),
+                        const SizedBox(height: 12),
+                        HzCardButton(
+                          buttonKey: const Key('broker-briefs-listings'),
+                          label: 'Manage listings',
+                          onPressed: () =>
+                              context.go(RoutePaths.brokerListings),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -170,19 +197,15 @@ class _BriefCard extends StatelessWidget {
     final budget = seeker.budgetMinInr > 0 || seeker.budgetMaxInr > 0
         ? '${formatInr(seeker.budgetMinInr)}–${formatInr(seeker.budgetMaxInr)}'
         : '';
-    return HandoffSection(
-      sectionKey: Key('broker-brief-card-${seeker.requirementId}'),
+    return BrokerTapCard(
+      cardKey: Key('broker-brief-card-${seeker.requirementId}'),
       onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const IconTile(
-                icon: Icons.person_outline,
-                meaning: IconTileMeaning.people,
-                label: 'Brief',
-              ),
+              HzRing(photo: '', name: seeker.displayName, size: 50),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -190,29 +213,49 @@ class _BriefCard extends StatelessWidget {
                   children: [
                     Text(
                       seeker.displayName,
-                      style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                      style: Hz.display.copyWith(
+                        fontSize: 16,
+                        letterSpacing: 0,
+                      ),
                     ),
-                    if (where.isNotEmpty) Text(where, style: handoffLabel),
+                    if (where.isNotEmpty)
+                      Text(
+                        where,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: Hz.muted,
+                        ),
+                      ),
                   ],
                 ),
               ),
               // The database score, the same one the chat header shows. No
               // pill until the database has a real score for this seeker.
               if (seeker.matchPercent case final percent?)
-                HandoffPill(
+                HzFitPill(
                   key: Key('broker-brief-fit-${seeker.requirementId}'),
                   label: '$percent% Fit',
-                  tone: HandoffTone.caution,
+                  strong: true,
                 ),
             ],
           ),
           if (budget.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            HandoffPill(label: budget),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: HzFitPill(label: budget, art: 'fee_fixed'),
+            ),
           ],
           if (onMessage != null) ...[
-            const SizedBox(height: 10),
-            HandoffCta(label: 'Message', onPressed: onMessage),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: HzCardButton(
+                label: 'Send a home',
+                primary: true,
+                onPressed: onMessage,
+              ),
+            ),
           ],
         ],
       ),
@@ -277,7 +320,7 @@ class _BrokerBriefScreenState extends ConsumerState<BrokerBriefScreen> {
     if (_loading) {
       return const Scaffold(
         key: Key('broker-brief-screen'),
-        backgroundColor: HomiziColors.soft,
+        backgroundColor: Colors.white,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -308,7 +351,7 @@ class _BrokerBriefScreenState extends ConsumerState<BrokerBriefScreen> {
         const SizedBox(height: 20),
         // Visits are asked for and agreed in the chat.
         if (seeker.userId.isNotEmpty)
-          HandoffCta(
+          HzCta(
             buttonKey: const Key('broker-brief-chat'),
             label: 'Message',
             onPressed: () => unawaited(
