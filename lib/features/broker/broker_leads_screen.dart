@@ -122,8 +122,7 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
                             ],
                             cta: 'Manage listings',
                             ctaKey: const Key('broker-leads-listings'),
-                            onCta: () =>
-                                context.go(RoutePaths.brokerListings),
+                            onCta: () => context.go(RoutePaths.brokerListings),
                           ),
                         for (final row in _rows)
                           BrokerTapCard(

@@ -176,8 +176,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                               ),
                             ],
                             cta: 'Back to leads',
-                            footnote:
-                                "You'll get a reminder before each visit",
+                            footnote: "You'll get a reminder before each visit",
                             onCta: () => context.push(RoutePaths.hostLeads),
                           )
                         else
