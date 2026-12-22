@@ -444,7 +444,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const HzArt('paid_tenant', size: 44),
+                      const HzArt('paid_tenant'),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -466,7 +466,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                       padding: const EdgeInsets.only(right: 86),
                       child: Row(
                         children: [
-                          const HzArt('role_owner', size: 44),
+                          const HzArt('role_owner'),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
