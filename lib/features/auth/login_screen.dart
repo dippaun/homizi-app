@@ -32,6 +32,7 @@ import 'package:homizi/features/auth/otp/otp_visuals.dart';
 import 'package:homizi/features/auth/otp/phone_otp_channel.dart';
 import 'package:homizi/features/auth/otp/whatsapp_style_icon.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/auth/sign_in_phone_art.dart';
 import 'package:homizi/features/broker/broker_auth.dart';
 import 'package:homizi/features/host/host_intent.dart';
 import 'package:homizi/features/roommates/flatmate_return.dart';
@@ -774,9 +775,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    // UI kit sign in (A3): a big left
-                                    // title and one line, no photo card.
+                                    // Sign in (Dec 2026 design): the phone
+                                    // picture with a code arriving, then
+                                    // "Welcome home." and one line.
                                     const SizedBox(height: 8),
+                                    if (!_codeSent && !_demoChoice)
+                                      const SignInPhoneArt(height: 230),
                                     const SizedBox(height: 20),
                                     if (_codeSent)
                                       const SizedBox.shrink()
@@ -791,21 +795,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                                 () => _stagingOpen = true,
                                               )
                                             : null,
-                                        child: Text(
-                                          homiziText(
-                                            context,
-                                            creating
-                                                ? 'Create account'
-                                                : 'Sign in',
-                                          ),
-                                          style: const TextStyle(
-                                            fontFamily: 'PlusJakartaSans',
-                                            fontSize: 32,
-                                            height: 1.1,
-                                            letterSpacing: -1,
-                                            fontWeight: FontWeight.w800,
-                                            color: HomiziColors.ink,
-                                          ),
+                                        child: _AuthTitle(
+                                          creating: creating,
                                         ),
                                       ),
                                     if (!_codeSent) ...[
@@ -1538,6 +1529,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 }
 
 /// Photo header for the sign-in and create-account panels.
+/// "Welcome home." under a small "Sign in", or "Create account".
+class _AuthTitle extends StatelessWidget {
+  const _AuthTitle({required this.creating});
+
+  final bool creating;
+
+  static const _big = TextStyle(
+    fontFamily: 'PlusJakartaSans',
+    fontSize: 32,
+    height: 1.1,
+    letterSpacing: -1,
+    fontWeight: FontWeight.w800,
+    color: HomiziColors.ink,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (creating) {
+      return Text(homiziText(context, 'Create account'), style: _big);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          homiziText(context, 'Sign in'),
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
+            color: HomiziColors.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: homiziText(context, 'Welcome ')),
+              TextSpan(
+                text: homiziText(context, 'home.'),
+                style: const TextStyle(
+                  fontStyle: FontStyle.italic,
+                  color: HomiziColors.primary,
+                ),
+              ),
+            ],
+          ),
+          style: _big,
+        ),
+      ],
+    );
+  }
+}
+
 class _AuthCard extends StatelessWidget {
   const _AuthCard({required this.child, super.key});
 
