@@ -192,22 +192,22 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
 
   Widget _content(AsyncValue<HomiHouse?> async, HomiHouse? house) {
     return async.isLoading && house == null
-          ? const Center(child: CircularProgressIndicator())
-          : async.hasError && house == null
-          ? _Message(
-              title: 'The house did not load',
-              text: async.error is HomiHouseFailure
-                  ? (async.error! as HomiHouseFailure).message
-                  : 'Check your connection and try again.',
-            )
-          : house == null
-          ? (widget.houseId == null
-                ? const HomiHouseStart()
-                : const _Message(
-                    title: 'This house is not shown',
-                    text: 'The person who made it may have hidden it.',
-                  ))
-          : _body(house);
+        ? const Center(child: CircularProgressIndicator())
+        : async.hasError && house == null
+        ? _Message(
+            title: 'The house did not load',
+            text: async.error is HomiHouseFailure
+                ? (async.error! as HomiHouseFailure).message
+                : 'Check your connection and try again.',
+          )
+        : house == null
+        ? (widget.houseId == null
+              ? const HomiHouseStart()
+              : const _Message(
+                  title: 'This house is not shown',
+                  text: 'The person who made it may have hidden it.',
+                ))
+        : _body(house);
   }
 
   Widget _body(HomiHouse house) {
