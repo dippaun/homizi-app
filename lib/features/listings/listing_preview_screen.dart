@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
+import 'package:homizi/features/discovery/domain/listing.dart'
+    show parseListingPg;
 import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
@@ -116,6 +118,9 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
       'furnished' || 'semi_furnished' || 'unfurnished' => draft.furnishing,
       _ => null,
     };
+    final pg = parseListingPg(draft.pgJson);
+    final pgRooms = pg?.rooms;
+    final pgBeds = pg?.beds;
     final specs = <(String?, String, String)>[
       if (configLabel != null)
         (
@@ -129,6 +134,14 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
           furnishing,
           'furnishing',
         ),
+      if (draft.bathrooms != null && draft.bathrooms! > 0)
+        (
+          null,
+          '${draft.bathrooms}',
+          draft.bathrooms == 1 ? 'bathroom' : 'bathrooms',
+        ),
+      if (pgRooms != null) (null, '$pgRooms', 'rooms'),
+      if (pgBeds != null) (null, '$pgBeds', 'beds'),
       if (draft.occupancy > 0) (null, '${draft.occupancy}', 'occupancy'),
     ];
     final rules = [

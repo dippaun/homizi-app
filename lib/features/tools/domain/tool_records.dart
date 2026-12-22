@@ -336,6 +336,7 @@ class DepositTracker {
     required this.depositPaidInr,
     this.refundDueOn,
     this.deductions = const [],
+    this.reminderSetAt,
   });
 
   final String id;
@@ -343,6 +344,10 @@ class DepositTracker {
   final int depositPaidInr;
   final DateTime? refundDueOn;
   final List<DepositDeduction> deductions;
+
+  /// When the in-app refund reminder was saved, from
+  /// deposit_trackers.reminder_set_at. Null when none is saved.
+  final DateTime? reminderSetAt;
 
   int get deductionsInr =>
       deductionTotal(deductions.map((item) => item.amountInr));

@@ -1,4 +1,5 @@
 import 'package:homizi/core/network/offline_failure.dart';
+import 'package:homizi/features/chat/domain/chat_rules.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -46,7 +47,7 @@ class SupabaseProfileHubGateway implements ProfileHubGateway {
     try {
       final visitRows = await _client
           .from('visit_requests')
-          .select('id, match_id, status, created_at')
+          .select('id, match_id, status, created_at, proposed_slots')
           .order('created_at', ascending: false)
           .limit(20);
       final visits = <Map<String, dynamic>>[
@@ -127,7 +128,21 @@ ActivityVisit _visitFrom(
     listingTitle: title is String && title.trim().isNotEmpty
         ? title.trim()
         : null,
+    at: visitTimeFromSlots(row['proposed_slots'], DateTime.now()),
   );
+}
+
+/// The earliest proposed time still ahead, else the first one asked.
+DateTime? visitTimeFromSlots(Object? raw, DateTime now) {
+  final times = slotsFromJson(raw);
+  if (times.isEmpty) {
+    return null;
+  }
+  final ahead = [
+    for (final time in times)
+      if (time.isAfter(now)) time,
+  ]..sort();
+  return ahead.isNotEmpty ? ahead.first : times.first;
 }
 
 String _day(Object? raw) {

@@ -30,10 +30,12 @@ import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
+import 'package:homizi/features/profile/profile_tile_lines.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
+import 'package:homizi/features/roommates/habit_compare.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -171,6 +173,23 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   var _loading = true;
   _ProfileFacts? _facts;
   Future<ProfileActivity>? _activity;
+  Future<ProfileTileLines?>? _lines;
+  Future<(ProfileActivity, ProfileTileLines?)>? _tiles;
+
+  /// The lines under the tiles and in "Who asked about you". Null hides them.
+  Future<ProfileTileLines?> _linesFuture() =>
+      _lines ??= loadProfileTileLines(ref);
+
+  /// Tile counts and their lines, read together once.
+  Future<(ProfileActivity, ProfileTileLines?)> _tilesFuture() {
+    return _tiles ??= () async {
+      final both = await Future.wait<Object?>([
+        _activityFuture(),
+        _linesFuture(),
+      ]);
+      return (both[0] as ProfileActivity, both[1] as ProfileTileLines?);
+    }();
+  }
 
   /// Counts for the tiles on your own page. Read once; empty on failure.
   Future<ProfileActivity> _activityFuture() {
@@ -188,6 +207,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     super.initState();
     _edit = !widget.visitor;
     unawaited(_load());
+    _countView();
+  }
+
+  /// A visitor's open counts toward the person's "views this week".
+  void _countView() {
+    final id = widget.userId;
+    if (widget.visitor && id != null) {
+      unawaited(recordProfileView(ref, id));
+    }
   }
 
   @override
@@ -202,6 +230,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         _loading = true;
       });
       unawaited(_load());
+      _countView();
     }
   }
 
@@ -1120,10 +1149,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// Four picture tiles with your real counts. Each opens its list.
   Widget _myStats(_ProfileFacts facts) {
     final seeker = facts.role.wire == 'tenant' || facts.role.wire.isEmpty;
-    return FutureBuilder<ProfileActivity>(
-      future: _activityFuture(),
+    return FutureBuilder<(ProfileActivity, ProfileTileLines?)>(
+      future: _tilesFuture(),
       builder: (context, snapshot) {
-        final a = snapshot.data ?? ProfileActivity.empty;
+        final a = snapshot.data?.$1 ?? ProfileActivity.empty;
+        final lines = snapshot.data?.$2;
+        final replies = lines?.likedHomeReplies ?? 0;
+        final writer = lines?.latestWriter;
+        final next = lines?.nextVisitAt;
         final tiles = <_StatTile>[
           if (seeker)
             _StatTile(
@@ -1132,6 +1165,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               a.savedCount,
               'Liked homes',
               RoutePaths.likes,
+              replies <= 0
+                  ? null
+                  : '$replies new ${replies == 1 ? 'reply' : 'replies'}',
             )
           else
             _StatTile(
@@ -1147,6 +1183,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             a.matchCount,
             'Matches',
             RoutePaths.matches,
+            writer == null ? null : '$writer messaged you',
           ),
           _StatTile(
             'visits',
@@ -1154,6 +1191,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             a.visitCount,
             'Visits',
             seeker ? RoutePaths.tenantVisits : null,
+            next == null ? null : '${visitTimeLabel(next)} next',
           ),
           _StatTile(
             'requests',
@@ -1172,7 +1210,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.3,
+            // Room for the sub-line under each label, so nothing is cut off.
+            childAspectRatio: 1.12,
             children: [
               for (var i = 0; i < tiles.length; i++)
                 _statTile(tiles[i], snapshot.hasData, i),
@@ -1186,20 +1225,25 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// "Who asked about you", as the canvas: your real request and view
   /// counts, opening the list of who asked. Hidden until the counts load.
   Widget _whoAsked() {
-    return FutureBuilder<ProfileActivity>(
-      future: _activityFuture(),
+    return FutureBuilder<(ProfileActivity, ProfileTileLines?)>(
+      future: _tilesFuture(),
       builder: (context, snapshot) {
-        final a = snapshot.data;
+        final a = snapshot.data?.$1;
         if (a == null) {
           return const SizedBox.shrink();
         }
-        final line = [
-          if (a.viewedAvailable)
-            '${a.viewedCount} ${a.viewedCount == 1 ? 'view' : 'views'}',
-          a.requestCount == 0
-              ? 'No requests yet'
-              : '${a.requestCount} ${a.requestCount == 1 ? 'request' : 'requests'}',
-        ].join(' · ');
+        // Views of YOUR profile in the last 7 days and people who liked
+        // you, from profile_tile_lines(). Homes you opened are not views of
+        // you, so without the server counts only the requests show.
+        final lines = snapshot.data?.$2;
+        final line = lines == null
+            ? (a.requestCount == 0
+                  ? 'No requests yet'
+                  : '${a.requestCount} ${a.requestCount == 1 ? 'request' : 'requests'}')
+            : [
+                '${lines.viewsWeek} ${lines.viewsWeek == 1 ? 'view' : 'views'} this week',
+                if (lines.likedYou > 0) '${lines.likedYou} liked you',
+              ].join(' · ');
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Material(
@@ -1431,6 +1475,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     color: HomiziColors.ink,
                   ),
                 ),
+                if (tile.line case final line?)
+                  Text(
+                    homiziText(context, line),
+                    key: Key('profile-me-stat-${tile.id}-line'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+                  ),
               ],
             ),
           ),
@@ -1910,6 +1962,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         for (final row in habits.rows)
           if (!pictured.contains(row)) row,
     ];
+    // "Same as you" / "You: x" under each habit, from both people's saved
+    // answers (flatmate_habit_compare). Hidden until both answered.
+    final compare = habits == null
+        ? const <String, HabitCompare>{}
+        : ref
+                  .watch(flatmateHabitCompareProvider(widget.userId ?? ''))
+                  .asData
+                  ?.value ??
+              const <String, HabitCompare>{};
     final prompts = [
       for (final prompt in facts.media.prompts)
         if (prompt.answer.trim().isNotEmpty) prompt,
@@ -1988,7 +2049,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     crossAxisSpacing: 8,
                     mainAxisExtent: 100,
                   ),
-                  children: [for (final row in pictured) _LivesTile(row: row)],
+                  children: [
+                    for (final row in pictured)
+                      _LivesTile(row: row, note: _sameAsYou(row, compare)),
+                  ],
                 ),
               if (plainHabits.isNotEmpty)
                 _factRowsCard(plainHabits, top: pictured.isEmpty ? 0 : 10),
@@ -2049,6 +2113,24 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         for (final home in facts.listings) _home(home),
       ],
     ];
+  }
+
+  /// The orange line under a habit picture: "Same as you", the viewer's
+  /// own answer, or null to keep the habit's name.
+  String? _sameAsYou(_FactRow row, Map<String, HabitCompare> compare) {
+    final key = habitCompareKeys[row.label];
+    final hit = key == null ? null : compare[key];
+    if (hit == null) {
+      return null;
+    }
+    if (hit.same) {
+      return 'Same as you';
+    }
+    final clean = int.tryParse(hit.mine);
+    final mine = key == 'cleanliness' && clean != null
+        ? '$clean of 5'
+        : _sentence(hit.mine);
+    return mine.isEmpty ? null : 'You: $mine';
   }
 
   Widget _visitorHeading(String text) {
@@ -4478,13 +4560,23 @@ class _HabitTile extends StatelessWidget {
 }
 
 class _StatTile {
-  const _StatTile(this.id, this.picture, this.count, this.label, this.route);
+  const _StatTile(
+    this.id,
+    this.picture,
+    this.count,
+    this.label,
+    this.route, [
+    this.line,
+  ]);
 
   final String id;
   final String picture;
   final int count;
   final String label;
   final String? route;
+
+  /// Real sub-line from profile_tile_lines(), such as "Sun 11 AM next".
+  final String? line;
 }
 
 /// Orange arc around your photo, filled to how complete your profile is.
@@ -4812,15 +4904,21 @@ class _HeroPhotosState extends State<_HeroPhotos> {
 
 /// One habit in "How they live": its picture, the answer, what it is about.
 class _LivesTile extends StatelessWidget {
-  const _LivesTile({required this.row});
+  const _LivesTile({required this.row, this.note});
 
   final _FactRow row;
+
+  /// "Same as you" or "You: …" from both people's answers. Null shows the
+  /// habit's name instead.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final asset = _habitPicture(row);
     return Semantics(
-      label: '${row.label}: ${row.value}',
+      label: note == null
+          ? '${row.label}: ${row.value}'
+          : '${row.label}: ${row.value}. $note',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
@@ -4851,7 +4949,7 @@ class _LivesTile extends StatelessWidget {
               ),
             ),
             Text(
-              row.label,
+              note ?? row.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

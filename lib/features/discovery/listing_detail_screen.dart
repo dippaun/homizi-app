@@ -33,6 +33,9 @@ import 'package:homizi/features/discovery/listing_share_sheet.dart';
 import 'package:homizi/features/discovery/own_contact_share.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_reason.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/why_it_fits_card.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
 import 'package:homizi/features/listings/published_search.dart';
@@ -46,6 +49,7 @@ import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch5.dart';
 import 'package:homizi/ui/design/hz_final_listbar.dart';
+import 'package:homizi/ui/design/hz_listing_data.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -399,6 +403,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       salt: listing.id,
     );
     final badges = listingBadges(listing, published: publishedHome);
+    final posted = listingPostedLabel(listing.publishedAt, DateTime.now());
     final saved = discovery.savedIds.contains(listing.id);
     final replyLine = repliesInAboutMinutes(_replyMinutes);
     final labels =
@@ -406,6 +411,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final cost = publishedHome?.cost ?? rentingCostForListing(listing);
     final selfId = ref.watch(sessionProvider).userId ?? '';
     final ownListing = selfId.isNotEmpty && listing.hostUserId == selfId;
+    // The one server fit (flat_fit) says how each rule sits with the viewer.
+    final rules = listingRuleCards(
+      listing,
+      ownListing ? null : watchListingFit(ref, listing.id),
+    );
     final liked = discovery.likedIds.contains(listing.id);
     // The owner's own home has no heart, Message or Book a visit.
     final actionBar = ownListing
@@ -533,15 +543,14 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   ),
                                 Text(
                                   [
-                                    homiziText(
-                                      context,
-                                      badges.photosVerified
-                                          ? 'Photos verified'
-                                          : 'Photos declared',
-                                    ),
+                                    if (badges.photosVerified)
+                                      homiziText(context, 'Photos verified'),
+                                    if (posted.isNotEmpty)
+                                      homiziText(context, posted),
                                     if (listing.depositInr > 0)
-                                      '${formatInr(listing.depositInr)} deposit',
+                                      '${formatInr(listing.depositInr)} ${homiziText(context, 'deposit')}',
                                   ].join(' · '),
+                                  key: const Key('listing-posted-line'),
                                   style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -666,24 +675,32 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         ],
                         const SizedBox(height: 22),
                         ListingAmenityGrid(listing: listing),
-                        if (listing.restrictions.isNotEmpty) ...[
-                          const HzSectionTitle(title: 'House rules'),
+                        if (rules.isNotEmpty) ...[
+                          HzSectionTitle(
+                            title: 'House rules',
+                            trailing: _rulesFitLine(rules),
+                          ),
                           const SizedBox(height: 12),
                           SizedBox(
                             key: const Key('listing-house-rules'),
-                            height: 184,
+                            height: 236,
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
                               clipBehavior: Clip.none,
-                              itemCount: listing.restrictions.length,
+                              itemCount: rules.length,
                               separatorBuilder: (context, index) =>
                                   const SizedBox(width: 10),
                               itemBuilder: (context, index) {
-                                final rule = listing.restrictions[index];
-                                return HzRuleCard(
-                                  art: _ruleArt(rule),
-                                  title: rule,
-                                  subtitle: "Owner's rule",
+                                final rule = rules[index];
+                                return HzRuleFitCard(
+                                  key: Key('listing-rule-$index'),
+                                  art: rule.art,
+                                  title: rule.title,
+                                  subtitle: rule.subtitle,
+                                  state: rule.factor?.state,
+                                  why: rule.factor == null
+                                      ? null
+                                      : friendlyReason(rule.factor!),
                                 );
                               },
                             ),
@@ -850,11 +867,21 @@ class _ListingStats extends StatelessWidget {
   Widget build(BuildContext context) {
     final bhk = listing.bedrooms.clamp(1, 4);
     final furnishing = listing.furnishing.trim();
+    final baths = listing.bathrooms;
+    final pgRooms = listing.pg?.rooms;
+    final pgBeds = listing.pg?.beds;
+    final isPg = listing.pg != null || listing.propertyType == 'pg';
     final items = <(String, String, String)>[
-      if (listing.bedroomsGiven && listing.bedrooms > 0)
+      if (!isPg && listing.bedroomsGiven && listing.bedrooms > 0)
         ('bhk_$bhk', '${listing.bedrooms}', 'Bedrooms'),
-      if (listing.occupancyMax > 0)
-        ('who_friends', '${listing.occupancyMax}', 'People'),
+      if (pgRooms != null) ('home_room', '$pgRooms', 'Rooms'),
+      if (pgBeds != null) ('glass_pg', '$pgBeds', 'Beds'),
+      if (baths != null && baths > 0)
+        (
+          listing.bathroom.trim() == 'shared' ? 'bath_shared' : 'bath_attached',
+          '$baths',
+          baths == 1 ? 'Bath' : 'Baths',
+        ),
       if ((listing.areaSqft ?? 0) > 0)
         ('glass_2bhk', '${listing.areaSqft}', 'sq ft'),
       if (furnishing.isNotEmpty)
@@ -871,6 +898,9 @@ class _ListingStats extends StatelessWidget {
               : 'Full',
           'Furnished',
         ),
+      // People only fills a slot the home's own facts left empty.
+      if (listing.occupancyMax > 0)
+        ('who_friends', '${listing.occupancyMax}', 'People'),
     ];
     if (items.isEmpty) {
       return const SizedBox.shrink();
@@ -895,6 +925,79 @@ class _ListingStats extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One house-rule card: the picture, the rule, who set it and the matching
+/// flat_fit factor when the engine scores that rule.
+typedef ListingRuleCard = ({
+  String art,
+  String title,
+  String subtitle,
+  FitFactor? factor,
+});
+
+/// "Who can live here" from the home's tenant types, then each rule the
+/// owner set. A rule gets a fit line only when flat_fit scores it (pets,
+/// food and household); a factor with no data (`gap`) gets none.
+List<ListingRuleCard> listingRuleCards(Listing listing, FitResult? fit) {
+  FitFactor? factor(String key) {
+    for (final item in fit?.factors ?? const <FitFactor>[]) {
+      if (item.key == key && item.state != 'gap') {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  String? factorKey(String rule) {
+    final text = rule.toLowerCase();
+    if (text.contains('pet')) {
+      return 'pets';
+    }
+    if (text.contains('veg')) {
+      return 'food';
+    }
+    if (text.contains('famil') ||
+        text.contains('bachelor') ||
+        text.contains('couple')) {
+      return 'household';
+    }
+    return null;
+  }
+
+  final who = listing.preferredTenantsLabel.trim();
+  return [
+    if (who.isNotEmpty)
+      (
+        art: _ruleArt(who),
+        title: who,
+        subtitle: 'Who can live here',
+        factor: factor('household'),
+      ),
+    for (final rule in listing.restrictions)
+      (
+        art: _ruleArt(rule),
+        title: rule,
+        subtitle: "Owner's rule",
+        factor: switch (factorKey(rule)) {
+          final String key => factor(key),
+          null => null,
+        },
+      ),
+  ];
+}
+
+/// "2 of 3 fit you" over the rules the fit engine scored. Null when none.
+String? _rulesFitLine(List<ListingRuleCard> rules) {
+  final scored = [
+    for (final rule in rules)
+      if (rule.factor != null) rule.factor!,
+  ];
+  if (scored.isEmpty) {
+    return null;
+  }
+  final fits = scored.where((factor) => factor.state == 'full').length;
+  return '$fits of ${scored.length} fit you';
 }
 
 /// The canvas picture for a house rule, by its words.

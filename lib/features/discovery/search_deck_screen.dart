@@ -13,6 +13,7 @@ import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/discovery/results_list_card.dart';
+import 'package:homizi/features/home/feed_rank.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
@@ -38,14 +39,29 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final located = searchFilteredListings(
+    final filtered = searchFilteredListings(
       ref,
       ref.watch(locatedListingsProvider),
     );
-    final listings = homeSwipeListings(
+    // Homes deck_rank hides (failed the quality check) stay off the deck.
+    final hidden = watchHiddenListings(ref, [
+      for (final row in filtered) row.id,
+    ]);
+    final located = [
+      for (final row in filtered)
+        if (!hidden.contains(row.id)) row,
+    ];
+    final order = watchListingOrder(ref, [for (final row in located) row.id]);
+    // Swipe: every home with photos that fits the filters, in the server's
+    // order. List: every home that fits, in the same order. The count on top
+    // is the number of homes in the mode on screen, never a capped sample.
+    final deck = homeSwipeListings(
       located,
-      scores: watchListingOrder(ref, [for (final row in located) row.id]),
+      limit: located.length,
+      scores: order,
     );
+    final ranked = applyDeckOrder(located, (row) => row.id, order);
+    final listings = _swipe ? deck : ranked;
     // Liked, saved or skipped same-city homes leave the deck; other cities
     // are never included.
     final seenAll = orderListingsByCity(

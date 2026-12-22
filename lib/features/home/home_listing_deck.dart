@@ -19,7 +19,8 @@ import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// Homes shown on the landing deck. Photo listings only, capped at [limit].
-/// A couple-friendly home is kept in the second slot when the catalog has one.
+/// With server [scores] the deck keeps the server's order. Without them a
+/// couple-friendly home is kept in the second slot when the catalog has one.
 List<Listing> homeSwipeListings(
   List<Listing> source, {
   int limit = 8,
@@ -31,7 +32,7 @@ List<Listing> homeSwipeListings(
   ];
   photos.sort((a, b) {
     if (scores.isNotEmpty) {
-      // The engine's own score, highest first. A home without one goes last.
+      // The server's rank key, highest first. A home without one goes last.
       final byScore = (scores[b.id] ?? -1).compareTo(scores[a.id] ?? -1);
       if (byScore != 0) {
         return byScore;
@@ -49,6 +50,11 @@ List<Listing> homeSwipeListings(
   });
   final cap = limit < 1 ? 1 : limit;
   final picked = photos.length <= cap ? [...photos] : photos.sublist(0, cap);
+  if (scores.isNotEmpty) {
+    // The server ranked these (deck_rank, else flat_fit). Its order stands:
+    // no home is moved up for being couple-friendly or for its poster kind.
+    return picked;
+  }
   Listing? tagged;
   for (final listing in photos) {
     if (listing.friendlyTags.contains('couple_friendly')) {

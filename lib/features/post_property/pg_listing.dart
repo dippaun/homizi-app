@@ -6,6 +6,7 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_listing_data.dart';
 
 /// Paying-guest answers stored as one JSON value on the existing
 /// `wizard:pg` feature row. No new database column.
@@ -18,6 +19,9 @@ class PgListingDetails {
     this.gender = '',
     this.curfew = '',
     this.rules = '',
+    this.visitors = '',
+    this.rooms,
+    this.bedsPerRoom,
   });
 
   final String singlePrice;
@@ -32,6 +36,13 @@ class PgListingDetails {
   final String curfew;
   final String rules;
 
+  /// `not_allowed`, `common_area`, or `allowed`. Empty until answered.
+  final String visitors;
+
+  /// Rooms in the PG and beds in each room. Null until answered.
+  final int? rooms;
+  final int? bedsPerRoom;
+
   bool get isEmpty =>
       singlePrice.trim().isEmpty &&
       doublePrice.trim().isEmpty &&
@@ -39,7 +50,10 @@ class PgListingDetails {
       meals == null &&
       gender.trim().isEmpty &&
       curfew.trim().isEmpty &&
-      rules.trim().isEmpty;
+      rules.trim().isEmpty &&
+      visitors.trim().isEmpty &&
+      rooms == null &&
+      bedsPerRoom == null;
 
   String encode() {
     if (isEmpty) {
@@ -53,6 +67,9 @@ class PgListingDetails {
       'gender': gender.trim(),
       'curfew': curfew.trim(),
       'rules': rules.trim(),
+      if (visitors.trim().isNotEmpty) 'visitors': visitors.trim(),
+      'rooms': ?rooms,
+      'beds_per_room': ?bedsPerRoom,
     });
   }
 
@@ -71,7 +88,16 @@ class PgListingDetails {
         return value is String ? value : '';
       }
 
+      int? count(String key, int max) {
+        final value = decoded[key];
+        final parsed = value is num
+            ? value.toInt()
+            : int.tryParse(value is String ? value : '');
+        return parsed != null && parsed > 0 && parsed <= max ? parsed : null;
+      }
+
       final gender = read('gender');
+      final visitors = read('visitors');
       return PgListingDetails(
         singlePrice: read('single'),
         doublePrice: read('double'),
@@ -82,6 +108,9 @@ class PgListingDetails {
             : '',
         curfew: read('curfew'),
         rules: read('rules'),
+        visitors: _visitorKeys.contains(visitors) ? visitors : '',
+        rooms: count('rooms', 500),
+        bedsPerRoom: count('beds_per_room', 12),
       );
     } on FormatException {
       return const PgListingDetails();
@@ -96,6 +125,9 @@ class PgListingDetails {
     String? gender,
     String? curfew,
     String? rules,
+    String? visitors,
+    int? rooms,
+    int? bedsPerRoom,
   }) {
     return PgListingDetails(
       singlePrice: singlePrice ?? this.singlePrice,
@@ -105,9 +137,14 @@ class PgListingDetails {
       gender: gender ?? this.gender,
       curfew: curfew ?? this.curfew,
       rules: rules ?? this.rules,
+      visitors: visitors ?? this.visitors,
+      rooms: rooms ?? this.rooms,
+      bedsPerRoom: bedsPerRoom ?? this.bedsPerRoom,
     );
   }
 }
+
+const _visitorKeys = {'not_allowed', 'common_area', 'allowed'};
 
 /// Beds, meals, gender, curfew, rules, and amenities for a PG listing.
 class PgListingFields extends StatefulWidget {
@@ -136,12 +173,18 @@ class _PgListingFieldsState extends State<PgListingFields> {
   late final TextEditingController _rules;
   late bool? _meals;
   late String _gender;
+  late String _visitors;
+  int? _rooms;
+  int? _bedsPerRoom;
 
   @override
   void initState() {
     super.initState();
     _meals = widget.details.meals;
     _gender = widget.details.gender;
+    _visitors = widget.details.visitors;
+    _rooms = widget.details.rooms;
+    _bedsPerRoom = widget.details.bedsPerRoom;
     _single = TextEditingController(text: widget.details.singlePrice);
     _double = TextEditingController(text: widget.details.doublePrice);
     _triple = TextEditingController(text: widget.details.triplePrice);
@@ -154,6 +197,9 @@ class _PgListingFieldsState extends State<PgListingFields> {
     super.didUpdateWidget(oldWidget);
     _meals = widget.details.meals;
     _gender = widget.details.gender;
+    _visitors = widget.details.visitors;
+    _rooms = widget.details.rooms;
+    _bedsPerRoom = widget.details.bedsPerRoom;
     _assign(_single, widget.details.singlePrice);
     _assign(_double, widget.details.doublePrice);
     _assign(_triple, widget.details.triplePrice);
@@ -195,6 +241,9 @@ class _PgListingFieldsState extends State<PgListingFields> {
       gender: _gender,
       curfew: _curfew.text,
       rules: _rules.text,
+      visitors: _visitors,
+      rooms: _rooms,
+      bedsPerRoom: _bedsPerRoom,
     );
   }
 
@@ -257,6 +306,51 @@ class _PgListingFieldsState extends State<PgListingFields> {
             key: const Key('pg-curfew'),
             style: const TextStyle(fontSize: 12, color: Hz.muted),
           ),
+        const HzFormLabel('Visitors'),
+        HzPickGrid(
+          columns: 3,
+          children: [
+            for (final item in const [
+              ('not_allowed', 'Not allowed', 'guests_rare'),
+              ('common_area', 'Common area only', 'guests_sometimes'),
+              ('allowed', 'Allowed', 'guests_often'),
+            ])
+              HzPickTile(
+                key: Key('pg-visitors-${item.$1}'),
+                art: item.$3,
+                label: item.$2,
+                underline: true,
+                selected: _visitors == item.$1,
+                onTap: () {
+                  setState(() => _visitors = item.$1);
+                  _emit(_current());
+                },
+              ),
+          ],
+        ),
+        const HzFormLabel('Size'),
+        HzCountStepper(
+          key: const Key('pg-rooms'),
+          keyPrefix: 'pg-rooms',
+          label: 'Rooms',
+          value: _rooms,
+          max: 500,
+          onChanged: (value) {
+            setState(() => _rooms = value);
+            _emit(_current());
+          },
+        ),
+        HzCountStepper(
+          key: const Key('pg-beds-per-room'),
+          keyPrefix: 'pg-beds-per-room',
+          label: 'Beds per room',
+          value: _bedsPerRoom,
+          max: 12,
+          onChanged: (value) {
+            setState(() => _bedsPerRoom = value);
+            _emit(_current());
+          },
+        ),
         const HzFormLabel('Who can stay'),
         HzPickGrid(
           columns: 3,
