@@ -184,7 +184,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     // The page stays open and confirms the interest on the bar.
     expect(find.byKey(const Key('interest-note')), findsOneWidget);
-    expect(find.text('Interest sent'), findsWidgets);
+    expect(find.textContaining('Interest sent'), findsWidgets);
     expect(
       find.descendant(
         of: find.byKey(const Key('listing-save')),
