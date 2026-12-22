@@ -7,6 +7,7 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
@@ -177,10 +178,11 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
         );
       }
     }
-    final discovery = ref.watch(discoveryProvider);
+    // The same homes the results deck shows: published, in the viewer's
+    // city, not already liked or hidden. Other cities never count.
     final filters = draft.toListingFilters();
-    final count = discovery
-        .visibleFeed(discovery.listings)
+    final count = ref
+        .watch(locatedListingsProvider)
         .where(filters.matches)
         .length;
     final type = filterHomeTypeOf(draft);

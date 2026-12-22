@@ -18,6 +18,7 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/home/best_pick.dart';
+import 'package:homizi/features/home/feed_rank.dart';
 import 'package:homizi/features/home/homizi_tagline_banner.dart';
 import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/office/office_commute.dart';
@@ -120,7 +121,11 @@ class _KitHomeState extends ConsumerState<KitHome> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(locatedListingsProvider);
+    final loaded = ref.watch(locatedListingsProvider);
+    // The server's order (deck_rank, else flat_fit), so the top row and the
+    // top pick are the real best matches, not the newest homes. Homes the
+    // server hides from decks are left out of the row and the counts.
+    final all = watchRankedHomes(ref, loaded);
     final kind = _picked ?? kitKindWithHomes(all);
     // An empty Rooms tab stays empty: it never falls back to every home.
     final list = [
@@ -136,7 +141,7 @@ class _KitHomeState extends ConsumerState<KitHome> {
       const SizedBox(height: 8),
       const _SearchRow(),
     ];
-    if (all.isEmpty) {
+    if (loaded.isEmpty) {
       return ListView(
         key: const Key('home-kit'),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),

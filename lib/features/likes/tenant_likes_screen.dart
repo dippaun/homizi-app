@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
+import 'package:homizi/core/format/feed_time.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -17,6 +18,7 @@ import 'package:homizi/features/chat/request_visit_action.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/likes/liked_you.dart';
 import 'package:homizi/features/likes/seen_match_banner.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
@@ -386,6 +388,23 @@ String _short(String place) {
   return '${words.first} ${words[1].characters.first}.';
 }
 
+/// When the viewer liked [homeId]: Today, Yesterday, a weekday this week,
+/// else "12 Dec". Null when the graph has no like row for it.
+String? _likedDay(BuildContext context, SocialSnapshot graph, String homeId) {
+  DateTime? at;
+  for (final like in graph.likes) {
+    if (like.actorId == graph.selfId && like.targetId == homeId) {
+      if (at == null || like.createdAt.isAfter(at)) {
+        at = like.createdAt;
+      }
+    }
+  }
+  if (at == null) {
+    return null;
+  }
+  return homiziText(context, dayLabel(at.toLocal(), DateTime.now()));
+}
+
 List<_Item> _likedItems(BuildContext context, WidgetRef ref) {
   final graph = _liveGraph(ref);
   final flatmateMode = ref.watch(flatmateModeProvider);
@@ -418,9 +437,15 @@ List<_Item> _likedItems(BuildContext context, WidgetRef ref) {
           _Item(
             id: home.id,
             title: home.title,
+            // Canvas: "84% match · ₹23,000 · Tue". The % is the one
+            // flat_fit score; the day is when the like was saved.
             subtitle: [
-              home.place,
+              if (watchListingFit(ref, home.id)?.score case final score?)
+                '$score% match'
+              else
+                home.place,
               if (home.rentInr != null) formatInr(home.rentInr!),
+              ?_likedDay(context, graph, home.id),
             ].where((part) => part.isNotEmpty).join(' · '),
             photo: ref.watch(discoveryProvider).byId(home.id) == null
                 ? ''
@@ -450,8 +475,12 @@ List<_Item> _likedItems(BuildContext context, WidgetRef ref) {
         _Item(
           id: home.id,
           title: home.title,
-          subtitle:
-              '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
+          subtitle: [
+            if (watchListingFit(ref, home.id)?.score case final score?)
+              '$score% match',
+            '${home.locality}, ${home.city}',
+            formatInr(home.rentInr),
+          ].join(' · '),
           photo: _homePhoto(home),
           story: _short(home.locality),
           onTap: () => context.push('/listing/${home.id}'),
