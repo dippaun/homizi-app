@@ -12,6 +12,7 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -89,7 +90,7 @@ class ResultsListCard extends ConsumerWidget {
     );
     final fit = watchListingFit(ref, listing.id);
     final matched = [
-      for (final f in fit?.factors ?? const [])
+      for (final f in fit?.factors ?? const <FitFactor>[])
         if (f.state == 'full' && f.label.trim().isNotEmpty) f.label.trim(),
     ].take(5).toList();
     final meta = _metaLine(listing);

@@ -413,7 +413,7 @@ class _SearchRow extends ConsumerWidget {
                       const SizedBox(
                         width: 46,
                         height: 44,
-                        child: HzArt('step_areas', size: 44),
+                        child: HzArt('step_areas'),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -884,7 +884,6 @@ class _Empty extends StatelessWidget {
       children: [
         HzEmptyLine(
           homiziText(context, 'New ${_kindWord(kind)} show up here first.'),
-          art: 'glass_2bhk',
           title: homiziText(context, 'No ${_kindWord(kind)} here yet'),
         ),
         if (withHomes.isNotEmpty) ...[
