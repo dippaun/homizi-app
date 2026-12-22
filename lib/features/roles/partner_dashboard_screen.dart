@@ -59,10 +59,35 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _DemandBanner(
-                  place: place,
-                  onTap: () => context.go(RoutePaths.seekers),
-                ),
+                if (listings != null && listings.isEmpty)
+                  // A new partner with nothing posted yet: the canvas
+                  // empty desk.
+                  HzEmptyPage(
+                    key: const Key('partner-empty'),
+                    art: 'am_maid',
+                    badge: 'Seekers in $place',
+                    title: 'No briefs',
+                    italic: 'yet',
+                    body:
+                        'Seeker briefs, your listings and leads show up '
+                        'here once your documents are checked.',
+                    steps: const [
+                      ('scene_verified', 'Get verified', 'We check you'),
+                      ('step_areas', 'Your areas', 'Where you work'),
+                      ('scene_chat', 'Get briefs', 'Reply fast'),
+                    ],
+                    cta: 'Check my profile',
+                    ctaKey: const Key('partner-empty-profile'),
+                    onCta: () => context.push(
+                      '${RoutePaths.registerPlan}?role=broker&after=profile',
+                    ),
+                    footnote: 'Approval usually takes a day',
+                  )
+                else
+                  _DemandBanner(
+                    place: place,
+                    onTap: () => context.go(RoutePaths.seekers),
+                  ),
                 const SizedBox(height: 22),
                 Text(
                   homiziText(context, 'Your work'),

@@ -20,6 +20,7 @@ import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/listings/room_share_offer.dart';
 import 'package:homizi/features/nearby/nearby_icons.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
 import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -427,37 +428,28 @@ class LocationStep extends StatelessWidget {
             'configuration',
             Column(
               key: const Key('listing-configuration'),
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _ChoiceLabel(
-                  icon: Icons.meeting_room_outlined,
-                  label: 'Size',
-                ),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final option in configurationOptions)
-                        SizedBox(
-                          width: 84,
-                          child: HzPictureChoice(
-                            key: Key('listing-configuration-${option.$1}'),
-                            art: switch (option.$1) {
-                              '1rk' => 'bhk_1rk',
-                              '1bhk' => 'bhk_1',
-                              '2bhk' => 'bhk_2',
-                              '3bhk' => 'bhk_3',
-                              _ => 'bhk_4',
-                            },
-                            title: option.$2,
-                            artSize: 56,
-                            selected: draft.configuration == option.$1,
-                            onTap: () => onConfiguration(option.$1),
-                          ),
-                        ),
-                    ],
-                  ),
+                const HzFormLabel('Size'),
+                HzPickGrid(
+                  children: [
+                    for (final (value, label) in configurationOptions)
+                      HzPickTile(
+                        key: Key('listing-configuration-$value'),
+                        art: switch (value) {
+                          '1rk' => 'bhk_1rk',
+                          '1bhk' => 'bhk_1',
+                          '2bhk' => 'bhk_2',
+                          '3bhk' => 'bhk_3',
+                          _ => 'bhk_4',
+                        },
+                        artSize: 52,
+                        label: label,
+                        underline: true,
+                        selected: draft.configuration == value,
+                        onTap: () => onConfiguration(value),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -805,59 +797,46 @@ class LivingStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        wizardAnchor(
-          context,
-          'furnishing',
-          const _ChoiceLabel(icon: Icons.chair_outlined, label: 'Furnishing'),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        wizardAnchor(context, 'furnishing', const HzFormLabel('Furnishing')),
+        HzPickGrid(
           children: [
             for (final item in const [
               ('furnished', 'Furnished', 'furnished'),
               ('semi_furnished', 'Semi', 'semi_furnished'),
               ('unfurnished', 'Empty', 'unfurnished'),
             ])
-              Expanded(
-                child: HzPictureChoice(
-                  key: Key('listing-furnishing-${item.$1}'),
-                  art: item.$3,
-                  title: item.$2,
-                  artSize: 52,
-                  selected: furnishingPicked && draft.furnishing == item.$1,
-                  onTap: () => onFurnishing(item.$1),
-                ),
+              HzPickTile(
+                key: Key('listing-furnishing-${item.$1}'),
+                art: item.$3,
+                artSize: 56,
+                label: item.$2,
+                underline: true,
+                selected: furnishingPicked && draft.furnishing == item.$1,
+                onTap: () => onFurnishing(item.$1),
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         wizardAnchor(
           context,
           'parking',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _ChoiceLabel(
-                icon: Icons.local_parking_outlined,
-                label: 'Parking',
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const HzFormLabel('Parking'),
+              HzPickGrid(
                 children: [
                   for (final item in const [
-                    ('car', 'Car', 'park_car'),
-                    ('bike', 'Bike', 'park_bike'),
+                    ('car', 'Car parking', 'park_car'),
+                    ('bike', 'Bike parking', 'park_bike'),
                     ('none', 'No parking', 'park_none'),
                   ])
-                    Expanded(
-                      child: HzPictureChoice(
-                        key: Key('listing-parking-${item.$1}'),
-                        art: item.$3,
-                        title: item.$2,
-                        artSize: 52,
-                        selected: draft.parkingKind == item.$1,
-                        onTap: () => onParking(item.$1),
-                      ),
+                    HzPickTile(
+                      key: Key('listing-parking-${item.$1}'),
+                      art: item.$3,
+                      label: item.$2,
+                      selected: draft.parkingKind == item.$1,
+                      onTap: () => onParking(item.$1),
                     ),
                 ],
               ),
@@ -932,23 +911,18 @@ class LivingStep extends StatelessWidget {
           wizardAnchor(
             context,
             'amenities',
-            const _ChoiceLabel(
-              icon: Icons.chair_outlined,
-              label: 'In-flat amenities',
-            ),
+            const HzFormLabel('What it has', trailing: 'Tick all that apply'),
           ),
-          Wrap(
-            runSpacing: 10,
+          HzPickGrid(
             children: [
               for (final key in inFlatAmenityKeys)
-                FractionallySizedBox(
-                  widthFactor: 0.25,
-                  child: _AmenityPick(
-                    key: Key('listing-amenity-$key'),
-                    amenity: key,
-                    selected: draft.inFlatAmenities.contains(key),
-                    onChanged: (selected) => onAmenity(key, selected),
-                  ),
+                HzPickTile(
+                  key: Key('listing-amenity-$key'),
+                  art: hzAmenityArt(key),
+                  label: _amenityTitle(key),
+                  selected: draft.inFlatAmenities.contains(key),
+                  onTap: () =>
+                      onAmenity(key, !draft.inFlatAmenities.contains(key)),
                 ),
             ],
           ),
@@ -1739,109 +1713,6 @@ class _ListingMenu extends StatelessWidget {
             KitOption(value: option.$1, label: option.$2, icon: icon),
         ],
         onChanged: onChanged,
-      ),
-    );
-  }
-}
-
-class _ChoiceLabel extends StatelessWidget {
-  const _ChoiceLabel({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 8),
-      child: Text(
-        homiziText(context, label),
-        style: Hz.display.copyWith(fontSize: 17),
-      ),
-    );
-  }
-}
-
-String _amenityArt(String key) => switch (key) {
-  'wifi' => 'am_wifi',
-  'fridge' => 'am_fridge',
-  'ac' => 'am_ac',
-  'fans' => 'am_fan',
-  'washing_machine' => 'am_washing',
-  'tv' => 'am_tv',
-  'gas_pipeline' => 'am_gas',
-  _ => 'am_wifi',
-};
-
-/// WizardDetails amenity: the picture with an orange tick when picked and
-/// the name in orange.
-class _AmenityPick extends StatelessWidget {
-  const _AmenityPick({
-    required this.amenity,
-    required this.selected,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String amenity;
-  final bool selected;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      checked: selected,
-      button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => onChanged(!selected),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Column(
-            children: [
-              SizedBox(
-                width: 56,
-                height: 50,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Center(child: HzArt(_amenityArt(amenity), size: 46)),
-                    if (selected)
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: Container(
-                          width: 18,
-                          height: 18,
-                          decoration: const BoxDecoration(
-                            color: Hz.orange,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check,
-                            size: 12,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                homiziText(context, _amenityTitle(amenity)),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? Hz.accent : Hz.ink,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
