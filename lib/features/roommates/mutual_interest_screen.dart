@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
-import 'package:homizi/features/roommates/compatibility_sheet.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
@@ -16,7 +17,6 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
-import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 class MutualInterestScreen extends ConsumerStatefulWidget {
   const MutualInterestScreen({super.key});
@@ -62,27 +62,29 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
     }
   }
 
+  /// The flatmate_fit sheet: the same score and reasons as the deck card,
+  /// the profile and the chat. Nothing is scored on the device.
   Future<void> _score(RoommateSeeker seeker) async {
+    FitResult? fit;
     try {
-      final score = await ref.read(roommateGatewayProvider).breakdown(seeker);
-      if (!mounted) {
-        return;
-      }
-      await showHomiziSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: HomiziColors.white,
-        builder: (context) =>
-            RoommateBreakdownSheet(seeker: seeker, score: score),
-      );
-    } on RoommateFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
-      );
+      fit = await ref.read(flatmateFitProvider(seeker.id).future);
+    } on Object {
+      fit = null;
     }
+    if (!mounted) {
+      return;
+    }
+    if (fit == null || !fit.hasScore) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            homiziText(context, 'No HOMIZI fit for this person yet.'),
+          ),
+        ),
+      );
+      return;
+    }
+    await showWhyThisMatch(context, fit);
   }
 
   @override
@@ -237,7 +239,7 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
   }
 }
 
-class _MutualRow extends StatelessWidget {
+class _MutualRow extends ConsumerWidget {
   const _MutualRow({
     required this.seeker,
     required this.divider,
@@ -251,10 +253,13 @@ class _MutualRow extends StatelessWidget {
   final VoidCallback onSayHi;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final city = seeker.traits.city.trim();
+    // flatmate_fit, the one score per pair shown everywhere.
+    final fit = watchFlatmateFit(ref, seeker.id);
+    final score = fit != null && fit.hasScore ? fit.score : null;
     final line = [
-      if (seeker.score > 0) '${seeker.score}% HOMIZI Fit',
+      if (score != null) '$score% HOMIZI Fit',
       if (city.isNotEmpty) city,
     ].join(' · ');
     return InkWell(
