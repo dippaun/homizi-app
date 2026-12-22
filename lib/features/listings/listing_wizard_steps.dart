@@ -19,6 +19,9 @@ import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/listings/room_share_offer.dart';
 import 'package:homizi/features/nearby/nearby_icons.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 OutlineInputBorder _fieldBorder(Color color, [double width = 1.5]) {
@@ -143,6 +146,7 @@ class IntentStep extends StatelessWidget {
             context,
             'Choose what you want to list. Rank comes later, from the tenant\'s priorities.',
           ),
+          style: const TextStyle(color: Hz.muted, fontSize: 13.5, height: 1.4),
         ),
         if (showTitle) ...[
           const SizedBox(height: 16),
@@ -154,24 +158,14 @@ class IntentStep extends StatelessWidget {
           'intent',
           hostPair
               ? _HostIntentPair(draft: draft, onIntent: onIntent)
-              : OptionGrid(
-                  maxColumns: 2,
-                  minTileWidth: 140,
-                  children: [
+              : _IntentPictureGrid(
+                  options: [
                     for (final option in listingIntentOptions)
                       if (!(hideSharedSpace && option.$1 == 'shared_space'))
-                        SizedBox(
-                          height: 176,
-                          child: OptionTile(
-                            key: Key('listing-intent-${option.$1}'),
-                            label: homiziText(context, option.$2),
-                            subtitle: homiziText(context, option.$3),
-                            icon: listingIntentIcon(option.$1),
-                            selected: draft.listingIntent == option.$1,
-                            onTap: () => onIntent(option.$1),
-                          ),
-                        ),
+                        option.$1,
                   ],
+                  selected: draft.listingIntent,
+                  onIntent: onIntent,
                 ),
         ),
       ],
@@ -187,102 +181,53 @@ class _HostIntentPair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const options = <(String, String, String, IconData, Color)>[
-      (
-        'room',
-        'A Room / Shared Room',
-        'Single room or double sharing',
-        Icons.bed_outlined,
-        HomiziColors.accentWash,
-      ),
-      (
-        'shared_space',
-        'Shared Space (I am an existing tenant)',
-        'Looking for a flatmate / roomie',
-        Icons.groups_outlined,
-        HomiziColors.field,
-      ),
-    ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 12),
-          Expanded(
-            child: _HostIntentCard(
-              option: options[i],
-              selected: draft.listingIntent == options[i].$1,
-              onTap: () => onIntent(options[i].$1),
-            ),
-          ),
-        ],
-      ],
+    return _IntentPictureGrid(
+      options: const ['room', 'shared_space'],
+      selected: draft.listingIntent,
+      onIntent: onIntent,
     );
   }
 }
 
-class _HostIntentCard extends StatelessWidget {
-  const _HostIntentCard({
-    required this.option,
+/// Canvas art, short name and line for each listing type.
+(String, String, String) _intentPicture(String intent) => switch (intent) {
+  'room' => ('home_room', 'Room', 'Single or double sharing'),
+  'whole_flat' => ('home_flat', 'Flat', 'Whole home, 1BHK, 2BHK, etc.'),
+  'pg' => ('home_pg', 'PG', 'Beds and meals'),
+  'shared_space' => ('home_flatmate', 'Shared space', 'Find a flatmate'),
+  _ => ('home_flat', intent, ''),
+};
+
+/// WizardType's two-column grid of picture choices.
+class _IntentPictureGrid extends StatelessWidget {
+  const _IntentPictureGrid({
+    required this.options,
     required this.selected,
-    required this.onTap,
+    required this.onIntent,
   });
 
-  final (String, String, String, IconData, Color) option;
-  final bool selected;
-  final VoidCallback onTap;
+  final List<String> options;
+  final String selected;
+  final ValueChanged<String> onIntent;
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.94, end: 1),
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.easeOutBack,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-      child: Material(
-        color: selected ? HomiziColors.logoOrange : option.$5,
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          key: Key('listing-intent-${option.$1}'),
-          borderRadius: BorderRadius.circular(22),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  option.$4,
-                  color: selected
-                      ? HomiziColors.white
-                      : HomiziColors.logoOrange,
-                  size: 32,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  homiziText(context, option.$2),
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: selected ? HomiziColors.white : HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  homiziText(context, option.$3),
-                  style: TextStyle(
-                    color: selected ? HomiziColors.white : HomiziColors.inkSoft,
-                    height: 1.3,
-                  ),
-                ),
-              ],
+    return Wrap(
+      runSpacing: 8,
+      children: [
+        for (final intent in options)
+          FractionallySizedBox(
+            widthFactor: 0.5,
+            child: HzPictureChoice(
+              key: Key('listing-intent-$intent'),
+              art: _intentPicture(intent).$1,
+              title: _intentPicture(intent).$2,
+              subtitle: _intentPicture(intent).$3,
+              selected: selected == intent,
+              onTap: () => onIntent(intent),
             ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -481,13 +426,32 @@ class LocationStep extends StatelessWidget {
           wizardAnchor(
             context,
             'configuration',
-            _ListingMenu(
-              fieldKey: const Key('listing-configuration'),
-              label: 'Property configuration',
-              icon: Icons.meeting_room_outlined,
-              value: draft.configuration,
-              options: configurationOptions,
-              onChanged: onConfiguration,
+            Column(
+              key: const Key('listing-configuration'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const HzFormLabel('Size'),
+                HzPickGrid(
+                  children: [
+                    for (final (value, label) in configurationOptions)
+                      HzPickTile(
+                        key: Key('listing-configuration-$value'),
+                        art: switch (value) {
+                          '1rk' => 'bhk_1rk',
+                          '1bhk' => 'bhk_1',
+                          '2bhk' => 'bhk_2',
+                          '3bhk' => 'bhk_3',
+                          _ => 'bhk_4',
+                        },
+                        artSize: 52,
+                        label: label,
+                        underline: true,
+                        selected: draft.configuration == value,
+                        onTap: () => onConfiguration(value),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -833,53 +797,46 @@ class LivingStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        wizardAnchor(
-          context,
-          'furnishing',
-          const _ChoiceLabel(icon: Icons.chair_outlined, label: 'Furnishing'),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        wizardAnchor(context, 'furnishing', const HzFormLabel('Furnishing')),
+        HzPickGrid(
           children: [
             for (final item in const [
-              ('furnished', 'Furnished'),
-              ('semi_furnished', 'Semi-furnished'),
-              ('unfurnished', 'Non-furnished'),
+              ('furnished', 'Furnished', 'furnished'),
+              ('semi_furnished', 'Semi', 'semi_furnished'),
+              ('unfurnished', 'Empty', 'unfurnished'),
             ])
-              FilterChip(
+              HzPickTile(
                 key: Key('listing-furnishing-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
+                art: item.$3,
+                artSize: 56,
+                label: item.$2,
+                underline: true,
                 selected: furnishingPicked && draft.furnishing == item.$1,
-                onSelected: (_) => onFurnishing(item.$1),
+                onTap: () => onFurnishing(item.$1),
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         wizardAnchor(
           context,
           'parking',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _ChoiceLabel(
-                icon: Icons.local_parking_outlined,
-                label: 'Parking',
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              const HzFormLabel('Parking'),
+              HzPickGrid(
                 children: [
                   for (final item in const [
-                    ('car', 'Car'),
-                    ('bike', 'Bike'),
-                    ('none', 'No parking'),
+                    ('car', 'Car parking', 'park_car'),
+                    ('bike', 'Bike parking', 'park_bike'),
+                    ('none', 'No parking', 'park_none'),
                   ])
-                    FilterChip(
+                    HzPickTile(
                       key: Key('listing-parking-${item.$1}'),
-                      label: Text(homiziText(context, item.$2)),
+                      art: item.$3,
+                      label: item.$2,
                       selected: draft.parkingKind == item.$1,
-                      onSelected: (_) => onParking(item.$1),
+                      onTap: () => onParking(item.$1),
                     ),
                 ],
               ),
@@ -954,45 +911,18 @@ class LivingStep extends StatelessWidget {
           wizardAnchor(
             context,
             'amenities',
-            const _ChoiceLabel(
-              icon: Icons.chair_outlined,
-              label: 'In-flat amenities',
-            ),
+            const HzFormLabel('What it has', trailing: 'Tick all that apply'),
           ),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 3.3,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 8,
+          HzPickGrid(
             children: [
               for (final key in inFlatAmenityKeys)
-                Row(
+                HzPickTile(
                   key: Key('listing-amenity-$key'),
-                  children: [
-                    Checkbox(
-                      value: draft.inFlatAmenities.contains(key),
-                      onChanged: (selected) =>
-                          onAmenity(key, selected ?? false),
-                    ),
-                    Icon(
-                      _amenityIcon(key),
-                      size: 18,
-                      color: HomiziColors.logoOrange,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, _amenityTitle(key)),
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          color: HomiziColors.ink,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
+                  art: hzAmenityArt(key),
+                  label: _amenityTitle(key),
+                  selected: draft.inFlatAmenities.contains(key),
+                  onTap: () =>
+                      onAmenity(key, !draft.inFlatAmenities.contains(key)),
                 ),
             ],
           ),
@@ -1153,99 +1083,61 @@ class RulesStep extends StatelessWidget {
         // PG gender and who it suits are set in the PG details instead.
         if (!pg) ...[
           const SizedBox(height: 8),
-          wizardAnchor(
-            context,
-            'suitable',
-            Text(homiziText(context, 'Suitable for')),
-          ),
+          wizardAnchor(context, 'suitable', const _RuleTitle('Suitable for')),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in const [
-                ('bachelors', 'Bachelors'),
-                ('couple', 'Couple'),
-                ('married', 'Married'),
-              ])
-                FilterChip(
-                  key: Key('listing-suitable-${item.$1}'),
-                  label: Text(homiziText(context, item.$2)),
-                  selected: draft.suitableFor.contains(item.$1),
-                  onSelected: (_) => onSuitable(item.$1),
-                ),
+          _PickGrid(
+            keyPrefix: 'listing-suitable-',
+            items: const [
+              ('bachelors', 'Bachelors', 'who_single'),
+              ('couple', 'Couple', 'who_couple'),
+              ('married', 'Married', 'who_family'),
             ],
+            selected: draft.suitableFor.contains,
+            onTap: onSuitable,
           ),
           const SizedBox(height: 16),
-          Text(homiziText(context, 'Friendly tags')),
+          const _RuleTitle('Friendly tags'),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in const [
-                ('couple_friendly', 'Couple friendly'),
-                ('lgbtq_friendly', 'LGBTQ+ friendly'),
-              ])
-                FilterChip(
-                  key: Key('listing-tag-${item.$1}'),
-                  label: Text(homiziText(context, item.$2)),
-                  selected: draft.friendlyTags.contains(item.$1),
-                  onSelected: (_) => onFriendlyTag(item.$1),
-                ),
+          _PickGrid(
+            keyPrefix: 'listing-tag-',
+            items: const [
+              ('couple_friendly', 'Couple friendly', 'who_couple'),
+              ('lgbtq_friendly', 'LGBTQ+ friendly', 'who_friends'),
             ],
+            selected: draft.friendlyTags.contains,
+            onTap: onFriendlyTag,
           ),
           const SizedBox(height: 16),
-          wizardAnchor(
-            context,
-            'gender',
-            Text(homiziText(context, 'Open for')),
-          ),
+          wizardAnchor(context, 'gender', const _RuleTitle('Open for')),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final item in const [
-                ('male', 'Male'),
-                ('female', 'Female'),
-                ('any', 'Any'),
-              ])
-                FilterChip(
-                  key: Key('listing-gender-${item.$1}'),
-                  label: Text(homiziText(context, item.$2)),
-                  selected: draft.genderPreference == item.$1,
-                  onSelected: (_) => onGender(item.$1),
-                ),
+          _PickGrid(
+            keyPrefix: 'listing-gender-',
+            items: const [
+              ('male', 'Male', 'live_men'),
+              ('female', 'Female', 'live_women'),
+              ('any', 'Any', 'live_any'),
             ],
+            selected: (value) => draft.genderPreference == value,
+            onTap: onGender,
           ),
         ],
         const SizedBox(height: 16),
         wizardAnchor(
           context,
           'occupation',
-          Text(homiziText(context, 'Preferred occupation')),
+          const _RuleTitle('Preferred occupation'),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in const [
-              ('working_professional', 'Working professional'),
-              ('student', 'Student'),
-              ('any', 'Any'),
-            ])
-              FilterChip(
-                key: Key('listing-occupation-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
-                selected: occupationChoices(
-                  draft.preferredOccupation,
-                ).contains(item.$1),
-                onSelected: (_) => onOccupation(
-                  toggleOccupation(draft.preferredOccupation, item.$1),
-                ),
-              ),
+        _PickGrid(
+          keyPrefix: 'listing-occupation-',
+          items: const [
+            ('working_professional', 'Working professional', 'job_working'),
+            ('student', 'Student', 'job_student'),
+            ('any', 'Any', 'live_any'),
           ],
+          selected: occupationChoices(draft.preferredOccupation).contains,
+          onTap: (value) =>
+              onOccupation(toggleOccupation(draft.preferredOccupation, value)),
         ),
       ],
     );
@@ -1664,7 +1556,24 @@ class PhotosStep extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          HzPhotoProgress(
+            done: [
+              for (final room in photoSequence)
+                if (draft.photos.any(
+                  (photo) => photo.hasImage && photo.label == room,
+                ))
+                  room,
+            ].length,
+            total: photoSequence.length,
+            note: isPgDraft(draft)
+                ? 'Room and WC needed, in this order. Tap a room to add or '
+                      'change it.'
+                : 'At least 3 needed, in this order. Tap a room to add or '
+                      'change it.',
+          ),
+          const SizedBox(height: 12),
           Text(
+            style: const TextStyle(color: Hz.muted, fontSize: 13, height: 1.4),
             homiziText(
               context,
               isPgDraft(draft)
@@ -1809,45 +1718,6 @@ class _ListingMenu extends StatelessWidget {
   }
 }
 
-class _ChoiceLabel extends StatelessWidget {
-  const _ChoiceLabel({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: HomiziColors.logoOrange, size: 20),
-          const SizedBox(width: 8),
-          Text(
-            homiziText(context, label),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-IconData _amenityIcon(String key) => switch (key) {
-  'wifi' => Icons.wifi,
-  'fridge' => Icons.kitchen_outlined,
-  'ac' => Icons.ac_unit,
-  'fans' => Icons.air,
-  'washing_machine' => Icons.local_laundry_service_outlined,
-  'tv' => Icons.tv_outlined,
-  'gas_pipeline' => Icons.local_fire_department_outlined,
-  _ => Icons.check_box_outline_blank,
-};
-
 String _amenityTitle(String key) => switch (key) {
   'wifi' => 'WiFi',
   'gas_pipeline' => 'Gas pipe connection',
@@ -1902,28 +1772,197 @@ class YesNoField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final art = _yesNoArt(label);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: HomiziColors.logoOrange, size: 20),
-          const SizedBox(width: 8),
-          Expanded(child: Text(homiziText(context, label))),
-          IconChoiceChip(
-            key: Key(yesKey),
-            multi: false,
-            label: Text(homiziText(context, 'Yes')),
-            selected: value == true,
-            onSelected: (_) => onChanged(true),
+          Text(
+            homiziText(context, label),
+            style: const TextStyle(
+              color: Hz.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(width: 8),
-          IconChoiceChip(
-            key: Key(noKey),
-            multi: false,
-            label: Text(homiziText(context, 'No')),
-            selected: value == false,
-            onSelected: (_) => onChanged(false),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _YesNoCard(
+                  key: Key(yesKey),
+                  label: 'Yes',
+                  art: art?.$1,
+                  selected: value == true,
+                  onTap: () => onChanged(true),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _YesNoCard(
+                  key: Key(noKey),
+                  label: 'No',
+                  art: art?.$2,
+                  selected: value == false,
+                  onTap: () => onChanged(false),
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A rule group's title, like "Kitchen" or "Who can stay" on the canvas.
+class _RuleTitle extends StatelessWidget {
+  const _RuleTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      homiziText(context, text),
+      style: const TextStyle(
+        color: Hz.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+/// Two-column grid of canvas picture cards.
+class _PickGrid extends StatelessWidget {
+  const _PickGrid({
+    required this.keyPrefix,
+    required this.items,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String keyPrefix;
+
+  /// Value, label and art name.
+  final List<(String, String, String)> items;
+  final bool Function(String value) selected;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 10) / 2;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 12,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: width,
+                child: _YesNoCard(
+                  key: Key('$keyPrefix${item.$1}'),
+                  label: item.$2,
+                  art: item.$3,
+                  selected: selected(item.$1),
+                  onTap: () => onTap(item.$1),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Canvas art for a yes/no house rule, or null when there is none.
+(String, String)? _yesNoArt(String label) {
+  final text = label.toLowerCase();
+  if (text.contains('pets')) return ('pets_ok', 'pets_none');
+  if (text.contains('smok')) return ('smoke_yes', 'smoke_no');
+  if (text.contains('non-veg')) return ('food_non_veg', 'food_veg');
+  if (text.contains('drink')) return ('drink_yes', 'drink_no');
+  if (text.contains('guest')) return ('guests_often', 'guests_rare');
+  if (text.contains('cook')) return ('cook_hired', 'cook_myself');
+  if (text.contains('maid')) return ('clean_help', 'clean_myself');
+  if (text.contains('meal')) return ('meal_three', 'meal_none');
+  return null;
+}
+
+/// WizardDetails rule card: art and name, orange wash and tick when picked.
+class _YesNoCard extends StatelessWidget {
+  const _YesNoCard({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.art,
+    super.key,
+  });
+
+  final String label;
+  final String? art;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: selected ? Hz.wash : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: selected ? const Color(0xFFF5B69C) : Hz.line,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Row(
+                  children: [
+                    if (art != null) ...[
+                      HzArt(art!, size: 36),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(
+                        homiziText(context, label),
+                        style: TextStyle(
+                          color: selected ? Hz.accent : Hz.ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (selected)
+            Positioned(
+              right: -6,
+              top: -6,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: const BoxDecoration(
+                  color: Hz.orange,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check, size: 13, color: Colors.white),
+              ),
+            ),
         ],
       ),
     );

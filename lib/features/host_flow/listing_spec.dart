@@ -606,14 +606,15 @@ class _RoomSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final full = photos.length >= maxPhotosPerRoom;
     final done = photos.isNotEmpty;
+    final open = !done && needed;
     return Container(
       key: Key('listing-photo-room-$label'),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: open ? const Color(0xFFFFF6F1) : HomiziColors.white,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: done ? HomiziColors.success : HomiziColors.line,
+          color: open ? const Color(0xFFF5B69C) : const Color(0xFFE2DCD6),
         ),
       ),
       child: Column(
@@ -621,20 +622,40 @@ class _RoomSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                done ? Icons.check_circle : Icons.radio_button_unchecked,
-                size: 18,
-                color: done ? HomiziColors.success : HomiziColors.muted,
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: done
+                      ? const Color(0xFF1E6B3A)
+                      : open
+                      ? const Color(0xFFF75620)
+                      : HomiziColors.white,
+                  border: done || open
+                      ? null
+                      : Border.all(color: const Color(0xFFE2DCD6), width: 1.5),
+                ),
+                child: done
+                    ? const Icon(Icons.check, size: 16, color: Colors.white)
+                    : Text(
+                        '$index',
+                        style: TextStyle(
+                          color: open ? Colors.white : const Color(0xFF5B6475),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  homiziText(context, '$index. ${photoSlotTitle(label)}'),
+                  homiziText(context, photoSlotTitle(label)),
                   style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+                    color: Color(0xFF172033),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
               ),
@@ -646,12 +667,11 @@ class _RoomSection extends StatelessWidget {
                       : '${photos.length} of $maxPhotosPerRoom',
                 ),
                 style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
                   color: photos.isEmpty && needed
-                      ? HomiziColors.primary
-                      : HomiziColors.inkSoft,
+                      ? const Color(0xFFD63E12)
+                      : const Color(0xFF5B6475),
                   fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                  fontSize: 12.5,
                 ),
               ),
             ],

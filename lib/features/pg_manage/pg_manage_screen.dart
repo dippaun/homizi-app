@@ -752,8 +752,23 @@ class _AddRoomSheetState extends State<_AddRoomSheet> {
     Navigator.of(context).pop(_NewRoom(label, _sharing, rent));
   }
 
+  void _step(int by) {
+    final now = int.tryParse(_rent.text.trim()) ?? 0;
+    final next = (now + by).clamp(0, 999999);
+    setState(() => _rent.text = '$next');
+  }
+
   @override
   Widget build(BuildContext context) {
+    const shares = [
+      (1, 'share_single', 'Single'),
+      (2, 'share_double', 'Double'),
+      (3, 'share_triple', 'Triple'),
+      (4, 'share_four', 'Four'),
+    ];
+    final label = _label.text.trim();
+    final rent = int.tryParse(_rent.text.trim()) ?? 0;
+    const sectionGap = SizedBox(height: 18);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -765,39 +780,170 @@ class _AddRoomSheetState extends State<_AddRoomSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _Heading('Add a room'),
-          TextField(
-            key: const Key('pg-room-label'),
-            controller: _label,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: homiziText(context, 'Room name'),
-              hintText: homiziText(context, 'Room 101'),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '${homiziText(context, 'Add a')} ',
+                  style: Hz.display.copyWith(fontSize: 22),
+                ),
+                TextSpan(
+                  text: homiziText(context, 'room'),
+                  style: Hz.serif.copyWith(fontSize: 24),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
-          Text(homiziText(context, 'People in this room')),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Hz.orange, Hz.accent, Color(0xFFB8340E)],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, 'PREVIEW'),
+                  style: const TextStyle(
+                    color: Color(0xE6FFFFFF),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label.isEmpty ? homiziText(context, 'New room') : label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (rent > 0) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${formatInr(rent)} ${homiziText(context, 'a bed')} · '
+                    '${formatInr(rent * _sharing)} '
+                    '${homiziText(context, 'a month when full')}',
+                    style: const TextStyle(
+                      color: Color(0xE6FFFFFF),
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          sectionGap,
+          const HzSectionLabel('Room name'),
+          TextField(
+            key: const Key('pg-room-label'),
+            controller: _label,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: homiziText(context, 'Room 101'),
+            ),
+          ),
+          sectionGap,
+          const HzSectionLabel('Sharing'),
+          Row(
             children: [
-              for (final n in const [1, 2, 3, 4])
-                ChoiceChip(
-                  key: Key('pg-room-sharing-$n'),
-                  label: Text(homiziText(context, n == 1 ? 'Single' : '$n')),
-                  selected: _sharing == n,
-                  onSelected: (_) => setState(() => _sharing = n),
+              for (final (n, art, name) in shares)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Material(
+                      color: _sharing == n ? Hz.wash : Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: _sharing == n ? Hz.accent : Hz.line,
+                        ),
+                      ),
+                      child: InkWell(
+                        key: Key('pg-room-sharing-$n'),
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => setState(() => _sharing = n),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            children: [
+                              HzArt(art, size: 52),
+                              const SizedBox(height: 4),
+                              Text(
+                                homiziText(context, name),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: _sharing == n ? Hz.accent : Hz.ink,
+                                ),
+                              ),
+                              Text(
+                                homiziText(
+                                  context,
+                                  n == 1 ? '1 bed' : '$n beds',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Hz.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('pg-room-rent'),
-            controller: _rent,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: homiziText(context, 'Rent for one bed (₹ a month)'),
+          sectionGap,
+          const HzSectionLabel('Rent per bed, per month'),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: Hz.card(),
+            child: Row(
+              children: [
+                IconButton.filledTonal(
+                  tooltip: homiziText(context, 'Less'),
+                  onPressed: () => _step(-500),
+                  icon: const Icon(Icons.remove),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    key: const Key('pg-room-rent'),
+                    controller: _rent,
+                    onChanged: (_) => setState(() {}),
+                    textAlign: TextAlign.center,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Hz.ink,
+                    ),
+                    decoration: InputDecoration(
+                      prefixText: '₹ ',
+                      hintText: homiziText(context, 'Rent for one bed'),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: homiziText(context, 'More'),
+                  onPressed: () => _step(500),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
             ),
           ),
           if (_problem != null) ...[
@@ -807,10 +953,10 @@ class _AddRoomSheetState extends State<_AddRoomSheet> {
               style: const TextStyle(color: HomiziColors.error),
             ),
           ],
-          const SizedBox(height: 18),
-          HandoffCta(
+          const SizedBox(height: 22),
+          HzCta(
             buttonKey: const Key('pg-room-save'),
-            label: 'Save room',
+            label: label.isEmpty ? 'Save room' : 'Add $label',
             onPressed: _save,
           ),
         ],
