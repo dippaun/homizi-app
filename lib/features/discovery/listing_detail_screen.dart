@@ -291,9 +291,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
     if (ref.read(discoveryProvider).likedIds.contains(listing.id)) {
       setState(() => _note = _bookNote);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, _bookNote))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(homiziText(context, _bookNote))));
       return;
     }
     await _like(listing, note: _bookNote);

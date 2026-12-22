@@ -121,11 +121,7 @@ class HzGlassPill extends StatelessWidget {
 /// The story bar at the top of the listing photo: one segment per photo,
 /// filled up to the one on screen.
 class HzStorySegments extends StatelessWidget {
-  const HzStorySegments({
-    required this.count,
-    required this.index,
-    super.key,
-  });
+  const HzStorySegments({required this.count, required this.index, super.key});
 
   final int count;
   final int index;
