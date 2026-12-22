@@ -8,33 +8,92 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/support/domain/faq_catalog.dart';
 import 'package:homizi/features/support/support_gateway.dart';
 import 'package:homizi/features/support/support_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
-class HelpScreen extends StatelessWidget {
+class HelpScreen extends StatefulWidget {
   const HelpScreen({super.key});
+
+  @override
+  State<HelpScreen> createState() => _HelpScreenState();
+}
+
+class _HelpScreenState extends State<HelpScreen> {
+  final _contact = GlobalKey();
+
+  void _toContact() {
+    final target = _contact.currentContext;
+    if (target != null) {
+      unawaited(
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MinTouchScope(
-      child: HandoffScaffold(
-        bar: HandoffBar(
-          title: homiziText(context, 'Help and safety'),
-          onBack: () => handoffLeave(context),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-          children: const [
-            _Guides(),
-            SizedBox(height: 16),
-            _Safety(),
-            SizedBox(height: 16),
-            _Contact(),
-          ],
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HzTitleBar(
+                    plain: 'Help and',
+                    italic: 'safety',
+                    onBack: () => handoffLeave(context),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+                      children: [
+                        const _Guides(),
+                        const SizedBox(height: 22),
+                        const _Safety(),
+                        const SizedBox(height: 22),
+                        _Contact(key: _contact),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Positioned(
+                left: 20,
+                right: 20,
+                bottom: 16,
+                child: SafeArea(
+                  top: false,
+                  child: HzCta(
+                    buttonKey: const Key('help-chat-support'),
+                    label: 'Chat with support',
+                    onPressed: _toContact,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+String _faqArt(String category) => switch (category) {
+  'payments' => 'paid_tenant',
+  'safety' => 'scene_verified',
+  'flatmates' => 'glass_flatmates',
+  'renting' => 'glass_2bhk',
+  _ => 'scene_chat',
+};
 
 class _Guides extends StatefulWidget {
   const _Guides();
@@ -59,48 +118,72 @@ class _GuidesState extends State<_Guides> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HandoffSearchBox(
-          fieldKey: const Key('faq-search'),
-          hint: homiziText(context, 'Search for help'),
+        TextField(
+          key: const Key('faq-search'),
           controller: _query,
           onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: homiziText(context, 'Search for help'),
+            hintStyle: const TextStyle(color: Hz.muted, fontSize: 14.5),
+            prefixIcon: const Icon(Icons.search_rounded, color: Hz.muted),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Hz.line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Hz.accent, width: 1.5),
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final category in faqCategories)
-              FilterChip(
-                key: Key('faq-$category'),
-                label: Text(homiziText(context, faqCategoryLabel(category))),
-                selected: _category == category,
-                showCheckmark: true,
-                onSelected: (_) => setState(() => _category = category),
-              ),
-          ],
+        SizedBox(
+          height: 36,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final category in faqCategories)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: HzChip(
+                    chipKey: Key('faq-$category'),
+                    label: faqCategoryLabel(category),
+                    selected: _category == category,
+                    onTap: () => setState(() => _category = category),
+                  ),
+                ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         Text(
           homiziText(context, 'Common questions'),
-          style: handoffSectionTitle,
+          style: Hz.display.copyWith(fontSize: 18),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (entries.isEmpty)
           Text(
             homiziText(context, 'No matching questions.'),
             key: const Key('faq-empty'),
+            style: const TextStyle(color: Hz.muted),
           )
         else
-          HandoffSection(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final entry in entries)
-                  _Faq(question: entry.question, answer: entry.answer),
-              ],
+          for (final entry in entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _Faq(
+                question: entry.question,
+                answer: entry.answer,
+                art: _faqArt(entry.category),
+              ),
             ),
-          ),
       ],
     );
   }
@@ -114,20 +197,53 @@ class _Safety extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(homiziText(context, 'Stay safe'), style: handoffSectionTitle),
-        const SizedBox(height: 12),
-        for (final tip in safetyTips)
-          Card.outlined(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(homiziText(context, tip)),
-            ),
+        Text(
+          homiziText(context, 'Stay safe'),
+          style: Hz.display.copyWith(fontSize: 18),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF6F1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFF8E1D6)),
           ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < safetyTips.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HzArt(
+                      const ['scene_verified', 'scene_chat', 'visit_yes'][i % 3],
+                      size: 40,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        homiziText(context, safetyTips[i]),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          height: 1.45,
+                          color: Hz.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         const _Faq(
           question: 'Can I send my phone number in chat?',
           answer:
               'No. Chat refuses a phone number or an email address, on the server and in demo mode. Share contact only with the match control, which still does not put those details in the thread. A visit request is a time, not a street address.',
+          art: 'scene_chat',
         ),
       ],
     );
@@ -135,7 +251,7 @@ class _Safety extends StatelessWidget {
 }
 
 class _Contact extends ConsumerStatefulWidget {
-  const _Contact();
+  const _Contact({super.key});
 
   @override
   ConsumerState<_Contact> createState() => _ContactState();
@@ -211,7 +327,7 @@ class _ContactState extends ConsumerState<_Contact> {
       children: [
         Text(
           homiziText(context, 'Chat with support'),
-          style: handoffSectionTitle,
+          style: Hz.display.copyWith(fontSize: 18),
         ),
         const SizedBox(height: 8),
         Text(
@@ -265,28 +381,88 @@ class _ContactState extends ConsumerState<_Contact> {
   }
 }
 
-class _Faq extends StatelessWidget {
-  const _Faq({required this.question, required this.answer});
+class _Faq extends StatefulWidget {
+  const _Faq({required this.question, required this.answer, this.art});
 
   final String question;
   final String answer;
+  final String? art;
+
+  @override
+  State<_Faq> createState() => _FaqState();
+}
+
+class _FaqState extends State<_Faq> {
+  var _open = false;
 
   @override
   Widget build(BuildContext context) {
-    return ExpansionTile(
-      title: Text(
-        homiziText(context, question),
-        style: handoffBody.copyWith(fontWeight: FontWeight.w700),
-      ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(homiziText(context, answer), style: handoffLabel),
+    return DecoratedBox(
+      decoration: Hz.card(radius: 18),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (widget.art != null) ...[
+                      HzArt(widget.art!, size: 40),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(
+                        homiziText(context, widget.question),
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: Hz.ink,
+                        ),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.25 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Hz.muted,
+                      ),
+                    ),
+                  ],
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _open
+                      ? Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            widget.art == null ? 0 : 52,
+                            8,
+                            8,
+                            2,
+                          ),
+                          child: Text(
+                            homiziText(context, widget.answer),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: Hz.muted,
+                            ),
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+              ],
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
