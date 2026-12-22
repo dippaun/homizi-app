@@ -1403,6 +1403,26 @@ abstract final class RegistrationRepository {
     await client.from('role_tenant_lifestyle').upsert(extra);
   }
 
+  /// The person's own home noise (quiet, balanced or social), which
+  /// flatmate_fit scores against a flatmate's noise want. Written on its own
+  /// so a database without the column changes nothing else.
+  static Future<void> mirrorNoise(String? noise) async {
+    final id = userId;
+    final client = _client;
+    const levels = {'quiet', 'balanced', 'social'};
+    if (id == null || client == null || !levels.contains(noise)) {
+      return;
+    }
+    try {
+      await client
+          .from('role_tenant_lifestyle')
+          .update({'noise_level': noise})
+          .eq('user_id', id);
+    } on Object catch (error) {
+      debugPrint('role_tenant_lifestyle noise: $error');
+    }
+  }
+
   static Future<bool> mirrorOffices(List<Map<String, Object?>> offices) async {
     final id = userId;
     final client = _client;

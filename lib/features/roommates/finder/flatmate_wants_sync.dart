@@ -28,6 +28,7 @@ abstract final class FlatmateWantsSync {
     RoommateAskId.cleanliness => 'cleanliness',
     RoommateAskId.schedule => 'work_style',
     RoommateAskId.languages => 'language',
+    RoommateAskId.noise => 'noise',
     _ => null,
   };
 
@@ -199,6 +200,11 @@ abstract final class FlatmateWantsSync {
         'hybrid': 'hybrid',
         'home': 'home',
       }),
+      noise: back(RoommateAskId.noise, wants?['noise'], const {
+        'quiet': 'quiet',
+        'balanced': 'balanced',
+        'social': 'social',
+      }),
       cleanliness: number(wants?['cleanliness_min']),
       ageMin: number(wants?['age_min']),
       ageMax: number(wants?['age_max']),
@@ -231,20 +237,63 @@ abstract final class FlatmateWantsSync {
         'user_id': userId,
         ...wantsRow(want),
       });
+      await _saveNoise(client, userId, want);
       if (match.ranked.isNotEmpty) {
-        await client.from('match_preferences').upsert({
-          'user_id': userId,
-          'side': 'flatmate',
-          'ranked': match.ranked,
-          'must_have': match.must,
-          'flexible': const <String>[],
-        });
+        try {
+          await _saveMatch(client, userId, match.ranked, match.must);
+        } on Object {
+          // Before the noise factor is on the server, save the rest.
+          await _saveMatch(
+            client,
+            userId,
+            [for (final key in match.ranked) if (key != 'noise') key],
+            [for (final key in match.must) if (key != 'noise') key],
+          );
+        }
       }
       return true;
     } on Object catch (error) {
       debugPrint('flatmate wants: $error');
       return false;
     }
+  }
+
+  /// The role_tenant_flatmate_wants noise column ('any' = no preference).
+  static String noiseWant(RoommateAsk want) =>
+      const {'quiet', 'balanced', 'social'}.contains(want.noise)
+      ? want.noise
+      : 'any';
+
+  /// Noise is written on its own, so a database without the column still
+  /// saves every other answer.
+  static Future<void> _saveNoise(
+    SupabaseClient client,
+    String userId,
+    RoommateAsk want,
+  ) async {
+    try {
+      await client
+          .from('role_tenant_flatmate_wants')
+          .update({'noise': noiseWant(want)})
+          .eq('user_id', userId);
+    } on Object catch (error) {
+      debugPrint('flatmate wants noise: $error');
+    }
+  }
+
+  static Future<void> _saveMatch(
+    SupabaseClient client,
+    String userId,
+    List<String> ranked,
+    List<String> must,
+  ) {
+    return client.from('match_preferences').upsert({
+      'user_id': userId,
+      'side': 'flatmate',
+      'ranked': ranked,
+      'must_have': must,
+      'flexible': const <String>[],
+    });
   }
 
   /// The saved "I want my roommate to be…" list, or null when nothing was
