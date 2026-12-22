@@ -231,7 +231,7 @@ class HzDeskStops extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
             children: [
-              HzArt(stop.art, size: 44),
+              HzArt(stop.art),
               const SizedBox(height: 3),
               Text(
                 homiziText(context, stop.label),
