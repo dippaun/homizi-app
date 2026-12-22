@@ -21,7 +21,7 @@ final roommateGatewayProvider = Provider<RoommateGateway>((ref) {
   }
   final remote = SupabaseRoommateGateway(Supabase.instance.client);
   if (!config.demoSkipLogin) {
-    return _MissingTableRoommates(remote, local);
+    return _MissingTableRoommates(remote);
   }
   return _RoommateFallback(remote, local);
 });
@@ -103,10 +103,9 @@ class _RoommateFallback implements RoommateGateway {
 }
 
 class _MissingTableRoommates implements RoommateGateway {
-  _MissingTableRoommates(this._remote, this._local);
+  _MissingTableRoommates(this._remote);
 
   final RoommateGateway _remote;
-  final RoommateGateway _local;
   bool _sample = false;
 
   Future<T> _orLocal<T>(
@@ -132,9 +131,13 @@ class _MissingTableRoommates implements RoommateGateway {
     return _orLocal(() => _remote.load(query), () async => const []);
   }
 
+  // A signed-in person never gets the sample scorer or sample people: a
+  // missing table shows nothing instead.
   @override
-  Future<RoommateScore> breakdown(RoommateSeeker seeker) =>
-      _orLocal(() => _remote.breakdown(seeker), () => _local.breakdown(seeker));
+  Future<RoommateScore> breakdown(RoommateSeeker seeker) => _orLocal(
+    () => _remote.breakdown(seeker),
+    () async => const RoommateScore(score: 0, rows: [], highlights: []),
+  );
 
   @override
   Future<String> like(RoommateSeeker seeker) => _remote.like(seeker);
@@ -149,7 +152,7 @@ class _MissingTableRoommates implements RoommateGateway {
 
   @override
   Future<RoommateSeeker?> byId(String id) =>
-      _orLocal(() => _remote.byId(id), () => _local.byId(id));
+      _orLocal(() => _remote.byId(id), () async => null);
 }
 
 class _MissingTableRoommateProfile implements RoommateProfileGateway {

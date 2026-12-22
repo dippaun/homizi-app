@@ -143,6 +143,7 @@ PublishedHome? publishedHomeFromDraft(
       nonVegAllowed: draft.nonVegChoice ?? draft.nonVegAllowed,
       gatedSociety: draft.gatedSociety,
       floorNo: draft.floorNo,
+      bathrooms: draft.bathrooms,
       totalFloors: draft.totalFloors,
       publishedAtIso: DateTime.now().toUtc().toIso8601String(),
       approxLatitude: point?.$1,

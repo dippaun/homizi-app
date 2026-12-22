@@ -805,6 +805,13 @@ class _PersonCard extends StatelessWidget {
   final FinderPerson person;
   final int? score;
 
+  static String _place(FinderPerson person) {
+    final areas = person.seeker.traits.localities;
+    return areas.isNotEmpty
+        ? areas.first.trim()
+        : person.seeker.traits.city.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -838,16 +845,21 @@ class _PersonCard extends StatelessWidget {
                         color: HomiziColors.ink,
                       ),
                     ),
-                    Text(
-                      score == null ? 'New here' : '$score% match',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: score == null
-                            ? HomiziColors.muted
-                            : HomiziColors.primary,
+                    // flatmate_fit only. Without a server score the line
+                    // shows where they look, never an invented label.
+                    if (score != null || _place(person).isNotEmpty)
+                      Text(
+                        score == null ? _place(person) : '$score% match',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: score == null
+                              ? HomiziColors.muted
+                              : HomiziColors.primary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

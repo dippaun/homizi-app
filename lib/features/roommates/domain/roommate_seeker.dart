@@ -17,6 +17,7 @@ class RoommateSeeker {
     this.openToFlatmates = true,
     this.score = 0,
     this.bio = '',
+    this.passedByMe = false,
   });
 
   final String id;
@@ -33,6 +34,9 @@ class RoommateSeeker {
 
   /// Public profile bio. Empty when the person has not written one.
   final String bio;
+
+  /// The signed-in person already passed on them (saved on the server).
+  final bool passedByMe;
 
   String get localityLabel {
     if (traits.localities.isEmpty) {
@@ -92,6 +96,7 @@ class RoommateSeeker {
       openToFlatmates: openToFlatmates,
       score: score ?? this.score,
       bio: bio ?? this.bio,
+      passedByMe: passedByMe,
     );
   }
 }

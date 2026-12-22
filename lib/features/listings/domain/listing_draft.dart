@@ -294,6 +294,7 @@ class ListingDraft {
     this.parkingKind = '',
     this.propertyAgeText = '',
     this.wcType = '',
+    this.bathroomsText = '',
     this.waterSupply = '',
     this.waterHours = '',
     this.inFlatAmenities = const [],
@@ -399,6 +400,9 @@ class ListingDraft {
   /// `separate` or `shared`.
   final String wcType;
 
+  /// How many bathrooms, as typed or picked. Empty when not said.
+  final String bathroomsText;
+
   /// `municipal` or `tanker`.
   final String waterSupply;
   final String waterHours;
@@ -470,6 +474,9 @@ class ListingDraft {
   int? get otherMonthlyInr => _optionalMoney(otherMonthlyText);
 
   int? get areaSqft => _optionalBounded(areaText, min: 120, max: 20000);
+
+  /// Bathrooms from 0 to 20. Null when blank or out of range.
+  int? get bathrooms => _optionalBounded(bathroomsText, min: 0, max: 20);
 
   int? get floorNo => _optionalBounded(floorText, min: 0, max: 60);
 
@@ -692,6 +699,7 @@ class ListingDraft {
     String? parkingKind,
     String? propertyAgeText,
     String? wcType,
+    String? bathroomsText,
     String? waterSupply,
     String? waterHours,
     List<String>? inFlatAmenities,
@@ -764,6 +772,7 @@ class ListingDraft {
       parkingKind: parkingKind ?? this.parkingKind,
       propertyAgeText: propertyAgeText ?? this.propertyAgeText,
       wcType: wcType ?? this.wcType,
+      bathroomsText: bathroomsText ?? this.bathroomsText,
       waterSupply: waterSupply ?? this.waterSupply,
       waterHours: waterHours ?? this.waterHours,
       inFlatAmenities: inFlatAmenities ?? this.inFlatAmenities,
