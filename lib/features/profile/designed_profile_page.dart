@@ -14,6 +14,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/account/delete_account_flow.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -503,19 +504,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: HomiziColors.ink,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.verified_user_outlined,
-                      size: 22,
-                      color: _peach,
-                    ),
-                  ),
+                  HomiziWaterScore(percent: percent, size: 52),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
