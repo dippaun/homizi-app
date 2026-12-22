@@ -414,7 +414,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     // The one server fit (flat_fit) says how each rule sits with the viewer.
     final rules = listingRuleCards(
       listing,
-      ownListing ? null : ref.watch(listingFitProvider(listing.id)).value,
+      ownListing ? null : watchListingFit(ref, listing.id),
     );
     final liked = discovery.likedIds.contains(listing.id);
     // The owner's own home has no heart, Message or Book a visit.
