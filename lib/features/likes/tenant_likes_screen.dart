@@ -347,7 +347,6 @@ bool _matchInCity(
   return _sameCity(listing.city, viewerCity);
 }
 
-
 /// One thing in the Liked or Matches list, from either data source.
 class _Item {
   const _Item({
@@ -450,7 +449,8 @@ List<_Item> _likedItems(BuildContext context, WidgetRef ref) {
         _Item(
           id: home.id,
           title: home.title,
-          subtitle: '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
+          subtitle:
+              '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
           photo: _homePhoto(home),
           story: _short(home.locality),
           onTap: () => context.push('/listing/${home.id}'),
