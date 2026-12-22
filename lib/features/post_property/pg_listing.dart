@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
 
 /// Paying-guest answers stored as one JSON value on the existing
 /// `wizard:pg` feature row. No new database column.
@@ -198,60 +198,80 @@ class _PgListingFieldsState extends State<PgListingFields> {
     );
   }
 
+  static const _curfews = [
+    ('Any time', 'curfew_none', 'No curfew'),
+    ('10 PM', 'curfew_10', 'Early'),
+    ('11 PM', 'curfew_11', 'Standard'),
+    ('Midnight', 'curfew_12', 'Late'),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final curfew = _curfew.text.trim();
+    final customCurfew =
+        curfew.isNotEmpty && !_curfews.any((item) => item.$1 == curfew);
     return Column(
       key: const Key('pg-listing-fields'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(context, 'PG details'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
+        const _PgAmenityLabel(),
+        const HzFormLabel(
+          'Inside the flat',
+          trailing: 'Tick all that apply',
+          small: true,
+        ),
+        HzPickGrid(
+          children: [
+            for (final key in inFlatAmenityKeys)
+              HzPickTile(
+                key: Key('pg-amenity-$key'),
+                art: hzAmenityArt(key),
+                label: listingAmenityLabel(key),
+                selected: widget.amenities.contains(key),
+                onTap: () =>
+                    widget.onAmenity(key, !widget.amenities.contains(key)),
+              ),
+          ],
+        ),
+        const HzFormLabel('Gate closes'),
+        HzPickGrid(
+          children: [
+            for (final item in _curfews)
+              HzPickTile(
+                key: Key('pg-curfew-${item.$2}'),
+                art: item.$2,
+                label: item.$1,
+                sub: item.$3,
+                underline: true,
+                selected: curfew == item.$1,
+                onTap: () {
+                  setState(() => _curfew.text = item.$1);
+                  _emit(_current());
+                },
+              ),
+          ],
+        ),
+        if (customCurfew)
+          Text(
+            '${homiziText(context, 'Now')}: $curfew',
+            key: const Key('pg-curfew'),
+            style: const TextStyle(fontSize: 12, color: Hz.muted),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          homiziText(
-            context,
-            'Sharing prices, meals, and house rules for this paying guest home.',
-          ),
-          style: const TextStyle(color: HomiziColors.inkSoft, height: 1.3),
-        ),
-        const SizedBox(height: 12),
-        Text(homiziText(context, 'Beds & sharing')),
-        const SizedBox(height: 8),
-        _price('pg-single-price', _single, 'Single sharing (₹)'),
-        _price('pg-double-price', _double, 'Double sharing (₹)'),
-        _price('pg-triple-price', _triple, 'Triple sharing (₹)'),
-        YesNoField(
-          label: 'Meals included',
-          value: _meals,
-          yesKey: 'pg-meals-yes',
-          noKey: 'pg-meals-no',
-          icon: Icons.restaurant_outlined,
-          onChanged: (value) {
-            setState(() => _meals = value);
-            _emit(_current());
-          },
-        ),
-        const SizedBox(height: 8),
-        Text(homiziText(context, 'Who can stay')),
-        const SizedBox(height: 8),
-        OptionGrid(
+        const HzFormLabel('Who can stay'),
+        HzPickGrid(
+          columns: 3,
           children: [
             for (final item in const [
-              ('boys', 'Boys', RealLifeIcons.man),
-              ('girls', 'Girls', RealLifeIcons.woman),
-              ('coliving', 'Co-living', RealLifeIcons.sharedRoom),
+              ('boys', 'Boys', 'live_men'),
+              ('girls', 'Girls', 'live_women'),
+              ('coliving', 'Co-living', 'live_any'),
             ])
-              OptionTile(
+              HzPickTile(
                 key: Key('pg-gender-${item.$1}'),
-                label: homiziText(context, item.$2),
-                icon: item.$3,
+                art: item.$3,
+                artSize: 56,
+                label: item.$2,
+                underline: true,
                 selected: _gender == item.$1,
                 onTap: () {
                   setState(() => _gender = item.$1);
@@ -260,20 +280,32 @@ class _PgListingFieldsState extends State<PgListingFields> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('pg-curfew'),
-          controller: _curfew,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => _emit(_current()),
-          decoration: listingFieldDecoration(
-            context,
-            'Curfew',
-            Icons.nightlight_outlined,
-            hint: '10:30 pm on weeknights',
-          ),
+        const HzFormLabel('Meals'),
+        HzPickGrid(
+          columns: 3,
+          children: [
+            for (final item in const [
+              (true, 'pg-meals-yes', 'Meals included', 'meal_three'),
+              (false, 'pg-meals-no', 'No meals', 'meal_none'),
+            ])
+              HzPickTile(
+                key: Key(item.$2),
+                art: item.$4,
+                label: item.$3,
+                underline: true,
+                selected: _meals == item.$1,
+                onTap: () {
+                  setState(() => _meals = item.$1);
+                  _emit(_current());
+                },
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const HzFormLabel('Beds & sharing'),
+        _price('pg-single-price', _single, 'Single sharing (₹)'),
+        _price('pg-double-price', _double, 'Double sharing (₹)'),
+        _price('pg-triple-price', _triple, 'Triple sharing (₹)'),
+        const HzFormLabel('House rules'),
         TextField(
           key: const Key('pg-rules'),
           controller: _rules,
@@ -281,35 +313,10 @@ class _PgListingFieldsState extends State<PgListingFields> {
           maxLength: 280,
           textCapitalization: TextCapitalization.sentences,
           onChanged: (_) => _emit(_current()),
-          decoration: listingFieldDecoration(
+          decoration: hzFieldDecoration(
             context,
-            'Rules',
-            Icons.rule_outlined,
             hint: 'No loud music after 10. Visitors leave by 9.',
           ),
-        ),
-        const SizedBox(height: 8),
-        const _PgAmenityLabel(),
-        const SizedBox(height: 8),
-        OptionGrid(
-          children: [
-            for (final key in inFlatAmenityKeys)
-              OptionTile(
-                key: Key('pg-amenity-$key'),
-                label: homiziText(context, listingAmenityLabel(key)),
-                icon: switch (key) {
-                  'wifi' => RealLifeIcons.wifi,
-                  'fridge' => RealLifeIcons.fridge,
-                  'ac' => RealLifeIcons.ac,
-                  'washing_machine' => RealLifeIcons.laundry,
-                  'gas_pipeline' => RealLifeIcons.cook,
-                  _ => iconForChoice(listingAmenityLabel(key)),
-                },
-                selected: widget.amenities.contains(key),
-                onTap: () =>
-                    widget.onAmenity(key, !widget.amenities.contains(key)),
-              ),
-          ],
         ),
         const SizedBox(height: 16),
       ],
@@ -319,17 +326,34 @@ class _PgListingFieldsState extends State<PgListingFields> {
   Widget _price(String key, TextEditingController controller, String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        key: Key(key),
-        controller: controller,
-        keyboardType: TextInputType.number,
-        inputFormatters: const [WholeAmountFormatter()],
-        onChanged: (_) => _emit(_current()),
-        decoration: listingFieldDecoration(
-          context,
-          label,
-          Icons.currency_rupee,
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              homiziText(context, label),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Hz.ink,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 170,
+            child: TextField(
+              key: Key(key),
+              controller: controller,
+              keyboardType: TextInputType.number,
+              inputFormatters: const [WholeAmountFormatter()],
+              onChanged: (_) => _emit(_current()),
+              decoration: hzFieldDecoration(
+                context,
+                hint: 'A bed a month',
+                prefix: '₹ ',
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -340,13 +364,6 @@ class _PgAmenityLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      homiziText(context, 'Amenities'),
-      style: const TextStyle(
-        fontFamily: 'PlusJakartaSans',
-        color: HomiziColors.ink,
-        fontWeight: FontWeight.w800,
-      ),
-    );
+    return const HzFormLabel('Amenities');
   }
 }
