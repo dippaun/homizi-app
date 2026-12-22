@@ -516,7 +516,7 @@ class _StartStep extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              HzArt(art, size: 44),
+              HzArt(art),
               Positioned(
                 left: -14,
                 top: -2,

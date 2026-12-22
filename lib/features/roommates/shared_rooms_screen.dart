@@ -170,7 +170,7 @@ class _HomesList extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
             child: Row(
               children: [
-                const HzArt('glass_flatmates', size: 44),
+                const HzArt('glass_flatmates'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

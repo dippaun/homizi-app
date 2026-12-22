@@ -336,8 +336,8 @@ class _Body extends ConsumerWidget {
                                 context.push(SharedHomePaths.request(open!.id)),
                           )
                         : full
-                        ? _OutlineButton(
-                            buttonKey: const Key('shared-request-join'),
+                        ? const _OutlineButton(
+                            buttonKey: Key('shared-request-join'),
                             label: 'This home is full',
                           )
                         : HzCta(
