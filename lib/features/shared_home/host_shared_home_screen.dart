@@ -20,6 +20,9 @@ import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_repository.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/features/shared_home/tenant_home_intake.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 const _propertyTypes = ['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK'];
@@ -769,130 +772,252 @@ class _HostJoinRequestsScreenState
     final rows = ref.watch(hostJoinRequestsProvider);
     return Scaffold(
       key: const Key('host-requests-screen'),
-      backgroundColor: HomiziColors.surface,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Join requests')),
-      ),
+      backgroundColor: Colors.white,
       body: SafeArea(
-        top: false,
-        child: rows.when(
-          loading: () => const LoadingState(message: 'Loading join requests…'),
-          error: (error, _) => ErrorState(
-            title: 'Join requests did not load',
-            message: 'Check your connection and try again.',
-            onRetry: () => ref.invalidate(hostJoinRequestsProvider),
-          ),
-          data: (list) {
-            if (list == null) {
-              return EmptyState(
-                key: const Key('host-requests-unavailable'),
-                title: 'Join requests are not switched on yet',
-                message:
-                    'Until the shared-home update is live, seekers who want to join show up as interest under Interested seekers.',
-                actionLabel: 'Open Interested seekers',
-                onAction: () => context.push(RoutePaths.seekers),
-              );
-            }
-            if (list.isEmpty) {
-              return const EmptyState(
-                key: Key('host-requests-empty'),
-                title: 'No join requests yet',
-                message:
-                    'When someone asks to join one of your shared homes, it shows up here.',
-              );
-            }
-            return ListView.separated(
-              key: const Key('host-requests-list'),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              itemCount: list.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final row = list[index];
-                final status = _decided[row.id] ?? row.status;
-                return ShSection(
-                  key: Key('host-request-${row.id}'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          ShAvatar(
-                            initial: row.firstName.isEmpty
-                                ? '?'
-                                : row.firstName[0].toUpperCase(),
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HzTitleBar(
+              plain: 'Join',
+              italic: 'requests',
+              subtitle: 'For your shared homes',
+              onBack: () => HomiziBackButton.leave(context),
+            ),
+            Expanded(
+              child: rows.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+                  children: [
+                    const HzEmptyLine(
+                      'Check your connection and try again.',
+                      art: 'scene_chat',
+                      title: 'Join requests did not load',
+                    ),
+                    const SizedBox(height: 12),
+                    HzCta(
+                      label: 'Try again',
+                      onPressed: () => ref.invalidate(hostJoinRequestsProvider),
+                    ),
+                  ],
+                ),
+                data: (list) {
+                  if (list == null || list.isEmpty) {
+                    final off = list == null;
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                      children: [
+                        HzEmptyPage(
+                          key: Key(
+                            off
+                                ? 'host-requests-unavailable'
+                                : 'host-requests-empty',
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  row.firstName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${row.mode == JoinMode.group ? 'Group of ${row.people}' : 'Individual'} · ${formatInr(row.shareInr)} / month',
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      if (status == JoinStatus.pending)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                key: Key('host-decline-${row.id}'),
-                                onPressed: _busy == null
-                                    ? () => _decide(row, JoinStatus.declined)
-                                    : null,
-                                child: Text(homiziText(context, 'Decline')),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: FilledButton(
-                                key: Key('host-accept-${row.id}'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: HomiziColors.success,
-                                  foregroundColor: HomiziColors.onSuccess,
-                                ),
-                                onPressed: _busy == null
-                                    ? () => _decide(row, JoinStatus.accepted)
-                                    : null,
-                                child: Text(homiziText(context, 'Accept')),
-                              ),
-                            ),
+                          art: 'glass_room',
+                          badge: 'Seekers searching now',
+                          title: off ? 'Join requests are' : 'No join requests',
+                          italic: off ? 'coming soon' : 'yet',
+                          body: off
+                              ? 'Until the shared-home update is live, seekers who want to join show up as interest under Interested seekers.'
+                              : 'When someone asks to join one of your shared homes, it shows up here.',
+                          steps: const [
+                            ('glass_room', 'List the room', 'Rent and share'),
+                            ('live_any', 'Seekers ask', 'Alone or in a group'),
+                            ('scene_chat', 'Accept one', 'Then chat'),
                           ],
-                        )
-                      else
-                        Text(
-                          homiziText(context, switch (status) {
-                            JoinStatus.accepted => 'Accepted',
-                            JoinStatus.declined => 'Declined',
-                            JoinStatus.withdrawn => 'Withdrawn by the seeker',
-                            JoinStatus.movedIn => 'Moved in',
-                            JoinStatus.pending => 'Waiting',
-                          }),
-                          key: Key('host-status-${row.id}'),
-                          style: const TextStyle(
-                            color: HomiziColors.success,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          cta: 'Open Interested seekers',
+                          onCta: () => context.push(RoutePaths.seekers),
                         ),
+                      ],
+                    );
+                  }
+                  final pending = list
+                      .where(
+                        (row) =>
+                            (_decided[row.id] ?? row.status) ==
+                            JoinStatus.pending,
+                      )
+                      .length;
+                  return ListView(
+                    key: const Key('host-requests-list'),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                    children: [
+                      _RequestsHero(count: pending),
+                      for (final row in list) ...[
+                        const SizedBox(height: 14),
+                        _requestCard(row),
+                      ],
+                      const SizedBox(height: 14),
+                      const HzNote(
+                        'Accepting lets them confirm the move-in. Contact details stay hidden until you both share.',
+                        art: 'step_rules',
+                      ),
                     ],
-                  ),
-                );
-              },
-            );
-          },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _requestCard(HostJoinRequest row) {
+    final status = _decided[row.id] ?? row.status;
+    return Container(
+      key: Key('host-request-${row.id}'),
+      padding: const EdgeInsets.all(16),
+      decoration: Hz.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              HzRing(photo: '', name: row.firstName, size: 50),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.mode == JoinMode.group
+                          ? '${row.firstName} + ${row.people - 1}'
+                          : row.firstName,
+                      style: Hz.display.copyWith(fontSize: 16.5, letterSpacing: 0),
+                    ),
+                    Text(
+                      homiziText(
+                        context,
+                        row.mode == JoinMode.group
+                            ? 'Group of ${row.people}'
+                            : 'Individual',
+                      ),
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              HzFitPill(
+                label:
+                    '${formatInr(row.shareInr)} ${homiziText(context, row.mode == JoinMode.group ? 'each' : 'share')}',
+                art: 'fee_fixed',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (status == JoinStatus.pending)
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: HzCardButton(
+                    buttonKey: Key('host-decline-${row.id}'),
+                    label: 'Decline',
+                    onPressed: _busy == null
+                        ? () => _decide(row, JoinStatus.declined)
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: HzCardButton(
+                    buttonKey: Key('host-accept-${row.id}'),
+                    primary: true,
+                    label: 'Accept',
+                    onPressed: _busy == null
+                        ? () => _decide(row, JoinStatus.accepted)
+                        : null,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              homiziText(context, switch (status) {
+                JoinStatus.accepted => 'Accepted',
+                JoinStatus.declined => 'Declined',
+                JoinStatus.withdrawn => 'Withdrawn by the seeker',
+                JoinStatus.movedIn => 'Moved in',
+                JoinStatus.pending => 'Waiting',
+              }),
+              key: Key('host-status-${row.id}'),
+              style: const TextStyle(
+                color: Color(0xFF1E7A43),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RequestsHero extends StatelessWidget {
+  const _RequestsHero({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE85A26), Color(0xFFD63E12), Color(0xFFB8350D)],
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$count',
+                  style: Hz.display.copyWith(fontSize: 30, color: Colors.white),
+                ),
+                Text(
+                  homiziText(
+                    context,
+                    count == 1
+                        ? 'person wants your free room'
+                        : 'people want your free room',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  homiziText(
+                    context,
+                    'Accept one to let them confirm the move-in.',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xE6FFFFFF),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const HzArt('glass_flatmates', size: 110),
+        ],
       ),
     );
   }
