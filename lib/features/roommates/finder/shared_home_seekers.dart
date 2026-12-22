@@ -14,24 +14,41 @@ bool listingSharesHome(Listing listing) {
   if (type == 'pg') {
     return false;
   }
+  final kind = listing.hostKind.trim().toLowerCase();
+  // QA 23 Dec 2026: an owner's, broker's or PG's private or shared room is a
+  // rental, not a person to live with. Only a sharer's room is a flatmate.
+  if (kind.contains('owner') ||
+      kind.contains('broker') ||
+      kind.contains('agent') ||
+      kind.contains('pg')) {
+    return false;
+  }
   if (type == 'shared_room' || type == 'private_room') {
     return true;
   }
-  final kind = listing.hostKind.trim().toLowerCase();
   return kind.contains('flatmate') ||
       kind.contains('sharer') ||
       kind.contains('roommate');
 }
 
-/// One seeker per host, keyed by the host's account id. The card uses the home's city, locality, and rent.
+/// One seeker per host, keyed by the host's account id. The card uses the
+/// home's city and locality. The rent is the home's price, not the person's
+/// budget, so no budget is shown (it read "₹15,000–₹15,000" over a saved
+/// ₹10,000–₹16,000). With [city] set, only homes in that city are kept, the
+/// same rule as the server's flatmate list.
 List<FinderPerson> seekersFromSharedHomes(
   List<Listing> listings, {
   String selfUserId = '',
+  String? city,
 }) {
   final people = <FinderPerson>[];
   final seen = <String>{};
+  final wanted = _cityKey(city ?? '');
   for (final listing in listings) {
     if (!listingSharesHome(listing)) {
+      continue;
+    }
+    if (city != null && _cityKey(listing.city) != wanted) {
       continue;
     }
     final host = listing.hostUserId.trim();
@@ -75,8 +92,6 @@ FinderPerson _person(Listing listing) {
         localities: [
           if (listing.locality.trim().isNotEmpty) listing.locality.trim(),
         ],
-        budgetMinInr: listing.rentInr,
-        budgetMaxInr: listing.rentInr,
         gender: gender.isEmpty ? null : gender,
         occupancy: 'shared',
         food: listing.nonVegAllowed ? 'non_veg' : 'veg',
@@ -107,3 +122,6 @@ bool _wants(Listing listing, List<String> keys) {
   final have = listing.preferredTenants.map((item) => item.toLowerCase());
   return keys.any(have.contains);
 }
+
+String _cityKey(String city) =>
+    city.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
