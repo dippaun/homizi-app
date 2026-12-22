@@ -202,6 +202,9 @@ abstract final class RoutePaths {
   static const brokerLeads = '/broker/leads';
   static const brokerVisits = '/broker/visits';
 
+  /// Older links and bookmarks: the broker profile is the registration form.
+  static const brokerProfile = '/broker/profile';
+
   static String brokerBrief(String id) => '/broker/briefs/$id';
 
   static String brokerListing(String id) => '/broker/listings/$id';
@@ -215,6 +218,10 @@ abstract final class RoutePaths {
   static const listingPreview = '/listings/preview';
   static const forOwners = '/owners';
   static const ownerDashboard = '/owner';
+
+  /// Older links and bookmarks for the owner's request and inquiry lists.
+  static const ownerRequests = '/owner/requests';
+  static const ownerInquiries = '/owner/inquiries';
 
   static String listingStats(String id) => '/owner/stats/$id';
   static const report = '/safety/report';

@@ -338,6 +338,11 @@ const _hostSteps = <(IconData, String)>[
 ];
 
 /// Loads the device copy, then Supabase, before any priority form is built.
+/// How long the priorities page waits for a saved row before it shows the
+/// error state with Retry.
+@visibleForTesting
+Duration prioritiesLoadTimeout = const Duration(seconds: 20);
+
 class _PriorityGate extends ConsumerStatefulWidget {
   const _PriorityGate({required this.host, required this.editing, this.focus});
 
@@ -351,6 +356,7 @@ class _PriorityGate extends ConsumerStatefulWidget {
 
 class _PriorityGateState extends ConsumerState<_PriorityGate> {
   var _ready = false;
+  var _failed = false;
   var _editing = false;
   SearchPriorities? _tenant;
   HostTenantPriorities? _hostSaved;
@@ -366,13 +372,34 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
   }
 
   Future<void> _load() async {
+    if (_failed && mounted) {
+      setState(() => _failed = false);
+    }
     final repo = ref.read(priorityRepositoryProvider);
-    final tenant = widget.host ? null : await repo.readTenant();
-    final host = widget.host ? await repo.readHost() : null;
-    final role = widget.host ? null : await RegistrationRepository.ownTenant();
-    final life = widget.host
-        ? null
-        : await RegistrationRepository.ownLifestyle();
+    SearchPriorities? tenant;
+    HostTenantPriorities? host;
+    Map<String, dynamic>? role;
+    Map<String, dynamic>? life;
+    try {
+      // Any failure or a read that never answers ends in the error state
+      // with Retry. The skeleton must never spin forever.
+      Future<T> capped<T>(Future<T> future) =>
+          future.timeout(prioritiesLoadTimeout);
+      tenant = widget.host ? null : await capped(repo.readTenant());
+      host = widget.host ? await capped(repo.readHost()) : null;
+      role = widget.host
+          ? null
+          : await capped(RegistrationRepository.ownTenant());
+      life = widget.host
+          ? null
+          : await capped(RegistrationRepository.ownLifestyle());
+    } on Object catch (error) {
+      debugPrint('priorities load: $error');
+      if (mounted) {
+        setState(() => _failed = true);
+      }
+      return;
+    }
     if (!mounted) {
       return;
     }
@@ -467,6 +494,13 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
       setState(() => _ready = false);
       unawaited(_load());
     });
+    if (_failed) {
+      return _PriorityError(
+        message: 'Your saved priorities could not load. Check your '
+            'connection and try again.',
+        onRetry: () => unawaited(_load()),
+      );
+    }
     if (!_ready) {
       return const PrefsSkeleton();
     }
