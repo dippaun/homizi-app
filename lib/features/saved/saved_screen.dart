@@ -274,7 +274,6 @@ class _SavedCard extends ConsumerWidget {
         side: const BorderSide(color: Color(0xFFF0EAE4)),
       ),
       clipBehavior: Clip.antiAlias,
-      elevation: 0,
       child: InkWell(
         onTap: () => context.push(RoutePaths.listing(listing.id)),
         child: Column(
