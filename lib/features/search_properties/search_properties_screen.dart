@@ -24,6 +24,7 @@ import 'package:homizi/features/office/remember_office.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/profile/shared_answers.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/search_properties/best_matches_deck.dart';
 import 'package:homizi/features/search_properties/search_choice_icons.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
@@ -1091,8 +1092,21 @@ final searchDeckHomesProvider = Provider<List<RankedHome>>((ref) {
   if (kept.isEmpty) {
     return const [];
   }
-  final scores = listingScores(ref, [for (final home in kept) home.listing.id]);
-  return rankedByMatch(kept, scores);
+  final ids = [for (final home in kept) home.listing.id];
+  final byFit = rankedByMatch(kept, listingScores(ref, ids));
+  // The server's deck order (deck_rank) when it answered. The % on each card
+  // stays the flat_fit score.
+  final ranks = ref.watch(deckRankProvider(deckRankQuery('listing', ids)));
+  final rows = ranks.asData?.value ?? const <String, DeckRank>{};
+  if (rows.isEmpty) {
+    return byFit;
+  }
+  return applyDeckOrder(byFit, (home) => home.listing.id, {
+    for (final row in rows.values) row.id: row.rankKey,
+  }, hidden: {
+    for (final row in rows.values)
+      if (!row.visible) row.id,
+  });
 });
 
 class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {

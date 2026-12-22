@@ -16,6 +16,7 @@ import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/home/feed_rank.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/nearby/nearby.dart';
@@ -35,7 +36,15 @@ class FlatsSwipeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final source = ref.watch(locatedListingsProvider);
+    final located = ref.watch(locatedListingsProvider);
+    // Homes deck_rank hides (failed the quality check) stay off the deck.
+    final hidden = watchHiddenListings(ref, [
+      for (final row in located) row.id,
+    ]);
+    final source = [
+      for (final row in located)
+        if (!hidden.contains(row.id)) row,
+    ];
     final listings = homeSwipeListings(
       source,
       limit: source.length,
