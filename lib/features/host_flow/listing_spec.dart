@@ -642,9 +642,7 @@ class _RoomSection extends StatelessWidget {
                     : Text(
                         '$index',
                         style: TextStyle(
-                          color: open
-                              ? Colors.white
-                              : const Color(0xFF5B6475),
+                          color: open ? Colors.white : const Color(0xFF5B6475),
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
                         ),
