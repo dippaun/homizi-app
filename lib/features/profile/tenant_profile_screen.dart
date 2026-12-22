@@ -17,6 +17,7 @@ import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/demo/demo_success.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/profile/avatar_actions.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
@@ -196,6 +197,8 @@ class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
       if (!mounted) {
         return;
       }
+      // New budget, areas or move-in answers change every fit %: ask again.
+      refreshFits(ref.read(fitEpochProvider.notifier));
       if (demoModeOn(ref)) {
         setState(() => _busy = false);
         openDemoSuccess(

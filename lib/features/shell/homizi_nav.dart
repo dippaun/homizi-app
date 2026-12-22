@@ -71,7 +71,6 @@ class HomiziBottomNav extends ConsumerWidget {
             showPriorities: false,
             flatmate: ref.watch(flatmateModeProvider),
             tenantFlatmate: ref.watch(tenantFlatmateModeProvider),
-            chatSection: isChatSectionPath(path),
           );
     final selected = selectedNavIndex(destinations, path);
     // The bar paints its own surface into the bottom inset. An outer

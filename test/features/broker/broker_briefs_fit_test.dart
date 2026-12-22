@@ -60,4 +60,31 @@ void main() {
     expect(find.byKey(const Key('broker-brief-fit-none')), findsNothing);
     expect(find.text('0% Fit'), findsNothing);
   });
+
+  testWidgets('a fresh broker with no briefs sees one Manage listings button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          seekerMatchGatewayProvider.overrideWithValue(
+            const _Fixed(SeekerMatchPage(seekers: [], basis: '')),
+          ),
+        ],
+        child: MaterialApp(
+          theme: HomiziTheme.light(),
+          home: const BrokerBriefsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('broker-briefs-empty')), findsOneWidget);
+    expect(find.text('Manage listings'), findsOneWidget);
+    expect(find.byKey(const Key('broker-briefs-listings')), findsNothing);
+  });
 }
