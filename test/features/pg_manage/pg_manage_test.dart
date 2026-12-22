@@ -20,7 +20,7 @@ void main() {
     await gateway.allocate(
       rooms.single.beds.first.id,
       name: 'Ananya',
-      moveInOn: DateTime(2026, 12, 1),
+      moveInOn: DateTime(2026, 12, 5),
       depositInr: 18000,
     );
     final after = await gateway.rooms('pg1');
