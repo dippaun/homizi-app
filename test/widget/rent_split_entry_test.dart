@@ -59,6 +59,8 @@ void main() {
       expect(find.byKey(const Key('mutual-split-rent')), findsNothing);
       return;
     }
+    await tester.ensureVisible(find.byKey(const Key('mutual-split-rent')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('mutual-split-rent')));
     await tester.pumpAndSettle();
     expect(find.text('Set up rent split'), findsOneWidget);

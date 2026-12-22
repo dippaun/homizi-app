@@ -247,7 +247,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(_uri(tester).path, RoutePaths.requirement);
     expect(find.byKey(const Key('sign-in-gate')), findsNothing);
-    expect(find.text('What you need'), findsOneWidget);
+    expect(find.text('Your home brief'), findsOneWidget);
   });
 
   testWidgets('the profile sign-in prompt opens login', (tester) async {
