@@ -694,10 +694,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Hz.muted,
-                        ),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
                       const SizedBox(height: 6),
                       _status(),
@@ -713,9 +710,9 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     }
     return Container(
       key: Key('owner-listing-${listing.id}'),
-      decoration: Hz.card(radius: 22).copyWith(
-        border: Border.all(color: const Color(0xFFF3E7E0)),
-      ),
+      decoration: Hz.card(
+        radius: 22,
+      ).copyWith(border: Border.all(color: const Color(0xFFF3E7E0))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

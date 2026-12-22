@@ -36,18 +36,18 @@ class HzDeskBanner extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFB8350D), Color(0xFFD63E12), Color(0xFFF26A35)],
+                    colors: [
+                      Color(0xFFB8350D),
+                      Color(0xFFD63E12),
+                      Color(0xFFF26A35),
+                    ],
                     stops: [0, 0.5, 1],
                   ),
                 ),
               ),
             ),
           ),
-          Positioned(
-            right: 12,
-            top: 18,
-            child: HzArt(art, size: 140),
-          ),
+          Positioned(right: 12, top: 18, child: HzArt(art, size: 140)),
           const Positioned(
             left: 20,
             top: 18,
