@@ -7,7 +7,6 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
@@ -29,6 +28,8 @@ import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
@@ -289,7 +290,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     return MinTouchScope(
       child: Scaffold(
         key: const Key('roommate-screen'),
-        backgroundColor: HomiziColors.soft,
+        backgroundColor: Colors.white,
         body: SafeArea(
           child: RepaintBoundary(
             key: const Key('roommate-shot'),
@@ -399,90 +400,53 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         : 'People who live like you, in $savedCity';
     return Column(
       key: const Key('roommate-scroll'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (optedOut) _OptInCard(onAllow: () => unawaited(_choosePost(true))),
-        Expanded(
-          child: Stack(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+          child: Row(
             children: [
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                  child: RoommateSwipeDeck(
-                    people: deck,
-                    requirements: snapshot.requirements,
-                    ask: snapshot.ask,
-                    requirementsSaved: snapshot.requirementsSaved,
-                    noPeople: snapshot.listed.isEmpty,
-                    viewerCity: snapshot.city,
-                    onSkip: _skip,
-                    onInterested: _interested,
-                    onOpen: (person) => _open(person),
-                    onReview: () =>
-                        ref.read(finderProvider.notifier).resetDeck(),
-                    // New priorities give a new order.
-                    onPreferences: () => setState(() {
-                      _wants = true;
-                      _shownOrder = null;
-                    }),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  label: homiziText(context, 'Find a flatmate'),
+                  child: Tooltip(
+                    message: homiziText(context, subtitle),
+                    child: _DeckTitle(city: savedCity, count: deck.length),
                   ),
                 ),
               ),
-              Positioned(
-                left: 24,
-                right: 20,
-                top: 20,
-                child: Row(
-                  children: [
-                    Semantics(
-                      header: true,
-                      label: homiziText(context, 'Find a flatmate'),
-                      child: Tooltip(
-                        message: homiziText(context, subtitle),
-                        child: const _DeckWordmark(),
-                      ),
-                    ),
-                    const Spacer(),
-                    GlassSurface(
-                      radius: 20,
-                      blur: 18,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          key: const Key('roommate-preferences'),
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => setState(() => _wants = !_wants),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.tune,
-                                  size: 16,
-                                  color: HomiziColors.ink,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  homiziText(context, 'Priorities'),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: HomiziColors.ink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(width: 10),
+              HzIconButton(
+                buttonKey: const Key('roommate-preferences'),
+                icon: Icons.tune_rounded,
+                label: 'Priorities',
+                onPressed: () => setState(() => _wants = !_wants),
               ),
             ],
+          ),
+        ),
+        if (optedOut) _OptInCard(onAllow: () => unawaited(_choosePost(true))),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: RoommateSwipeDeck(
+              people: deck,
+              requirements: snapshot.requirements,
+              ask: snapshot.ask,
+              requirementsSaved: snapshot.requirementsSaved,
+              noPeople: snapshot.listed.isEmpty,
+              viewerCity: snapshot.city,
+              onSkip: _skip,
+              onInterested: _interested,
+              onOpen: (person) => _open(person),
+              onReview: () => ref.read(finderProvider.notifier).resetDeck(),
+              // New priorities give a new order.
+              onPreferences: () => setState(() {
+                _wants = true;
+                _shownOrder = null;
+              }),
+            ),
           ),
         ),
       ],
@@ -638,22 +602,64 @@ class _OptInCard extends StatelessWidget {
   }
 }
 
-/// The white HOMIZI mark that sits on the photo.
-class _DeckWordmark extends StatelessWidget {
-  const _DeckWordmark();
+/// "Flatmates in *Pune*" with a live dot and how many people are in the deck.
+class _DeckTitle extends StatelessWidget {
+  const _DeckTitle({required this.city, required this.count});
+
+  final String city;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    return const Text.rich(
-      TextSpan(text: 'HOMIZI'),
-      style: TextStyle(
-        fontFamily: 'PlusJakartaSans',
-        fontSize: 22,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.6,
-        color: HomiziColors.white,
-        shadows: [Shadow(color: HomiziColors.ink, blurRadius: 14)],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: city.isEmpty
+                    ? '${homiziText(context, 'Flatmates')} '
+                    : '${homiziText(context, 'Flatmates in')} ',
+              ),
+              TextSpan(
+                text: city.isEmpty ? homiziText(context, 'near you') : city,
+                style: Hz.serif.copyWith(fontSize: 25),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Hz.display.copyWith(fontSize: 24, height: 1.15),
+        ),
+        if (count > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF1E9E55),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    count == 1
+                        ? homiziText(context, '1 person to meet')
+                        : '$count ${homiziText(context, 'people to meet')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

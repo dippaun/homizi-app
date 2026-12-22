@@ -10,6 +10,9 @@ import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Which design the search screen follows.
@@ -133,33 +136,29 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
     final subtitle = _roomie
         ? 'Set your preferences to find a compatible roomie or join a home where someone already lives.'
         : 'Find the right home based on actual room availability, not just BHK.';
-    return HandoffScaffold(
+    return HzPage(
       scaffoldKey: Key(_roomie ? 'roomie-search-screen' : 'occ-search-screen'),
-      bar: HandoffBar(
-        title: homiziText(
-          context,
-          _roomie ? 'Share an existing home' : 'Find a spot in a shared home',
-        ),
-        leading: const HomiziBackButton(),
-      ),
-      bottom: HandoffBottomBar(
-        child: ShGradientButton(
-          buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
-          icon: Icons.search,
-          label: _roomie ? 'Find my roomie' : 'Find matching homes',
-          onPressed: _find,
-        ),
+      plain: _roomie ? 'Share an existing' : 'Find a spot in a shared',
+      italic: 'home',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: HzCta(
+        buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
+        label: _roomie ? 'Find my roomie' : 'Find matching homes',
+        onPressed: _find,
       ),
       body: ListView(
         key: const Key('occ-search-list'),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         children: [
           Text(
             homiziText(context, title),
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: Hz.display.copyWith(fontSize: 22),
           ),
           const SizedBox(height: 4),
-          Text(homiziText(context, subtitle), style: text.bodyMedium),
+          Text(
+            homiziText(context, subtitle),
+            style: const TextStyle(fontSize: 14, color: Hz.muted, height: 1.45),
+          ),
           const SizedBox(height: 16),
           if (_roomie) ..._roomieFields(context) else ..._occupancyFields(),
           if (!_need.saved && !_touched) ...[
