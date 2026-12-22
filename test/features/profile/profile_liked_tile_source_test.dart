@@ -13,6 +13,9 @@ void main() {
     ).readAsStringSync();
     expect(source, contains('graph.outgoingHomes('));
     expect(source, contains('likedHomes ?? a.savedCount'));
-    expect(source, isNot(contains("a.savedCount,\n              'Liked homes'")));
+    expect(
+      source,
+      isNot(contains("a.savedCount,\n              'Liked homes'")),
+    );
   });
 }

@@ -20,7 +20,10 @@ void main() {
 
   test('no plan without rooms, beds or a price', () {
     expect(PgPlan.of(parseListingPg('{"rooms": 6, "triple": 9000}')), isNull);
-    expect(PgPlan.of(parseListingPg('{"rooms": 6, "beds_per_room": 3}')), isNull);
+    expect(
+      PgPlan.of(parseListingPg('{"rooms": 6, "beds_per_room": 3}')),
+      isNull,
+    );
     expect(PgPlan.of(null), isNull);
   });
 

@@ -351,7 +351,11 @@ class _SeekerCard extends ConsumerWidget {
     // QA 23 Dec 2026: the Message button and score squeezed the text into
     // a narrow column of small grey lines. The text now has the full width
     // in a darker, larger style; Message sits on its own row.
-    const line = TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFF4A4F5C));
+    const line = TextStyle(
+      fontSize: 13.5,
+      height: 1.35,
+      color: Color(0xFF4A4F5C),
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -373,7 +377,10 @@ class _SeekerCard extends ConsumerWidget {
                       key: Key('pg-seeker-${seeker.userId}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Hz.display.copyWith(fontSize: 17, letterSpacing: 0),
+                      style: Hz.display.copyWith(
+                        fontSize: 17,
+                        letterSpacing: 0,
+                      ),
                     ),
                     if (seeker.age != null || seeker.detail.isNotEmpty)
                       Text(
@@ -410,7 +417,9 @@ class _SeekerCard extends ConsumerWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              Flexible(child: HzFitPill(label: seeker.budget, art: 'fee_fixed')),
+              Flexible(
+                child: HzFitPill(label: seeker.budget, art: 'fee_fixed'),
+              ),
               const Spacer(),
               HzCardButton(
                 buttonKey: Key('pg-seeker-message-${seeker.userId}'),
