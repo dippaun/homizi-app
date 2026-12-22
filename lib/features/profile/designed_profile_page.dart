@@ -3916,7 +3916,6 @@ class _HabitTile extends StatelessWidget {
   }
 }
 
-
 class _StatTile {
   const _StatTile(this.id, this.picture, this.count, this.label, this.route);
 
