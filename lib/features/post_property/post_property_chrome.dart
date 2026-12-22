@@ -7,6 +7,7 @@ import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_tab_header.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Solid brand fill. Primary actions stay one orange with dark text.
@@ -14,10 +15,8 @@ const postPropertyGradient = LinearGradient(
   colors: [HomiziColors.accent, HomiziColors.accent],
 );
 
-/// Solid brand fill for continue actions.
-const postContinueGradient = LinearGradient(
-  colors: [HomiziColors.accent, HomiziColors.accent],
-);
+/// Canvas gradient for continue and publish actions.
+const postContinueGradient = hzWizardGradient;
 
 /// Round back, centred HOMIZI mark, round home. One back control per page.
 class PostPropertyBar extends StatelessWidget implements PreferredSizeWidget {
@@ -198,7 +197,7 @@ class PostGradientButton extends StatelessWidget {
     required this.onPressed,
     this.buttonKey,
     this.busy = false,
-    this.showArrow = true,
+    this.showArrow = false,
     this.ready = true,
     super.key,
   });
@@ -222,18 +221,27 @@ class PostGradientButton extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: filled ? postContinueGradient : null,
         color: filled ? null : HomiziColors.mist,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         border: filled ? null : Border.all(color: HomiziColors.line),
+        boxShadow: filled
+            ? const [
+                BoxShadow(
+                  color: Color(0x47D63E12),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ]
+            : null,
       ),
       child: Material(
         color: HomiziColors.clear,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: buttonKey,
           onTap: tappable ? onPressed : null,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(16),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: 54),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               child: Row(
@@ -255,9 +263,8 @@ class PostGradientButton extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: labelColor,
-                          fontFamily: 'PlusJakartaSans',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
                         ),
                       ),
                     ),

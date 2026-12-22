@@ -19,6 +19,8 @@ import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/listings/room_share_offer.dart';
 import 'package:homizi/features/nearby/nearby_icons.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 OutlineInputBorder _fieldBorder(Color color, [double width = 1.5]) {
@@ -143,6 +145,7 @@ class IntentStep extends StatelessWidget {
             context,
             'Choose what you want to list. Rank comes later, from the tenant\'s priorities.',
           ),
+          style: const TextStyle(color: Hz.muted, fontSize: 13.5, height: 1.4),
         ),
         if (showTitle) ...[
           const SizedBox(height: 16),
@@ -154,24 +157,14 @@ class IntentStep extends StatelessWidget {
           'intent',
           hostPair
               ? _HostIntentPair(draft: draft, onIntent: onIntent)
-              : OptionGrid(
-                  maxColumns: 2,
-                  minTileWidth: 140,
-                  children: [
+              : _IntentPictureGrid(
+                  options: [
                     for (final option in listingIntentOptions)
                       if (!(hideSharedSpace && option.$1 == 'shared_space'))
-                        SizedBox(
-                          height: 176,
-                          child: OptionTile(
-                            key: Key('listing-intent-${option.$1}'),
-                            label: homiziText(context, option.$2),
-                            subtitle: homiziText(context, option.$3),
-                            icon: listingIntentIcon(option.$1),
-                            selected: draft.listingIntent == option.$1,
-                            onTap: () => onIntent(option.$1),
-                          ),
-                        ),
+                        option.$1,
                   ],
+                  selected: draft.listingIntent,
+                  onIntent: onIntent,
                 ),
         ),
       ],
@@ -187,102 +180,53 @@ class _HostIntentPair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const options = <(String, String, String, IconData, Color)>[
-      (
-        'room',
-        'A Room / Shared Room',
-        'Single room or double sharing',
-        Icons.bed_outlined,
-        HomiziColors.accentWash,
-      ),
-      (
-        'shared_space',
-        'Shared Space (I am an existing tenant)',
-        'Looking for a flatmate / roomie',
-        Icons.groups_outlined,
-        HomiziColors.field,
-      ),
-    ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 12),
-          Expanded(
-            child: _HostIntentCard(
-              option: options[i],
-              selected: draft.listingIntent == options[i].$1,
-              onTap: () => onIntent(options[i].$1),
-            ),
-          ),
-        ],
-      ],
+    return _IntentPictureGrid(
+      options: const ['room', 'shared_space'],
+      selected: draft.listingIntent,
+      onIntent: onIntent,
     );
   }
 }
 
-class _HostIntentCard extends StatelessWidget {
-  const _HostIntentCard({
-    required this.option,
+/// Canvas art, short name and line for each listing type.
+(String, String, String) _intentPicture(String intent) => switch (intent) {
+  'room' => ('home_room', 'Room', 'Single or double sharing'),
+  'whole_flat' => ('home_flat', 'Flat', 'Whole home, 1BHK, 2BHK, etc.'),
+  'pg' => ('home_pg', 'PG', 'Beds and meals'),
+  'shared_space' => ('home_flatmate', 'Shared space', 'Find a flatmate'),
+  _ => ('home_flat', intent, ''),
+};
+
+/// WizardType's two-column grid of picture choices.
+class _IntentPictureGrid extends StatelessWidget {
+  const _IntentPictureGrid({
+    required this.options,
     required this.selected,
-    required this.onTap,
+    required this.onIntent,
   });
 
-  final (String, String, String, IconData, Color) option;
-  final bool selected;
-  final VoidCallback onTap;
+  final List<String> options;
+  final String selected;
+  final ValueChanged<String> onIntent;
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.94, end: 1),
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.easeOutBack,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-      child: Material(
-        color: selected ? HomiziColors.logoOrange : option.$5,
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          key: Key('listing-intent-${option.$1}'),
-          borderRadius: BorderRadius.circular(22),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  option.$4,
-                  color: selected
-                      ? HomiziColors.white
-                      : HomiziColors.logoOrange,
-                  size: 32,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  homiziText(context, option.$2),
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: selected ? HomiziColors.white : HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  homiziText(context, option.$3),
-                  style: TextStyle(
-                    color: selected ? HomiziColors.white : HomiziColors.inkSoft,
-                    height: 1.3,
-                  ),
-                ),
-              ],
+    return Wrap(
+      runSpacing: 8,
+      children: [
+        for (final intent in options)
+          FractionallySizedBox(
+            widthFactor: 0.5,
+            child: HzPictureChoice(
+              key: Key('listing-intent-$intent'),
+              art: _intentPicture(intent).$1,
+              title: _intentPicture(intent).$2,
+              subtitle: _intentPicture(intent).$3,
+              selected: selected == intent,
+              onTap: () => onIntent(intent),
             ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
