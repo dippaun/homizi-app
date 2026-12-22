@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/format/occupation_label.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
@@ -29,6 +30,7 @@ class PgSeeker {
     this.photo = '',
     this.age,
     this.score,
+    this.detail = '',
   });
 
   final String userId;
@@ -47,7 +49,15 @@ class PgSeeker {
   /// (`seeker_fit_reasons_for_host`). Null when there is no real score.
   final int? score;
 
-  PgSeeker withCard({String photo = '', int? age, int? score}) => PgSeeker(
+  /// "Student · moves 1 Jan" from `host_seeker_cards`; empty when unknown.
+  final String detail;
+
+  PgSeeker withCard({
+    String photo = '',
+    int? age,
+    int? score,
+    String detail = '',
+  }) => PgSeeker(
     userId: userId,
     name: name,
     city: city,
@@ -56,7 +66,37 @@ class PgSeeker {
     photo: photo,
     age: age,
     score: score,
+    detail: detail,
   );
+}
+
+/// "Student · moves 1 Jan" from a seeker card. Empty when neither is known.
+String pgSeekerDetail(HostSeekerCard? card) {
+  if (card == null) {
+    return '';
+  }
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final job = card.occupation.trim().isEmpty
+      ? ''
+      : humanOccupationLabel(card.occupation.trim());
+  final moveIn = card.moveIn;
+  return [
+    if (job.trim().isNotEmpty) job.trim(),
+    if (moveIn != null) 'moves ${moveIn.day} ${months[moveIn.month - 1]}',
+  ].join(' · ');
 }
 
 /// Adds the photo and shown age ([cards]) and the server fit score
@@ -73,6 +113,7 @@ List<PgSeeker> withPgSeekerCards(
         photo: cards[seeker.userId]?.photoUrl ?? '',
         age: cards[seeker.userId]?.age,
         score: scores[seeker.userId],
+        detail: pgSeekerDetail(cards[seeker.userId]),
       ),
   ];
   final indexed = [for (var i = 0; i < out.length; i++) (i, out[i])];
@@ -324,9 +365,16 @@ class _SeekerCard extends ConsumerWidget {
                   key: Key('pg-seeker-${seeker.userId}'),
                   style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
                 ),
-                if (seeker.age != null)
+                if (seeker.age != null || seeker.detail.isNotEmpty)
                   Text(
-                    homiziText(context, '${seeker.age} years'),
+                    homiziText(
+                      context,
+                      [
+                        if (seeker.age != null) '${seeker.age} years',
+                        if (seeker.detail.isNotEmpty) seeker.detail,
+                      ].join(' · '),
+                    ),
+                    key: Key('pg-seeker-detail-${seeker.userId}'),
                     style: const TextStyle(fontSize: 12, color: Hz.muted),
                   ),
                 Text(
