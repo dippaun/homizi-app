@@ -41,7 +41,7 @@ void main() {
     expect(dayLabel(DateTime(2026, 12, 22, 9), now), 'Today');
     expect(dayLabel(DateTime(2026, 12, 21), now), 'Yesterday');
     expect(dayLabel(DateTime(2026, 12, 16), now), 'Wed');
-    expect(dayLabel(DateTime(2026, 12, 1), now), '1 Dec');
+    expect(dayLabel(DateTime(2026, 12, 2), now), '2 Dec');
     expect(clockLabel(DateTime(2026, 12, 22, 9, 5)), '09:05');
     expect(viewedGroup(DateTime(2026, 12, 22, 1), now), ViewedGroup.today);
     expect(viewedGroup(DateTime(2026, 12, 18), now), ViewedGroup.thisWeek);
