@@ -191,8 +191,16 @@ class MatchesScreen extends ConsumerWidget {
                                   'your must-haves. Rank your priorities and '
                                   "we'll start matching you.",
                               steps: const [
-                                ('step_rules', 'Set priorities', 'What matters'),
-                                ('step_areas', 'Pick areas', "Where you'd live"),
+                                (
+                                  'step_rules',
+                                  'Set priorities',
+                                  'What matters',
+                                ),
+                                (
+                                  'step_areas',
+                                  'Pick areas',
+                                  "Where you'd live",
+                                ),
                                 ('glass_2bhk', 'Get matched', 'Every day'),
                               ],
                               cta: 'Rank my priorities',
@@ -600,10 +608,7 @@ class _NewMatchCard extends ConsumerWidget {
                   homiziText(context, match.otherDisplayName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Hz.display.copyWith(
-                    fontSize: 17,
-                    color: Colors.white,
-                  ),
+                  style: Hz.display.copyWith(fontSize: 17, color: Colors.white),
                 ),
                 Text(
                   homiziText(context, line),
@@ -723,8 +728,10 @@ class _MatchCard extends ConsumerWidget {
                           ? Image.network(
                               photo,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  HzRing(photo: '', name: match.otherDisplayName),
+                              errorBuilder: (_, _, _) => HzRing(
+                                photo: '',
+                                name: match.otherDisplayName,
+                              ),
                             )
                           : photo.startsWith('assets/')
                           ? Image.asset(photo, fit: BoxFit.cover)
