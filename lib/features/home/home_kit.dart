@@ -406,8 +406,8 @@ class _SearchRow extends ConsumerWidget {
                 key: const Key('home-kit-search'),
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => unawaited(context.push(RoutePaths.searchStart)),
-                child: SizedBox(
-                  height: 46,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 46),
                   child: Row(
                     children: [
                       const SizedBox(
@@ -630,8 +630,8 @@ class _TopPicks extends ConsumerWidget {
         key: const Key('home-kit-top-picks'),
         borderRadius: BorderRadius.circular(14),
         onTap: () => context.go(RoutePaths.explore),
-        child: SizedBox(
-          height: 48,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
               SizedBox(
