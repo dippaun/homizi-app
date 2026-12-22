@@ -69,11 +69,7 @@ void main() {
       router.go(entry.key);
       await _settle(tester);
       expect(_barLabels(tester), _tenantBar, reason: entry.key);
-      expect(
-        _tenantBar[_selected(tester)],
-        entry.value,
-        reason: entry.key,
-      );
+      expect(_tenantBar[_selected(tester)], entry.value, reason: entry.key);
       expect(
         find.descendant(
           of: find.byType(GlassyNavigationBar),

@@ -119,7 +119,13 @@ void main() {
         showPriorities: false,
       );
       expect(_labels(tenant), ['Home', 'Search', 'Chats', 'Profile']);
-      for (final path in ['/home', '/explore', '/chats', '/chats/x', '/likes']) {
+      for (final path in [
+        '/home',
+        '/explore',
+        '/chats',
+        '/chats/x',
+        '/likes',
+      ]) {
         expect(tenant[selectedNavIndex(tenant, path)].label, isNot('Likes'));
       }
     });
