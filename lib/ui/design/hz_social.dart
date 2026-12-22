@@ -366,10 +366,18 @@ class HzPillButton extends StatelessWidget {
 
 /// A quiet empty line inside a list, in the design's muted text.
 class HzEmptyLine extends StatelessWidget {
-  const HzEmptyLine(this.text, {this.art = 'glass_2bhk', super.key});
+  const HzEmptyLine(
+    this.text, {
+    this.art = 'glass_2bhk',
+    this.title,
+    super.key,
+  });
 
   final String text;
   final String art;
+
+  /// A bold line above [text], when the empty state needs a heading.
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -379,6 +387,14 @@ class HzEmptyLine extends StatelessWidget {
         children: [
           HzArt(art, size: 96),
           const SizedBox(height: 14),
+          if (title != null) ...[
+            Text(
+              homiziText(context, title!),
+              textAlign: TextAlign.center,
+              style: Hz.display.copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 6),
+          ],
           Text(
             homiziText(context, text),
             textAlign: TextAlign.center,

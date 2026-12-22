@@ -276,6 +276,7 @@ class _LikedYouEmpty extends StatelessWidget {
       child: HzEmptyLine(
         'When a flatmate or an owner likes you, they show up here. '
         'Like them back to match and chat.',
+        title: 'No new likes yet',
         art: 'scene_verified',
       ),
     );
