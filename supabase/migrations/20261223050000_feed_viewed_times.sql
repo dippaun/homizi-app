@@ -18,6 +18,8 @@
 --    newest first: last time, last day and total opens. It runs as the
 --    caller (security invoker), so the listing_views RLS policy (viewer_id =
 --    auth.uid()) still decides what is returned.
+-- 4. saved_search_new_count no longer counts the person's own homes or
+--    homes whose live window has ended (see part 4 below).
 --
 -- Safe to run twice. Test: supabase/tests/S65_feed.sql.
 -- =====================================================================
@@ -126,3 +128,35 @@ comment on function public.my_recently_viewed(integer) is
 
 revoke all on function public.my_recently_viewed(integer) from public, anon;
 grant execute on function public.my_recently_viewed(integer) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 4. Saved searches: "N new homes" counts only homes the person can see.
+--    saved_search_new_count counted the person's own listings and homes
+--    whose live window (published_until) had ended, so the badge could
+--    promise homes the results never show. The live body is edited in
+--    place, like 20261219160000: two conditions are added after its
+--    "where p.status = 'published'" line. Nothing else changes. If that
+--    line is not found exactly once, nothing changes and a notice is
+--    raised.
+-- ---------------------------------------------------------------------
+do $mig$
+declare
+  def text := pg_get_functiondef('public.saved_search_new_count(uuid)'::regprocedure);
+  anchor text := E'  where p.status = ''published''\n';
+  added text := E'    -- 23 Dec 2026: never your own home, never an expired one.\n'
+             || E'    and p.host_user_id <> v_user\n'
+             || E'    and (p.published_until is null or p.published_until > now())\n';
+  found integer;
+begin
+  if position(added in def) > 0 then
+    raise notice 'saved_search_new_count already skips own and expired homes';
+    return;
+  end if;
+  found := (length(def) - length(replace(def, anchor, ''))) / length(anchor);
+  if found <> 1 then
+    raise notice 'saved_search_new_count: anchor found % times, left unchanged', found;
+    return;
+  end if;
+  execute replace(def, anchor, anchor || added);
+end
+$mig$;

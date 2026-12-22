@@ -1,7 +1,7 @@
 -- Recently viewed keeps the time of the last open and how many opens.
 -- Migration: 20261223050000_feed_viewed_times.sql
 begin;
-select plan(10);
+select plan(11);
 
 select tests.create_supabase_user('s65_host', 's65_host@example.test', '+910000000651');
 select tests.create_supabase_user('s65_tenant', 's65_tenant@example.test', '+910000000652');
@@ -66,6 +66,31 @@ set local role authenticated;
 select is(
   public.record_listing_view('65656565-6565-4565-8565-656565656501') ->> 'recorded',
   'false', 'a host opening their own home is not recorded');
+reset role;
+
+-- Saved search "new homes": own and expired homes do not count.
+insert into public.properties (id, host_user_id, title, locality, city, property_type,
+                               furnishing, rent_inr, status, address_visibility,
+                               published_at, published_until)
+values
+  ('65656565-6565-4565-8565-656565656511', tests.get_supabase_uid('s65_host'),
+   'Viman flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
+   'published', 'locality_only', now(), null),
+  ('65656565-6565-4565-8565-656565656512', tests.get_supabase_uid('s65_host'),
+   'Viman old flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
+   'published', 'locality_only', now(), now() - interval '1 hour'),
+  ('65656565-6565-4565-8565-656565656513', tests.get_supabase_uid('s65_tenant'),
+   'My own Viman flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
+   'published', 'locality_only', now(), null);
+insert into public.saved_searches (id, user_id, label, city, locality, filters, last_checked_at)
+values ('65656565-6565-4565-8565-656565656521', tests.get_supabase_uid('s65_tenant'),
+        'Viman Nagar', 'Pune', 'Viman Nagar', '{}'::jsonb, now() - interval '1 day');
+
+select tests.authenticate_as('s65_tenant');
+set local role authenticated;
+select is(
+  public.saved_search_new_count('65656565-6565-4565-8565-656565656521'),
+  1, 'only the live home of someone else counts as new');
 reset role;
 
 select * from finish();
