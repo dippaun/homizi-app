@@ -9,11 +9,14 @@ import 'package:homizi/features/admin/official_posts.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/flats_swipe_deck.dart';
 import 'package:homizi/features/discovery/results_list_card.dart';
 import 'package:homizi/features/home/home_listing_deck.dart';
 import 'package:homizi/features/ranking/deck_rank.dart';
+import 'package:homizi/features/search_properties/search_draft.dart';
+import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
@@ -35,7 +38,10 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final located = ref.watch(locatedListingsProvider);
+    final located = searchFilteredListings(
+      ref,
+      ref.watch(locatedListingsProvider),
+    );
     final listings = homeSwipeListings(
       located,
       scores: watchListingOrder(ref, [for (final row in located) row.id]),
@@ -294,10 +300,42 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
   }
 }
 
+/// The filters the results use: the ones set on this screen, else the
+/// search saved by Find My Best Matches or the Filters page.
+ListingFilters activeSearchFilters(WidgetRef ref) {
+  final typed = ref.watch(listingFilterProvider);
+  if (!typed.isDefault) {
+    return typed;
+  }
+  final saved =
+      ref.watch(shownPropertySearchProvider) ??
+      ref.watch(savedPropertySearchProvider).asData?.value;
+  return saved?.toListingFilters() ?? typed;
+}
+
+/// The homes that pass the applied filters, so the chips, the count, the
+/// list and the swipe deck all agree.
+List<Listing> searchFilteredListings(WidgetRef ref, List<Listing> homes) {
+  final typed = ref.watch(listingFilterProvider);
+  if (!typed.isDefault) {
+    return applyFilters(homes, typed);
+  }
+  final saved =
+      ref.watch(shownPropertySearchProvider) ??
+      ref.watch(savedPropertySearchProvider).asData?.value;
+  if (saved == null) {
+    return homes;
+  }
+  return [
+    for (final home in homes)
+      if (homeMatchesSearch(home, saved)) home,
+  ];
+}
+
 /// The place the person searches: the area from the filters, else the
 /// city Home uses.
 String _placeLine(WidgetRef ref) {
-  final filters = ref.watch(listingFilterProvider);
+  final filters = activeSearchFilters(ref);
   final locality = filters.locality?.trim() ?? '';
   if (locality.isNotEmpty) {
     return locality;
@@ -313,7 +351,7 @@ class _ResultsHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final place = _placeLine(ref);
-    final chips = appliedFilterChips(ref.watch(listingFilterProvider));
+    final chips = appliedFilterChips(activeSearchFilters(ref));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

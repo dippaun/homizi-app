@@ -69,7 +69,7 @@ class HomiziBottomNav extends ConsumerWidget {
         : destinationsFor(
             ref.watch(currentRoleProvider),
             signedIn: signedIn,
-            showPriorities: !ref.watch(searchPrioritiesProvider).saved,
+            showPriorities: false,
             flatmate: ref.watch(flatmateModeProvider),
             tenantFlatmate: ref.watch(tenantFlatmateModeProvider),
             chatSection: isChatSectionPath(path),
