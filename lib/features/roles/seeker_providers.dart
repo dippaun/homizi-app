@@ -5,6 +5,7 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/fit/host_fit_rpc.dart';
 import 'package:homizi/features/roles/demo_seekers.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final seekerMatchGatewayProvider = Provider<SeekerMatchGateway>((ref) {
@@ -53,7 +54,20 @@ class SupabaseSeekerMatchGateway implements SeekerMatchGateway {
         for (final row in rows)
           if (row is Map) _fromMap(Map<String, dynamic>.from(row)),
       ];
-      final seekers = withHostFitScores(listed, await _fitRows(listed));
+      final cards = await loadHostSeekerCards(_client, [
+        for (final seeker in listed) seeker.userId,
+      ]);
+      final seekers = withHostFitScores([
+        for (final seeker in listed)
+          if (cards[seeker.userId.trim()] case final card?)
+            seeker.withCard(
+              photoUrl: card.photoUrl,
+              age: card.age,
+              name: card.name,
+            )
+          else
+            seeker,
+      ], await _fitRows(listed));
       if (seekers.isEmpty && demoFallback) {
         return demoSeekerPage();
       }
