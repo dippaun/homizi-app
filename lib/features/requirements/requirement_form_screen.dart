@@ -26,6 +26,10 @@ import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Multi-step brief for a tenant or a roommate.
@@ -536,65 +540,101 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return MinTouchScope(
       child: Scaffold(
         backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: HomiziBackButton(
-            key: _kind == 'roommate'
-                ? const Key('flatmate-profile-back')
-                : null,
-            onPressed: () {
-              if (_step > 0) {
-                setState(() {
-                  _errors = const [];
-                  _note = null;
-                  _step -= 1;
-                });
-                return;
-              }
-              ref.read(flatmateReturnProvider.notifier).clear();
-              if (_kind == 'roommate') {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(RoutePaths.roommates);
-                }
-                return;
-              }
-              HomiziBackButton.leave(context);
-            },
-          ),
-          title: Text(
-            homiziText(
-              context,
-              _kind == 'roommate' ? 'Roommate brief' : 'What you need',
-            ),
-          ),
-          actions: [
-            if (_kind == 'tenant')
-              IconButton(
-                key: const Key('tenant-brief-home'),
-                tooltip: homiziText(context, 'Tenant home'),
-                onPressed: () {
-                  final router = GoRouter.maybeOf(context);
-                  if (router == null) {
-                    return;
-                  }
-                  router.go(RoutePaths.home);
-                },
-                icon: const Icon(Icons.home_outlined),
-              ),
-          ],
-        ),
-        body: PageBackground(
-          variant: pageVariantFor('requirement-$_kind'),
+        body: SafeArea(
+          bottom: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
-              StepHeader(
+              Row(
+                children: [
+                  HzBackButton(
+                    key: _kind == 'roommate'
+                        ? const Key('flatmate-profile-back')
+                        : null,
+                    onPressed: () {
+                      if (_step > 0) {
+                        setState(() {
+                          _errors = const [];
+                          _note = null;
+                          _step -= 1;
+                        });
+                        return;
+                      }
+                      ref.read(flatmateReturnProvider.notifier).clear();
+                      if (_kind == 'roommate') {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(RoutePaths.roommates);
+                        }
+                        return;
+                      }
+                      HomiziBackButton.leave(context);
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: homiziText(
+                                  context,
+                                  _kind == 'roommate'
+                                      ? 'Roommate '
+                                      : 'Your home ',
+                                ),
+                              ),
+                              TextSpan(
+                                text: homiziText(context, 'brief'),
+                                style: Hz.serif.copyWith(fontSize: 23),
+                              ),
+                            ],
+                          ),
+                          style: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            color: Hz.ink,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          homiziText(
+                            context,
+                            'Owners and brokers see this and send you homes',
+                          ),
+                          style: const TextStyle(
+                            color: Hz.muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_kind == 'tenant')
+                    HzIconButton(
+                      buttonKey: const Key('tenant-brief-home'),
+                      icon: Icons.home_outlined,
+                      label: 'Tenant home',
+                      onPressed: () {
+                        final router = GoRouter.maybeOf(context);
+                        if (router == null) {
+                          return;
+                        }
+                        router.go(RoutePaths.home);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _LiveBrief(
+                line: _briefLine(context),
                 step: _step + 1,
                 total: steps.length,
-                labelKey: const Key('requirement-step-label'),
-                progressKey: const Key('requirement-progress'),
               ),
               if (widget.firstSearch && _step == 0) ...[
                 const SizedBox(height: 16),
@@ -662,32 +702,39 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Spacer(),
                     if (!last)
-                      FilledButton(
-                        key: const Key('requirement-continue'),
-                        onPressed: _continue,
-                        child: Text(homiziText(context, 'Next')),
+                      Expanded(
+                        child: HzSignupButton(
+                          buttonKey: const Key('requirement-continue'),
+                          label: 'Next',
+                          onPressed: _continue,
+                        ),
                       ),
                     if (last) ...[
-                      FilledButton(
-                        key: const Key('requirement-save'),
-                        onPressed: _busy
-                            ? null
-                            : () => unawaited(_write(publish: false)),
-                        child: Text(homiziText(context, 'Save draft')),
+                      Expanded(
+                        flex: 10,
+                        child: HzOutlineButton(
+                          buttonKey: const Key('requirement-save'),
+                          label: 'Save draft',
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(_write(publish: false)),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        key: const Key('requirement-publish'),
-                        onPressed: _busy || !ready
-                            ? null
-                            : () => unawaited(_write(publish: true)),
-                        child: Text(
-                          homiziText(
-                            context,
-                            _busy ? 'Publishing…' : 'Publish',
-                          ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 16,
+                        child: HzSignupButton(
+                          buttonKey: const Key('requirement-publish'),
+                          label: _busy
+                              ? 'Publishing…'
+                              : (_kind == 'roommate'
+                                    ? 'Publish'
+                                    : 'Send to owners'),
+                          busy: _busy,
+                          onPressed: !ready
+                              ? null
+                              : () => unawaited(_write(publish: true)),
                         ),
                       ),
                     ],
@@ -710,6 +757,27 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         ),
       ),
     );
+  }
+
+  /// The live brief sentence from what is filled in so far.
+  String _briefLine(BuildContext context) {
+    String t(String text) => homiziText(context, text);
+    final rooms = [
+      for (final room in _rooms) t(requirementRoomTypeLabel(room)),
+    ];
+    final what = rooms.isEmpty ? t('a home') : rooms.take(2).join(', ');
+    final where = _localities.isNotEmpty
+        ? (_localities.length <= 2
+              ? _localities.join(' ${t('and')} ')
+              : '${_localities.take(2).join(', ')} +${_localities.length - 2}')
+        : _city;
+    final parts = <String>[
+      '${t('Looking for')} $what${where.isEmpty ? '' : ' ${t('in')} $where'}',
+      '${formatInr(_budgetMin)} – ${formatInr(_budgetMax)} ${t('a month')}',
+      if (_moveIn != null) '${t('moving')} ${formatHomiziDay(_moveIn!)}',
+      if (_lease > 0) '${t('for')} $_lease ${t('months')}',
+    ];
+    return '${parts.join(', ')}.';
   }
 
   bool _errorOnCurrentStep(String error) {
@@ -781,10 +849,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'City and localities'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('City and localities'),
         const SizedBox(height: 8),
         Text(
           homiziText(
@@ -826,10 +891,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Monthly budget'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('Monthly budget'),
         const SizedBox(height: 8),
         Text(homiziText(context, 'Rent you can pay, including a range.')),
         const SizedBox(height: 16),
@@ -870,10 +932,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'When you move'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('When you move'),
         const SizedBox(height: 16),
         MergeSemantics(
           child: Column(
@@ -1144,10 +1203,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Amenities'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('Amenities'),
         const SizedBox(height: 8),
         Text(homiziText(context, 'Pick what the home should have.')),
         const SizedBox(height: 12),
@@ -1178,10 +1234,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'About you'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('About you'),
         const SizedBox(height: 8),
         Text(
           homiziText(
@@ -1208,10 +1261,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Who can find you'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('Who can find you'),
         const SizedBox(height: 8),
         Text(
           homiziText(
@@ -1237,10 +1287,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Flatmate fit'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('Flatmate fit'),
         const SizedBox(height: 16),
         Text(homiziText(context, 'Sleep schedule')),
         const SizedBox(height: 8),
@@ -1378,10 +1425,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Review'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        const _StepHead('Review'),
         const SizedBox(height: 12),
         Text(
           homiziText(
@@ -1447,10 +1491,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, title),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        _StepHead(title),
         const SizedBox(height: 8),
         Text(homiziText(context, prompt)),
         const SizedBox(height: 12),
@@ -1486,6 +1527,165 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             onSelected: (_) => onToggled(option),
           ),
       ],
+    );
+  }
+}
+
+/// `.sh`: a step heading with its picture, as on the canvas brief.
+class _StepHead extends StatelessWidget {
+  const _StepHead(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final art = switch (title) {
+      'City and localities' => 'step_areas',
+      'Monthly budget' => 'paid_tenant',
+      'When you move' => 'fee_one_month',
+      'Amenities' => 'am_wifi',
+      'About you' => 'scene_chat',
+      'Who can find you' => 'scene_verified',
+      'Flatmate fit' => 'glass_flatmates',
+      'Review' => 'step_rules',
+      _ => null,
+    };
+    return Row(
+      children: [
+        if (art != null) ...[HzArt(art), const SizedBox(width: 12)],
+        Expanded(
+          child: Text(
+            homiziText(context, title),
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: Hz.ink,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.27,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// `.lb`: the live brief card. The sentence is built only from answers the
+/// person gave; the bar shows how far through the steps they are.
+class _LiveBrief extends StatelessWidget {
+  const _LiveBrief({
+    required this.line,
+    required this.step,
+    required this.total,
+  });
+
+  final String line;
+  final int step;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final share = total < 1 ? 0.0 : (step / total).clamp(0.0, 1.0);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFF6DDD1)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF6F1), Colors.white],
+          stops: [0, 0.8],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1AD63E12),
+            blurRadius: 30,
+            offset: Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          const Positioned(
+            right: -6,
+            top: -4,
+            child: HzArt('hero_glass_city', size: 84),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF3BD07A),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    homiziText(context, 'Live brief').toUpperCase(),
+                    style: const TextStyle(
+                      color: Color(0xFFCC3015),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(right: 80),
+                child: Text(
+                  line,
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: Color(0xFF3A4356),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Step $step of $total',
+                key: const Key('requirement-step-label'),
+                style: const TextStyle(
+                  color: Hz.muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                key: const Key('requirement-progress'),
+                borderRadius: BorderRadius.circular(6),
+                child: Stack(
+                  children: [
+                    Container(height: 6, color: const Color(0xFFF3E6DE)),
+                    FractionallySizedBox(
+                      widthFactor: share,
+                      child: Container(
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFFF75620), Color(0xFFFFB08F)],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
