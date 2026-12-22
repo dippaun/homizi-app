@@ -10,6 +10,7 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/pg_manage/pg_manage_models.dart';
 import 'package:homizi/features/pg_manage/pg_manage_providers.dart';
+import 'package:homizi/features/pg_manage/pg_plan.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -213,6 +214,11 @@ class _PgOccupancyCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(pgHomeRoomsProvider(listing.id)).asData?.value;
     final occupancy = rooms == null ? null : PgOccupancy.of(rooms);
+    // No tracked beds yet but the listing says how many: say that, never
+    // "filled". Rooms & beds offers to set them up.
+    final plan = rooms != null && rooms.isEmpty
+        ? ref.watch(pgPlanProvider(listing.id)).asData?.value
+        : null;
     final place = listing.place.trim();
     return Container(
       key: Key('pg-occupancy-${listing.id}'),
@@ -230,7 +236,12 @@ class _PgOccupancyCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      occupancy == null || occupancy.beds == 0
+                      plan != null
+                          ? homiziText(
+                              context,
+                              '${plan.beds} beds listed, not set up yet',
+                            )
+                          : occupancy == null || occupancy.beds == 0
                           ? homiziText(context, 'No beds added yet')
                           : homiziText(
                               context,

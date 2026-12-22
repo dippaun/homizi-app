@@ -591,7 +591,17 @@ class FinderController extends Notifier<FinderSnapshot> {
       return;
     }
     final self = ref.read(sessionProvider).userId ?? '';
-    final extra = seekersFromSharedHomes(listings, selfUserId: self);
+    // Same city only, as list_roommate_seekers: a confirmed account with no
+    // city gets nobody from other cities.
+    final city = state.city.trim();
+    if (state.viewerReady && city.isEmpty) {
+      return;
+    }
+    final extra = seekersFromSharedHomes(
+      listings,
+      selfUserId: self,
+      city: city.isEmpty ? null : city,
+    );
     if (extra.isEmpty) {
       return;
     }

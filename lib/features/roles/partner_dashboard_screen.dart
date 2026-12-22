@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/features/broker/broker_brief_count.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/seekers/host_seeker_demand_provider.dart';
@@ -21,6 +22,8 @@ class PartnerDashboardScreen extends ConsumerWidget {
     final live = listings?.where((row) => row.chip == 'live').length;
     // Real counts (host_seeker_demand); null hides the number.
     final demand = ref.watch(hostSeekerDemandProvider).asData?.value;
+    // The briefs tile counts the same page the Tenant briefs list shows.
+    final briefs = ref.watch(brokerBriefCountProvider).asData?.value;
     void listProperty() => context.push('${RoutePaths.postOwner}?broker=1');
     // A new partner with nothing posted yet sees only the canvas empty desk
     // (PartnerHomeEmpty): the title, then the empty page.
@@ -132,7 +135,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                       Expanded(
                         child: _WorkTile(
                           tileKey: const Key('broker-tile-seeker-briefs'),
-                          value: demand == null ? null : '${demand.seekers}',
+                          value: briefs == null ? null : '$briefs',
                           unit: 'open',
                           title: 'Seeker briefs',
                           detail: 'Answer to win a deal',
@@ -281,8 +284,8 @@ class _DemandBanner extends StatelessWidget {
                           context,
                           count != null && count! > 0
                               ? (count == 1
-                                    ? 'seeker brief you can answer in $place.'
-                                    : 'seeker briefs you can answer in $place.')
+                                    ? 'seeker looking for a home in $place.'
+                                    : 'seekers looking for a home in $place.')
                               : 'Tenant and flatmate briefs you can answer in $place.',
                         ),
                         style: const TextStyle(

@@ -17,6 +17,7 @@ import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/account/delete_account_flow.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
@@ -1124,7 +1125,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     }
     final parts = [
       if (facts.city.isNotEmpty) 'in ${facts.city}',
-      if (facts.budget.isNotEmpty) 'up to ${facts.budget}',
+      if (facts.budget.isNotEmpty) profileBudgetPart(facts.budget),
     ];
     if (parts.isEmpty) {
       return '';
@@ -1164,6 +1165,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// Four picture tiles with your real counts. Each opens its list.
   Widget _myStats(_ProfileFacts facts) {
     final seeker = facts.role.wire == 'tenant' || facts.role.wire.isEmpty;
+    // Liked homes come from the same live likes graph as the Likes page's
+    // Liked list, so the tile and that list never disagree. The older
+    // profile_activity saved_count (interests 'save' rows) is only the
+    // fallback before the graph loads.
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final likedHomes = graph != null && graph.live
+        ? graph.outgoingHomes(ref.watch(feedCityProvider)).length
+        : null;
     return FutureBuilder<(ProfileActivity, ProfileTileLines?)>(
       future: _tilesFuture(),
       builder: (context, snapshot) {
@@ -1177,7 +1186,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             _StatTile(
               'likes',
               'home_flat',
-              a.savedCount,
+              likedHomes ?? a.savedCount,
               'Liked homes',
               RoutePaths.likes,
               replies <= 0
@@ -1357,7 +1366,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final rows = [
       for (final (label, value) in facts.habitRows)
         if (choicePhotoAsset(value, group: label) case final asset?)
-          (value, asset),
+          (label, value, asset),
     ];
     if (rows.isEmpty) {
       return const SizedBox.shrink();
@@ -1401,9 +1410,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final (value, asset) in rows)
+                  for (final (label, value, asset) in rows)
                     SizedBox(
-                      width: 62,
+                      width: 66,
                       child: Column(
                         children: [
                           SizedBox(
@@ -1423,12 +1432,13 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            value,
-                            maxLines: 1,
+                            homiziText(context, habitPictureLine(label, value)),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 10.5,
+                              height: 1.2,
                               fontWeight: FontWeight.w700,
                               color: Hz.ink,
                             ),
@@ -5141,4 +5151,26 @@ class _LikeButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "up to ₹50,000". A budget already saved as "Up to ₹50,000" is not
+/// given a second "up to".
+String profileBudgetPart(String budget) {
+  final text = budget.trim();
+  if (text.toLowerCase().startsWith('up to')) {
+    return 'up to ${text.substring(5).trim()}';
+  }
+  return 'up to $text';
+}
+
+/// The answer under a "How you live" picture. A bare "No" or "Yes" says
+/// what it answers ("Smoking: No"); a full answer like "Veg" stands alone.
+String habitPictureLine(String label, String value) {
+  final answer = value.trim();
+  final topic = label.trim();
+  const bare = {'yes', 'no', 'sometimes', 'never', 'flexible', 'prefer not'};
+  if (topic.isNotEmpty && bare.contains(answer.toLowerCase())) {
+    return '$topic: $answer';
+  }
+  return answer;
 }

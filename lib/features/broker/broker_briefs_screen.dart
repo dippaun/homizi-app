@@ -160,13 +160,18 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
                         const HzNote(
                           'Tenant numbers stay hidden until they reply to you.',
                         ),
-                        const SizedBox(height: 12),
-                        HzCardButton(
-                          buttonKey: const Key('broker-briefs-listings'),
-                          label: 'Manage listings',
-                          onPressed: () =>
-                              context.go(RoutePaths.brokerListings),
-                        ),
+                        // The empty page already has its own Manage listings
+                        // button. One button only.
+                        if (_error != null ||
+                            (page != null && page.seekers.isNotEmpty)) ...[
+                          const SizedBox(height: 12),
+                          HzCardButton(
+                            buttonKey: const Key('broker-briefs-listings'),
+                            label: 'Manage listings',
+                            onPressed: () =>
+                                context.go(RoutePaths.brokerListings),
+                          ),
+                        ],
                       ],
                     ),
             ),

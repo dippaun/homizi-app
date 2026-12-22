@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/pg_manage/pg_manage_gateway.dart';
 import 'package:homizi/features/pg_manage/pg_manage_models.dart';
 import 'package:homizi/features/pg_manage/pg_manage_providers.dart';
+import 'package:homizi/features/pg_manage/pg_plan.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -131,6 +132,15 @@ class _PgManageScreenState extends ConsumerState<PgManageScreen> {
     );
   }
 
+  /// Creates the rooms the listing says the PG has (all beds open).
+  Future<void> _setUpPlan(PgPlan plan) async {
+    await _run(
+      () => setUpPgRooms(_gateway, widget.propertyId, plan),
+      plan.rooms == 1 ? 'Room added' : '${plan.rooms} rooms added',
+    );
+    ref.invalidate(pgPlanProvider(widget.propertyId));
+  }
+
   Future<void> _openBed(PgRoom room, PgBed bed) async {
     if (bed.resident != null) {
       final refund = await showHomiziSheet<int>(
@@ -171,6 +181,7 @@ class _PgManageScreenState extends ConsumerState<PgManageScreen> {
   @override
   Widget build(BuildContext context) {
     final rooms = _rooms;
+    final plan = ref.watch(pgPlanProvider(widget.propertyId)).asData?.value;
     final paid = _rent.where((row) => row.paid).length;
     final due = _rent.fold<int>(0, (sum, row) => sum + row.amountInr);
     final collected = _rent
@@ -219,7 +230,23 @@ class _PgManageScreenState extends ConsumerState<PgManageScreen> {
                         _Summary(occupancy: PgOccupancy.of(rooms)),
                         const SizedBox(height: 20),
                         const _Heading('Rooms and beds'),
-                        if (rooms.isEmpty)
+                        if (rooms.isEmpty && plan != null) ...[
+                          // The listing says how many rooms and beds there
+                          // are; none are tracked yet, so none are "filled".
+                          HzEmptyLine(
+                            'Your listing says ${plan.rooms} ${plan.rooms == 1 ? 'room' : 'rooms'} with ${plan.bedsPerRoom} ${plan.bedsPerRoom == 1 ? 'bed' : 'beds'} each (${plan.beds} beds). Set them up here to track who lives in each bed.',
+                            key: const Key('pg-manage-plan'),
+                            art: 'share_double',
+                          ),
+                          const SizedBox(height: 10),
+                          HzCta(
+                            buttonKey: const Key('pg-manage-set-up-plan'),
+                            label: _busy
+                                ? 'Saving…'
+                                : 'Set up ${plan.rooms} ${plan.rooms == 1 ? 'room' : 'rooms'}',
+                            onPressed: _busy ? () {} : () => _setUpPlan(plan),
+                          ),
+                        ] else if (rooms.isEmpty)
                           const HzEmptyLine(
                             'No rooms yet. Add each room with how many share it and the rent for one bed.',
                             key: Key('pg-manage-no-rooms'),
