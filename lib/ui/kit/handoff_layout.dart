@@ -764,6 +764,32 @@ class HandoffBottomBar extends StatelessWidget {
 
 /// Primary button with the HTML shine sweep. The loop stops under reduced
 /// motion, [TickerMode] off, and widget tests.
+/// The HOMIZI primary button fill: a warm highlight in the top-left corner
+/// over a deep orange diagonal, with a soft orange shadow.
+const handoffCtaGradient = BoxDecoration(
+  borderRadius: BorderRadius.all(Radius.circular(14)),
+  gradient: LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+    stops: [0, 0.45, 1],
+  ),
+  boxShadow: [
+    BoxShadow(color: Color(0x47D63E12), blurRadius: 18, offset: Offset(0, 8)),
+  ],
+);
+
+/// The highlight laid over [handoffCtaGradient].
+const handoffCtaGlow = BoxDecoration(
+  borderRadius: BorderRadius.all(Radius.circular(14)),
+  gradient: RadialGradient(
+    center: Alignment.topLeft,
+    radius: 1.2,
+    colors: [Color(0x73FFB79C), Color(0x00FFB79C)],
+    stops: [0, 0.55],
+  ),
+);
+
 class HandoffCta extends StatelessWidget {
   const HandoffCta({
     required this.label,
@@ -789,13 +815,30 @@ class HandoffCta extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: onPressed == null || busy
+                    ? BoxDecoration(
+                        color: HomiziColors.accentDisabled,
+                        borderRadius: BorderRadius.circular(14),
+                      )
+                    : handoffCtaGradient,
+              ),
+            ),
+            if (onPressed != null && !busy)
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(decoration: handoffCtaGlow),
+                ),
+              ),
             FilledButton(
               key: buttonKey,
               onPressed: busy ? null : onPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: HomiziColors.primary,
+                backgroundColor: Colors.transparent,
                 foregroundColor: HomiziColors.onPrimary,
-                disabledBackgroundColor: HomiziColors.accentDisabled,
+                disabledBackgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
