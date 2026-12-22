@@ -392,7 +392,10 @@ class _RegistrationFinishScreenState
       for (final area in draft.localities)
         if (area.trim().isNotEmpty) area.trim(),
     ];
-    final chips = [...areas.take(3), if (areas.isEmpty && _place.isNotEmpty) _place];
+    final chips = [
+      ...areas.take(3),
+      if (areas.isEmpty && _place.isNotEmpty) _place,
+    ];
     final budget = _budgetLine(draft.budgetMin, draft.budgetMax);
     final (pill, emphasis, rest, body) = switch (kind) {
       _DoneKind.broker => (
@@ -473,11 +476,7 @@ class _RegistrationFinishScreenState
         const SizedBox(height: 8),
         Text(
           homiziText(context, body),
-          style: const TextStyle(
-            fontSize: 14.5,
-            height: 1.45,
-            color: Hz.muted,
-          ),
+          style: const TextStyle(fontSize: 14.5, height: 1.45, color: Hz.muted),
         ),
         if (chips.isNotEmpty)
           Padding(
@@ -485,9 +484,7 @@ class _RegistrationFinishScreenState
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [
-                for (final chip in chips) _AreaChip(text: chip),
-              ],
+              children: [for (final chip in chips) _AreaChip(text: chip)],
             ),
           ),
         const SizedBox(height: 20),
