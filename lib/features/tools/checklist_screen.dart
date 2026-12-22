@@ -4,15 +4,19 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
+import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/tools/domain/tool_records.dart';
 import 'package:homizi/features/tools/tools_gateway.dart';
 import 'package:homizi/features/tools/tools_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch9.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
 import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -64,13 +68,14 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     }
   }
 
+  /// The checklist on show: the one you picked, else your newest.
   MoveInChecklist? get _open {
     for (final list in _lists) {
       if (list.id == _openId) {
         return list;
       }
     }
-    return null;
+    return _lists.isEmpty ? null : _lists.first;
   }
 
   Future<void> _create() async {
@@ -211,322 +216,410 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
               )
               .length;
     final total = open?.items.length ?? 0;
+    final gap = <Widget>[];
+    void add(Widget child, {double top = 16}) {
+      gap
+        ..add(SizedBox(height: gap.isEmpty ? 4 : top))
+        ..add(child);
+    }
+
+    if (total > 0) {
+      add(_progress(done, total));
+    }
+    if (_lists.length > 1) {
+      add(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final list in _lists)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: HzChip(
+                    chipKey: Key('checklist-${list.id}'),
+                    label: list.title,
+                    selected: open?.id == list.id,
+                    onTap: () => setState(() => _openId = list.id),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    } else if (open != null) {
+      add(
+        Text(
+          open.title,
+          key: Key('checklist-${open.id}'),
+          style: Hz.display.copyWith(fontSize: 18),
+        ),
+      );
+    }
+    if (open != null && !open.ownedByMe) {
+      add(
+        Text(
+          homiziText(
+            context,
+            'Shared from a match. You can read this checklist.',
+          ),
+          key: const Key('checklist-readonly'),
+          style: const TextStyle(fontSize: 13, color: Hz.muted),
+        ),
+        top: 8,
+      );
+    }
+    if (open != null && open.items.isNotEmpty) {
+      add(
+        DecoratedBox(
+          decoration: Hz.card(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                for (var i = 0; i < open.items.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFF0EBE6),
+                    ),
+                  _itemRow(open, open.items[i]),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    if (open != null && open.ownedByMe) {
+      add(_addItemForm(open));
+    }
+    if (_note != null) {
+      add(
+        Text(
+          homiziText(context, _note!),
+          key: const Key('checklist-note'),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Hz.ink,
+          ),
+        ),
+      );
+    }
+    add(_newChecklist(matches), top: 24);
+    add(
+      const HzWashNote(
+        'Photos are dated. They help you get your full deposit back.',
+        art: 'step_photo',
+      ),
+    );
     return HzPage(
       plain: 'Move-in',
       italic: 'checklist',
       onBack: () => HomiziBackButton.leave(context),
-      body: HandoffPage(
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+        children: gap,
+      ),
+    );
+  }
+
+  Widget _progress(int done, int total) {
+    final bars = total.clamp(1, 12);
+    final lit = (done * bars / total).round();
+    return HzPeachPanel(
+      panelKey: const Key('checklist-progress'),
+      child: Row(
         children: [
-          if (total > 0)
-            Container(
-              key: const Key('checklist-progress'),
-              padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFF5DDD0)),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFF1EB), Color(0xFFFFF8F4)],
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          homiziText(context, 'DAY ONE'),
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.9,
-                            color: Hz.accent,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '$done',
-                                style: Hz.display.copyWith(fontSize: 22),
-                              ),
-                              TextSpan(
-                                text:
-                                    ' ${homiziText(context, 'of')} $total ${homiziText(context, 'done')}',
-                              ),
-                            ],
-                          ),
-                          style: Hz.display.copyWith(fontSize: 16),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            for (var i = 0; i < total.clamp(0, 12); i++)
-                              Expanded(
-                                child: Container(
-                                  height: 6,
-                                  margin: const EdgeInsets.only(right: 4),
-                                  decoration: BoxDecoration(
-                                    color: i < done * 12 / total.clamp(12, 999)
-                                        ? Hz.orange
-                                        : const Color(0xFFF0E6DE),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, 'DAY ONE'),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                    color: Color(0xFFB3330F),
                   ),
-                  const HzArt('step_rules', size: 70),
-                ],
-              ),
-            ),
-          Text(
-            homiziText(
-              context,
-              'Photograph each room on day one. The other person sees the same photos, so nobody argues about the deposit later.',
-            ),
-            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
-          ),
-          Text(
-            homiziText(
-              context,
-              'Room by room. Link a match if the other person should read this. They cannot edit it.',
-            ),
-            style: handoffLabel,
-          ),
-          TextField(
-            key: const Key('checklist-title'),
-            controller: _title,
-            decoration: InputDecoration(
-              labelText: homiziText(context, 'Checklist title'),
-              filled: true,
-              fillColor: HomiziColors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          KitChoiceField<String?>(
-            key: const Key('checklist-match'),
-            label: 'Share with a match',
-            icon: RealLifeIcons.sharedRoom,
-            dense: true,
-            selected: _matchId,
-            options: [
-              const KitOption(
-                value: null,
-                label: 'Only me',
-                icon: RealLifeIcons.person,
-              ),
-              for (final match in matches)
-                KitOption(
-                  value: match.matchId,
-                  label: match.otherDisplayName,
-                  icon: RealLifeIcons.person,
                 ),
-            ],
-            onChanged: (value) => setState(() => _matchId = value),
-          ),
-          HandoffCta(
-            buttonKey: const Key('checklist-create'),
-            label: homiziText(context, 'Create checklist'),
-            busy: _busy,
-            onPressed: () => unawaited(_create()),
-          ),
-          if (_note != null)
-            Text(
-              homiziText(context, _note!),
-              key: const Key('checklist-note'),
-              style: handoffBody,
-            ),
-          for (final list in _lists)
-            HandoffSection(
-              sectionKey: Key('checklist-${list.id}'),
-              onTap: () => setState(() {
-                _openId = _openId == list.id ? null : list.id;
-              }),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          list.title,
-                          style: handoffBody.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                const SizedBox(height: 6),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$done',
+                        style: Hz.display.copyWith(fontSize: 26),
+                      ),
+                      TextSpan(
+                        text:
+                            ' ${homiziText(context, 'of')} $total ${homiziText(context, 'done')}',
+                        style: Hz.display.copyWith(
+                          fontSize: 16,
+                          color: Hz.muted,
                         ),
-                        Text(
-                          homiziText(
-                            context,
-                            list.ownedByMe
-                                ? '${list.items.length} items'
-                                : 'Shared with you, read only',
-                          ),
-                          style: handoffLabel,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  Icon(
-                    _openId == list.id ? Icons.expand_less : Icons.expand_more,
-                  ),
-                ],
-              ),
-            ),
-          if (open != null) ...[
-            Text(open.title, style: handoffSectionTitle),
-            if (!open.ownedByMe)
-              Text(
-                homiziText(
-                  context,
-                  'Shared from a match. You can read this checklist.',
                 ),
-                key: const Key('checklist-readonly'),
-                style: handoffLabel,
-              ),
-            if (open.items.isNotEmpty)
-              HandoffSection(
-                padding: EdgeInsets.zero,
-                child: Column(
+                const SizedBox(height: 12),
+                Row(
                   children: [
-                    for (var i = 0; i < open.items.length; i++)
-                      _itemRow(open, open.items[i], i == open.items.length - 1),
+                    for (var i = 0; i < bars; i++)
+                      Expanded(
+                        child: Container(
+                          height: 8,
+                          margin: EdgeInsets.only(right: i == bars - 1 ? 0 : 4),
+                          decoration: BoxDecoration(
+                            color: i < lit
+                                ? Hz.orange
+                                : const Color(0xFFF3E7E0),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            if (open.ownedByMe) ...[
-              KitChoiceField<String>(
-                key: const Key('checklist-room'),
-                label: 'Room',
-                icon: RealLifeIcons.privateRoom,
-                dense: true,
-                selected: _room,
-                options: [
-                  for (final room in inventoryRooms)
-                    KitOption(
-                      value: room,
-                      label: room,
-                      icon: RealLifeIcons.privateRoom,
-                    ),
-                ],
-                onChanged: (value) => setState(() => _room = value),
-              ),
-              TextField(
-                key: const Key('checklist-item'),
-                controller: _item,
-                decoration: InputDecoration(
-                  labelText: homiziText(context, 'Item'),
-                  filled: true,
-                  fillColor: HomiziColors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              KitChoiceField<String>(
-                key: const Key('checklist-condition'),
-                label: 'Condition',
-                icon: RealLifeIcons.summary,
-                dense: true,
-                selected: _condition,
-                options: [
-                  for (final condition in inventoryConditions)
-                    KitOption(
-                      value: condition,
-                      label: conditionLabel(condition),
-                      icon: RealLifeIcons.summary,
-                    ),
-                ],
-                onChanged: (value) => setState(() => _condition = value),
-              ),
-              TextField(
-                key: const Key('checklist-notes'),
-                controller: _notes,
-                decoration: InputDecoration(
-                  labelText: homiziText(context, 'Notes'),
-                  filled: true,
-                  fillColor: HomiziColors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              HandoffCta(
-                buttonKey: const Key('checklist-add'),
-                label: homiziText(context, 'Add item'),
-                busy: _busy,
-                onPressed: () => unawaited(_addItem()),
-              ),
-            ],
-          ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const HzArt('step_rules', size: 80),
         ],
       ),
     );
   }
 
-  Widget _itemRow(MoveInChecklist list, InventoryItem item, bool last) {
+  Widget _newChecklist(List<MatchSummary> matches) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HzFormLabel(_lists.isEmpty ? 'Start your checklist' : 'New checklist'),
+        Text(
+          homiziText(
+            context,
+            'Photograph each room on day one. The other person sees the same photos, so nobody argues about the deposit later.',
+          ),
+          style: const TextStyle(fontSize: 13, height: 1.5, color: Hz.muted),
+        ),
+        const SizedBox(height: 12),
+        HzLabeledField(
+          label: 'Checklist title',
+          controller: _title,
+          fieldKey: const Key('checklist-title'),
+        ),
+        const SizedBox(height: 12),
+        KitChoiceField<String?>(
+          key: const Key('checklist-match'),
+          label: 'Share with a match',
+          icon: RealLifeIcons.sharedRoom,
+          dense: true,
+          selected: _matchId,
+          options: [
+            const KitOption(
+              value: null,
+              label: 'Only me',
+              icon: RealLifeIcons.person,
+            ),
+            for (final match in matches)
+              KitOption(
+                value: match.matchId,
+                label: match.otherDisplayName,
+                icon: RealLifeIcons.person,
+              ),
+          ],
+          onChanged: (value) => setState(() => _matchId = value),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          homiziText(
+            context,
+            'Room by room. Link a match if the other person should read this. They cannot edit it.',
+          ),
+          style: const TextStyle(fontSize: 12, color: Hz.muted),
+        ),
+        const SizedBox(height: 14),
+        HzCta(
+          buttonKey: const Key('checklist-create'),
+          label: 'Create checklist',
+          onPressed: () {
+            if (!_busy) {
+              unawaited(_create());
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _addItemForm(MoveInChecklist open) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const HzFormLabel('Add an item'),
+        Wrap(
+          key: const Key('checklist-room'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final room in inventoryRooms)
+              HzChip(
+                label: room,
+                selected: _room == room,
+                onTap: () => setState(() => _room = room),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        HzLabeledField(
+          label: 'Item',
+          controller: _item,
+          fieldKey: const Key('checklist-item'),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          key: const Key('checklist-condition'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final condition in inventoryConditions)
+              HzChip(
+                label: conditionLabel(condition),
+                selected: _condition == condition,
+                onTap: () => setState(() => _condition = condition),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        HzLabeledField(
+          label: 'Notes',
+          controller: _notes,
+          fieldKey: const Key('checklist-notes'),
+        ),
+        const SizedBox(height: 14),
+        HzOutlineButton(
+          buttonKey: const Key('checklist-add'),
+          label: 'Add item',
+          onPressed: _busy ? null : () => unawaited(_addItem()),
+        ),
+      ],
+    );
+  }
+
+  Widget _itemRow(MoveInChecklist list, InventoryItem item) {
     final hasPhoto = item.photoBytes != null || item.photoPath != null;
-    return HandoffRow(
-      title: '${item.room} · ${item.name}',
-      subtitle: [
-        conditionLabel(item.condition),
-        if (item.notes.isNotEmpty) item.notes,
-        if (!hasPhoto) 'Not photographed yet',
-      ].join(' · '),
-      divider: !last,
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 56,
-          height: 48,
-          child: item.photoBytes != null
-              ? Image.memory(
-                  Uint8List.fromList(item.photoBytes!),
-                  fit: BoxFit.cover,
-                )
-              : ColoredBox(
-                  color: HomiziColors.soft,
-                  child: Icon(
-                    Icons.photo_outlined,
-                    color: hasPhoto ? HomiziColors.success : HomiziColors.muted,
+    final line = [
+      item.room,
+      conditionLabel(item.condition),
+      if (item.notes.isNotEmpty) item.notes,
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: hasPhoto ? _green : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: hasPhoto ? _green : const Color(0xFFD8D1CA),
+                width: 2,
+              ),
+            ),
+            child: hasPhoto
+                ? const Icon(Icons.check_rounded, size: 17, color: Colors.white)
+                : null,
+          ),
+          const SizedBox(width: 12),
+          if (item.photoBytes != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.memory(
+                Uint8List.fromList(item.photoBytes!),
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Opacity(
+              opacity: hasPhoto ? 0.55 : 1,
+              child: HzArt(_roomArt(item.room)),
+            ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: hasPhoto ? const Color(0xFF7A8396) : Hz.ink,
+                    decoration: hasPhoto ? TextDecoration.lineThrough : null,
                   ),
                 ),
-        ),
-      ),
-      trailing: hasPhoto
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.verified_user, color: HomiziColors.success),
+                Text(
+                  homiziText(context, line),
+                  style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
                 if (item.photoPath != null)
                   Text(
                     homiziText(context, 'Photo saved'),
                     key: Key('photo-${item.id}'),
-                    style: handoffLabel.copyWith(fontSize: 11),
-                  ),
-                if (list.ownedByMe)
-                  TextButton(
-                    key: Key('photo-button-${item.id}'),
-                    onPressed: _busy ? null : () => unawaited(_photo(item)),
-                    child: Text(homiziText(context, 'Add photo')),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: _green,
+                    ),
                   ),
               ],
-            )
-          : list.ownedByMe
-          ? HandoffPill(
-              pillKey: Key('photo-button-${item.id}'),
-              label: homiziText(context, 'Add'),
-              tone: HandoffTone.caution,
-              icon: Icons.photo_camera_outlined,
-              onTap: _busy ? null : () => unawaited(_photo(item)),
-            )
-          : null,
+            ),
+          ),
+          if (list.ownedByMe) ...[
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: homiziText(context, hasPhoto ? 'Add photo' : 'Add'),
+              child: GestureDetector(
+                key: Key('photo-button-${item.id}'),
+                onTap: _busy ? null : () => unawaited(_photo(item)),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF7F3F0),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera_outlined,
+                    size: 18,
+                    color: Color(0xFF9AA1AE),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
+
+const _green = Color(0xFF1E6B3A);
+
+/// A picture for each room in the checklist.
+String _roomArt(String room) => switch (room) {
+  'Living room' => 'furnished',
+  'Bedroom' => 'home_master_room',
+  'Kitchen' => 'am_gas',
+  'Bathroom' => 'am_geyser',
+  'Balcony' => 'am_balcony',
+  _ => 'step_photo',
+};
