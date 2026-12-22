@@ -612,7 +612,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
         child: DecoratedBox(
-          decoration: const BoxDecoration(color: HomiziColors.ink),
+          decoration: const BoxDecoration(
+            color: HomiziColors.white,
+            border: Border(
+              bottom: BorderSide(color: Color(0x33F75620), width: 1.5),
+            ),
+          ),
           child: Stack(
             children: [
               const Positioned.fill(
@@ -621,7 +626,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     gradient: RadialGradient(
                       center: Alignment.topRight,
                       radius: 1.1,
-                      colors: [Color(0x73F75620), Color(0x00F75620)],
+                      colors: [Color(0x33F75620), Color(0x00F75620)],
                     ),
                   ),
                 ),
@@ -632,7 +637,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     gradient: RadialGradient(
                       center: Alignment.bottomLeft,
                       radius: 0.9,
-                      colors: [Color(0x40F75620), Color(0x00F75620)],
+                      colors: [Color(0x1FF75620), Color(0x00F75620)],
                     ),
                   ),
                 ),
@@ -676,7 +681,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: HomiziColors.ink,
+                                  color: HomiziColors.white,
                                   width: 3,
                                 ),
                               ),
@@ -720,7 +725,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         decoration: BoxDecoration(
                           color: HomiziColors.logoOrange,
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: HomiziColors.ink, width: 2),
+                          border: Border.all(
+                            color: HomiziColors.white,
+                            width: 2,
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -747,7 +755,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         height: 1.15,
                         letterSpacing: -0.6,
                         fontWeight: FontWeight.w800,
-                        color: HomiziColors.white,
+                        color: HomiziColors.ink,
                       ),
                     ),
                     if (facts.subtitle.isNotEmpty)
@@ -757,7 +765,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           facts.subtitle,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            color: Color(0xD9FFFFFF),
+                            color: HomiziColors.inkSoft,
                             fontSize: 13.5,
                           ),
                         ),
@@ -771,8 +779,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           spacing: 8,
                           runSpacing: 6,
                           children: [
-                            for (final name in facts.roleNames)
-                              _rolePill(name, dark: true),
+                            for (final name in facts.roleNames) _rolePill(name),
                           ],
                         ),
                       ),
@@ -805,10 +812,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           width: 40,
           height: 40,
           decoration: const BoxDecoration(
-            color: Color(0x24FFFFFF),
+            color: HomiziColors.white,
             shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: HomiziColors.shadow, blurRadius: 10)],
           ),
-          child: Icon(icon, size: 19, color: HomiziColors.white),
+          child: Icon(icon, size: 19, color: HomiziColors.ink),
         ),
       ),
     );
@@ -3660,7 +3668,7 @@ class _RingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
-          ..color = const Color(0x40FFFFFF),
+          ..color = const Color(0x2EF75620),
       )
       ..drawArc(
         arc,

@@ -240,32 +240,53 @@ class _Hero extends StatelessWidget {
     return Container(
       height: 180,
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      alignment: Alignment.bottomLeft,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF6B5344), Color(0xFF171A21)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+          stops: [0, 0.45, 1],
         ),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Text(
-            homiziText(context, 'HOMIZI Premium'),
-            style: handoffHeadline.copyWith(
-              color: HomiziColors.white,
-              fontSize: 26,
+          Positioned(
+            right: -6,
+            bottom: -4,
+            child: Image.asset(
+              'assets/images/choice/paid_tenant.webp',
+              width: 150,
+              height: 150,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-          Text(
-            homiziText(context, 'Find your place faster'),
-            style: handoffLabel.copyWith(
-              color: HomiziColors.white,
-              fontSize: 14,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 150, 18),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, 'HOMIZI Premium'),
+                  style: handoffHeadline.copyWith(
+                    color: HomiziColors.white,
+                    fontSize: 26,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  homiziText(context, 'Find your place faster'),
+                  style: handoffLabel.copyWith(
+                    color: HomiziColors.white,
+                    fontStyle: FontStyle.italic,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
