@@ -55,13 +55,16 @@ class ServicesHubScreen extends StatelessWidget {
                       Text.rich(
                         TextSpan(
                           children: [
-                            TextSpan(text: '${homiziText(context, 'See the')} '),
+                            TextSpan(
+                              text: '${homiziText(context, 'See the')} ',
+                            ),
                             TextSpan(
                               text: homiziText(context, 'price'),
                               style: Hz.serif.copyWith(fontSize: 20),
                             ),
                             TextSpan(
-                              text: ' ${homiziText(context, 'before you book')}',
+                              text:
+                                  ' ${homiziText(context, 'before you book')}',
                             ),
                           ],
                         ),
