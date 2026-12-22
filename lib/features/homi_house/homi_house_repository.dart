@@ -197,6 +197,61 @@ class HomiHouseRepository {
 
   Future<HomiHouse?> _sampleEdit() async => _sampleMine;
 
+  /// Rent day (1 to 28, or null), the reminder and the house rules. Only the
+  /// house's maker can save them.
+  Future<HomiHouse?> setDetails(
+    String houseId, {
+    required int? rentDueDay,
+    required bool remind,
+    required List<String> rules,
+  }) => _sample
+      ? _sampleEdit()
+      : _call('homi_set_house_details', {
+          'p_house': houseId,
+          'p_rent_due_day': rentDueDay,
+          'p_rent_remind': remind,
+          'p_rules': rules,
+        });
+
+  /// The house chat, oldest first. Empty in the sample build or before the
+  /// database has the chat (never sample messages).
+  Future<List<HomiHouseMessage>> chat(String houseId) async {
+    if (_sample) {
+      return const [];
+    }
+    try {
+      final raw = await _client!.rpc<dynamic>(
+        'homi_house_chat',
+        params: {'p_house': houseId},
+      );
+      return [
+        for (final row in (raw is List ? raw : const []))
+          if (row is Map)
+            HomiHouseMessage.fromJson(Map<String, dynamic>.from(row)),
+      ];
+    } on PostgrestException catch (error) {
+      if (error.code == '42883' || error.code == 'PGRST202') {
+        return const [];
+      }
+      throw HomiHouseFailure(_say(error));
+    }
+  }
+
+  /// Sends [body] to everyone in the house.
+  Future<void> sendMessage(String houseId, String body) async {
+    if (_sample) {
+      return;
+    }
+    try {
+      await _client!.rpc<dynamic>(
+        'homi_send_house_message',
+        params: {'p_house': houseId, 'p_body': body},
+      );
+    } on PostgrestException catch (error) {
+      throw HomiHouseFailure(_say(error));
+    }
+  }
+
   /// HOMIZI people whose name matches [query] (2 letters or more).
   Future<List<HomiPerson>> searchPeople(String query) async {
     final q = query.trim();

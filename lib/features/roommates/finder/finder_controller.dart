@@ -435,12 +435,21 @@ class FinderController extends Notifier<FinderSnapshot> {
         loading: false,
         people: people,
         interested: {...state.interested, ...discovery.likedUserIds},
-        passed: {...state.passed, ...discovery.passedUserIds},
+        // A pass saved on the server (another device, or before a reload)
+        // keeps that person out of the deck too.
+        passed: {
+          ...state.passed,
+          ...discovery.passedUserIds,
+          for (final person in people)
+            if (person.seeker.passedByMe) person.id,
+        },
         maybe: {...state.maybe, ...discovery.savedUserIds},
         hidden: {
           ...state.hidden,
           for (final id in discovery.likedUserIds) id,
           for (final id in discovery.passedUserIds) id,
+          for (final person in people)
+            if (person.seeker.passedByMe) person.id,
           for (final id in discovery.savedUserIds) id,
         },
         index: silent ? state.index : 0,
