@@ -10,15 +10,18 @@ import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/account/account_gateway.dart';
+import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/broker/broker_auth.dart';
 import 'package:homizi/features/broker/broker_profile.dart';
 import 'package:homizi/features/broker/broker_providers.dart';
 import 'package:homizi/features/discovery/data/locality_seed.dart';
+import 'package:homizi/features/profile/avatar_actions.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch2.dart';
-import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_final_broker.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -41,6 +44,13 @@ class _BrokerRegistrationScreenState
   final _cities = <String>{};
   final _localities = <String>[];
   var _years = 0;
+
+  /// The experience chip that is on, or null before the broker picks one.
+  int? _yearChip;
+
+  /// The account photo, shared with the profile page.
+  String? _avatar;
+  String _accountName = '';
   var _loading = true;
   var _busy = false;
   var _confirmed = false;
@@ -59,12 +69,44 @@ class _BrokerRegistrationScreenState
           return;
         }
         seen = field.text;
-        if (_errors.isNotEmpty && mounted) {
+        if (mounted) {
           setState(_clearErrors);
         }
       });
     }
     unawaited(_load());
+    unawaited(_loadAvatar());
+  }
+
+  /// The account photo and name, so the canvas photo slot shows them.
+  Future<void> _loadAvatar() async {
+    try {
+      final profile = await ref
+          .read(accountGatewayProvider)
+          .loadTenantProfile();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _avatar = profile.avatarUrl;
+        _accountName = profile.displayName;
+      });
+    } on AccountFailure {
+      // Signed out or no member card yet: the initials stay.
+    }
+  }
+
+  Future<void> _changeAvatar() {
+    return chooseProfilePhoto(
+      context: context,
+      gateway: ref.read(accountGatewayProvider),
+      photoRef: _avatar,
+      onSaved: (next) {
+        if (mounted) {
+          setState(() => _avatar = next);
+        }
+      },
+    );
   }
 
   /// The person changed the form, so the last error lines no longer apply.
@@ -119,6 +161,7 @@ class _BrokerRegistrationScreenState
         _cities.addAll(loaded.cities);
         _localities.addAll(loaded.localities);
         _years = loaded.yearsExperience;
+        _yearChip = hzBrokerYearChipFor(_years);
       }
     } on BrokerFailure {
       // A missing row is a new registration.
@@ -209,6 +252,11 @@ class _BrokerRegistrationScreenState
     if (_confirmed) {
       return _confirmation(context);
     }
+    final nameOk = _name.text.trim().length >= 2;
+    final agencyOk = _agency.text.trim().length >= 2;
+    final rera = _rera.text.trim();
+    final reraOk = rera.isNotEmpty && brokerReraPattern.hasMatch(rera);
+    final phoneOk = BrokerProfileDraft(phone: _phone.text).phoneE164 != null;
     return Scaffold(
       key: const Key('broker-registration-screen'),
       backgroundColor: Colors.white,
@@ -219,82 +267,77 @@ class _BrokerRegistrationScreenState
             _header(context, 'Tell seekers who you are'),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
                 children: [
+                  HzBrokerAvatar(
+                    key: const Key('broker-avatar'),
+                    name: _accountName.trim().isNotEmpty
+                        ? _accountName
+                        : _name.text,
+                    photoRef: _avatar,
+                    onChange: signedOut
+                        ? null
+                        : () => unawaited(_changeAvatar()),
+                  ),
                   const HzSectionHead(
                     'About you',
                     note: 'Shown on your profile',
                   ),
-                  Text(
-                    homiziText(
-                      context,
-                      'You can list homes you manage and see briefs from people who opted in.',
-                    ),
-                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
-                  ),
-                  const SizedBox(height: 14),
-                  const HzFormLabel('Your name', small: true),
+                  const HzBrokerLabel('Your name'),
                   TextField(
                     key: const Key('broker-name'),
                     controller: _name,
+                    style: hzBrokerFieldText,
                     textCapitalization: TextCapitalization.words,
-                    decoration: _field(context, 'broker_individual'),
+                    decoration: hzBrokerField(
+                      context,
+                      art: 'job_working',
+                      ok: nameOk,
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  const HzFormLabel('Agency name', small: true),
+                  const HzBrokerLabel('Agency name'),
                   TextField(
                     key: const Key('broker-agency'),
                     controller: _agency,
+                    style: hzBrokerFieldText,
                     textCapitalization: TextCapitalization.words,
-                    decoration: _field(context, 'broker_agency'),
+                    decoration: hzBrokerField(
+                      context,
+                      art: 'broker_agency',
+                      ok: agencyOk,
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  const HzFormLabel('RERA registration number', small: true),
+                  const HzBrokerLabel('RERA registration number'),
                   TextField(
                     key: const Key('broker-rera'),
                     controller: _rera,
-                    decoration: _field(
+                    style: hzBrokerFieldText,
+                    decoration: hzBrokerField(
                       context,
-                      'scene_verified',
-                      helper:
-                          'Optional. Enter it as shown on your RERA certificate.',
+                      art: 'scene_verified',
+                      hint: 'Optional',
+                      helper: 'Enter it as shown on your RERA certificate.',
+                      ok: reraOk,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const HzFormLabel('Mobile number', small: true),
+                  const HzBrokerLabel('Mobile number'),
                   TextField(
                     key: const Key('broker-phone'),
                     controller: _phone,
+                    style: hzBrokerFieldText,
                     keyboardType: TextInputType.phone,
-                    decoration: _field(
+                    decoration: hzBrokerField(
                       context,
-                      'scene_chat',
-                      helper: '10-digit Indian mobile',
+                      art: 'scene_chat',
+                      helper: '10-digit Indian mobile · stays private',
+                      ok: phoneOk,
                     ),
                   ),
                   const HzSectionHead('Cities you cover', note: 'Tap to add'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final city in exploreCities)
-                        HzChip(
-                          chipKey: Key('broker-city-$city'),
-                          label: city,
-                          selected: _cities.contains(city),
-                          onTap: () => setState(() {
-                            _clearErrors();
-                            if (_cities.contains(city)) {
-                              _cities.remove(city);
-                            } else {
-                              _cities.add(city);
-                            }
-                          }),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const HzFormLabel('Search a locality', small: true),
+                  const HzBrokerLabel('Search a locality'),
                   PlaceAutocompleteField(
                     fieldKey: const Key('broker-locality'),
                     controller: _locality,
@@ -351,36 +394,54 @@ class _BrokerRegistrationScreenState
                       ],
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final city in exploreCities)
+                        HzChip(
+                          chipKey: Key('broker-city-$city'),
+                          label: city,
+                          selected: _cities.contains(city),
+                          onTap: () => setState(() {
+                            _clearErrors();
+                            if (_cities.contains(city)) {
+                              _cities.remove(city);
+                            } else {
+                              _cities.add(city);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
                   const HzSectionHead('Experience', note: 'Years'),
-                  Text(
-                    homiziText(context, 'Years of experience: $_years'),
-                    key: const Key('broker-years-label'),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Hz.ink,
-                    ),
+                  HzBrokerYears(
+                    key: const Key('broker-years'),
+                    selected: _yearChip,
+                    onSelected: (chip) => setState(() {
+                      _clearErrors();
+                      _yearChip = chip;
+                      _years = hzBrokerYearValues[chip];
+                    }),
                   ),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: Hz.accent,
-                      inactiveTrackColor: const Color(0xFFF0E6DF),
-                      thumbColor: Hz.accent,
-                      overlayColor: const Color(0x1FD63E12),
-                      valueIndicatorColor: Hz.ink,
-                    ),
-                    child: Slider(
-                      key: const Key('broker-years'),
-                      value: _years.toDouble(),
-                      max: 40,
-                      divisions: 40,
-                      label: '$_years',
-                      onChanged: (value) => setState(() {
-                        _clearErrors();
-                        _years = value.round();
-                      }),
-                    ),
-                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00FFFFFF), Colors.white],
+                  stops: [0, 0.3],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   for (final error in _errors)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -394,7 +455,7 @@ class _BrokerRegistrationScreenState
                         ),
                       ),
                     ),
-                  const SizedBox(height: 12),
+                  if (_errors.isNotEmpty) const SizedBox(height: 8),
                   HzSignupButton(
                     buttonKey: const Key('broker-save'),
                     label: 'Create profile',
@@ -416,22 +477,9 @@ class _BrokerRegistrationScreenState
     );
   }
 
-  /// The canvas field: white box, thin line and a small picture inside.
-  InputDecoration _field(BuildContext context, String art, {String? helper}) {
-    return hzFieldDecoration(context).copyWith(
-      prefixIcon: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 8),
-        child: HzArt(art, size: 32),
-      ),
-      prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 32),
-      helperText: helper == null ? null : homiziText(context, helper),
-      helperStyle: const TextStyle(fontSize: 12, color: Hz.muted),
-    );
-  }
-
   Widget _header(BuildContext context, String subtitle) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+      padding: const EdgeInsets.fromLTRB(20, 17, 20, 0),
       child: Row(
         children: [
           HomiziBackButton(
@@ -448,15 +496,16 @@ class _BrokerRegistrationScreenState
                     children: [
                       TextSpan(
                         text: '${homiziText(context, 'Broker')} ',
-                        style: Hz.serifName.copyWith(fontSize: 26),
+                        style: Hz.display.copyWith(fontSize: 23, height: 1.15),
                       ),
                       TextSpan(
                         text: homiziText(context, 'profile'),
-                        style: Hz.serif.copyWith(fontSize: 26),
+                        style: Hz.serif.copyWith(fontSize: 23, height: 1.15),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 3),
                 Text(
                   homiziText(context, subtitle),
                   style: const TextStyle(fontSize: 12.5, color: Hz.muted),
