@@ -152,7 +152,7 @@ class HzRuleCard extends StatelessWidget {
           Text(
             homiziText(context, title),
             textAlign: TextAlign.center,
-            maxLines: 3,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 12.5,
@@ -166,6 +166,8 @@ class HzRuleCard extends StatelessWidget {
             Text(
               homiziText(context, line),
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11, color: Hz.muted),
             ),
           ],

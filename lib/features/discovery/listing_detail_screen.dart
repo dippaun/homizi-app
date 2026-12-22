@@ -616,7 +616,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     const SizedBox(height: 12),
                     SizedBox(
                       key: const Key('listing-house-rules'),
-                      height: 170,
+                      height: 184,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         clipBehavior: Clip.none,
