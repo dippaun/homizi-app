@@ -395,8 +395,7 @@ class _SavedCard extends ConsumerWidget {
                                     row.$1,
                                     fit: BoxFit.contain,
                                     excludeFromSemantics: true,
-                                    errorBuilder: (_, _, _) =>
-                                        const SizedBox(),
+                                    errorBuilder: (_, _, _) => const SizedBox(),
                                   ),
                                 ),
                                 const SizedBox(height: 3),
