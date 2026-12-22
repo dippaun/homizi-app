@@ -8,6 +8,7 @@ import 'package:homizi/core/format/ordered_range.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/range_field.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
@@ -23,6 +24,9 @@ import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/trust/trust_badge_section.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 final ownerListingsProvider = FutureProvider.autoDispose<List<OwnerListing>>((
@@ -51,127 +55,190 @@ class OwnerDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listings = ref.watch(ownerListingsProvider);
-    return HandoffScaffold(
-      scaffoldKey: const Key('owner-dashboard'),
-      // A bottom-bar tab: no Back arrow.
-      bar: HandoffBar(
-        title: 'Dashboard',
-        trailing: HandoffPill(
-          pillKey: const Key('owner-new-listing'),
-          label: 'New listing',
-          icon: Icons.add,
-          tone: HandoffTone.accent,
-          onTap: () => context.push(RoutePaths.postProperty),
+    return Scaffold(
+      key: const Key('owner-dashboard'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: listings.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => _DashboardMessage(
+            title: 'Listings did not load',
+            body: error is OwnerFailure
+                ? error.message
+                : 'Retry to read your listings.',
+            action: 'Try again',
+            onAction: () => ref.invalidate(ownerListingsProvider),
+          ),
+          data: (rows) => RefreshIndicator(
+            onRefresh: () async => ref.invalidate(ownerListingsProvider),
+            child: rows.isEmpty
+                ? const _OwnerEmptyHome()
+                : _OwnerDeskHome(rows: rows),
+          ),
         ),
       ),
-      body: Column(
+    );
+  }
+}
+
+/// The canvas owner home with at least one listing.
+class _OwnerDeskHome extends StatelessWidget {
+  const _OwnerDeskHome({required this.rows});
+
+  final List<OwnerListing> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final hero = ownerHeroListing(rows)!;
+    final others = [
+      for (final row in rows)
+        if (row.id != hero.id) row,
+    ];
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 110),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: Text('My listings', style: handoffSectionTitle),
-          ),
-          Expanded(
-            child: listings.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => _DashboardMessage(
-                title: 'Listings did not load',
-                body: error is OwnerFailure
-                    ? error.message
-                    : 'Retry to read your listings.',
-                action: 'Try again',
-                onAction: () => ref.invalidate(ownerListingsProvider),
-              ),
-              data: (rows) {
-                final views = rows.fold<int>(0, (sum, row) => sum + row.views);
-                final interested = rows.fold<int>(
-                  0,
-                  (sum, row) => sum + row.interests,
-                );
-                final visits = rows.fold<int>(
-                  0,
-                  (sum, row) => sum + row.visitRequests,
-                );
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  children: [
-                    OwnerHomeHero(listings: rows),
-                    if (rows.isNotEmpty) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: HandoffStat(
-                              value: '$views',
-                              label: 'Views',
-                              meaning: IconTileMeaning.chat,
-                              icon: Icons.visibility_outlined,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: HandoffStat(
-                              value: '$interested',
-                              label: 'Interested',
-                              meaning: IconTileMeaning.likes,
-                              icon: Icons.favorite_border,
-                              tone: HandoffTone.roommate,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: HandoffStat(
-                              value: '$visits',
-                              label: 'Visits',
-                              meaning: IconTileMeaning.safety,
-                              icon: Icons.calendar_today_outlined,
-                              tone: HandoffTone.success,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    const TrustBadgeSection(),
-                    const SizedBox(height: 12),
-                    const ListingQualityCard(),
-                    if (rows.isEmpty)
-                      _DashboardMessage(
-                        title: 'No listings yet',
-                        body:
-                            'List your home free. A draft stays private until you publish.',
-                        action: 'Start a listing',
-                        onAction: () => context.push(RoutePaths.postProperty),
-                      )
-                    else
-                      for (final listing in rows) ...[
-                        OwnerListingCard(listing: listing),
-                        const SizedBox(height: 12),
-                      ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: HandoffSecondaryCta(
-                            label: 'Leads',
-                            onPressed: () => context.push(RoutePaths.hostLeads),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: HandoffSecondaryCta(
-                            label: 'Matching tenants',
-                            onPressed: () =>
-                                context.push(RoutePaths.hostSeekers),
-                          ),
-                        ),
-                      ],
+          OwnerHomeHero(
+            listings: rows,
+            leading: const CurrentUserAvatar(),
+            trailing: IconButton(
+              key: const Key('owner-notifications'),
+              tooltip: homiziText(context, 'Notifications'),
+              onPressed: () => context.push(RoutePaths.notifications),
+              icon: const Icon(Icons.notifications_none, color: Hz.ink),
+            ),
+            onListing: () => context.push(RoutePaths.listingStats(hero.id)),
+            listingAction: canEditListing(hero.status)
+                ? IconButton(
+                    key: const Key('owner-edit-hero'),
+                    tooltip: homiziText(context, 'Edit my listing'),
+                    onPressed: () => context.push(
+                      '${RoutePaths.listingEditor}?id=${hero.id}',
                     ),
-                  ],
-                );
-              },
+                    icon: const Icon(Icons.tune, color: Hz.ink),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 10),
+          const HzDeskBanner(
+            tagline: 'List once.\nMeet the right people.',
+            headline: 'Find the best',
+            italic: 'tenant',
+            pills: ['Verified seekers', 'Smart match', 'Zero brokerage'],
+          ),
+          HzDeskStops(
+            stops: [
+              HzDeskStop(
+                art: 'bhk_2',
+                label: 'My listing',
+                onTap: () => context.push(RoutePaths.listingStats(hero.id)),
+              ),
+              HzDeskStop(
+                art: 'live_any',
+                label: 'Seekers',
+                key: const Key('owner-stop-seekers'),
+                onTap: () => context.push(RoutePaths.hostSeekers),
+              ),
+              HzDeskStop(
+                art: 'visit_yes',
+                label: 'Visits',
+                key: const Key('owner-stop-visits'),
+                onTap: () => context.push(RoutePaths.hostVisits),
+              ),
+              HzDeskStop(
+                art: 'visit_common',
+                label: 'Leads',
+                key: const Key('owner-stop-leads'),
+                onTap: () => context.push(RoutePaths.hostLeads),
+              ),
+              HzDeskStop(
+                art: 'role_flatmate',
+                label: 'Flatmates',
+                key: const Key('owner-stop-flatmates'),
+                onTap: () => context.push(RoutePaths.hostTopMatches),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          HzDeskLink(
+            linkKey: const Key('owner-best-seekers'),
+            art: 'who_single',
+            title: 'Best seekers for your home',
+            subtitle: 'Ranked by HOMIZI fit',
+            onTap: () => context.push(RoutePaths.hostSeekers),
+          ),
+          HzDeskHead(rows.length > 1 ? 'Your listings' : 'Your listing'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: OwnerListingCard(listing: hero),
+          ),
+          for (final listing in others)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: OwnerListingCard(listing: listing, compact: true),
+            ),
+          const SizedBox(height: 18),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: ListingQualityCard(),
+          ),
+          const SizedBox(height: 12),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: TrustBadgeSection(),
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: HzCta(
+              buttonKey: const Key('owner-new-listing'),
+              label: 'List another home',
+              onPressed: () => context.push(RoutePaths.postProperty),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// OwnerHomeEmpty on the canvas: no listing yet.
+class _OwnerEmptyHome extends StatelessWidget {
+  const _OwnerEmptyHome();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
+      children: [
+        Text(
+          homiziText(context, 'Find your next tenant'),
+          style: Hz.display.copyWith(fontSize: 20),
+        ),
+        const SizedBox(height: 14),
+        HzEmptyPage(
+          art: 'bhk_3',
+          badge: 'Tenants searching now',
+          title: 'List your first',
+          italic: 'home',
+          body:
+              'Once your home is live, matched tenants, leads and visits show up here.',
+          steps: const [
+            ('step_rules', 'Add details', 'Rent, rooms, rules'),
+            ('step_photo', 'Add photos', 'At least 5'),
+            ('scene_verified', 'Go live', 'Meet tenants'),
+          ],
+          cta: 'List my first home',
+          ctaKey: const Key('owner-new-listing'),
+          onCta: () => context.push(RoutePaths.postProperty),
+          footnote: 'Free to list · verified tenants only',
+        ),
+        const SizedBox(height: 20),
+        const TrustBadgeSection(),
+      ],
     );
   }
 }
@@ -197,18 +264,21 @@ class _DashboardMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const HzArt('scene_chat', size: 120),
+            const SizedBox(height: 12),
             Text(
               homiziText(context, title),
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Hz.display.copyWith(fontSize: 20),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            Text(homiziText(context, body), textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onAction,
-              child: Text(homiziText(context, action)),
+            Text(
+              homiziText(context, body),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Hz.muted, height: 1.45),
             ),
+            const SizedBox(height: 18),
+            HzCta(label: action, onPressed: onAction),
           ],
         ),
       ),
@@ -219,9 +289,16 @@ class _DashboardMessage extends StatelessWidget {
 /// One listing with its Edit, Pause, Delete and lead actions. Reused by the
 /// partner workspace so brokers manage listings the same way.
 class OwnerListingCard extends ConsumerStatefulWidget {
-  const OwnerListingCard({required this.listing, super.key});
+  const OwnerListingCard({
+    required this.listing,
+    this.compact = false,
+    super.key,
+  });
 
   final OwnerListing listing;
+
+  /// A short row for second and later listings.
+  final bool compact;
 
   @override
   ConsumerState<OwnerListingCard> createState() => OwnerListingCardState();
@@ -534,68 +611,235 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
     }
   }
 
+  String get _tone => switch (widget.listing.chip) {
+    'live' => 'live',
+    'draft' || 'in_review' => 'wait',
+    _ => 'off',
+  };
+
+  String get _art {
+    final title = widget.listing.title.toLowerCase();
+    if (title.contains('1 rk') || title.contains('1rk')) {
+      return 'bhk_1rk';
+    }
+    if (title.contains('1 bhk') || title.contains('1bhk')) {
+      return 'bhk_1';
+    }
+    if (title.contains('3 bhk') || title.contains('3bhk')) {
+      return 'bhk_3';
+    }
+    if (title.contains('4 bhk') || title.contains('4bhk')) {
+      return 'bhk_4';
+    }
+    if (widget.listing.propertyType.contains('pg')) {
+      return 'home_pg';
+    }
+    return 'bhk_2';
+  }
+
+  Widget _more() {
+    return IconButton(
+      key: Key('more-${widget.listing.id}'),
+      tooltip: homiziText(context, 'More'),
+      onPressed: _busy ? null : () => unawaited(_moreActions()),
+      icon: const Icon(Icons.more_horiz, color: Hz.ink),
+    );
+  }
+
+  Widget _status() {
+    final listing = widget.listing;
+    return HzStatusPill(
+      pillKey: Key('status-${listing.chip}'),
+      label: ownerChipLabel(listing.chip),
+      tone: _tone,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final listing = widget.listing;
-    final detail = [
-      if (listing.place.trim().isNotEmpty && listing.place.trim() != ',')
-        listing.place.trim(),
-      '${listing.views} views · ${listing.interests} interested',
-    ].join(' · ');
-    return HandoffSection(
-      sectionKey: Key('owner-listing-${listing.id}'),
-      padding: EdgeInsets.zero,
+    final place = listing.place.trim();
+    final hasPlace = place.isNotEmpty && place != ',';
+    if (widget.compact) {
+      return Container(
+        key: Key('owner-listing-${listing.id}'),
+        decoration: Hz.card(radius: 18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => context.push(RoutePaths.listingStats(listing.id)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+            child: Row(
+              children: [
+                HzArt(_art, size: 58),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        listing.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.display.copyWith(
+                          fontSize: 15,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          formatInr(listing.rentInr),
+                          if (hasPlace) place,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: Hz.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _status(),
+                    ],
+                  ),
+                ),
+                _more(),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Container(
+      key: Key('owner-listing-${listing.id}'),
+      decoration: Hz.card(radius: 22).copyWith(
+        border: Border.all(color: const Color(0xFFF3E7E0)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HandoffRow(
-            title: listing.title,
-            subtitle: detail,
-            trailing: HandoffPill(
-              pillKey: Key('status-${listing.chip}'),
-              label: ownerChipLabel(listing.chip),
-              tone: listing.chip == 'live'
-                  ? HandoffTone.success
-                  : listing.chip == 'draft'
-                  ? HandoffTone.caution
-                  : HandoffTone.neutral,
-            ),
+          InkWell(
             onTap: () => context.push(RoutePaths.listingStats(listing.id)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            child: SizedBox(
+              height: 150,
+              child: Stack(
+                children: [
+                  Center(child: HzArt(_art, size: 150)),
+                  Positioned(left: 12, top: 12, child: _status()),
+                  Positioned(right: 2, top: 2, child: _more()),
+                ],
+              ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            // One row of the actions owners use most; everything else is
-            // behind More, like market host apps (was 11 buttons).
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (canEditListing(listing.status)) ...[
-                  OutlinedButton(
-                    onPressed: _busy
-                        ? null
-                        : () => context.push(
-                            '${RoutePaths.listingEditor}?id=${listing.id}',
-                          ),
-                    child: Text(homiziText(context, 'Edit')),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: FilledButton(
-                    key: Key('interested-${listing.id}'),
-                    onPressed: _busy ? null : () => unawaited(_showTenants()),
-                    child: Text(
-                      homiziText(context, 'Interested tenants'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        listing.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.display.copyWith(
+                          fontSize: 17,
+                          letterSpacing: 0,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Text(
+                      formatInr(listing.rentInr),
+                      style: Hz.display.copyWith(
+                        fontSize: 17,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                IconButton(
-                  key: Key('more-${listing.id}'),
-                  tooltip: homiziText(context, 'More'),
-                  onPressed: _busy ? null : () => unawaited(_moreActions()),
-                  icon: const Icon(Icons.more_horiz),
+                if (hasPlace)
+                  Text(
+                    place,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: HzStatTile(
+                        tileKey: Key('views-${listing.id}'),
+                        art: 'step_photo',
+                        value: '${listing.views}',
+                        label: 'views',
+                        onTap: _busy ? null : () => unawaited(_showViewers()),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: HzStatTile(
+                        tileKey: Key('interested-${listing.id}'),
+                        art: 'live_any',
+                        value: '${listing.interests}',
+                        label: 'interested',
+                        onTap: _busy ? null : () => unawaited(_showTenants()),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: HzStatTile(
+                        tileKey: Key('visits-tile-${listing.id}'),
+                        art: 'visit_yes',
+                        value: '${listing.visitRequests}',
+                        label: 'visits',
+                        onTap: () => context.push(RoutePaths.hostVisits),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (canEditListing(listing.status)) ...[
+                      Expanded(
+                        flex: 4,
+                        child: HzCardButton(
+                          buttonKey: Key('edit-${listing.id}'),
+                          primary: true,
+                          label: 'Edit listing',
+                          onPressed: _busy
+                              ? null
+                              : () => context.push(
+                                  '${RoutePaths.listingEditor}?id=${listing.id}',
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      flex: 3,
+                      child: HzCardButton(
+                        label: 'Photos',
+                        onPressed: () => context.push(
+                          '${RoutePaths.listingEditor}?id=${listing.id}&photos=1',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      flex: 3,
+                      child: HzCardButton(
+                        label: 'Stats',
+                        onPressed: () =>
+                            context.push(RoutePaths.listingStats(listing.id)),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
