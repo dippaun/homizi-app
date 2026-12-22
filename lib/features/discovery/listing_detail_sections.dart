@@ -39,6 +39,7 @@ import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch5.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Company and office place on one line. A company that repeats the place
@@ -496,6 +497,9 @@ class _SpecTile extends StatelessWidget {
   }
 }
 
+/// The home's amenities as the canvas ListingMore: "Inside the home" and
+/// "In the building", each a row of pictures with a green tick. Only what
+/// the listing really has; nothing shows when it lists none.
 class ListingAmenityGrid extends StatelessWidget {
   const ListingAmenityGrid({required this.listing, super.key});
 
@@ -504,74 +508,151 @@ class ListingAmenityGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = amenityTiles(listing);
+    final building = [
+      for (final tile in tiles)
+        if (amenityInBuilding(tile.$2)) tile,
+    ];
+    final home = [
+      for (final tile in tiles)
+        if (!amenityInBuilding(tile.$2)) tile,
+    ];
     return Column(
       key: const Key('listing-amenities'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Amenities'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 10),
         if (tiles.isEmpty)
           Text(
             homiziText(context, 'No amenities listed'),
-            style: const TextStyle(color: HomiziColors.muted),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 560 ? 6 : 3;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: tiles.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.05,
-                ),
-                itemBuilder: (context, index) {
-                  final tile = tiles[index];
-                  return DecoratedBox(
-                    key: Key('amenity-${tile.$2}'),
-                    decoration: BoxDecoration(
-                      color: HomiziColors.soft,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(tile.$1, color: HomiziColors.logoOrange),
-                          const SizedBox(height: 6),
-                          Text(
-                            homiziText(context, tile.$2),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: HomiziColors.ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
+            style: const TextStyle(color: Hz.muted),
           ),
+        for (final (title, group) in [
+          ('Inside the home', home),
+          ('In the building', building),
+        ])
+          if (group.isNotEmpty) ...[
+            HzSectionTitle(title: title),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 560 ? 6 : 4;
+                final width = constraints.maxWidth / columns;
+                return Wrap(
+                  runSpacing: 14,
+                  children: [
+                    for (final tile in group)
+                      HzAmenityTile(
+                        key: Key('amenity-${tile.$2}'),
+                        art: amenityArt(tile.$2),
+                        label: tile.$2,
+                        width: width,
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
       ],
     );
   }
+}
+
+/// Lift, parking, gym and the like belong to the building, not the flat.
+bool amenityInBuilding(String label) {
+  final key = label.toLowerCase();
+  return const [
+    'lift',
+    'elevator',
+    'parking',
+    'gym',
+    'fitness',
+    'power',
+    'security',
+    'biometric',
+    'warden',
+    'cctv',
+    'pool',
+    'club',
+    'garden',
+    'play',
+  ].any(key.contains);
+}
+
+/// The canvas picture for an amenity name.
+String amenityArt(String label) {
+  final key = label.toLowerCase();
+  if (key.contains('wi-fi') ||
+      key.contains('wifi') ||
+      key.contains('internet')) {
+    return 'am_wifi';
+  }
+  if (key == 'ac' || key.contains('air')) {
+    return 'am_ac';
+  }
+  if (key.contains('lift') || key.contains('elevator')) {
+    return 'am_lift';
+  }
+  if (key.contains('bike') || key.contains('two wheeler')) {
+    return 'park_bike';
+  }
+  if (key.contains('parking')) {
+    return 'park_car';
+  }
+  if (key.contains('gym') || key.contains('fitness')) {
+    return 'am_gym';
+  }
+  if (key.contains('power')) {
+    return 'am_power';
+  }
+  if (key.contains('security') || key.contains('cctv')) {
+    return 'am_security';
+  }
+  if (key.contains('wash') || key.contains('laundry')) {
+    return 'am_washing';
+  }
+  if (key.contains('fridge') || key.contains('refrigerator')) {
+    return 'am_fridge';
+  }
+  if (key == 'tv' || key.contains('television')) {
+    return 'am_tv';
+  }
+  if (key.contains('geyser') || key.contains('hot water')) {
+    return 'am_geyser';
+  }
+  if ((key.contains('ro') && key.contains('water')) ||
+      key.contains('purifier')) {
+    return 'am_ro';
+  }
+  if (key.contains('gas')) {
+    return 'am_gas';
+  }
+  if (key.contains('balcony')) {
+    return 'am_balcony';
+  }
+  if (key.contains('fan')) {
+    return 'am_fan';
+  }
+  if (key.contains('cook') || key.contains('kitchen') || key.contains('meal')) {
+    return 'am_cook';
+  }
+  if (key.contains('maid') ||
+      key.contains('housekeeping') ||
+      key.contains('cleaning')) {
+    return 'am_maid';
+  }
+  if (key.contains('biometric')) {
+    return 'am_biometric';
+  }
+  if (key.contains('warden')) {
+    return 'am_warden';
+  }
+  if (key.contains('pet')) {
+    return 'pets_ok';
+  }
+  if (key.contains('furnish')) {
+    return 'furnished';
+  }
+  return 'home_flat';
 }
 
 /// Icon and a short label for each amenity the home actually has.
@@ -598,11 +679,6 @@ List<(IconData, String)> amenityTiles(Listing listing) {
   }
   if (listing.gatedSociety) {
     add('Security');
-  }
-  if (tiles.isEmpty) {
-    for (final fallback in const ['Wi-Fi', 'Lift', 'Power Backup', 'Parking']) {
-      add(fallback);
-    }
   }
   const order = ['Wi-Fi', 'AC', 'Lift', 'Parking', 'Gym', 'Power Backup'];
   tiles.sort((a, b) {
@@ -831,19 +907,16 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
     final canMeasure = office != null && office.hasCoordinates;
     return Container(
       key: const Key('listing-office-commute'),
-      padding: const EdgeInsets.all(12),
-      decoration: glassCardDecoration(radius: 16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: Hz.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            homiziText(context, 'Commute to your office'),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 16.5,
-            ),
+          HzSectionTitle(
+            title: 'Commute to your office',
+            trailing: office == null ? null : 'Change',
+            trailingKey: const Key('listing-change-office'),
+            onTrailing: office == null ? null : () => unawaited(_addOffice()),
           ),
           const SizedBox(height: 8),
           if (canMeasure && widget.point != null) ...[
@@ -851,13 +924,14 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
               workplaceLine(officeLabel: office.label, company: _company),
               key: const Key('listing-saved-office'),
               style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
+                color: Hz.muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             _measuredLine(context, office.transport),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             CommuteRouteMap(
               mapsApiKey: ref.watch(appConfigProvider).mapsApiKey,
               home: GeoFix(
@@ -907,7 +981,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
             TransportMode.walk => Icons.directions_walk,
             TransportMode.car => Icons.directions_car_outlined,
           },
-          color: HomiziColors.logoOrange,
+          color: Hz.orange,
           size: 18,
         ),
         const SizedBox(width: 6),
@@ -1070,52 +1144,76 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
     }
     final picks = _nearbyPicks(_rows);
     return Material(
-      color: HomiziColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: HomiziColors.line),
-      ),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('listing-nearby-places'),
-        onTap: _open,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: ListingAreaMap(
-                  listing: widget.listing,
-                  height: 150,
-                  showPin: true,
-                  showCaption: false,
-                  interactive: false,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                homiziText(context, 'Nearby Places'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (picks.isEmpty)
-                Text(
-                  homiziText(context, 'Looking up places…'),
-                  style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontSize: 12,
+      child: Ink(
+        decoration: Hz.card(),
+        child: InkWell(
+          key: const Key('listing-nearby-places'),
+          onTap: _open,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: ListingAreaMap(
+                    listing: widget.listing,
+                    height: 150,
+                    showPin: true,
+                    showCaption: false,
+                    interactive: false,
                   ),
-                )
-              else
-                for (final row in picks) _NearbyPlaceRow(row: row),
-            ],
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: HzSectionTitle(
+                    title: 'Nearby places',
+                    trailing: 'See all ${_rows.length}',
+                    onTrailing: _open,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (picks.isEmpty)
+                  Text(
+                    homiziText(context, 'Looking up places…'),
+                    style: const TextStyle(color: Hz.muted, fontSize: 12),
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 8.0;
+                      final width = (constraints.maxWidth - gap * 3) / 4;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final row in picks)
+                            SizedBox(
+                              width: width,
+                              child: HzPlaceTile(
+                                key: Key('listing-place-${row.kind}'),
+                                art: NearbyArt.kinds.contains(row.kind)
+                                    ? NearbyArt(kind: row.kind)
+                                    : Icon(
+                                        _nearbyIcon(row.kind),
+                                        size: 26,
+                                        color: Hz.orange,
+                                      ),
+                                kind: _nearbyShort(row.kind),
+                                name: row.name,
+                                distance: row.kmLabel,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1146,90 +1244,9 @@ List<NearbyCommuteRow> _nearbyPicks(List<NearbyCommuteRow> rows) {
     }
   }
   if (picks.isNotEmpty) {
-    return picks.take(4).toList();
+    return picks.take(8).toList();
   }
-  return rows.take(4).toList();
-}
-
-class _NearbyPlaceRow extends StatelessWidget {
-  const _NearbyPlaceRow({required this.row});
-
-  final NearbyCommuteRow row;
-
-  @override
-  Widget build(BuildContext context) {
-    final km = row.km;
-    final drive = row.minutes ?? (km == null ? null : travelMinutes(km, 28));
-    final walk = km == null ? null : travelMinutes(km, 4.8);
-    final time = [
-      if (walk != null) 'Walk $walk min',
-      if (drive != null) 'Drive $drive min',
-    ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.soft,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            children: [
-              if (NearbyArt.kinds.contains(row.kind))
-                NearbyArt(kind: row.kind, size: 28)
-              else
-                Icon(
-                  _nearbyIcon(row.kind),
-                  size: 16,
-                  color: HomiziColors.logoOrange,
-                ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  homiziText(
-                    context,
-                    row.name.trim().isEmpty ? _nearbyShort(row.kind) : row.name,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              if (row.kmLabel.isNotEmpty)
-                Text(
-                  row.kmLabel,
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11,
-                  ),
-                ),
-              if (time.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    homiziText(context, time),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: HomiziColors.inkSoft,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  return rows.take(8).toList();
 }
 
 IconData _nearbyIcon(String kind) {
@@ -1289,6 +1306,7 @@ class ListingHostRow extends ConsumerWidget {
       if (kind.isNotEmpty && kind != 'Host') kind,
       if (count != null && count > 0) '$count $listingsWord',
     ].join(' • ');
+    final business = engineShowsDetail(EngineDetail.hostBusinessDetails);
     return Column(
       key: const Key('listing-host'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1300,12 +1318,11 @@ class ListingHostRow extends ConsumerWidget {
               child: HostAvatar(
                 name: listing.hostDisplayName,
                 photoRef: listing.hostAvatarUrl,
-                radius: 24,
+                radius: 26,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              flex: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1316,23 +1333,19 @@ class ListingHostRow extends ConsumerWidget {
                           homiziText(context, listing.hostDisplayName),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
+                          style: Hz.display.copyWith(fontSize: 16.5),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      PosterKindBadge(kind: listingPosterKind(listing)),
+                      // Only a real status shows. There is no "pending"
+                      // record to read, so an unverified host shows none.
+                      if (verifiedHost) ...[
+                        const SizedBox(width: 6),
+                        const _VerifiedHostBadge(),
+                      ],
                     ],
                   ),
-                  // Only a real status shows. There is no "pending" record to
-                  // read, so an unverified host shows no badge.
-                  if (verifiedHost) ...[
-                    const SizedBox(height: 4),
-                    const _VerifiedHostBadge(),
-                  ],
+                  const SizedBox(height: 4),
+                  PosterKindBadge(kind: listingPosterKind(listing)),
                   if (meta.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -1340,53 +1353,55 @@ class ListingHostRow extends ConsumerWidget {
                       key: const Key('listing-host-meta'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: HomiziColors.muted),
+                      style: const TextStyle(fontSize: 13, color: Hz.muted),
+                    ),
+                  ],
+                  if (business && replyLabel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      homiziText(context, replyLabel!),
+                      key: const Key('owner-reply-badge'),
+                      style: const TextStyle(fontSize: 13, color: Hz.muted),
                     ),
                   ],
                 ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerRight,
-          child: OutlinedButton(
-            key: const Key('listing-view-profile'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: HomiziColors.ink,
-              backgroundColor: HomiziColors.white,
-              side: const BorderSide(color: HomiziColors.line),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              minimumSize: const Size(48, 40),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: () => openHostPublicProfile(context, listing),
-            child: Text(
-              homiziText(context, 'View Profile >'),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
+            const SizedBox(width: 8),
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(99),
+                side: const BorderSide(color: Hz.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const Key('listing-view-profile'),
+                onTap: () => openHostPublicProfile(context, listing),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Text(
+                    homiziText(context, 'Profile'),
+                    style: const TextStyle(
+                      color: Hz.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
-        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
-            listing.hostOccupation.isNotEmpty) ...[
-          const SizedBox(height: 8),
+        if (business && listing.hostOccupation.isNotEmpty) ...[
+          const SizedBox(height: 10),
           Text(
             homiziText(context, listing.hostOccupation),
-            style: const TextStyle(color: HomiziColors.inkSoft),
-          ),
-        ],
-        if (engineShowsDetail(EngineDetail.hostBusinessDetails) &&
-            replyLabel != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, replyLabel!),
-            key: const Key('owner-reply-badge'),
-            style: const TextStyle(color: HomiziColors.inkSoft),
+            style: const TextStyle(fontSize: 13, color: Hz.muted),
           ),
         ],
       ],
@@ -1399,31 +1414,13 @@ class _VerifiedHostBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Tooltip(
       key: const Key('listing-verified-host'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: HomiziColors.success,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.verified, size: 14, color: HomiziColors.onSuccess),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              homiziText(context, 'Verified Host'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: HomiziColors.onSuccess,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-              ),
-            ),
-          ),
-        ],
+      message: homiziText(context, 'Verified Host'),
+      child: const Icon(
+        Icons.verified_user_outlined,
+        size: 17,
+        color: Hz.orange,
       ),
     );
   }
@@ -1456,11 +1453,11 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
     final fit = watchListingFit(ref, widget.listing.id);
     final factors = fit?.factors ?? const <FitFactor>[];
     return Material(
-      color: HomiziColors.white,
-      borderRadius: BorderRadius.circular(24),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: const Key('listing-why-match'),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         onTap: fit == null || !fit.hasScore
             ? null
             : () => showWhyThisMatch(context, fit),
@@ -1468,17 +1465,7 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
           label: widget.listing.title,
           child: Ink(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: HomiziColors.line),
-              boxShadow: const [
-                BoxShadow(
-                  color: HomiziColors.shadow,
-                  blurRadius: 16,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
+            decoration: Hz.card(),
             child: FadeTransition(
               opacity: CurvedAnimation(parent: _motion, curve: Curves.easeOut),
               child: Column(
@@ -1486,22 +1473,48 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
                 children: [
                   Row(
                     children: [
-                      ListingFitBadge(
-                        listingId: widget.listing.id,
-                        compact: false,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [Hz.orange, Hz.accent],
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.auto_awesome,
+                          size: 20,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          homiziText(context, 'Why this matches?'),
-                          style: const TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 20,
-                            height: 1.15,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homiziText(context, 'HOMIZI AI brief'),
+                              style: Hz.display.copyWith(fontSize: 17),
+                            ),
+                            Text(
+                              homiziText(
+                                context,
+                                "From the owner's listing and your sign-up answers",
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.3,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      const SizedBox(width: 8),
+                      ListingFitBadge(
+                        listingId: widget.listing.id,
+                        compact: false,
                       ),
                     ],
                   ),
@@ -1517,9 +1530,9 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
                     homiziText(context, fit?.summaryLine ?? ''),
                     key: const Key('why-match-summary'),
                     style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      color: HomiziColors.inkSoft,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                      height: 1.5,
+                      color: Hz.ink,
                     ),
                   ),
                 ],

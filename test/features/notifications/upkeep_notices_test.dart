@@ -5,6 +5,7 @@ import 'package:homizi/features/notifications/domain/notice_category.dart';
 import 'package:homizi/features/notifications/notice_done_screen.dart';
 import 'package:homizi/features/notifications/upkeep_actions.dart';
 import 'package:homizi/features/push/domain/push_rules.dart';
+import 'package:homizi/ui/design/hz.dart';
 
 void main() {
   test('loop notices read plainly and sit in the right tab', () {
@@ -110,7 +111,7 @@ void main() {
     await tester.tap(find.byKey(const Key('start')));
     await tester.pumpAndSettle();
     expect(find.text('Your listing is live again'), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byType(HzBackButton), findsOneWidget);
     await tester.tap(find.byKey(const Key('notice-done-back')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('start')), findsOneWidget);

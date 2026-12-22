@@ -7,7 +7,6 @@ import 'package:homizi/core/location/location_models.dart'
     show GeoFix, PlaceSuggestion, cityCentreFor;
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/host_flow/listing_spec.dart';
@@ -18,9 +17,12 @@ import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_field_anchor.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/listings/room_share_offer.dart';
+import 'package:homizi/features/nearby/nearby_art.dart';
 import 'package:homizi/features/nearby/nearby_icons.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch5.dart';
 import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -532,45 +534,57 @@ class NearbyStep extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          HomiziMapView(
-            key: const Key('listing-nearby-map'),
-            mapsEnabled: mapsEnabled,
-            apiKey: apiKey,
-            latitude: latitude,
-            longitude: longitude,
-            label: mapLabel,
-            pinned: draft.latitude != null && draft.longitude != null,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            key: draft.nearby.isEmpty
-                ? const Key('listing-nearby-empty')
-                : const Key('listing-nearby-manual'),
-            homiziText(
-              context,
-              draft.nearby.isEmpty
-                  ? 'Add a locality first. Nearby places fill in from maps, or as estimates you can edit.'
-                  : 'We show approximate distance and time. You can edit if needed.',
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: HomiziMapView(
+              key: const Key('listing-nearby-map'),
+              mapsEnabled: mapsEnabled,
+              apiKey: apiKey,
+              latitude: latitude,
+              longitude: longitude,
+              label: mapLabel,
+              pinned: draft.latitude != null && draft.longitude != null,
             ),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: HomiziColors.inkSoft),
           ),
           if (where.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Chip(
+            Container(
               key: const Key('listing-nearby-place'),
-              avatar: const Icon(
-                Icons.place,
-                color: HomiziColors.logoOrange,
-                size: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Hz.wash,
+                borderRadius: BorderRadius.circular(99),
               ),
-              label: Text(homiziText(context, where)),
-              backgroundColor: HomiziColors.white,
-              side: const BorderSide(color: HomiziColors.line),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.place, color: Hz.orange, size: 16),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      homiziText(context, where),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 12),
+          HzNote(
+            key: draft.nearby.isEmpty
+                ? const Key('listing-nearby-empty')
+                : const Key('listing-nearby-manual'),
+            draft.nearby.isEmpty
+                ? 'Add a locality first. Nearby places fill in from maps, or as estimates you can edit.'
+                : 'We show approximate distance and time. You can edit if needed.',
+            art: 'step_areas',
+          ),
+          const SizedBox(height: 14),
           for (var index = 0; index < draft.nearby.length; index++)
             _NearbyRow(
               place: draft.nearby[index],
@@ -643,46 +657,61 @@ class _NearbyRowState extends State<_NearbyRow> {
   Widget build(BuildContext context) {
     final place = widget.place;
     final color = nearbyKindColor(place.kind);
+    InputDecoration pill(String hint) => InputDecoration(
+      isDense: true,
+      hintText: hint,
+      filled: true,
+      fillColor: Hz.wash,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide.none,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: DecoratedBox(
-        decoration: glassCardDecoration(radius: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Hz.line),
+        ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
+                  color: Hz.wash,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(nearbyKindIcon(place.kind), color: color, size: 20),
+                alignment: Alignment.center,
+                child: NearbyArt.kinds.contains(place.kind)
+                    ? NearbyArt(kind: place.kind)
+                    : Icon(nearbyKindIcon(place.kind), color: color, size: 22),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       homiziText(context, nearbyKindLabel(place.kind)),
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontWeight: FontWeight.w800,
-                        color: HomiziColors.ink,
-                      ),
+                      style: Hz.display.copyWith(fontSize: 14.5),
                     ),
                     TextField(
                       key: Key('listing-nearby-${place.kind}-name'),
                       controller: _name,
                       onChanged: (_) => _emit(),
+                      style: const TextStyle(fontSize: 13, color: Hz.ink),
                       decoration: const InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
                         hintText: 'Place name',
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding: EdgeInsets.symmetric(vertical: 4),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -697,27 +726,18 @@ class _NearbyRowState extends State<_NearbyRow> {
                               decimal: true,
                             ),
                             onChanged: (_) => _emit(),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: InputBorder.none,
-                              hintText: 'km',
-                              contentPadding: EdgeInsets.zero,
-                            ),
+                            decoration: pill('km'),
                           ),
                         ),
+                        const SizedBox(width: 6),
                         SizedBox(
-                          width: 56,
+                          width: 64,
                           child: TextField(
                             key: Key('listing-nearby-${place.kind}-minutes'),
                             controller: _minutes,
                             keyboardType: TextInputType.number,
                             onChanged: (_) => _emit(),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: InputBorder.none,
-                              hintText: 'min',
-                              contentPadding: EdgeInsets.zero,
-                            ),
+                            decoration: pill('min'),
                           ),
                         ),
                         // Blank until the poster types both numbers, so
@@ -730,9 +750,9 @@ class _NearbyRowState extends State<_NearbyRow> {
                                 : '',
                             textAlign: TextAlign.end,
                             style: const TextStyle(
-                              color: HomiziColors.ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
+                              color: Hz.accent,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
                             ),
                           ),
                         ),
@@ -1296,20 +1316,43 @@ class ChargesStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!hideRent)
-          _money(
-            context,
-            key: 'listing-rent',
-            anchor: 'rent',
-            controller: rent,
-            label: 'Monthly rent (₹)',
+        // Canvas WizardDetails: rent and deposit side by side in big boxes.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!hideRent) ...[
+                Expanded(
+                  child: wizardAnchor(
+                    context,
+                    'rent',
+                    HzMoneyField(
+                      label: 'Rent per month',
+                      fieldKey: const Key('listing-rent'),
+                      focusNode: wizardFocus(context, 'rent'),
+                      controller: rent,
+                      inputFormatters: const [WholeAmountFormatter()],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: wizardAnchor(
+                  context,
+                  'deposit',
+                  HzMoneyField(
+                    label: 'Deposit',
+                    fieldKey: const Key('listing-deposit'),
+                    focusNode: wizardFocus(context, 'deposit'),
+                    controller: deposit,
+                    inputFormatters: const [WholeAmountFormatter()],
+                  ),
+                ),
+              ),
+            ],
           ),
-        _money(
-          context,
-          key: 'listing-deposit',
-          anchor: 'deposit',
-          controller: deposit,
-          label: 'Security deposit (₹)',
         ),
         if (!hideBrokerage)
           _money(
