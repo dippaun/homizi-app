@@ -542,7 +542,10 @@ extension on _RegistrationFinishScreenState {
                 children: [
                   Flexible(
                     child: Text(
-                      homiziText(context, 'See homes without accurate HOMI matching'),
+                      homiziText(
+                        context,
+                        'See homes without accurate HOMI matching',
+                      ),
                       style: const TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 15,
