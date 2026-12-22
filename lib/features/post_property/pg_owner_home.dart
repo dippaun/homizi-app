@@ -169,7 +169,7 @@ class PgOwnerHome extends ConsumerWidget {
                         linkKey: const Key('pg-add'),
                         art: 'home_pg',
                         title: 'Add another PG',
-                        onTap: addPg,
+                        onTap: () => context.push(RoutePaths.pgAdd),
                       ),
                     ],
                   );
