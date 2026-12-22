@@ -32,9 +32,11 @@ Future<void> confirmLogOut(BuildContext context, WidgetRef ref) async {
     builder: (context) => const HomiziConfirmDialog(
       key: Key('log-out-confirm'),
       icon: Icons.logout_rounded,
+      art: 'scene_verified',
       title: 'Log out of HOMIZI?',
+      italic: 'out',
       body:
-          'Your likes, chats and saved homes stay in your account. Settings saved on this device are cleared.',
+          'Your likes, chats and saved homes stay safe. Settings saved on this device are cleared.',
       confirmLabel: 'Log out',
       cancelLabel: 'Stay signed in',
       confirmKey: Key('log-out-confirm-yes'),
