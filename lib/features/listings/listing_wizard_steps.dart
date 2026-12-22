@@ -482,13 +482,32 @@ class LocationStep extends StatelessWidget {
           wizardAnchor(
             context,
             'configuration',
-            _ListingMenu(
-              fieldKey: const Key('listing-configuration'),
-              label: 'Property configuration',
-              icon: Icons.meeting_room_outlined,
-              value: draft.configuration,
-              options: configurationOptions,
-              onChanged: onConfiguration,
+            Column(
+              key: const Key('listing-configuration'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const HzFormLabel('Size'),
+                HzPickGrid(
+                  children: [
+                    for (final (value, label) in configurationOptions)
+                      HzPickTile(
+                        key: Key('listing-configuration-$value'),
+                        art: switch (value) {
+                          '1rk' => 'bhk_1rk',
+                          '1bhk' => 'bhk_1',
+                          '2bhk' => 'bhk_2',
+                          '3bhk' => 'bhk_3',
+                          _ => 'bhk_4',
+                        },
+                        artSize: 52,
+                        label: label,
+                        underline: true,
+                        selected: draft.configuration == value,
+                        onTap: () => onConfiguration(value),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
