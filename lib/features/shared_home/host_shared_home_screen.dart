@@ -18,9 +18,9 @@ import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_repository.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/features/shared_home/tenant_home_intake.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_roommate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -178,7 +178,17 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
             ),
           );
         }
-        return _shell(body: _form(rows));
+        return _shell(
+          body: _form(rows),
+          bottom: widget.postChrome
+              ? null
+              : HzMainButton(
+                  buttonKey: const Key('host-save'),
+                  label: 'Publish room',
+                  busy: _busy,
+                  onPressed: () => _save(rows),
+                ),
+        );
       },
     );
     if (!widget.postChrome) {
@@ -200,8 +210,9 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
     }
     return HzPage(
       scaffoldKey: const Key('host-shared-screen'),
-      plain: 'Find a flatmate for your',
-      italic: 'room',
+      plain: 'Find a',
+      italic: 'flatmate',
+      subtitle: 'Seekers match on rooms that are actually free',
       onBack: () => HomiziBackButton.leave(context),
       bottom: bottom,
       body: body,
@@ -234,7 +245,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
   }
 
   Widget _form(List<OwnerListing> rows) {
-    final text = Theme.of(context).textTheme;
     final selected = rows.any((row) => row.id == _listingId)
         ? _listingId!
         : rows.first.id;
@@ -242,39 +252,31 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
       key: const Key('host-shared-list'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        if (widget.postChrome)
+        if (widget.postChrome) ...[
           PostGradientButton(
             buttonKey: const Key('host-save'),
             label: 'Publish room',
             busy: _busy,
             onPressed: _busy ? null : () => _save(rows),
-          )
-        else
-          ShGradientButton(
-            buttonKey: const Key('host-save'),
-            icon: Icons.check,
-            label: 'Publish room',
-            busy: _busy,
-            onPressed: () => _save(rows),
           ),
-        const SizedBox(height: 12),
-        HandoffBanner(
-          text: homiziText(
-            context,
-            'Seekers match on the rooms that are actually free, not just BHK.',
+          const SizedBox(height: 12),
+          HzNote(
+            homiziText(
+              context,
+              'Seekers match on the rooms that are actually free, not just BHK.',
+            ),
           ),
-          tone: HandoffTone.success,
-          icon: Icons.star_outline,
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
+        _roomStats(),
+        const SizedBox(height: 22),
         Text(
           homiziText(context, 'Add complete details'),
-          style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Hz.display.copyWith(fontSize: 18),
         ),
-        const SizedBox(height: 16),
-        ShSection(
+        const SizedBox(height: 12),
+        HzBox(
           title: 'Your home',
-          icon: Icons.home_outlined,
           child: Column(
             children: [
               KitChoiceField<String>(
@@ -396,9 +398,8 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        ShSection(
+        HzBox(
           title: 'Occupancy type',
-          icon: Icons.bed_outlined,
           child: OptionGrid(
             maxColumns: 1,
             children: [
@@ -421,9 +422,8 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
         ),
         if (_living > 0) ...[
           const SizedBox(height: 14),
-          ShSection(
+          HzBox(
             title: 'Who lives there now',
-            icon: Icons.person_outline,
             child: Column(
               children: [
                 Row(
@@ -563,10 +563,69 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        TextButton(
-          key: const Key('host-open-requests'),
+        HzLinkButton(
+          buttonKey: const Key('host-open-requests'),
+          label: 'See join requests',
           onPressed: () => context.push(SharedHomePaths.hostRequests),
-          child: Text(homiziText(context, 'See join requests')),
+        ),
+      ],
+    );
+  }
+
+  /// The canvas Rooms row: total, living now and free, from the form.
+  Widget _roomStats() {
+    Widget stat(String art, int value, String label, {bool hot = false}) {
+      return Expanded(
+        child: Column(
+          children: [
+            HzArt(art, size: 48),
+            const SizedBox(height: 6),
+            Text(
+              '$value',
+              style: Hz.display.copyWith(
+                fontSize: 24,
+                color: hot ? Hz.accent : Hz.ink,
+              ),
+            ),
+            Text(
+              homiziText(context, label),
+              style: const TextStyle(fontSize: 12, color: Hz.muted),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      key: const Key('host-room-stats'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                homiziText(context, 'Rooms'),
+                style: Hz.display.copyWith(fontSize: 17),
+              ),
+            ),
+            Text(
+              homiziText(context, 'From your home details'),
+              style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            stat('home_room', _rooms, 'Total rooms'),
+            stat('who_friends', _living, 'Living now'),
+            stat(
+              'share_single',
+              _vacant,
+              _vacant == 1 ? 'Free room' : 'Free rooms',
+              hot: true,
+            ),
+          ],
         ),
       ],
     );
@@ -580,11 +639,9 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
         (_occupancy == HostOccupancy.double ? (_capacity - _living) : _vacant);
     final living = _living == 1 ? '1 person' : '$_living persons';
     final vacant = _vacant == 1 ? '1 vacant room' : '$_vacant vacant rooms';
-    return ShSection(
+    return HzBox(
       key: const Key('host-example'),
       title: 'How it works for this home',
-      icon: Icons.groups_outlined,
-      color: HomiziColors.soft,
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 6,
@@ -607,14 +664,13 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
   }
 
   Widget _done(List<OwnerListing> rows) {
-    final text = Theme.of(context).textTheme;
     final id = _listingId ?? (rows.isEmpty ? '' : rows.first.id);
     final listing = rows.where((row) => row.id == id).firstOrNull;
     return ListView(
       key: const Key('host-done-list'),
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       children: [
-        const ShDoneMark(),
+        const HzBadgeArt(art: 'home_flatmate'),
         const SizedBox(height: 14),
         Text(
           homiziText(
@@ -625,10 +681,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           ),
           key: const Key('host-done'),
           textAlign: TextAlign.center,
-          style: text.headlineSmall?.copyWith(
-            color: HomiziColors.success,
-            fontWeight: FontWeight.w700,
-          ),
+          style: Hz.display.copyWith(fontSize: 22),
         ),
         const SizedBox(height: 8),
         if (listing != null)
@@ -651,20 +704,19 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           ),
           key: const Key('host-saved-where'),
           textAlign: TextAlign.center,
-          style: text.bodySmall,
+          style: const TextStyle(fontSize: 12.5, color: Hz.muted),
         ),
         const SizedBox(height: 20),
-        ShGradientButton(
+        HzMainButton(
           buttonKey: const Key('host-see-requests'),
-          icon: Icons.inbox_outlined,
           label: 'See join requests',
           onPressed: () => context.push(SharedHomePaths.hostRequests),
         ),
         const SizedBox(height: 10),
-        OutlinedButton(
-          key: const Key('host-finish'),
+        HzOutlineButton(
+          buttonKey: const Key('host-finish'),
+          label: 'Done',
           onPressed: () => HomiziBackButton.leave(context),
-          child: Text(homiziText(context, 'Done')),
         ),
         if (widget.postChrome) ...[
           const SizedBox(height: 8),

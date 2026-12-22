@@ -12,7 +12,9 @@ import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 
 /// First page of a PG, broker, or room-sharer listing.
 ///
@@ -219,13 +221,16 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
       key: const Key('poster-address-step'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Where is this home?'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
+        Text.rich(
+          TextSpan(
+            style: Hz.display.copyWith(fontSize: 27, height: 1.15),
+            children: [
+              TextSpan(text: homiziText(context, 'Where is this ')),
+              TextSpan(
+                text: homiziText(context, 'home?'),
+                style: Hz.serif.copyWith(fontSize: 29),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 6),
@@ -234,9 +239,10 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
             context,
             'Pick the building from Places. Street, locality, city, and pincode fill in from that place. You can edit them.',
           ),
-          style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          style: const TextStyle(color: Hz.muted, fontSize: 14, height: 1.4),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
+        const HzFormLabel('Building'),
         PlaceAutocompleteField(
           fieldKey: const Key('poster-building'),
           controller: _building,
@@ -255,17 +261,21 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
           onSelected: (place) => _place(place),
         ),
         const SizedBox(height: 12),
-        HomiziMapView(
-          mapsEnabled: config.mapsEnabled,
-          apiKey: config.mapsApiKey,
-          latitude: draft.latitude,
-          longitude: draft.longitude,
-          pinned: draft.latitude != null && draft.longitude != null,
-          label: _locality.text.trim().isEmpty
-              ? 'Your home'
-              : _locality.text.trim(),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: HomiziMapView(
+            mapsEnabled: config.mapsEnabled,
+            apiKey: config.mapsApiKey,
+            latitude: draft.latitude,
+            longitude: draft.longitude,
+            pinned: draft.latitude != null && draft.longitude != null,
+            label: _locality.text.trim().isEmpty
+                ? 'Your home'
+                : _locality.text.trim(),
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        const HzFormLabel('Address'),
         PlaceAutocompleteField(
           fieldKey: const Key('poster-street'),
           controller: _street,
@@ -330,16 +340,15 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
         const SizedBox(height: 8),
         Container(
           key: const Key('poster-flat-private'),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
           decoration: BoxDecoration(
-            color: HomiziColors.primaryTint,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: HomiziColors.logoOrange),
+            color: Hz.wash,
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             children: [
-              const Icon(Icons.lock_outline, color: HomiziColors.logoOrange),
-              const SizedBox(width: 8),
+              const HzArt('scene_verified', size: 34),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   homiziText(
@@ -347,8 +356,10 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
                     'Private: never shown on your public listing or profile',
                   ),
                   style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
+                    color: Hz.ink,
+                    fontSize: 12.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -357,50 +368,43 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
         ),
         if (widget.rooms) ...[
           const SizedBox(height: 18),
-          Text(
-            homiziText(context, 'Rooms available'),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
-            ),
-          ),
-          const SizedBox(height: 4),
+          const HzFormLabel('Rooms available', trailing: 'Free right now'),
           Text(
             homiziText(
               context,
               'How many rooms or beds are free, and how they are shared.',
             ),
-            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.3),
+            style: const TextStyle(color: Hz.muted, fontSize: 13, height: 1.35),
           ),
-          const SizedBox(height: 10),
-          OptionGrid(
-            minTileWidth: 72,
-            maxColumns: 4,
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (var count = 1; count <= 8; count++)
-                OptionTile(
+                _CountPill(
                   key: Key('poster-rooms-$count'),
-                  label: '$count',
-                  icon: Icons.bed_outlined,
+                  count: count,
                   selected: draft.occupancy == count,
                   onTap: () => _emit(rooms: count),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          OptionGrid(
+          const SizedBox(height: 14),
+          HzPickGrid(
+            columns: 3,
             children: [
               for (final option in const [
-                ('single', 'Single', Icons.person_outline),
-                ('double', 'Double', Icons.people_outline),
-                ('triple', 'Triple', Icons.groups_outlined),
+                ('single', 'Single', 'share_single'),
+                ('double', 'Double', 'share_double'),
+                ('triple', 'Triple', 'share_triple'),
               ])
-                OptionTile(
+                HzPickTile(
                   key: Key('poster-sharing-${option.$1}'),
+                  art: option.$3,
+                  artSize: 56,
                   label: option.$2,
-                  icon: option.$3,
+                  underline: true,
                   selected: draft.rentableArea == option.$1,
                   onTap: () => _emit(sharing: option.$1),
                 ),
@@ -430,4 +434,48 @@ String? posterAddressGap(ListingDraft draft, {required bool rooms}) {
     return 'Choose the sharing type for the rooms available.';
   }
   return null;
+}
+
+/// A round number choice for rooms free: orange when picked.
+class _CountPill extends StatelessWidget {
+  const _CountPill({
+    required this.count,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: selected ? hzWizardGradient : null,
+            color: selected ? null : Colors.white,
+            border: selected ? null : Border.all(color: Hz.line),
+          ),
+          child: Text(
+            '$count',
+            style: Hz.display.copyWith(
+              fontSize: 16,
+              color: selected ? Colors.white : Hz.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -11,6 +11,9 @@ import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch2.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class OwnerPostOutcome {
@@ -286,162 +289,398 @@ class PartnerSuccessScreen extends ConsumerWidget {
     final id = application.applicationId.trim().isEmpty
         ? 'PP----------'
         : application.applicationId;
-    return HandoffScaffold(
-      scaffoldKey: const Key('post-partner-success'),
-      backgroundColor: HomiziColors.white,
-      bottom: HandoffBottomBar(
+    final pg = application.partnerType == 'pg';
+    return Scaffold(
+      key: const Key('post-partner-success'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            HandoffCta(
-              buttonKey: const Key('post-go-dashboard'),
-              label: 'Post Property',
-              onPressed: () => context.push(RoutePaths.postProperty),
-            ),
-            const SizedBox(height: 8),
-            HandoffSecondaryCta(
-              buttonKey: const Key('post-back-home'),
-              label: 'Back to Home',
-              onPressed: () => context.go(RoutePaths.home),
-            ),
-          ],
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-        children: [
-          const Center(
-            child: HomiziAnimation(
-              HomiziAnim.successTick,
-              width: 96,
-              height: 96,
-              fallback: HandoffPop(
-                child: Icon(
-                  Icons.check_circle,
-                  key: Key('post-success-check'),
-                  size: 72,
-                  color: HomiziColors.success,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            homiziText(context, 'Registration Successful!'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 26,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(
-              context,
-              application.savedOnServer
-                  ? 'Your partner application is saved on your account.'
-                  : 'Your partner application is saved.',
-            ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
-          ),
-          if (application.missing.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              homiziText(
-                context,
-                'Still to add: ${application.missing.join(', ')}.',
-              ),
-              key: const Key('post-partner-missing'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: HomiziColors.caution,
-                fontWeight: FontWeight.w700,
-                height: 1.35,
-              ),
-            ),
-            Center(
-              child: TextButton(
-                key: const Key('post-partner-add-details'),
-                onPressed: () => context.push(
-                  '${RoutePaths.registerPlan}?role='
-                  '${application.partnerType == 'pg' ? 'pg_owner' : 'broker'}'
-                  '&after=profile',
-                ),
-                child: Text(homiziText(context, 'Add details')),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: HomiziColors.primaryTint,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          homiziText(context, 'Application ID'),
-                          style: const TextStyle(
-                            color: HomiziColors.inkSoft,
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          id,
-                          key: const Key('post-application-id'),
-                          style: const TextStyle(
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ],
+                  const _ReviewArt(),
+                  const SizedBox(height: 6),
+                  const HzHeadline(
+                    plain: "You're",
+                    italic: 'in review',
+                    center: true,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(
+                      context,
+                      'You can start preparing listings now.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14.5,
+                      color: Hz.muted,
                     ),
                   ),
-                  IconButton(
-                    key: const Key('post-copy-id'),
-                    tooltip: homiziText(context, 'Copy'),
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: id));
-                      if (!context.mounted) {
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            homiziText(context, 'Application ID copied'),
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.copy,
-                      color: HomiziColors.logoOrange,
+                  const SizedBox(height: 20),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFECE6E0)),
                     ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          _StatusRow(
+                            done: true,
+                            title: 'Application sent',
+                            line: application.savedOnServer
+                                ? 'Your partner application is saved on your '
+                                      'account.'
+                                : 'Your partner application is saved.',
+                          ),
+                          const Divider(height: 1, color: Color(0xFFF0EBE6)),
+                          const _StatusRow(
+                            done: false,
+                            title: 'Document check',
+                            line: 'We check documents within a day.',
+                          ),
+                          const Divider(height: 1, color: Color(0xFFF0EBE6)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        homiziText(context, 'Application ID'),
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          color: Hz.muted,
+                                        ),
+                                      ),
+                                      Text(
+                                        id,
+                                        key: const Key('post-application-id'),
+                                        style: Hz.display.copyWith(
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  key: const Key('post-copy-id'),
+                                  tooltip: homiziText(context, 'Copy'),
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                      ClipboardData(text: id),
+                                    );
+                                    if (!context.mounted) {
+                                      return;
+                                    }
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          homiziText(
+                                            context,
+                                            'Application ID copied',
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.copy_rounded,
+                                    size: 20,
+                                    color: Hz.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (application.missing.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF1EB),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              homiziText(
+                                context,
+                                'Still to add: '
+                                '${application.missing.join(', ')}.',
+                              ),
+                              key: const Key('post-partner-missing'),
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                height: 1.4,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFB3330F),
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const Key('post-partner-add-details'),
+                            onPressed: () => context.push(
+                              '${RoutePaths.registerPlan}?role='
+                              '${pg ? 'pg_owner' : 'broker'}'
+                              '&after=profile',
+                            ),
+                            child: Text(
+                              homiziText(context, 'Add details'),
+                              style: const TextStyle(
+                                color: Hz.accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          homiziText(context, 'Meanwhile'),
+                          style: Hz.display.copyWith(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        homiziText(context, 'Ready now'),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF7A8396),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _MeanwhileTile(
+                        tileKey: const Key('post-partner-prepare'),
+                        art: 'step_photo',
+                        title: 'Prepare a listing',
+                        line: 'Post a property next',
+                        onTap: () => context.push(RoutePaths.postProperty),
+                      ),
+                      const SizedBox(width: 12),
+                      if (!pg)
+                        _MeanwhileTile(
+                          tileKey: const Key('post-partner-demand'),
+                          art: 'who_friends',
+                          title: 'See seeker demand',
+                          line: 'Briefs near you',
+                          onTap: () => context.go(RoutePaths.partnerHome),
+                        )
+                      else
+                        const Spacer(),
+                    ],
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            homiziText(
-              context,
-              'Post a property next. After that, Home, Chat, and Profile are your screens. Chat lists people who select your properties.',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HzSignupButton(
+                    buttonKey: const Key('post-back-home'),
+                    label: 'Open my desk',
+                    onPressed: () => context.go(RoutePaths.home),
+                  ),
+                  const SizedBox(height: 10),
+                  HzOutlineButton(
+                    buttonKey: const Key('post-go-dashboard'),
+                    label: 'List a property',
+                    onPressed: () => context.push(RoutePaths.postProperty),
+                  ),
+                ],
+              ),
             ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The home-with-key picture, a soft glow and a green tick.
+class _ReviewArt extends StatelessWidget {
+  const _ReviewArt();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 230,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 220,
+            height: 220,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [Color(0x26F75620), Color(0x00F75620)],
+              ),
+            ),
+          ),
+          const HzArt('role_home', size: 220),
+          Positioned(
+            top: 4,
+            right: 70,
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: const BoxDecoration(
+                color: Color(0xFF1E9E4F),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x401E9E4F),
+                    blurRadius: 16,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.check_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({
+    required this.done,
+    required this.title,
+    required this.line,
+  });
+
+  final bool done;
+  final String title;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? const Color(0xFF1E9E4F) : const Color(0xFFF0EBE6),
+            ),
+            child: Icon(
+              done ? Icons.check_rounded : Icons.lock_outline_rounded,
+              size: done ? 17 : 14,
+              color: done ? Colors.white : const Color(0xFF8A8F99),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, title),
+                  style: Hz.display.copyWith(fontSize: 14.5),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  homiziText(context, line),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: Hz.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MeanwhileTile extends StatelessWidget {
+  const _MeanwhileTile({
+    required this.tileKey,
+    required this.art,
+    required this.title,
+    required this.line,
+    required this.onTap,
+  });
+
+  final Key tileKey;
+  final String art;
+  final String title;
+  final String line;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        key: tileKey,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HzArt(art, size: 72),
+              const SizedBox(height: 8),
+              Text(
+                homiziText(context, title),
+                style: Hz.display.copyWith(fontSize: 14),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                homiziText(context, line),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: Hz.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
