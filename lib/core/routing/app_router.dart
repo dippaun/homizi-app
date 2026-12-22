@@ -64,6 +64,7 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/payments/payments_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/personalize/personalize_screen.dart';
+import 'package:homizi/features/pg_manage/pg_manage_screen.dart';
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_seekers.dart';
@@ -773,6 +774,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.uri.queryParameters['list'] == '1'
               ? const ListingFlow(postFlow: true, pgMode: true)
               : const PgOwnerHome(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgManage,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgManageScreen(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? 'Rooms and beds',
+            ),
+          ),
         ),
       ),
       GoRoute(

@@ -98,7 +98,21 @@ class PgOwnerHome extends ConsumerWidget {
                   children: [
                     for (final listing in pgs) ...[
                       OwnerListingCard(listing: listing),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
+                      HandoffSecondaryCta(
+                        buttonKey: Key('pg-manage-open-${listing.id}'),
+                        label: homiziText(context, 'Rooms, beds and rent'),
+                        onPressed: () => context.push(
+                          Uri(
+                            path: RoutePaths.pgManage,
+                            queryParameters: {
+                              'id': listing.id,
+                              'title': listing.title,
+                            },
+                          ).toString(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                     ],
                   ],
                 );
