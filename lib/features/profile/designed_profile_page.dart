@@ -186,7 +186,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         _activityFuture(),
         _linesFuture(),
       ]);
-      return (both[0]! as ProfileActivity, both[1] as ProfileTileLines?);
+      return (both[0] as ProfileActivity, both[1] as ProfileTileLines?);
     }();
   }
 
