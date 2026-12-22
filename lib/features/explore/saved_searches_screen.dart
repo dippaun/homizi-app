@@ -462,10 +462,7 @@ class _DashedBorder extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(18),
-        ),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
       );
     final paint = Paint()
       ..color = const Color(0xFFCFC6BE)
