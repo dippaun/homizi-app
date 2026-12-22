@@ -409,7 +409,11 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
               'about 70% countable if you move within HOMIZI’s concept '
               'for flats around ₹${smartMoveFlatMinLakh}L–₹${smartMoveFlatMaxLakh}L.',
             ),
-            style: const TextStyle(fontSize: 12.5, height: 1.45, color: Hz.muted),
+            style: const TextStyle(
+              fontSize: 12.5,
+              height: 1.45,
+              color: Hz.muted,
+            ),
           ),
         ],
       ),

@@ -371,9 +371,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
                       Expanded(
                         child: Container(
                           height: 8,
-                          margin: EdgeInsets.only(
-                            right: i == bars - 1 ? 0 : 4,
-                          ),
+                          margin: EdgeInsets.only(right: i == bars - 1 ? 0 : 4),
                           decoration: BoxDecoration(
                             color: i < lit
                                 ? Hz.orange
