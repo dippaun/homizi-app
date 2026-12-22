@@ -47,6 +47,8 @@ void main() {
         findsNothing,
       );
 
+      await tester.tap(find.byKey(const Key('chat-inbox-search-toggle')));
+      await tester.pump();
       await tester.enterText(
         find.byKey(const Key('chat-inbox-search')),
         'andheri',

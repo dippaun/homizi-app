@@ -389,3 +389,400 @@ class HzEmptyLine extends StatelessWidget {
     );
   }
 }
+
+/// `.chip`: a 36px pill, ink when chosen.
+class HzChip extends StatelessWidget {
+  const HzChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.chipKey,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Key? chipKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        key: chipKey,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Hz.ink : Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? Hz.ink : Hz.line),
+          ),
+          child: Text(
+            homiziText(context, label),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : Hz.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `.ib`: a 44px white round icon button with a soft shadow.
+class HzIconButton extends StatelessWidget {
+  const HzIconButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.buttonKey,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: homiziText(context, label),
+      child: GestureDetector(
+        key: buttonKey,
+        onTap: onPressed,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x1A172033),
+                blurRadius: 12,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Icon(icon, color: Hz.ink, size: 21),
+        ),
+      ),
+    );
+  }
+}
+
+/// The HOMIZI main button: 54px, deep orange gradient with a warm glow.
+class HzCta extends StatelessWidget {
+  const HzCta({
+    required this.label,
+    required this.onPressed,
+    this.buttonKey,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(16));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: buttonKey,
+        onTap: onPressed,
+        child: Container(
+          height: 54,
+          decoration: const BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+              stops: [0, 0.45, 1],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x47D63E12),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              borderRadius: radius,
+              gradient: RadialGradient(
+                center: Alignment.topLeft,
+                radius: 1.2,
+                colors: [Color(0x73FFB79C), Color(0x00FFB79C)],
+                stops: [0, 0.55],
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  homiziText(context, label),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The empty page of the canvas: a peach picture panel, a title with an
+/// italic orange word, a line, three numbered steps and the main button.
+class HzEmptyPage extends StatelessWidget {
+  const HzEmptyPage({
+    required this.art,
+    required this.badge,
+    required this.title,
+    required this.italic,
+    required this.body,
+    required this.steps,
+    required this.cta,
+    required this.onCta,
+    this.footnote,
+    this.ctaKey,
+    this.secondary,
+    super.key,
+  });
+
+  final String art;
+  final String badge;
+  final String title;
+  final String italic;
+  final String body;
+
+  /// Up to three (art, title, small line).
+  final List<(String, String, String)> steps;
+  final String cta;
+  final VoidCallback onCta;
+  final Key? ctaKey;
+  final String? footnote;
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 230,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFE9DE), Color(0xFFFFF6F1)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Center(child: HzArt(art, size: 190)),
+              Positioned(
+                left: 14,
+                top: 14,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF22A45D),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        homiziText(context, badge),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Hz.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${homiziText(context, title)} '),
+              TextSpan(
+                text: homiziText(context, italic),
+                style: Hz.serif.copyWith(fontSize: 25),
+              ),
+            ],
+          ),
+          textAlign: TextAlign.center,
+          style: Hz.display.copyWith(fontSize: 24),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Text(
+            homiziText(context, body),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Hz.muted, fontSize: 13.5, height: 1.5),
+          ),
+        ),
+        if (steps.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < steps.length; i++)
+                Expanded(child: _step(context, i, steps[i])),
+            ],
+          ),
+        ],
+        const SizedBox(height: 20),
+        HzCta(label: cta, onPressed: onCta, buttonKey: ctaKey),
+        if (secondary != null) ...[const SizedBox(height: 10), secondary!],
+        if (footnote != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            homiziText(context, footnote!),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Hz.muted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _step(BuildContext context, int index, (String, String, String) s) {
+    return Column(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            HzArt(s.$1, size: 56),
+            Positioned(
+              right: -8,
+              top: -4,
+              child: Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Hz.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${index + 1}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          homiziText(context, s.$2),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: Hz.ink,
+          ),
+        ),
+        Text(
+          homiziText(context, s.$3),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11, color: Hz.muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small tinted pill with a picture, as in the chat rows: "Priorities 88%".
+class HzFitPill extends StatelessWidget {
+  const HzFitPill({
+    required this.label,
+    this.art,
+    this.strong = false,
+    super.key,
+  });
+
+  final String label;
+  final String? art;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      decoration: BoxDecoration(
+        color: strong ? const Color(0xFFFFE6DA) : const Color(0xFFF1EEEA),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (art != null) ...[HzArt(art!, size: 18), const SizedBox(width: 4)],
+          Text(
+            homiziText(context, label),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: strong ? const Color(0xFFCC3015) : Hz.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
