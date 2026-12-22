@@ -166,7 +166,10 @@ class _ProfileInquiriesScreenState
     );
   }
 
-  Iterable<Widget> _likedRows(BuildContext context, List<IncomingInterest> rows) sync* {
+  Iterable<Widget> _likedRows(
+    BuildContext context,
+    List<IncomingInterest> rows,
+  ) sync* {
     if (rows.isEmpty) {
       yield* _empty(
         'No one has asked',
@@ -220,7 +223,11 @@ class _ProfileInquiriesScreenState
       return;
     }
     if (_error != null) {
-      yield HzEmptyLine(_error!, art: 'scene_chat', title: 'Inquiries did not load');
+      yield HzEmptyLine(
+        _error!,
+        art: 'scene_chat',
+        title: 'Inquiries did not load',
+      );
       yield const SizedBox(height: 12);
       yield HzCta(label: 'Try again', onPressed: () => unawaited(_load()));
       return;
@@ -262,10 +269,7 @@ class _Count extends StatelessWidget {
         HzArt(art, size: 48),
         const SizedBox(height: 4),
         if (value != null)
-          Text(
-            '$value',
-            style: Hz.serif.copyWith(fontSize: 24, color: Hz.ink),
-          ),
+          Text('$value', style: Hz.serif.copyWith(fontSize: 24, color: Hz.ink)),
         Text(
           homiziText(context, label),
           style: const TextStyle(

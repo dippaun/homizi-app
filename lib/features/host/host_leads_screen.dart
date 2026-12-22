@@ -243,8 +243,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                       children: [
-                        if (_rows.isNotEmpty)
-                          _LeadsSummary(count: thisWeek),
+                        if (_rows.isNotEmpty) _LeadsSummary(count: thisWeek),
                         HzSegments(
                           keyPrefix: 'host-leads-tab',
                           labels: const ['New', 'Replied', 'Visits', 'Closed'],
@@ -382,7 +381,10 @@ class _OfferVisits extends StatelessWidget {
                 children: [
                   Text(
                     homiziText(context, 'Offer visit times'),
-                    style: Hz.display.copyWith(fontSize: 14.5, letterSpacing: 0),
+                    style: Hz.display.copyWith(
+                      fontSize: 14.5,
+                      letterSpacing: 0,
+                    ),
                   ),
                   Text(
                     homiziText(context, 'Pick slots once, every lead can book'),
@@ -438,7 +440,10 @@ class _LeadTile extends StatelessWidget {
                       homiziText(context, lead.nameLabel),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Hz.display.copyWith(fontSize: 15.5, letterSpacing: 0),
+                      style: Hz.display.copyWith(
+                        fontSize: 15.5,
+                        letterSpacing: 0,
+                      ),
                     ),
                     Text(
                       homiziText(context, 'Wants: ${row.place}'),

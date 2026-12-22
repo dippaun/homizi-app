@@ -234,7 +234,10 @@ class _VisitCard extends StatelessWidget {
                   children: [
                     Text(
                       homiziText(context, lead.nameLabel),
-                      style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
+                      style: Hz.display.copyWith(
+                        fontSize: 16,
+                        letterSpacing: 0,
+                      ),
                     ),
                     Text(
                       homiziText(context, 'wants to visit your home'),

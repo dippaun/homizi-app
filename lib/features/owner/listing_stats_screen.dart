@@ -271,8 +271,10 @@ class _ViewsCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          homiziText(context, ownerChipLabel(chip!))
-                              .toUpperCase(),
+                          homiziText(
+                            context,
+                            ownerChipLabel(chip!),
+                          ).toUpperCase(),
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
