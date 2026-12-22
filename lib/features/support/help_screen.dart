@@ -138,9 +138,7 @@ class _GuidesState extends State<_Guides> {
               borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(color: Hz.accent, width: 1.5),
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
           ),
         ),
         const SizedBox(height: 12),
@@ -218,7 +216,8 @@ class _Safety extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     HzArt(
-                      const ['scene_verified', 'scene_chat', 'visit_yes'][i % 3],
+                      const ['scene_verified', 'scene_chat', 'visit_yes'][i %
+                          3],
                       size: 40,
                     ),
                     const SizedBox(width: 12),

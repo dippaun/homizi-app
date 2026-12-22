@@ -166,9 +166,7 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
             HzTitleBar(
               plain: 'My',
               italic: 'visits',
-              subtitle: next == null
-                  ? ''
-                  : 'Next one ${_visitDay(next.onIso)}',
+              subtitle: next == null ? '' : 'Next one ${_visitDay(next.onIso)}',
               onBack: () => HomiziBackButton.leave(context),
               trailing: visits.isEmpty
                   ? null
@@ -209,7 +207,11 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                           steps: const [
                             ('glass_2bhk', 'Find a home', 'Matched to you'),
                             ('step_rules', 'Pick a time', 'Owner confirms'),
-                            ('scene_verified', 'Visit safely', 'Verified owners'),
+                            (
+                              'scene_verified',
+                              'Visit safely',
+                              'Verified owners',
+                            ),
                           ],
                           cta: 'Find a home to visit',
                           ctaKey: const Key('tenant-visits-explore'),
@@ -231,7 +233,9 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                         const SizedBox(height: 14),
                         if (shown.isEmpty)
                           HzEmptyLine(
-                            _tab == 0 ? 'No upcoming visits.' : 'No past visits.',
+                            _tab == 0
+                                ? 'No upcoming visits.'
+                                : 'No past visits.',
                             art: 'visit_yes',
                           )
                         else
