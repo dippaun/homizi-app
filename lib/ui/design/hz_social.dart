@@ -806,3 +806,205 @@ class HzFitPill extends StatelessWidget {
     );
   }
 }
+
+/// The canvas page title: round back button, a serif word and an italic
+/// orange word ("My *visits*"), a muted line under it and an action.
+class HzTitleBar extends StatelessWidget {
+  const HzTitleBar({
+    required this.plain,
+    required this.italic,
+    required this.onBack,
+    this.subtitle = '',
+    this.trailing,
+    super.key,
+  });
+
+  final String plain;
+  final String italic;
+  final String subtitle;
+  final VoidCallback? onBack;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+      child: Row(
+        children: [
+          if (onBack != null) ...[
+            HzBackButton(onPressed: onBack!),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (plain.isNotEmpty)
+                        TextSpan(
+                          text: '${homiziText(context, plain)} ',
+                          style: Hz.serifName.copyWith(fontSize: 26),
+                        ),
+                      TextSpan(
+                        text: homiziText(context, italic),
+                        style: Hz.serif.copyWith(fontSize: 26),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    homiziText(context, subtitle),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  ),
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// A soft segmented bar with counts: the chosen side is a white pill.
+class HzSegments extends StatelessWidget {
+  const HzSegments({
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
+    this.counts,
+    this.keyPrefix = 'hz-segment',
+    super.key,
+  });
+
+  final List<String> labels;
+  final List<int>? counts;
+  final int selected;
+  final ValueChanged<int> onSelected;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F3F0),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: Semantics(
+                selected: i == selected,
+                button: true,
+                child: GestureDetector(
+                  key: Key('$keyPrefix-$i'),
+                  onTap: () => onSelected(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: i == selected ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(11),
+                      boxShadow: i == selected
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x14172033),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          homiziText(context, labels[i]),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: i == selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: i == selected ? Hz.ink : Hz.muted,
+                          ),
+                        ),
+                        if (counts != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 20),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i == selected
+                                  ? Hz.orange
+                                  : const Color(0xFFE6E1DC),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              '${counts![i]}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: i == selected ? Colors.white : Hz.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A soft peach note with a small picture, such as the address rule.
+class HzNote extends StatelessWidget {
+  const HzNote(this.text, {this.art = 'scene_verified', super.key});
+
+  final String text;
+  final String art;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F2EE),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          HzArt(art, size: 36),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              homiziText(context, text),
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: Hz.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

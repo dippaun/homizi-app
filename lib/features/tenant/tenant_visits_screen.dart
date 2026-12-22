@@ -9,11 +9,14 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/chat/request_visit_action.dart';
+import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class TenantVisitsScreen extends ConsumerStatefulWidget {
@@ -93,10 +96,7 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
       key: const Key('tenant-visits-ask'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(context, 'Ask for a visit'),
-          style: handoffBody.copyWith(fontWeight: FontWeight.w800),
-        ),
+        const HzSectionLabel('Ask for a visit'),
         const SizedBox(height: 8),
         for (final pair in pairs)
           HandoffSection(
@@ -154,131 +154,462 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
       }
     }
     final shown = _tab == 0 ? upcoming : past;
-    return HandoffScaffold(
-      scaffoldKey: const Key('tenant-visits-screen'),
-      bar: HandoffBar(
-        title: homiziText(context, 'My visits'),
-        leading: const HomiziBackButton(),
-      ),
-      body: _loading
-          ? const LoadingState(message: 'Opening visits…')
-          : _error != null
-          ? ErrorState(
-              key: const Key('tenant-visits-retry'),
-              title: 'Visits unavailable',
-              message: _error!,
-              onRetry: () => unawaited(_load()),
-            )
-          : visits.isEmpty && askable.isNotEmpty
-          ? HandoffPage(
-              children: [
-                Text(
-                  homiziText(
-                    context,
-                    'No visits yet. Ask the owner of a home you matched with for a time.',
-                  ),
-                  style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
-                ),
-                _askCards(askable),
-                HandoffSecondaryCta(
-                  buttonKey: const Key('tenant-visits-explore'),
-                  label: homiziText(context, 'Explore homes'),
-                  onPressed: () => context.go(RoutePaths.explore),
-                ),
-              ],
-            )
-          : visits.isEmpty
-          ? EmptyState(
-              key: const Key('tenant-visits-empty'),
-              title: 'No visits yet',
-              message: 'No visits yet. Match with a home, then ask for a time.',
-              actionLabel: 'Explore homes',
-              onAction: () => context.go(RoutePaths.explore),
-            )
-          : HandoffPage(
-              children: [
-                HandoffTabs(
-                  labels: [
-                    'Upcoming · ${upcoming.length}',
-                    'Past · ${past.length}',
-                  ],
-                  index: _tab,
-                  onChanged: (value) => setState(() => _tab = value),
-                ),
-                Text(
-                  homiziText(
-                    context,
-                    'A visit is a time, not a street address. The building stays hidden until the visit is agreed.',
-                  ),
-                  style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
-                ),
-                if (shown.isEmpty)
-                  Text(
-                    homiziText(
-                      context,
-                      _tab == 0 ? 'No upcoming visits.' : 'No past visits.',
+    final next = upcoming.isEmpty ? null : visits[upcoming.first];
+    return Scaffold(
+      key: const Key('tenant-visits-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HzTitleBar(
+              plain: 'My',
+              italic: 'visits',
+              subtitle: next == null ? '' : 'Next one ${_visitDay(next.onIso)}',
+              onBack: () => HomiziBackButton.leave(context),
+              trailing: visits.isEmpty
+                  ? null
+                  : HzIconButton(
+                      icon: Icons.add_rounded,
+                      label: 'Find a home to visit',
+                      onPressed: () => context.go(RoutePaths.explore),
                     ),
-                    style: handoffLabel,
-                  )
-                else
-                  for (final index in shown)
-                    _VisitCard(visit: visits[index], index: index),
-                if (askable.isNotEmpty) _askCards(askable),
-                const HandoffBanner(
-                  tone: HandoffTone.roommate,
-                  icon: Icons.lock_outline,
-                  text:
-                      'The exact address appears here once the owner confirms.',
-                ),
-                HandoffCta(
-                  buttonKey: const Key('tenant-visits-chats'),
-                  label: homiziText(context, 'Open chats'),
-                  onPressed: () => context.go(RoutePaths.matches),
-                ),
-                HandoffSecondaryCta(
-                  buttonKey: const Key('tenant-visits-explore'),
-                  label: homiziText(context, 'Explore homes'),
-                  onPressed: () => context.go(RoutePaths.explore),
-                ),
-              ],
             ),
+            Expanded(
+              child: _loading
+                  ? const LoadingState(message: 'Opening visits…')
+                  : _error != null
+                  ? ErrorState(
+                      key: const Key('tenant-visits-retry'),
+                      title: 'Visits unavailable',
+                      message: _error!,
+                      onRetry: () => unawaited(_load()),
+                    )
+                  : visits.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+                      children: [
+                        if (askable.isNotEmpty) ...[
+                          _askCards(askable),
+                          const SizedBox(height: 18),
+                        ],
+                        HzEmptyPage(
+                          key: const Key('tenant-visits-empty'),
+                          art: 'visit_yes',
+                          badge: 'Visits you book show here',
+                          title: 'No visits',
+                          italic: 'booked yet',
+                          body:
+                              'Find a home you like and pick a time. The '
+                              'owner confirms, and the visit shows up here '
+                              'with directions.',
+                          steps: const [
+                            ('glass_2bhk', 'Find a home', 'Matched to you'),
+                            ('step_rules', 'Pick a time', 'Owner confirms'),
+                            (
+                              'scene_verified',
+                              'Visit safely',
+                              'Verified owners',
+                            ),
+                          ],
+                          cta: 'Find a home to visit',
+                          ctaKey: const Key('tenant-visits-explore'),
+                          onCta: () => context.go(RoutePaths.explore),
+                          footnote: 'Free to visit · no brokerage',
+                        ),
+                      ],
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                      children: [
+                        HzSegments(
+                          labels: const ['Upcoming', 'Past'],
+                          counts: [upcoming.length, past.length],
+                          selected: _tab,
+                          keyPrefix: 'tenant-visits-tab',
+                          onSelected: (value) => setState(() => _tab = value),
+                        ),
+                        const SizedBox(height: 14),
+                        if (shown.isEmpty)
+                          HzEmptyLine(
+                            _tab == 0
+                                ? 'No upcoming visits.'
+                                : 'No past visits.',
+                            art: 'visit_yes',
+                          )
+                        else
+                          for (var i = 0; i < shown.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _VisitCard(
+                                visit: visits[shown[i]],
+                                index: shown[i],
+                                big: i == 0 && _tab == 0,
+                              ),
+                            ),
+                        if (askable.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          _askCards(askable),
+                          const SizedBox(height: 14),
+                        ],
+                        const HzNote(
+                          'A visit is a time, not a street address. The exact '
+                          'address appears here once the owner confirms.',
+                        ),
+                        const SizedBox(height: 14),
+                        HzCta(
+                          buttonKey: const Key('tenant-visits-chats'),
+                          label: 'Open chats',
+                          onPressed: () => context.go(RoutePaths.matches),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _VisitCard extends StatelessWidget {
-  const _VisitCard({required this.visit, required this.index});
+class _VisitCard extends ConsumerWidget {
+  const _VisitCard({
+    required this.visit,
+    required this.index,
+    this.big = false,
+  });
 
   final ActivityVisit visit;
   final int index;
+  final bool big;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final agreed = visit.status == 'accepted' || visit.status == 'agreed';
+    final done = visit.status == 'completed';
     final title = (visit.listingTitle ?? '').trim().isEmpty
         ? _statusLabel(visit.status)
         : visit.listingTitle!;
-    return HandoffSection(
-      sectionKey: Key('tenant-visit-$index'),
-      onTap: () => _openVisit(context, visit),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            homiziText(context, title),
-            style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+    final listingId = (visit.listingId ?? '').trim();
+    final home = listingId.isEmpty
+        ? null
+        : ref.watch(discoveryProvider).byId(listingId);
+    final photo = home == null || home.photoAssets.isEmpty
+        ? ''
+        : home.photoAssets.first;
+    final (month, day) = _monthDay(visit.onIso);
+    final step = done
+        ? 4
+        : agreed
+        ? 2
+        : 1;
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: agreed || done
+            ? const Color(0xFFE6F4EC)
+            : const Color(0xFFE8EEF9),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        homiziText(context, agreed ? 'Confirmed' : _statusLabel(visit.status)),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: agreed || done
+              ? const Color(0xFF16794A)
+              : const Color(0xFF2B4C8C),
+        ),
+      ),
+    );
+    Widget picture({required double width, required double height}) {
+      final Widget child;
+      if (photo.startsWith('http')) {
+        child = Image.network(
+          photo,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => const Center(child: HzArt('glass_2bhk')),
+        );
+      } else if (photo.startsWith('assets/')) {
+        child = Image.asset(photo, fit: BoxFit.cover);
+      } else {
+        child = Center(child: HzArt('glass_2bhk', size: height * 0.8));
+      }
+      return SizedBox(
+        width: width,
+        height: height,
+        child: ColoredBox(color: Hz.wash, child: child),
+      );
+    }
+
+    if (!big) {
+      return Material(
+        key: Key('tenant-visit-$index'),
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFF0EAE4)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openVisit(context, visit),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: picture(width: 72, height: 72),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Hz.ink,
+                        ),
+                      ),
+                      Text(
+                        _visitDay(visit.onIso),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                pill,
+              ],
+            ),
           ),
-          Text(_visitDay(visit.onIso), style: handoffLabel),
-          const SizedBox(height: 6),
-          HandoffPill(
-            label: homiziText(context, _statusLabel(visit.status)),
-            tone: agreed ? HandoffTone.success : HandoffTone.caution,
-            icon: agreed ? Icons.verified_user_outlined : Icons.schedule,
+        ),
+      );
+    }
+    return Container(
+      key: Key('tenant-visit-$index'),
+      decoration: Hz.card(),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            onTap: () => _openVisit(context, visit),
+            child: Stack(
+              children: [
+                picture(width: double.infinity, height: 170),
+                if (month.isNotEmpty)
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: Container(
+                      width: 52,
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            day,
+                            style: Hz.display.copyWith(
+                              fontSize: 20,
+                              color: Hz.accent,
+                              height: 1,
+                            ),
+                          ),
+                          Text(
+                            month.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: Hz.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        homiziText(context, title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.serifName.copyWith(fontSize: 20),
+                      ),
+                    ),
+                    pill,
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _visitDay(visit.onIso),
+                  style: const TextStyle(fontSize: 13, color: Hz.muted),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (var i = 0; i < 4; i++) ...[
+                      if (i > 0) const SizedBox(width: 4),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: i < step
+                                    ? Hz.orange
+                                    : const Color(0xFFEDE8E3),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              homiziText(
+                                context,
+                                const [
+                                  'Booked',
+                                  'Confirmed',
+                                  'Visit',
+                                  'Decide',
+                                ][i],
+                              ),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: i == step
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: i == step ? Hz.ink : Hz.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _VisitAction(
+                        art: 'step_areas',
+                        label: 'See home',
+                        onTap: listingId.isEmpty
+                            ? null
+                            : () => context.push(RoutePaths.listing(listingId)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _VisitAction(
+                        art: 'scene_chat',
+                        label: 'Chat',
+                        onTap: (visit.matchId ?? '').isEmpty
+                            ? null
+                            : () => context.push(
+                                RoutePaths.chat(
+                                  visit.matchId!,
+                                  title: visit.listingTitle,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _VisitAction extends StatelessWidget {
+  const _VisitAction({required this.art, required this.label, this.onTap});
+
+  final String art;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFEDE7E1)),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              HzArt(art, size: 34),
+              const SizedBox(height: 4),
+              Text(
+                homiziText(context, label),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Hz.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+(String, String) _monthDay(String iso) {
+  final parts = iso.split('-');
+  if (parts.length != 3) {
+    return ('', '');
+  }
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final month = int.tryParse(parts[1]);
+  final day = int.tryParse(parts[2]);
+  if (month == null || day == null || month < 1 || month > 12) {
+    return ('', '');
+  }
+  return (months[month - 1], '$day');
 }
 
 bool _isPast(ActivityVisit visit) {
