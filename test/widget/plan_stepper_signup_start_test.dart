@@ -122,8 +122,8 @@ void main() {
     );
 
     expect(find.text('Terms and privacy'), findsWidgets);
-    expect(find.text('Step 1 of 2'), findsWidgets);
-    expect(find.text('Step 2 of 3'), findsNothing);
+    expect(find.text('STEP 1 OF 2'), findsWidgets);
+    expect(find.text('STEP 2 OF 3'), findsNothing);
   });
 
   testWidgets('Terms and Privacy are not preselected Yes from sign-in', (
@@ -173,7 +173,7 @@ void main() {
       'consent_privacy': true,
       'consent_contact': true,
     });
-    expect(find.text('Step 2 of 2'), findsWidgets);
+    expect(find.text('STEP 2 OF 2'), findsWidgets);
   });
 
   testWidgets(
@@ -209,7 +209,7 @@ void main() {
       );
       unawaited(router.push('/plan'));
       await tester.pumpAndSettle();
-      expect(find.text('Step 1 of 2'), findsWidgets);
+      expect(find.text('STEP 1 OF 2'), findsWidgets);
 
       await tester.tap(find.byKey(const Key('plan-back')));
       await tester.pumpAndSettle();

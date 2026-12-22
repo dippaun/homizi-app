@@ -105,7 +105,7 @@ void main() {
           (widget) => widget is Scrollable && widget.axis == Axis.vertical,
         ),
       );
-      expect(find.text('HOMIZI Premium'), findsOneWidget);
+      expect(find.text('HOMIZI PREMIUM'), findsOneWidget);
       await tester.tap(entry);
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));

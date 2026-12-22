@@ -27,6 +27,9 @@ import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/seeker_board.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 bool prioritiesAreHost(HomiziRole? role) {
@@ -63,43 +66,72 @@ class PrioritiesScreen extends ConsumerWidget {
     final state = ref.watch(priorityStateProvider);
     return RepaintBoundary(
       key: const Key('priority-shot'),
-      child: HandoffScaffold(
-        bar: HandoffBar(
-          title: homiziText(context, 'Priorities'),
-          onBack: () {
-            final router = GoRouter.of(context);
-            if (router.canPop()) {
-              router.pop();
-            } else {
-              router.go(RoutePaths.home);
-            }
-          },
-        ),
-        body: PageBackground(
-          variant: pageVariantFor('priorities'),
-          child: switch (state.phase) {
-            PriorityPhase.loading => const LoadingState(
-              message: 'Loading your priorities',
-            ),
-            PriorityPhase.empty => EmptyState(
-              title: 'No priorities yet',
-              message: 'Nothing is ranked yet. Add what matters to you.',
-              actionLabel: 'Add priorities',
-              onAction: () => ref
-                  .read(priorityStateProvider.notifier)
-                  .useStartingOrder(host: host),
-            ),
-            PriorityPhase.error => _PriorityError(
-              message: state.message,
-              onRetry: () =>
-                  ref.read(priorityStateProvider.notifier).save(host: host),
-            ),
-            PriorityPhase.ready => _PriorityGate(
-              host: host,
-              focus: focus,
-              editing: editing,
-            ),
-          },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Tooltip(
+                    message: homiziText(context, 'Back'),
+                    child: HzBackButton(
+                      onPressed: () {
+                        final router = GoRouter.of(context);
+                        if (router.canPop()) {
+                          router.pop();
+                        } else {
+                          router.go(RoutePaths.home);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: switch (state.phase) {
+                  PriorityPhase.loading => const LoadingState(
+                    message: 'Loading your priorities',
+                  ),
+                  PriorityPhase.empty => SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                    child: HzEmptyPage(
+                      key: const Key('empty-state'),
+                      art: 'step_rules',
+                      badge: 'Nothing ranked yet',
+                      title: 'No priorities',
+                      italic: 'yet',
+                      body: 'Nothing is ranked yet. Add what matters to you.',
+                      steps: const [
+                        ('step_areas', 'Rank', 'What matters most'),
+                        ('step_rules', 'Must or flexible', 'Hard rules'),
+                        ('glass_2bhk', 'Match %', 'On every card'),
+                      ],
+                      cta: 'Add priorities',
+                      onCta: () => ref
+                          .read(priorityStateProvider.notifier)
+                          .useStartingOrder(host: host),
+                    ),
+                  ),
+                  PriorityPhase.error => _PriorityError(
+                    message: state.message,
+                    onRetry: () => ref
+                        .read(priorityStateProvider.notifier)
+                        .save(host: host),
+                  ),
+                  PriorityPhase.ready => _PriorityGate(
+                    host: host,
+                    focus: focus,
+                    editing: editing,
+                  ),
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -133,31 +165,67 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // "What matters most to *you*?": the last word in orange italic serif.
+    final text = homiziText(context, title);
+    final match = RegExp(r'^(.*\s)(\S+?)(\??)$').firstMatch(text);
+    final lead = match?.group(1) ?? '';
+    final word = match?.group(2) ?? text;
+    final tail = match?.group(3) ?? '';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Expanded(
+          const Positioned(
+            right: -24,
+            top: -58,
+            child: IgnorePointer(child: HzArt('step_rules', size: 150)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 110),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 14),
                 Text(
-                  homiziText(context, title),
+                  homiziText(context, 'Your match rules').toUpperCase(),
+                  style: Hz.label.copyWith(color: Hz.accent),
+                ),
+                const SizedBox(height: 6),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: lead),
+                      TextSpan(
+                        text: word,
+                        style: Hz.serif.copyWith(fontSize: 30),
+                      ),
+                      TextSpan(text: tail),
+                    ],
+                  ),
                   key: const Key('priority-title'),
+                  style: Hz.display.copyWith(fontSize: 27, height: 1.15),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  homiziText(
+                    context,
+                    'Rank them. Every home and flatmate gets a match score from this.',
+                  ),
                   style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 26,
-                    letterSpacing: -0.6,
+                    fontSize: 14.5,
+                    height: 1.45,
+                    color: Hz.muted,
                   ),
                 ),
+                const SizedBox(height: 6),
                 Text(
                   homiziText(context, roleLine),
                   key: const Key('priority-role'),
                   style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Hz.muted,
                   ),
                 ),
               ],
@@ -174,27 +242,82 @@ class _DragHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Column(
       key: const Key('priority-drag-hint'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              homiziText(
-                context,
-                'Drag and drop ≡ to set the priority order (P1 = highest). Tap a row to change it, tap the chip to make it a must-have.',
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: Hz.wash,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 18,
+                  color: Hz.accent,
+                ),
               ),
-              style: const TextStyle(
-                color: HomiziColors.muted,
-                fontSize: 12.5,
-                height: 1.4,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: homiziText(context, 'Must'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text: homiziText(
+                          context,
+                          ' is a hard rule: a home that misses it is flagged. ',
+                        ),
+                      ),
+                      TextSpan(
+                        text: homiziText(context, 'Flexible'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text: homiziText(
+                          context,
+                          ' only nudges the score. Tap a row to change it.',
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: Hz.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Text(
+                homiziText(context, 'Your ranking'),
+                style: Hz.display.copyWith(fontSize: 18),
               ),
             ),
-          ),
-        ],
-      ),
+            Text(
+              homiziText(context, 'Drag to reorder · 1 is highest'),
+              style: const TextStyle(fontSize: 12, color: Hz.muted),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+      ],
     );
   }
 }
@@ -514,7 +637,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
           child: _tab == 0
               ? ReorderableListView(
                   key: const Key('priority-list-tenant'),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   buildDefaultDragHandles: false,
                   header: header,
                   onReorderItem: (oldIndex, newIndex) =>
@@ -523,20 +646,8 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (hidden.isNotEmpty)
-                        OutlinedButton.icon(
-                          key: const Key('priority-add-more'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: HomiziColors.brandDeepRed,
-                            side: const BorderSide(
-                              color: HomiziColors.brandRedOrange,
-                            ),
-                            minimumSize: const Size.fromHeight(46),
-                          ),
+                        _AddMoreButton(
                           onPressed: () => unawaited(_addMore(draft, hidden)),
-                          icon: const Icon(Icons.add),
-                          label: Text(
-                            homiziText(context, 'Add more preferences'),
-                          ),
                         ),
                       const SizedBox(height: 16),
                       const PriorityTypeExplainer(),
@@ -586,7 +697,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
                 )
               : ListView(
                   key: const Key('priority-lifestyle-tab'),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   children: [
                     header,
                     _LifestyleForm(
@@ -597,10 +708,16 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
                   ],
                 ),
         ),
-        HandoffBottomBar(
-          child: HandoffCta(
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: HzSignupButton(
             buttonKey: const Key('priority-save'),
-            label: homiziText(context, 'Save and show matches'),
+            label: 'Save my priorities',
             busy: _busy,
             onPressed: () => unawaited(_save(draft)),
           ),
@@ -1329,7 +1446,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
         Expanded(
           child: ReorderableListView(
             key: const Key('priority-list-host'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             buildDefaultDragHandles: false,
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1355,18 +1472,8 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (hidden.isNotEmpty)
-                  OutlinedButton.icon(
-                    key: const Key('priority-add-more'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: HomiziColors.brandDeepRed,
-                      side: const BorderSide(
-                        color: HomiziColors.brandRedOrange,
-                      ),
-                      minimumSize: const Size.fromHeight(46),
-                    ),
+                  _AddMoreButton(
                     onPressed: () => unawaited(_addMore(draft, hidden)),
-                    icon: const Icon(Icons.add),
-                    label: Text(homiziText(context, 'Add more preferences')),
                   ),
                 const SizedBox(height: 16),
                 const PriorityTypeExplainer(),
@@ -1399,10 +1506,16 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
             ],
           ),
         ),
-        HandoffBottomBar(
-          child: HandoffCta(
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: HzSignupButton(
             buttonKey: const Key('priority-save'),
-            label: homiziText(context, 'Save and show matches'),
+            label: 'Save my priorities',
             busy: _busy,
             onPressed: () => unawaited(_save(draft)),
           ),
@@ -1849,6 +1962,45 @@ class _PriorityError extends StatelessWidget {
               child: Text(homiziText(context, 'Try again')),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "+ Add more preferences": a soft full-width button under the ranking.
+class _AddMoreButton extends StatelessWidget {
+  const _AddMoreButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFF6F3F0),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const Key('priority-add-more'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onPressed,
+        child: SizedBox(
+          height: 50,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.add_rounded, color: Hz.ink, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                homiziText(context, 'Add more preferences'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Hz.ink,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
