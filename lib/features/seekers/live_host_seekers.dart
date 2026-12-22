@@ -75,9 +75,7 @@ LiveSeekerFit? liveFitFor({
   return best != null && best.listingId == listingId ? best : null;
 }
 
-Map<String, LiveSeekerFit> _fitsFromRows(
-  Iterable<Map<String, dynamic>> rows,
-) {
+Map<String, LiveSeekerFit> _fitsFromRows(Iterable<Map<String, dynamic>> rows) {
   final out = <String, LiveSeekerFit>{};
   for (final row in rows) {
     final user = '${row['user_id'] ?? ''}';
