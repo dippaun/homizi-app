@@ -532,6 +532,19 @@ class _LikedPane extends ConsumerWidget {
       children: [
         if (unseenMatchIds.isNotEmpty)
           _MatchBackBanner(count: unseenMatchIds.length, onTap: onOpenMatches),
+        _Section(
+          sectionKey: Key(
+            asLister ? 'likes-section-seekers' : 'likes-section-roommates',
+          ),
+          title: asLister ? 'Tenants' : 'Roommates',
+          items: people,
+        ),
+        if (!ref.watch(flatmateModeProvider))
+          _Section(
+            sectionKey: const Key('likes-section-flats'),
+            title: 'Flats',
+            items: homes,
+          ),
         if (items.isEmpty && unseenMatchIds.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -554,19 +567,6 @@ class _LikedPane extends ConsumerWidget {
               onCta: () => context.go(RoutePaths.explore),
               footnote: 'Likes are private between you and the owner',
             ),
-          ),
-        _Section(
-          sectionKey: Key(
-            asLister ? 'likes-section-seekers' : 'likes-section-roommates',
-          ),
-          title: asLister ? 'Tenants' : 'Roommates',
-          items: people,
-        ),
-        if (!ref.watch(flatmateModeProvider))
-          _Section(
-            sectionKey: const Key('likes-section-flats'),
-            title: 'Flats',
-            items: homes,
           ),
       ],
     );
