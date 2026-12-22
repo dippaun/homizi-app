@@ -12,6 +12,9 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class HostLeadRow {
@@ -184,16 +187,17 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     };
   }
 
-  String _tabLabel(String name, int count) {
-    if (_loading || count <= 0) {
-      return name;
-    }
-    return '$name · $count';
-  }
+  (String, String) get _titleParts => switch (widget.title) {
+    'Leads and visits' => ('Leads', '& visits'),
+    'Enquiries' => ('Your', 'enquiries'),
+    final other => ('', other),
+  };
 
   @override
   Widget build(BuildContext context) {
-    final fresh = _rows.where((row) => row.lead.status == 'new').length;
+    final fresh = _rows
+        .where((row) => row.lead.kind != 'visit' && row.lead.status == 'new')
+        .length;
     final replied = _rows
         .where(
           (row) => row.lead.kind != 'visit' && row.lead.status == 'replied',
@@ -206,59 +210,189 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
         )
         .length;
     final closed = _rows.where((row) => row.lead.status == 'closed').length;
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final thisWeek = {
+      for (final row in _rows)
+        if (row.lead.createdAt.isAfter(weekAgo)) row.lead.personUserId,
+    }.length;
     final visible = _loading ? const <HostLeadRow>[] : _visible();
-    return HandoffScaffold(
-      scaffoldKey: const Key('host-leads-screen'),
-      bar: HandoffBar(
-        title: widget.title,
-        onBack: widget.tabRoot ? null : () => handoffLeave(context),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              children: [
-                HandoffTabs(
-                  labels: [
-                    _tabLabel('New', fresh),
-                    _tabLabel('Replied', replied),
-                    _tabLabel('Visits', visits),
-                    _tabLabel('Closed', closed),
-                  ],
-                  index: _tab,
-                  onChanged: (index) => setState(() => _tab = index),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const Key('host-leads-chats'),
-                  onPressed: () => context.push(RoutePaths.chats),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: Text(homiziText(context, 'Open chats')),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  Text(homiziText(context, _error!)),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: () => unawaited(_load()),
-                    child: Text(homiziText(context, 'Try again')),
-                  ),
-                ] else if (visible.isEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(homiziText(context, 'No leads yet.')),
-                ] else
-                  for (final row in visible) ...[
-                    const SizedBox(height: 12),
-                    _LeadTile(
-                      row: row,
-                      busy: _busyId == row.lead.id,
-                      onStatus: (status) =>
-                          unawaited(_setStatus(row.lead, status)),
-                      onReply: () => unawaited(_reply(row)),
+    final (plain, italic) = _titleParts;
+    return Scaffold(
+      key: const Key('host-leads-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HzTitleBar(
+              plain: plain,
+              italic: italic,
+              subtitle: 'Every interest and visit across your homes',
+              onBack: widget.tabRoot ? null : () => handoffLeave(context),
+              trailing: HzIconButton(
+                buttonKey: const Key('host-leads-chats'),
+                icon: Icons.chat_bubble_outline,
+                label: 'Open chats',
+                onPressed: () => context.push(RoutePaths.chats),
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                      children: [
+                        if (_rows.isNotEmpty)
+                          _LeadsSummary(count: thisWeek),
+                        HzSegments(
+                          keyPrefix: 'host-leads-tab',
+                          labels: const ['New', 'Replied', 'Visits', 'Closed'],
+                          counts: [fresh, replied, visits, closed],
+                          selected: _tab,
+                          onSelected: (index) => setState(() => _tab = index),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 24),
+                          HzEmptyLine(
+                            _error!,
+                            art: 'scene_chat',
+                            title: 'Leads did not load',
+                          ),
+                          const SizedBox(height: 12),
+                          HzCta(
+                            label: 'Try again',
+                            onPressed: () => unawaited(_load()),
+                          ),
+                        ] else if (_rows.isEmpty) ...[
+                          const SizedBox(height: 18),
+                          HzEmptyPage(
+                            art: 'visit_common',
+                            badge: 'Tenants searching now',
+                            title: 'No leads',
+                            italic: 'yet',
+                            body:
+                                'When a tenant likes your home or asks for a visit, it shows up here.',
+                            steps: const [
+                              ('step_photo', 'Add photos', 'Homes with 5+ get more'),
+                              ('live_any', 'Like seekers', 'They see you first'),
+                              ('visit_yes', 'Offer visits', 'Pick your times'),
+                            ],
+                            cta: 'Find seekers',
+                            onCta: () => context.push(RoutePaths.hostSeekers),
+                          ),
+                        ] else if (visible.isEmpty) ...[
+                          const SizedBox(height: 24),
+                          const HzEmptyLine(
+                            'Nothing here right now.',
+                            art: 'visit_common',
+                          ),
+                        ] else
+                          for (final row in visible) ...[
+                            const SizedBox(height: 14),
+                            _LeadTile(
+                              row: row,
+                              busy: _busyId == row.lead.id,
+                              onStatus: (status) =>
+                                  unawaited(_setStatus(row.lead, status)),
+                              onReply: () => unawaited(_reply(row)),
+                            ),
+                          ],
+                        if (_rows.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          _OfferVisits(
+                            onTap: () => context.push(RoutePaths.hostVisits),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LeadsSummary extends StatelessWidget {
+  const _LeadsSummary({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$count',
+                  style: Hz.display.copyWith(fontSize: 30, color: Hz.accent),
+                ),
+                Text(
+                  homiziText(
+                    context,
+                    count == 1
+                        ? 'person wants your home this week'
+                        : 'people want your home this week',
+                  ),
+                  style: const TextStyle(fontSize: 13, color: Hz.muted),
+                ),
               ],
             ),
+          ),
+          const HzArt('visit_common', size: 96),
+        ],
+      ),
+    );
+  }
+}
+
+class _OfferVisits extends StatelessWidget {
+  const _OfferVisits({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const Key('host-leads-offer-visits'),
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: Hz.wash,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFF6C9B5)),
+        ),
+        child: Row(
+          children: [
+            const HzArt('visit_yes', size: 52),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    homiziText(context, 'Offer visit times'),
+                    style: Hz.display.copyWith(fontSize: 14.5, letterSpacing: 0),
+                  ),
+                  Text(
+                    homiziText(context, 'Pick slots once, every lead can book'),
+                    style: const TextStyle(fontSize: 12, color: Hz.muted),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Hz.accent),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -281,18 +415,18 @@ class _LeadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lead = row.lead;
-    return HandoffSection(
-      sectionKey: Key('host-lead-${lead.id}'),
+    final good = lead.status == 'replied' || ownerLeadIsBooked(lead.status);
+    return Container(
+      key: Key('host-lead-${lead.id}'),
+      padding: const EdgeInsets.all(14),
+      decoration: Hz.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const IconTile(
-                icon: Icons.person_outline,
-                meaning: IconTileMeaning.people,
-                label: 'Lead',
-              ),
+              HzArt(lead.kind == 'visit' ? 'visit_yes' : 'live_any', size: 56),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -300,36 +434,44 @@ class _LeadTile extends StatelessWidget {
                   children: [
                     Text(
                       homiziText(context, lead.nameLabel),
-                      style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Hz.display.copyWith(fontSize: 15.5, letterSpacing: 0),
                     ),
                     Text(
                       homiziText(context, 'Wants: ${row.place}'),
-                      style: handoffLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      homiziText(context, ownerLeadResponseLabel(lead)),
+                      style: const TextStyle(fontSize: 11.5, color: Hz.muted),
                     ),
                   ],
                 ),
               ),
-              if (lead.status == 'new') const HandoffPulseDot(),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              HandoffPill(
-                label: ownerLeadStatusLabel(lead.status),
-                tone: lead.status == 'replied' || ownerLeadIsBooked(lead.status)
-                    ? HandoffTone.success
-                    : HandoffTone.caution,
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _Tag(
+                    ownerLeadStatusLabel(lead.status),
+                    color: good ? const Color(0xFF1E7A43) : Hz.accent,
+                    background: good
+                        ? const Color(0xFFE6F6EC)
+                        : const Color(0xFFFFE9DE),
+                  ),
+                  const SizedBox(height: 4),
+                  _Tag(
+                    ownerLeadKindLabel(lead.kind),
+                    color: const Color(0xFF3B4A8C),
+                    background: const Color(0xFFE9EDFB),
+                  ),
+                ],
               ),
-              HandoffPill(label: ownerLeadKindLabel(lead.kind)),
             ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            homiziText(context, ownerLeadResponseLabel(lead)),
-            style: handoffLabel,
           ),
           const SizedBox(height: 6),
           HostFitReasonLines(
@@ -340,8 +482,8 @@ class _LeadTile extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: HandoffSecondaryCta(
-                  label: 'Offer visit times',
+                child: HzCardButton(
+                  label: 'Visit times',
                   onPressed: busy
                       ? null
                       : () => context.push(RoutePaths.hostVisits),
@@ -349,31 +491,64 @@ class _LeadTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: HandoffCta(
+                child: HzCardButton(
                   buttonKey: Key('host-lead-${lead.id}-replied'),
+                  primary: true,
                   label: 'Reply',
-                  busy: busy,
                   onPressed: busy ? null : onReply,
                 ),
               ),
             ],
           ),
-          Wrap(
-            spacing: 8,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
                 key: Key('host-lead-${lead.id}-new'),
                 onPressed: busy ? null : () => onStatus('new'),
-                child: Text(homiziText(context, 'New')),
+                child: Text(
+                  homiziText(context, 'Mark new'),
+                  style: const TextStyle(color: Hz.muted, fontSize: 12.5),
+                ),
               ),
               TextButton(
                 key: Key('host-lead-${lead.id}-closed'),
                 onPressed: busy ? null : () => onStatus('closed'),
-                child: Text(homiziText(context, 'Closed')),
+                child: Text(
+                  homiziText(context, 'Close'),
+                  style: const TextStyle(color: Hz.muted, fontSize: 12.5),
+                ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.label, {required this.color, required this.background});
+
+  final String label;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        homiziText(context, label),
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
   }
