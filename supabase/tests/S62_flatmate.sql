@@ -23,7 +23,7 @@ begin
   perform public.save_my_location_city(p_city, 'tenant');
   perform public.save_registration_answer('tenant', 'date_of_birth', to_jsonb('1996-03-10'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'gender', to_jsonb('woman'::text), false::boolean);
-  perform public.save_registration_answer('tenant', 'looking_for', '["flatmate"]'::jsonb, false::boolean);
+  perform public.save_registration_answer('tenant', 'looking_for', '["entire_home"]'::jsonb, false::boolean);
   perform public.save_registration_answer('tenant', 'preferred_localities', '["Baner"]'::jsonb, false::boolean);
   perform public.save_registration_answer('tenant', 'bhk_preference', '["2bhk"]'::jsonb, false::boolean);
   perform public.save_registration_answer('tenant', 'budget_max', to_jsonb(25000), false::boolean);

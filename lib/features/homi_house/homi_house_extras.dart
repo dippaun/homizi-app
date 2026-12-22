@@ -49,8 +49,7 @@ class HomiRentRulesCard extends StatelessWidget {
 
   final HomiHouse house;
   final bool owner;
-  final Future<void> Function(int? day, bool remind, List<String> rules)
-  onSave;
+  final Future<void> Function(int? day, bool remind, List<String> rules) onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -120,13 +119,12 @@ class HomiRentRulesCard extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context) async {
-    final result =
-        await showHomiziSheet<(int?, bool, List<String>)>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.white,
-          builder: (context) => _RentRulesSheet(house: house),
-        );
+    final result = await showHomiziSheet<(int?, bool, List<String>)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (context) => _RentRulesSheet(house: house),
+    );
     if (result != null) {
       await onSave(result.$1, result.$2, result.$3);
     }
