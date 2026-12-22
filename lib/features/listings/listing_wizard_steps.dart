@@ -967,10 +967,7 @@ class LivingStep extends StatelessWidget {
           wizardAnchor(
             context,
             'amenities',
-            const HzFormLabel(
-              'What it has',
-              trailing: 'Tick all that apply',
-            ),
+            const HzFormLabel('What it has', trailing: 'Tick all that apply'),
           ),
           HzPickGrid(
             children: [
