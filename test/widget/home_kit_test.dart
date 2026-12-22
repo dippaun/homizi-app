@@ -44,7 +44,8 @@ void main() {
     expect(find.byKey(const Key('home-kit')), findsOneWidget);
     expect(find.byKey(const Key('home-kit-search')), findsOneWidget);
     expect(find.byKey(const Key('home-kit-filters')), findsOneWidget);
-    expect(find.byKey(const Key('home-kit-post')), findsOneWidget);
+    // Posting lives on the owner side, not on the seeker Home.
+    expect(find.byKey(const Key('home-kit-post')), findsNothing);
     expect(find.text('Top matches for you'), findsOneWidget);
     expect(_cards(), findsWidgets);
     // Listing cards carry no icon buttons; the card itself opens the home.

@@ -164,11 +164,10 @@ class _KitHomeState extends ConsumerState<KitHome> {
         // Someone invited this person to their Homi House.
         if (widget.signedIn)
           const HomiInvitesCard(padding: EdgeInsets.only(bottom: 8)),
-        if (widget.signedIn) const TodaysBestPick(),
         _Categories(kind: kind, onPick: _pick),
-        const SizedBox(height: 20),
-        const _PostBanner(),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        if (widget.signedIn) const TodaysBestPick(),
+        const SizedBox(height: 4),
         _SortRow(sort: _sort, onSort: (s) => setState(() => _sort = s)),
         const SizedBox(height: 18),
         _SectionHead(
@@ -194,17 +193,15 @@ class _KitHomeState extends ConsumerState<KitHome> {
             onPick: _pick,
           )
         else
-          SizedBox(
-            height: 318,
-            child: ListView.separated(
-              key: const Key('home-kit-top'),
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: top.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, i) =>
-                  SizedBox(width: 262, child: KitListingCard(listing: top[i])),
-            ),
+          Column(
+            key: const Key('home-kit-top'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final listing in top) ...[
+                KitListingCard(listing: listing),
+                const SizedBox(height: 14),
+              ],
+            ],
           ),
         if (more.isNotEmpty) ...[
           const SizedBox(height: 24),
@@ -234,6 +231,20 @@ class _KitHomeState extends ConsumerState<KitHome> {
       ],
     );
   }
+}
+
+/// Hello for the time of day on the phone.
+String kitGreeting(DateTime now) => now.hour < 12
+    ? 'Good morning'
+    : now.hour < 17
+    ? 'Good afternoon'
+    : 'Good evening';
+
+/// First word of [name], or the whole name when it has one word.
+String firstNameOf(String name) {
+  final trimmed = name.trim();
+  final space = trimmed.indexOf(' ');
+  return space < 0 ? trimmed : trimmed.substring(0, space);
 }
 
 /// The Home greeting (photo, hello, name, bell), for other Home pages.
@@ -271,21 +282,24 @@ class _Greeting extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${homiziText(context, 'Hello')} 👋',
+                '${homiziText(context, kitGreeting(DateTime.now()))}, '
+                '${firstNameOf(name)}',
+                key: const Key('home-kit-name'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: HomiziColors.muted,
                 ),
               ),
               Text(
-                name,
-                key: const Key('home-kit-name'),
+                homiziText(context, 'Find your next home'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontFamily: 'PlusJakartaSans',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
                   color: HomiziColors.ink,
                 ),
               ),
@@ -552,117 +566,6 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-class _PostBanner extends StatelessWidget {
-  const _PostBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.clear,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('home-kit-post'),
-        onTap: () => unawaited(context.push(RoutePaths.postProperty)),
-        child: Ink(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment.topRight,
-              radius: 1.6,
-              colors: [
-                HomiziColors.logoOrange,
-                HomiziColors.primary,
-                HomiziColors.brandRedOrange,
-              ],
-              stops: [0, 0.45, 1],
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          text: homiziText(context, 'Post your property for '),
-                          children: [
-                            TextSpan(
-                              text: homiziText(context, 'Free'),
-                              style: const TextStyle(
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ],
-                        ),
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 19,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                          color: HomiziColors.onPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        homiziText(
-                          context,
-                          'No brokerage. Verified tenants matched to your rules.',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: HomiziColors.onPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: HomiziColors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 9,
-                          ),
-                          child: Text(
-                            homiziText(context, 'Post your property'),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: HomiziColors.ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    color: HomiziColors.white.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.home_work_outlined,
-                    size: 38,
-                    color: HomiziColors.onPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SortRow extends StatelessWidget {
   const _SortRow({required this.sort, required this.onSort});
 
@@ -891,37 +794,46 @@ class KitListingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text.rich(
-                      TextSpan(
-                        text: _priceOf(listing),
-                        children: [
-                          TextSpan(
-                            text: homiziText(context, _perOf(listing)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            listing.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: HomiziColors.muted,
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 17,
+                              height: 1.25,
+                              fontWeight: FontWeight.w800,
+                              color: HomiziColors.ink,
                             ),
                           ),
-                        ],
-                      ),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: HomiziColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      listing.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        color: HomiziColors.ink,
-                      ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              _priceOf(listing),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: HomiziColors.ink,
+                              ),
+                            ),
+                            Text(
+                              homiziText(context, _perOf(listing)).trim(),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: HomiziColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Row(
