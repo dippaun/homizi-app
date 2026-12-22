@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/owner/owner_models.dart';
+import 'package:homizi/ui/design/hz.dart';
 
 /// Greeting for the time of day on the owner's phone.
 String ownerGreeting(DateTime now) {
@@ -30,9 +30,16 @@ String ownerHeroLine(OwnerListing? listing) {
   if (listing == null) {
     return 'List your home free. Seekers who fit see it first.';
   }
+  return '${listing.title} · ${formatInr(listing.rentInr)}';
+}
+
+/// The small capital label over the line: "Your listing · Live".
+String ownerHeroLabel(OwnerListing? listing) {
+  if (listing == null) {
+    return 'Your listing';
+  }
   final state = listing.chip == 'live' ? 'Live' : _chipLabel(listing.chip);
-  final rent = formatInr(listing.rentInr);
-  return '${listing.title} · $state · $rent a month';
+  return 'Your listing · $state';
 }
 
 String _chipLabel(String chip) => switch (chip) {
@@ -44,89 +51,133 @@ String _chipLabel(String chip) => switch (chip) {
   _ => chip,
 };
 
-/// Top of the owner's Home: greeting, headline and the HOMIZI owner art.
-/// Every number comes from the owner's own listings.
+/// Top of the owner's Home on the canvas: photo, greeting, "Find your next
+/// tenant", the bell, then the owner's own listing line.
 class OwnerHomeHero extends StatelessWidget {
-  const OwnerHomeHero({required this.listings, this.now, super.key});
+  const OwnerHomeHero({
+    required this.listings,
+    this.now,
+    this.leading,
+    this.trailing,
+    this.onListing,
+    this.listingAction,
+    super.key,
+  });
 
   final List<OwnerListing> listings;
 
   /// Fixed clock for tests. Null means the phone's clock.
   final DateTime? now;
 
+  /// The owner's photo.
+  final Widget? leading;
+
+  /// The bell.
+  final Widget? trailing;
+
+  /// Opens the listing line.
+  final VoidCallback? onListing;
+
+  /// The edit button after the listing line.
+  final Widget? listingAction;
+
   @override
   Widget build(BuildContext context) {
     final listing = ownerHeroListing(listings);
-    final line = ownerHeroLine(listing);
-    return Padding(
+    return Column(
       key: const Key('owner-home-hero'),
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, ownerGreeting(now ?? DateTime.now())),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: HomiziColors.inkSoft,
-                  ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
+          child: Row(
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, ownerGreeting(now ?? DateTime.now())),
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                    Text(
+                      homiziText(context, 'Find your next tenant'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Hz.display.copyWith(fontSize: 18),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: homiziText(context, 'Find your next ')),
-                      TextSpan(
-                        text: homiziText(context, 'tenant'),
-                        style: const TextStyle(
-                          fontStyle: FontStyle.italic,
-                          color: Color(0xFFD63E12),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 14, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: onListing,
+                  child: SizedBox(
+                    height: 46,
+                    child: Row(
+                      children: [
+                        const HzArt('step_areas', size: 40),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                homiziText(
+                                  context,
+                                  ownerHeroLabel(listing),
+                                ).toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.84,
+                                  color: Color(0xFFCC3015),
+                                ),
+                              ),
+                              Text(
+                                homiziText(context, ownerHeroLine(listing)),
+                                key: const Key('owner-home-hero-line'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Hz.display.copyWith(
+                                  fontSize: listing == null ? 13 : 16,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0,
+                                  color: listing == null ? Hz.muted : Hz.ink,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 26,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                    color: HomiziColors.ink,
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  homiziText(context, line),
-                  key: const Key('owner-home-hero-line'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    height: 1.35,
-                    color: HomiziColors.inkSoft,
-                  ),
-                ),
-              ],
+              ),
+              ?listingAction,
+            ],
+          ),
+        ),
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+          height: 1,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0x1A172033), Color(0x00172033)],
             ),
           ),
-          const SizedBox(width: 8),
-          Image.asset(
-            'assets/images/choice/role_owner.webp',
-            width: 112,
-            height: 112,
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
-            errorBuilder: (context, error, stack) =>
-                const SizedBox(width: 112, height: 112),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

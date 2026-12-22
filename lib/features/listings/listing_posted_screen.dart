@@ -13,6 +13,9 @@ import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/rent_cost_breakdown.dart';
 import 'package:homizi/features/publish/unverified_badge.dart';
 import 'package:homizi/features/publish/verify_later_nudge.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 /// End of the listing flow. One back control. Does not claim a server publish
 /// unless [serverPublished] is true.
@@ -36,18 +39,33 @@ class ListingPostedScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       key: const Key('listing-posted'),
-      backgroundColor: HomiziColors.soft,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Listing saved')),
+        title: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: '${homiziText(context, 'Listing')} ',
+                style: Hz.serifName.copyWith(fontSize: 24),
+              ),
+              TextSpan(
+                text: homiziText(context, serverPublished ? 'live' : 'saved'),
+                style: Hz.serif.copyWith(fontSize: 24),
+              ),
+            ],
+          ),
+        ),
       ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
@@ -69,10 +87,11 @@ class ListingPostedScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Icon(
-                Icons.check_circle,
-                size: 48,
-                color: HomiziColors.success,
+              Center(
+                child: HzArt(
+                  serverPublished ? 'scene_verified' : 'step_rules',
+                  size: 96,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -82,9 +101,7 @@ class ListingPostedScreen extends StatelessWidget {
                       ? 'Your listing is live and appears in search.'
                       : 'Saved as a draft. It is not live yet, so seekers cannot see it.',
                 ),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: HomiziColors.ink,
-                ),
+                style: Hz.display.copyWith(fontSize: 18, letterSpacing: 0),
               ),
               const SizedBox(height: 16),
               Text(
@@ -94,10 +111,7 @@ class ListingPostedScreen extends StatelessWidget {
                       ? 'Untitled home'
                       : draft.title.trim(),
                 ),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Hz.display.copyWith(fontSize: 24),
               ),
               const SizedBox(height: 6),
               Text(
@@ -152,8 +166,9 @@ class ListingPostedScreen extends StatelessWidget {
                 detailed: true,
               ),
               const SizedBox(height: 20),
-              FilledButton(
-                key: const Key('listing-find-seekers'),
+              HzCta(
+                buttonKey: const Key('listing-find-seekers'),
+                label: 'Find suitable seekers',
                 onPressed: () {
                   final id = draft.id;
                   final path = id == null || id.isEmpty
@@ -161,12 +176,11 @@ class ListingPostedScreen extends StatelessWidget {
                       : '${RoutePaths.seekers}?listing=$id';
                   context.push(path);
                 },
-                child: Text(homiziText(context, 'Find suitable seekers')),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton(
+              const SizedBox(height: 10),
+              HzCardButton(
+                label: 'Home',
                 onPressed: () => HomiziBackButton.leave(context),
-                child: Text(homiziText(context, 'Home')),
               ),
             ],
           ),

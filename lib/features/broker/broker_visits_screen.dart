@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
@@ -16,7 +15,9 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class _VisitRow {
   const _VisitRow({
@@ -141,51 +142,56 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return HandoffScaffold(
-      scaffoldKey: const Key('broker-visits-screen'),
-      bar: HandoffBar(title: 'Visits', onBack: () => handoffLeave(context)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
-          Text(
-            homiziText(
-              context,
-              'Seekers ask for a visit from the chat. Confirm a time here or agree one in the chat; the street address stays hidden until the visit is accepted.',
-            ),
-            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
+    return BrokerPage(
+      screenKey: const Key('broker-visits-screen'),
+      title: 'Your visits',
+      children: [
+        if (_loading) const LinearProgressIndicator(color: Hz.accent),
+        if (_error != null) ...[
+          HzEmptyLine(
+            _error!,
+            key: const Key('broker-visit-note'),
+            art: 'visit_yes',
+            title: 'Visits did not load',
           ),
-          const SizedBox(height: 20),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null) ...[
-            Text(
-              homiziText(context, _error!),
-              key: const Key('broker-visit-note'),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () => unawaited(_load()),
-              child: Text(homiziText(context, 'Try again')),
-            ),
-          ] else ...[
-            for (final row in _leads)
-              BrokerTapCard(
-                cardKey: Key('broker-visit-card-${row.id}'),
-                onTap: () => context.push(RoutePaths.brokerVisit(row.id)),
-                child: _VisitSummary(
-                  seeker: row.seeker,
-                  place: row.place,
-                  detail: row.detail,
-                  status: row.status,
-                ),
+          const SizedBox(height: 12),
+          HzCta(label: 'Try again', onPressed: () => unawaited(_load())),
+        ] else ...[
+          for (final row in _leads)
+            BrokerTapCard(
+              cardKey: Key('broker-visit-card-${row.id}'),
+              onTap: () => context.push(RoutePaths.brokerVisit(row.id)),
+              child: _VisitSummary(
+                seeker: row.seeker,
+                place: row.place,
+                detail: row.detail,
+                status: row.status,
               ),
-            if (!_loading && _leads.isEmpty)
-              Text(
-                homiziText(context, 'No visit requested yet.'),
-                key: const Key('broker-visits-empty'),
-              ),
-          ],
+            ),
+          if (!_loading && _leads.isEmpty)
+            HzEmptyPage(
+              key: const Key('broker-visits-empty'),
+              art: 'visit_yes',
+              badge: 'Requests show here',
+              title: 'No visits',
+              italic: 'yet',
+              body:
+                  'Seekers ask for a visit from the chat. Confirm a time here or agree one in the chat.',
+              steps: const [
+                ('scene_chat', 'Seeker asks', 'From the chat'),
+                ('visit_yes', 'Confirm a time', 'Here or in chat'),
+                ('scene_verified', 'Meet them', 'Verified seekers'),
+              ],
+              cta: 'Open leads',
+              onCta: () => context.push(RoutePaths.brokerLeads),
+            ),
         ],
-      ),
+        const SizedBox(height: 14),
+        const HzNote(
+          'The street address stays hidden until the visit is accepted.',
+          art: 'visit_yes',
+        ),
+      ],
     );
   }
 }
@@ -347,7 +353,7 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
     if (_loading) {
       return const Scaffold(
         key: Key('broker-visit-screen'),
-        backgroundColor: HomiziColors.soft,
+        backgroundColor: Colors.white,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -378,15 +384,20 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
           Text(homiziText(context, _error!)),
         ],
         const SizedBox(height: 20),
-        FilledButton(
-          key: const Key('broker-visit-confirm'),
-          onPressed: _busy ? null : () => unawaited(_confirm()),
-          child: Text(homiziText(context, 'Confirm visit')),
+        HzCta(
+          buttonKey: const Key('broker-visit-confirm'),
+          label: 'Confirm visit',
+          onPressed: () {
+            if (!_busy) {
+              unawaited(_confirm());
+            }
+          },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (row.personUserId.isNotEmpty)
-          OutlinedButton(
-            key: const Key('broker-visit-chat'),
+          HzCardButton(
+            buttonKey: const Key('broker-visit-chat'),
+            label: 'Open chat',
             onPressed: () => unawaited(
               openProfileChat(
                 context,
@@ -398,7 +409,6 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
                 offerVisits: true,
               ),
             ),
-            child: Text(homiziText(context, 'Open chat')),
           ),
       ],
     );
@@ -420,21 +430,39 @@ class _VisitSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, seeker),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 6),
-        Text(homiziText(context, place)),
-        const SizedBox(height: 4),
-        Text(homiziText(context, detail)),
-        const SizedBox(height: 4),
-        Text(
-          homiziText(context, status),
-          key: const Key('broker-visit-status'),
+        const HzArt('visit_yes', size: 52),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                homiziText(context, seeker),
+                style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
+              ),
+              Text(
+                homiziText(context, place),
+                style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+              ),
+              Text(
+                homiziText(context, detail),
+                style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, status),
+                key: const Key('broker-visit-status'),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Hz.accent,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
