@@ -38,8 +38,8 @@ void main() {
     expect(find.byKey(const Key('roommate-home-create-house')), findsOneWidget);
     expect(find.byKey(const Key('roommate-home-join-house')), findsOneWidget);
     expect(find.text('Build your HOMI house'), findsOneWidget);
-    expect(find.text('HOMI houses looking for you'), findsOneWidget);
-    expect(find.text('Open beds in Pune'), findsOneWidget);
+    expect(find.text('Houses looking for you'), findsOneWidget);
+    expect(find.text('No HOMI house yet'), findsOneWidget);
     expect(find.text('Kothrud 2 BHK'), findsOneWidget);
     expect(find.text('Roommates for you'), findsOneWidget);
     // Roommate things only: no flat categories or home search.
