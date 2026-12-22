@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/widgets/current_user_avatar.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
-/// Seeker demand, listings, and leads on the canvas broker home.
+/// Seeker demand, listings, and leads on the canvas partner desk.
 class PartnerDashboardScreen extends ConsumerWidget {
   const PartnerDashboardScreen({super.key});
 
@@ -17,6 +16,9 @@ class PartnerDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(personalizationProvider).city.trim();
     final place = city.isEmpty ? 'the cities you serve' : city;
+    final listings = ref.watch(ownerListingsProvider).asData?.value;
+    final live = listings?.where((row) => row.chip == 'live').length;
+    void listProperty() => context.push('${RoutePaths.postOwner}?broker=1');
     return Scaffold(
       key: const Key('partner-dashboard'),
       backgroundColor: Colors.white,
@@ -31,27 +33,22 @@ class PartnerDashboardScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const CurrentUserAvatar(),
+                    const HzArt('broker_agency', size: 48),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            homiziText(
-                              context,
-                              city.isEmpty ? 'Broker' : 'Broker · $city',
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${homiziText(context, 'Your')} ',
+                              style: Hz.display.copyWith(fontSize: 24),
                             ),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Hz.muted,
+                            TextSpan(
+                              text: homiziText(context, 'desk'),
+                              style: Hz.serif.copyWith(fontSize: 26),
                             ),
-                          ),
-                          Text(
-                            homiziText(context, 'Your partner desk'),
-                            style: Hz.display.copyWith(fontSize: 18),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     HzIconButton(
@@ -62,142 +59,280 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                  decoration: Hz.card(),
+                _DemandBanner(
+                  place: place,
+                  onTap: () => context.go(RoutePaths.seekers),
+                ),
+                const SizedBox(height: 22),
+                Text(
+                  homiziText(context, 'Your work'),
+                  style: Hz.display.copyWith(fontSize: 19),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _WorkTile(
+                        tileKey: const Key('broker-tile-listings'),
+                        value: live == null ? null : '$live',
+                        unit: 'live',
+                        title: 'My listings',
+                        detail: 'Homes you post for owners',
+                        art: 'home_flat',
+                        // Real rows with Edit, Pause and Delete.
+                        onTap: () => context.push(RoutePaths.brokerListings),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _WorkTile(
+                        tileKey: const Key('broker-tile-leads'),
+                        title: 'Leads',
+                        detail: 'People who ask about a home',
+                        art: 'visit_common',
+                        onTap: () => context.push(RoutePaths.brokerLeads),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _WorkTile(
+                        title: 'Seeker briefs',
+                        detail: 'Answer to win a deal',
+                        art: 'step_areas',
+                        onTap: () => context.push(RoutePaths.brokerBriefs),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _WorkTile(
+                        tileKey: const Key('partner-list-property'),
+                        value: '+',
+                        title: 'List a property',
+                        detail: 'Add a home you manage',
+                        art: 'step_photo',
+                        onTap: listProperty,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _WorkTile(
+                  title: 'Visits',
+                  detail: 'Visits seekers asked for',
+                  art: 'visit_yes',
+                  onTap: () => context.push(RoutePaths.brokerVisits),
+                ),
+                const SizedBox(height: 18),
+                Material(
+                  color: const Color(0xFFF8F3EF),
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    key: const Key('broker-home-create-profile'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => context.push(
+                      '${RoutePaths.registerPlan}?role=broker&after=profile',
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const HzArt('broker_individual', size: 48),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  homiziText(context, 'Edit partner details'),
+                                  style: Hz.display.copyWith(
+                                    fontSize: 15,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                                Text(
+                                  homiziText(
+                                    context,
+                                    'Firm, areas and documents',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: Hz.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, color: Hz.muted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DemandBanner extends StatelessWidget {
+  const _DemandBanner({required this.place, required this.onTap});
+
+  final String place;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('broker-tile-briefs'),
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFE85A26), Color(0xFFD63E12), Color(0xFFB8350D)],
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33D63E12),
+                blurRadius: 24,
+                offset: Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
+            child: Row(
+              children: [
+                Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        homiziText(context, 'Your pipeline'),
-                        style: Hz.display.copyWith(
-                          fontSize: 17,
-                          letterSpacing: 0,
+                        homiziText(context, 'Seeker demand'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: Colors.white,
                         ),
                       ),
-                      HzDeskStops(
-                        selected: -1,
-                        stops: [
-                          HzDeskStop(
-                            art: 'visit_common',
-                            label: 'Leads',
-                            key: const Key('broker-tile-leads'),
-                            onTap: () => context.push(RoutePaths.brokerLeads),
-                          ),
-                          HzDeskStop(
-                            art: 'scene_chat',
-                            label: 'Chats',
-                            onTap: () => context.go(RoutePaths.chats),
-                          ),
-                          HzDeskStop(
-                            art: 'visit_yes',
-                            label: 'Visits',
-                            onTap: () => context.push(RoutePaths.brokerVisits),
-                          ),
-                          HzDeskStop(
-                            art: 'home_flat',
-                            label: 'Listings',
-                            key: const Key('broker-tile-listings'),
-                            // Real rows with Edit, Pause and Delete.
-                            onTap: () =>
-                                context.push(RoutePaths.brokerListings),
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        homiziText(
+                          context,
+                          'Tenant and flatmate briefs you can answer in $place.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                          color: Colors.white,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                HzDeskStops(
-                  selected: -1,
-                  stops: [
-                    HzDeskStop(
-                      art: 'home_flat',
-                      label: 'Add listing',
-                      key: const Key('partner-list-property'),
-                      onTap: () =>
-                          context.push('${RoutePaths.postOwner}?broker=1'),
-                    ),
-                    HzDeskStop(
-                      art: 'who_couple',
-                      label: 'Seekers',
-                      onTap: () => context.go(RoutePaths.seekers),
-                    ),
-                    HzDeskStop(
-                      art: 'step_areas',
-                      label: 'Briefs',
-                      onTap: () => context.push(RoutePaths.brokerBriefs),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  decoration: Hz.card(),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      key: const Key('broker-tile-briefs'),
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => context.go(RoutePaths.seekers),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            const HzArt('live_any', size: 64),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    homiziText(context, 'Seeker demand'),
-                                    style: Hz.display.copyWith(
-                                      fontSize: 17,
-                                      letterSpacing: 0,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    homiziText(
-                                      context,
-                                      'Tenant and flatmate briefs you can answer in $place.',
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: Hz.muted,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ],
+                const HzArt('live_any', size: 110),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkTile extends StatelessWidget {
+  const _WorkTile({
+    required this.title,
+    required this.detail,
+    required this.art,
+    required this.onTap,
+    this.value,
+    this.unit,
+    this.tileKey,
+  });
+
+  final String title;
+  final String detail;
+  final String art;
+  final VoidCallback onTap;
+  final String? value;
+  final String? unit;
+  final Key? tileKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: Hz.card(radius: 18),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: tileKey,
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (value != null)
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: value,
+                                style: Hz.display.copyWith(
+                                  fontSize: 22,
+                                  color: value == '+' ? Hz.accent : Hz.ink,
+                                ),
                               ),
-                            ),
-                            const Icon(Icons.chevron_right, color: Hz.accent),
-                          ],
+                              if (unit != null)
+                                TextSpan(
+                                  text: ' ${homiziText(context, unit!)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Hz.muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      Text(
+                        homiziText(context, title),
+                        style: Hz.display.copyWith(
+                          fontSize: 15,
+                          letterSpacing: 0,
                         ),
                       ),
-                    ),
+                      Text(
+                        homiziText(context, detail),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Hz.muted,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 18),
-                HzCta(
-                  label: 'List a property',
-                  onPressed: () =>
-                      context.push('${RoutePaths.postOwner}?broker=1'),
-                ),
-                const SizedBox(height: 6),
-                TextButton(
-                  key: const Key('broker-home-create-profile'),
-                  onPressed: () => context.push(
-                    '${RoutePaths.registerPlan}?role=broker&after=profile',
-                  ),
-                  child: Text(
-                    homiziText(context, 'Edit partner details'),
-                    style: const TextStyle(
-                      color: Hz.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                HzArt(art, size: 56),
               ],
             ),
           ),
