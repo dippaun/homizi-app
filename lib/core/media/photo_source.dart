@@ -38,40 +38,38 @@ const demoMediaOrigin = 'https://homizi.netlify.app/demo_media';
 
 String demoMediaUrl(String fileName) => '$demoMediaOrigin/$fileName';
 
-/// Public avatar files must stay on the object URL.
+/// The one URL every stored photo (avatar, profile photo, listing photo) is
+/// drawn from: the plain storage object.
 ///
-/// The image-render endpoint 404s when transformations are off. The portrait
-/// then paints initials even though the file is in the avatars bucket.
-String avatarObjectUrl(String ref) {
-  const render = '/storage/v1/render/image/public/avatars/';
-  const object = '/storage/v1/object/public/avatars/';
-  if (ref.contains(render)) {
-    return ref.replaceFirst(render, object);
-  }
-  return ref;
-}
-
-/// Card-sized URL for a Supabase public object. Signed URLs are left alone:
-/// their token is bound to the object path, so a render rewrite would 403.
-/// Other hosts (Netlify demo frames) stay as-is and are decoded down with
-/// one cache dimension at the image widget.
-///
-/// Only `width` is sent, with `resize=contain`. A width plus a height, or
-/// `resize=fill`, would squash the photo into that box.
-String listingThumbnailUrl(String ref) {
+/// Supabase image transformations are not enabled on this project, so any
+/// `/storage/v1/render/image/...` address answers 403 and the photo paints
+/// blank. A render address (public or signed) is turned back into the object
+/// address, and the transform query (`width`, `height`, `quality`, `resize`,
+/// `format`) is dropped. Every other part of the URL, such as a signed
+/// `token` or a `v` cache stamp, is kept. Resizing happens on the device with
+/// one cache dimension (`cacheWidth`) at the image widget.
+String storageImageUrl(String ref) {
   final trimmed = ref.trim();
-  const marker = '/storage/v1/object/public/';
-  final index = trimmed.indexOf(marker);
-  if (index < 0 || trimmed.contains('token=')) {
+  const render = '/storage/v1/render/image/';
+  const object = '/storage/v1/object/';
+  if (!trimmed.contains(render)) {
     return trimmed;
   }
-  final rewritten = trimmed.replaceFirst(
-    marker,
-    '/storage/v1/render/image/public/',
-  );
-  final join = rewritten.contains('?') ? '&' : '?';
-  return '$rewritten${join}width=1080&quality=85&resize=contain';
+  final rewritten = trimmed.replaceFirst(render, object);
+  final query = rewritten.indexOf('?');
+  if (query < 0) {
+    return rewritten;
+  }
+  final base = rewritten.substring(0, query);
+  final kept = [
+    for (final part in rewritten.substring(query + 1).split('&'))
+      if (part.isNotEmpty && !_transformKeys.contains(part.split('=').first))
+        part,
+  ];
+  return kept.isEmpty ? base : '$base?${kept.join('&')}';
 }
+
+const _transformKeys = {'width', 'height', 'quality', 'resize', 'format'};
 
 const demoPhotoFiles = <String>[
   'living_01.webp',
@@ -193,7 +191,7 @@ String? photoRefForDisplay(String? ref) {
     return 'assets/avatars/$file';
   }
   if (photoKind(value) == PhotoKind.network) {
-    return value;
+    return storageImageUrl(value);
   }
   return null;
 }

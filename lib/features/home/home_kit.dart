@@ -722,6 +722,9 @@ class _TopPicks extends ConsumerWidget {
   }
 }
 
+/// The unfilled part of the best-match box. White on it is about 8:1.
+const matchBoxDry = Color(0xFF8A2A0B);
+
 /// The canvas `.apq` box: the best match filled with red water.
 class _MatchBox extends StatelessWidget {
   const _MatchBox({required this.score});
@@ -737,8 +740,10 @@ class _MatchBox extends StatelessWidget {
         width: 52,
         height: 42,
         clipBehavior: Clip.antiAlias,
+        // Dark brick under the red water: white text stays above 4.5:1
+        // (WCAG AA) on both, at any score.
         decoration: BoxDecoration(
-          color: const Color(0xFFFFE6DB),
+          color: matchBoxDry,
           borderRadius: BorderRadius.circular(13),
           boxShadow: const [
             BoxShadow(

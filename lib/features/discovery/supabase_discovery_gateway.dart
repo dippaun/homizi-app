@@ -845,31 +845,18 @@ class SupabaseDiscoveryGateway implements DiscoveryGateway {
     }
   }
 
-  /// Resized card frame. Falls back to the full object if transforms are off.
+  /// The full object, signed. No transform: image transformations are off
+  /// on this project and a signed render URL answers 403. Cards resize on
+  /// the device with cacheWidth.
   Future<(String, String)?> _signOnePhoto(String path) async {
     try {
       final url = await _client.storage
           .from('listing-photos')
-          .createSignedUrl(
-            path,
-            60 * 60,
-            transform: const TransformOptions(
-              width: 1080,
-              height: 810,
-              quality: 85,
-            ),
-          );
+          .createSignedUrl(path, 60 * 60);
       return (path, url);
     } catch (_) {
-      try {
-        final url = await _client.storage
-            .from('listing-photos')
-            .createSignedUrl(path, 60 * 60);
-        return (path, url);
-      } catch (_) {
-        _missingPhotos.add(path);
-        return null;
-      }
+      _missingPhotos.add(path);
+      return null;
     }
   }
 
