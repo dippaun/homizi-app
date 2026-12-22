@@ -193,7 +193,7 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
                       padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
                       child: Row(
                         children: [
-                          const HzArt('db_loud', size: 44),
+                          const HzArt('db_loud'),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(

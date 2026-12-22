@@ -704,7 +704,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     ),
                     child: Row(
                       children: [
-                        const HzArt('scene_verified', size: 44),
+                        const HzArt('scene_verified'),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(

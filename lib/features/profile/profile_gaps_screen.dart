@@ -232,7 +232,7 @@ class _GapRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            HzArt(art, size: 44),
+            HzArt(art),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

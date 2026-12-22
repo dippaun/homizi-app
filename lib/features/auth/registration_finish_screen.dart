@@ -521,7 +521,7 @@ extension on _RegistrationFinishScreenState {
         const SizedBox(height: 14),
         HzSignupButton(
           buttonKey: const Key('registration-priorities-yes'),
-          label: 'Yes, set my priorities',
+          label: 'Set my priorities first',
           onPressed: () => _home(target: RoutePaths.priorities),
         ),
         const SizedBox(height: 12),
@@ -542,7 +542,7 @@ extension on _RegistrationFinishScreenState {
                 children: [
                   Flexible(
                     child: Text(
-                      homiziText(context, 'Not now, show my matches'),
+                      homiziText(context, 'See homes without accurate HOMI matching'),
                       style: const TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 15,
