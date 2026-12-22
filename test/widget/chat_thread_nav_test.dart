@@ -97,13 +97,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(_barLabels(tester), [
-      'Home',
-      'Search',
-      'Chats',
-      'Priorities',
-      'Profile',
-    ]);
+    expect(_barLabels(tester), ['Home', 'Search', 'Chats', 'Profile']);
   });
 
   testWidgets('a seeker on a /chats/<id> thread sees Home, Chats, Likes', (

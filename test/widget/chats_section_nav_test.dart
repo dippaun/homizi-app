@@ -61,12 +61,6 @@ void main() {
     );
     await _settle(tester);
 
-    expect(_barLabels(tester), [
-      'Home',
-      'Search',
-      'Chats',
-      'Priorities',
-      'Profile',
-    ]);
+    expect(_barLabels(tester), ['Home', 'Search', 'Chats', 'Profile']);
   });
 }

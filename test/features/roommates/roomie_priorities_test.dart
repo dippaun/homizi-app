@@ -246,17 +246,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    // Since #193 (541161e) Search is the swipe deck, and Priorities is a
-    // tab on the seeker bar beside it instead of a button in the list.
+    // Search is the swipe deck. The canvas bar has no Priorities tab;
+    // Priorities opens from Profile > My home needs.
     final router = GoRouter.of(
       tester.element(find.byKey(const Key('search-deck-screen'))),
     );
     expect(router.state.uri.path, RoutePaths.explore);
-    final prioritiesTab = find.descendant(
-      of: find.byType(GlassyNavigationBar),
-      matching: find.text('Priorities'),
+    expect(
+      find.descendant(
+        of: find.byType(GlassyNavigationBar),
+        matching: find.text('Priorities'),
+      ),
+      findsNothing,
     );
-    expect(prioritiesTab, findsOneWidget);
     // The swipe card reads its match from the shared badge, with no saved
     // answers it does not claim a strong match.
     await tester.tap(find.byKey(const Key('search-mode-swipe')));
@@ -265,7 +267,7 @@ void main() {
     expect(find.byKey(const Key('match-badge-percent')), findsWidgets);
     expect(find.text('Most of your saved preferences match'), findsNothing);
 
-    await tester.tap(prioritiesTab);
+    router.go(RoutePaths.priorities);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(router.state.uri.path, RoutePaths.priorities);
