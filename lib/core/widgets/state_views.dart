@@ -138,31 +138,24 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The canvas empty page: a picture with no box behind it, a large title,
+    // a muted line and the gradient main button.
     return Center(
       key: const Key('empty-state'),
       child: _SettleIn(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (HomiziMotionHooks.emptyIllustration case final hook?)
                 hook(context),
-              Container(
+              SizedBox(
                 key: const Key('empty-state-panel'),
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: const RadialGradient(
-                    center: Alignment(0, -0.2),
-                    radius: 1.1,
-                    colors: [Color(0xFFFFE3D6), Color(0xFFFFF6F1)],
-                  ),
-                ),
                 child: Center(child: _picture(context)),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 26),
               _EmptyTitle(text: homiziText(context, title)),
               const SizedBox(height: 8),
               Text(
@@ -171,10 +164,10 @@ class EmptyState extends StatelessWidget {
                 style: _bodyStyle,
               ),
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 22),
+                const SizedBox(height: 26),
                 SizedBox(
                   width: double.infinity,
-                  height: 52,
+                  height: 54,
                   child: DecoratedBox(
                     decoration: _ctaFill,
                     child: FilledButton(
@@ -198,15 +191,15 @@ class EmptyState extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             child: Image.asset(
               'assets/photos/living_04.webp',
-              height: 180,
-              width: 260,
+              height: 170,
+              width: 240,
               fit: BoxFit.cover,
             ),
           )
         : const _FloatingPicture(
             asset: 'assets/images/category/flats.webp',
             width: 190,
-            height: 160,
+            height: 170,
           );
     final name = animation;
     if (name == null) {
@@ -215,8 +208,8 @@ class EmptyState extends StatelessWidget {
     return HomiziAnimation(
       name,
       repeat: true,
-      width: 200,
-      height: 200,
+      width: 190,
+      height: 190,
       fallback: picture,
     );
   }
@@ -242,52 +235,64 @@ class ErrorState extends StatelessWidget {
         detail: 'This step is saved on this device.',
       );
     }
+    // The canvas error card: a white floating card with the chat picture,
+    // a title whose last word is italic orange, a line and "Try again".
     return Center(
       key: const Key('error-state'),
       child: _SettleIn(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: HomiziColors.field,
-                  shape: BoxShape.circle,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+            decoration: const BoxDecoration(
+              color: HomiziColors.white,
+              borderRadius: BorderRadius.all(Radius.circular(26)),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x2E172033),
+                  blurRadius: 50,
+                  offset: Offset(0, 24),
                 ),
-                child: const Icon(
-                  Icons.cloud_off_outlined,
-                  size: 30,
-                  color: HomiziColors.ink,
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/images/choice/scene_chat.webp',
+                  width: 130,
+                  height: 108,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) =>
+                      const SizedBox(width: 130, height: 108),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                homiziText(context, title),
-                textAlign: TextAlign.center,
-                style: _titleStyle.copyWith(fontSize: 21),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                homiziText(context, message),
-                textAlign: TextAlign.center,
-                style: _bodyStyle,
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton.icon(
-                  key: const Key('retry-button'),
-                  style: _mainButton,
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded, size: 20),
-                  label: Text(homiziText(context, 'Try again')),
+                const SizedBox(height: 14),
+                _ErrorTitle(text: homiziText(context, title)),
+                const SizedBox(height: 8),
+                Text(
+                  homiziText(context, message),
+                  textAlign: TextAlign.center,
+                  style: _bodyStyle.copyWith(fontSize: 14.5),
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: DecoratedBox(
+                    decoration: _ctaFill,
+                    child: FilledButton.icon(
+                      key: const Key('retry-button'),
+                      style: _ctaButton,
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.undo_rounded, size: 19),
+                      label: Text(homiziText(context, 'Try again')),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -316,8 +321,46 @@ final _mainButton = FilledButton.styleFrom(
   textStyle: const TextStyle(
     fontFamily: 'PlusJakartaSans',
     fontWeight: FontWeight.w700,
-    fontSize: 16,
+    fontSize: 17,
   ),
+);
+
+/// An error card's title. Its last word is Fraunces italic orange, as in the
+/// design ("You're *offline*").
+class _ErrorTitle extends StatelessWidget {
+  const _ErrorTitle({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _titleStyle.copyWith(fontSize: 21);
+    final match = RegExp(r'^(.*\s)(\S+?)([.!]?)$').firstMatch(text);
+    if (match == null) {
+      return Text(text, textAlign: TextAlign.center, style: style);
+    }
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: match.group(1)),
+          TextSpan(text: match.group(2), style: _serifWord),
+          TextSpan(text: match.group(3)),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      style: style,
+    );
+  }
+}
+
+/// Fraunces italic in the accent colour (the canvas `.sf`).
+const _serifWord = TextStyle(
+  fontFamily: 'Fraunces',
+  fontStyle: FontStyle.italic,
+  fontWeight: FontWeight.w600,
+  fontVariations: [FontVariation('wght', 600)],
+  letterSpacing: -0.3,
+  color: Color(0xFFD63E12),
 );
 
 /// The HOMIZI orange gradient behind an empty state's button.
@@ -356,13 +399,7 @@ class _EmptyTitle extends StatelessWidget {
       TextSpan(
         children: [
           TextSpan(text: match.group(1)),
-          TextSpan(
-            text: match.group(2),
-            style: const TextStyle(
-              fontStyle: FontStyle.italic,
-              color: HomiziColors.primary,
-            ),
-          ),
+          TextSpan(text: match.group(2), style: _serifWord),
           TextSpan(text: match.group(3)),
         ],
       ),
