@@ -252,7 +252,15 @@ class _Hero extends StatelessWidget {
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-          const Align(alignment: Alignment.topLeft, child: HomiziBackButton()),
+          Align(
+            alignment: Alignment.topLeft,
+            child: Tooltip(
+              message: homiziText(context, 'Back'),
+              child: HzBackButton(
+                onPressed: () => HomiziBackButton.leave(context),
+              ),
+            ),
+          ),
           Positioned(
             left: 0,
             right: 150,
