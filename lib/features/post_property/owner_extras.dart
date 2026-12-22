@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/auth/otp/indian_phone_field.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 
 class OwnerDocs {
   const OwnerDocs({this.pan = '', this.aadhaar = '', this.ownership = ''});
@@ -152,12 +155,7 @@ class _OwnerContactFieldsState extends ConsumerState<OwnerContactFields> {
       children: [
         Text(
           homiziText(context, 'Basic Info'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-          ),
+          style: Hz.display.copyWith(fontSize: 27),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -245,81 +243,144 @@ class _PostChannelOtpState extends ConsumerState<PostChannelOtp> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Verify contact'),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
+        const HzFormLabel('Verify contact', trailing: 'Optional'),
         Text(
           homiziText(
             context,
             'Send a code to confirm this mobile or email. You can publish without it.',
           ),
-          style: const TextStyle(color: HomiziColors.inkSoft, height: 1.3),
+          style: const TextStyle(color: Hz.muted, fontSize: 13, height: 1.35),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('post-send-mobile-otp'),
-            onPressed: () => unawaited(_send(true)),
-            icon: Icon(
-              contact.mobileVerified ? Icons.verified : Icons.sms_outlined,
-              color: contact.mobileVerified
-                  ? HomiziColors.success
-                  : HomiziColors.logoOrange,
-            ),
-            label: Text(
-              homiziText(
-                context,
-                contact.mobileVerified
-                    ? 'Mobile verified'
-                    : 'Send code to mobile',
-              ),
-              style: TextStyle(
-                color: contact.mobileVerified
-                    ? HomiziColors.success
-                    : HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+        const SizedBox(height: 12),
+        _ChannelRow(
+          buttonKey: const Key('post-send-mobile-otp'),
+          art: 'scene_chat',
+          title: 'Mobile',
+          value: contact.mobile.trim(),
+          done: contact.mobileVerified,
+          label: contact.mobileVerified
+              ? 'Mobile verified'
+              : 'Send code to mobile',
+          onTap: () => unawaited(_send(true)),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('post-send-email-otp'),
-            onPressed: () => unawaited(_send(false)),
-            icon: Icon(
-              contact.emailVerified ? Icons.verified : Icons.sms_outlined,
-              color: contact.emailVerified
-                  ? HomiziColors.success
-                  : HomiziColors.logoOrange,
-            ),
-            label: Text(
-              homiziText(
-                context,
-                contact.emailVerified
-                    ? 'Email code sent'
-                    : 'Send code to email',
-              ),
-              style: TextStyle(
-                color: contact.emailVerified
-                    ? HomiziColors.success
-                    : HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+        const SizedBox(height: 10),
+        _ChannelRow(
+          buttonKey: const Key('post-send-email-otp'),
+          art: 'scene_verified',
+          title: 'Email',
+          value: contact.email.trim(),
+          done: contact.emailVerified,
+          label: contact.emailVerified
+              ? 'Email code sent'
+              : 'Send code to email',
+          onTap: () => unawaited(_send(false)),
         ),
-        if (_note != null)
+        if (_note != null) ...[
+          const SizedBox(height: 8),
           Text(
             homiziText(context, _note!),
-            style: const TextStyle(color: HomiziColors.error),
+            style: const TextStyle(color: Hz.danger, fontSize: 13),
           ),
+        ],
       ],
+    );
+  }
+}
+
+/// One contact to confirm, as a canvas card: art, the channel and its value,
+/// and a pill that sends the code (green once done).
+class _ChannelRow extends StatelessWidget {
+  const _ChannelRow({
+    required this.buttonKey,
+    required this.art,
+    required this.title,
+    required this.value,
+    required this.done,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Key buttonKey;
+  final String art;
+  final String title;
+  final String value;
+  final bool done;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF16794A);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Hz.line),
+      ),
+      child: Row(
+        children: [
+          HzArt(art, size: 40),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, title),
+                  style: Hz.display.copyWith(fontSize: 14.5),
+                ),
+                if (value.isNotEmpty)
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Material(
+              color: done ? const Color(0xFFE6F4EC) : Hz.wash,
+              borderRadius: BorderRadius.circular(99),
+              child: InkWell(
+                key: buttonKey,
+                borderRadius: BorderRadius.circular(99),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        done ? Icons.verified : Icons.sms_outlined,
+                        size: 15,
+                        color: done ? green : Hz.accent,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          homiziText(context, label),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: done ? green : Hz.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -337,28 +398,19 @@ class OwnerVerifyPanel extends ConsumerWidget {
       children: [
         Text(
           homiziText(context, 'Verification'),
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          homiziText(
-            context,
-            'No ID or ownership document is needed. Tap Publish listing to go live.',
-          ),
-          style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          style: Hz.display.copyWith(fontSize: 27),
         ),
         const SizedBox(height: 12),
+        const HzNote(
+          'No ID or ownership document is needed. Tap Publish listing to go live.',
+        ),
+        const SizedBox(height: 16),
         const PostChannelOtp(),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          key: const Key('post-verify-later'),
+        const SizedBox(height: 18),
+        HzOutlineButton(
+          buttonKey: const Key('post-verify-later'),
+          label: 'Save as draft',
           onPressed: onVerifyLater,
-          child: Text(homiziText(context, 'Save as draft')),
         ),
       ],
     );
