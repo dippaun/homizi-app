@@ -72,11 +72,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('listing-back')), findsOneWidget);
       expect(find.byTooltip('Back'), findsOneWidget);
-      expect(
-        find.byKey(const Key('listing-verified-property')),
-        findsOneWidget,
-      );
-      expect(find.text('Verified Property'), findsOneWidget);
       expect(find.text('1/6'), findsOneWidget);
       expect(find.text('Living room photo'), findsWidgets);
       expect(find.text('Sunlit 2BHK in Koramangala'), findsOneWidget);
@@ -103,19 +98,11 @@ void main() {
       expect(find.text('Verified Host'), findsOneWidget);
       expect(find.byKey(const Key('listing-view-profile')), findsOneWidget);
       expect(find.text('HOMIZI AI brief'), findsOneWidget);
-      expect(find.byKey(const Key('listing-skip')), findsOneWidget);
+      expect(find.byKey(const Key('listing-skip')), findsNothing);
       expect(find.byKey(const Key('listing-save')), findsOneWidget);
       expect(find.byKey(const Key('interested-button')), findsOneWidget);
-      expect(find.byKey(const Key('listing-book-visit')), findsNothing);
-      expect(find.text('Book a visit'), findsNothing);
-      expect(find.text("I'm Interested"), findsWidgets);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('interested-button')),
-          matching: find.byIcon(Icons.arrow_forward),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Book a visit'), findsOneWidget);
+      expect(find.text('Message'), findsOneWidget);
       expect(find.byIcon(Icons.flag_outlined), findsNothing);
       expect(find.text('Listing'), findsNothing);
       expect(
@@ -149,10 +136,11 @@ void main() {
   testWidgets('the detail stays inside a narrow phone width', (tester) async {
     await _pump(tester, 'lst_koramangala', const Size(360, 800));
     expect(tester.takeException(), isNull);
-    expect(find.text("I'm Interested"), findsWidgets);
+    expect(find.text('Book a visit'), findsOneWidget);
+    expect(find.text('Message'), findsWidgets);
   });
 
-  testWidgets('save, skip, and interested use the discovery actions', (
+  testWidgets('the menu saves and skips; the heart sends the interest', (
     tester,
   ) async {
     await _pump(
@@ -162,37 +150,77 @@ void main() {
       verified: true,
     );
 
-    await tester.tap(find.byKey(const Key('listing-save')));
+    await tester.tap(find.byKey(const Key('listing-more')));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('listing-save-list')));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Saved on this device.'), findsOneWidget);
-    expect(find.byIcon(Icons.bookmark), findsWidgets);
     ScaffoldMessenger.of(
-      tester.element(find.byKey(const Key('listing-skip'))),
+      tester.element(find.byKey(const Key('listing-save'))),
     ).hideCurrentSnackBar();
     await tester.pump();
 
+    await tester.tap(find.byKey(const Key('listing-more')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('listing-skip')));
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(
       find.text('Pass kept on this device. An existing match stays in place.'),
       findsOneWidget,
     );
     ScaffoldMessenger.of(
-      tester.element(find.byKey(const Key('interested-button'))),
+      tester.element(find.byKey(const Key('listing-save'))),
     ).hideCurrentSnackBar();
     await tester.pump();
 
-    await tester.tap(find.byKey(const Key('interested-button')));
+    // The heart is the old "I'm Interested": the same like.
+    await tester.tap(find.byKey(const Key('listing-save')));
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     // The page stays open and confirms the interest on the bar.
     expect(find.byKey(const Key('interest-note')), findsOneWidget);
-    expect(find.text('Interest sent'), findsWidgets);
+    expect(find.textContaining('Interest sent'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('listing-save')),
+        matching: find.byIcon(Icons.favorite_rounded),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('+91'), findsNothing);
     expect(find.textContaining('@'), findsNothing);
+  });
+
+  testWidgets('Book a visit before a match sends the interest first', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      'lst_koramangala',
+      const Size(800, 900),
+      verified: true,
+    );
+
+    await tester.tap(find.byKey(const Key('interested-button')));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      find.text('Interest sent, you can book once the owner accepts.'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('listing-save')),
+        matching: find.byIcon(Icons.favorite_rounded),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(

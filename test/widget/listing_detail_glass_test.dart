@@ -40,16 +40,31 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.byType(GlassSurface), findsWidgets);
-    // Save is on the photo; the bar keeps a Skip text button.
+    // Canvas header: back, compare, share and the heart on the photo,
+    // with the price pill and a story bar.
+    expect(find.byKey(const Key('listing-back')), findsOneWidget);
+    expect(find.byKey(const Key('listing-more')), findsOneWidget);
+    expect(find.byKey(const Key('listing-share')), findsOneWidget);
     expect(find.byKey(const Key('listing-save')), findsOneWidget);
+    expect(find.byKey(const Key('listing-photo-price')), findsOneWidget);
+    expect(find.byKey(const Key('listing-story-bar')), findsOneWidget);
+    // Canvas bar: Message and Book a visit. Skip moved into the menu.
+    expect(find.byKey(const Key('listing-action-bar')), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const Key('listing-skip')),
-        matching: find.text('Skip'),
+        of: find.byKey(const Key('listing-action-bar')),
+        matching: find.text('Message'),
       ),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('interested-button')),
+        matching: find.text('Book a visit'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('listing-skip')), findsNothing);
   });
 
   testWidgets('the glass sheet keeps the title and price readable', (

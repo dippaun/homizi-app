@@ -5,30 +5,55 @@ import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/listings/domain/photo_caption.dart';
-import 'package:homizi/ui/kit/homizi_page_dots.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_final_listbar.dart';
 
-/// Tall full-bleed hero with glass controls, and the full-screen gallery.
+/// The canvas listing photo: a story bar on top, back on the left and
+/// compare, share and the heart on the right; the room and count on the
+/// bottom left, the price on the bottom right, and the white sheet lip.
 class ListingDetailGallery extends StatefulWidget {
   const ListingDetailGallery({
     required this.assets,
     required this.labels,
     required this.heroTag,
-    required this.verified,
     required this.saved,
     required this.onSave,
     required this.onShare,
     required this.onReport,
+    this.liked = false,
+    this.onHeart,
+    this.showHeart = true,
+    this.onSkip,
+    this.price,
     super.key,
   });
 
   final List<String> assets;
   final List<String> labels;
   final String heroTag;
-  final bool verified;
+
+  /// Kept in the person's saved list.
   final bool saved;
+
+  /// Adds or removes the home from the saved list (in the menu).
   final VoidCallback? onSave;
   final VoidCallback onShare;
   final VoidCallback onReport;
+
+  /// The interest is on the server: the heart is filled.
+  final bool liked;
+
+  /// The heart: sends the interest ("I'm interested").
+  final VoidCallback? onHeart;
+
+  /// The owner's own home has no heart.
+  final bool showHeart;
+
+  /// Passes on the home (in the menu). Null hides the item.
+  final VoidCallback? onSkip;
+
+  /// The monthly rent, already formatted. Null hides the price pill.
+  final String? price;
 
   @override
   State<ListingDetailGallery> createState() => _ListingDetailGalleryState();
@@ -85,9 +110,10 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
   Widget build(BuildContext context) {
     final photos = _photos;
     final height = MediaQuery.sizeOf(context).height;
-    final heroHeight = (height * 0.42).clamp(280, 400).toDouble();
+    final heroHeight = (height * 0.46).clamp(300, 420).toDouble();
     final route = ModalRoute.of(context);
     final current = route == null || route.isCurrent;
+    final price = (widget.price ?? '').trim();
     final hero = SizedBox(
       height: heroHeight,
       width: double.infinity,
@@ -112,55 +138,112 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
                 },
               ),
             ),
+          // Canvas shade: dark at the top and bottom so the glass reads.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x80172033),
+                    Color(0x00172033),
+                    Color(0x00172033),
+                    Color(0x8C172033),
+                  ],
+                  stops: [0, 0.26, 0.62, 1],
+                ),
+              ),
+            ),
+          ),
           Positioned(
-            left: 12,
-            right: 12,
+            left: 16,
+            right: 16,
             top: 0,
             child: SafeArea(
               bottom: false,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [_overlay(context)],
-              ),
-            ),
-          ),
-          if (photos.length > 1)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 20,
-              child: IgnorePointer(
-                child: Center(
-                  child: HomiziPageDots(count: photos.length, index: _index),
-                ),
-              ),
-            ),
-          Positioned(
-            left: 16,
-            right: 96,
-            bottom: 46,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.verified) ...[
-                  const _VerifiedPropertyBadge(),
-                  const SizedBox(height: 8),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 12),
+                  if (photos.length > 1)
+                    IgnorePointer(
+                      child: HzStorySegments(
+                        key: const Key('listing-story-bar'),
+                        count: photos.length,
+                        index: _index,
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 3),
+                  const SizedBox(height: 9),
+                  _overlay(context),
                 ],
-                if (photos.isNotEmpty)
-                  _GlassPillText(
-                    key: Key('listing-gallery-caption-$_index'),
-                    text: homiziText(context, _labelAt(_index)),
-                  ),
-              ],
+              ),
             ),
           ),
           if (photos.isNotEmpty)
             Positioned(
-              right: 16,
-              bottom: 46,
-              child: _Counter(index: _index, total: photos.length),
+              left: 16,
+              right: price.isEmpty ? 16 : 150,
+              bottom: 44,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: HzGlassPill(
+                  key: const Key('listing-photo-counter'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          homiziText(context, _labelAt(_index)),
+                          key: Key('listing-gallery-caption-$_index'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _pillText,
+                        ),
+                      ),
+                      const Text(' · ', style: _pillText),
+                      Text('${_index + 1}/${photos.length}', style: _pillText),
+                    ],
+                  ),
+                ),
+              ),
             ),
+          if (price.isNotEmpty)
+            Positioned(
+              right: 16,
+              bottom: 40,
+              child: HzPhotoPrice(
+                key: const Key('listing-photo-price'),
+                price: price,
+              ),
+            ),
+          // The white sheet starts over the photo, as on the canvas.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -1,
+            child: IgnorePointer(
+              child: Container(
+                height: 27,
+                alignment: Alignment.bottomCenter,
+                padding: const EdgeInsets.only(bottom: 13),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Hz.line,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -177,37 +260,48 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
 
   Widget _overlay(BuildContext context) {
     return SizedBox(
-      height: 44,
-      child: Stack(
-        alignment: Alignment.center,
+      height: 42,
+      child: Row(
         children: [
-          Row(
-            children: [
-              const _RoundBack(),
-              const Spacer(),
-              _RoundIconButton(
-                key: const Key('listing-save'),
-                tooltip: widget.saved ? 'Remove save' : 'Save',
-                icon: widget.saved ? Icons.bookmark : Icons.bookmark_border,
-                color: HomiziColors.logoOrange,
-                onPressed: widget.onSave,
-              ),
-              const SizedBox(width: 8),
-              _RoundIconButton(
-                key: const Key('listing-share'),
-                tooltip: 'Share',
-                icon: Icons.share_outlined,
-                onPressed: widget.onShare,
-              ),
-              const SizedBox(width: 8),
-              _ReportMenu(onReport: widget.onReport),
-            ],
+          const _RoundBack(),
+          const Spacer(),
+          _MoreMenu(
+            saved: widget.saved,
+            onSave: widget.onSave,
+            onSkip: widget.onSkip,
+            onReport: widget.onReport,
           ),
+          const SizedBox(width: 8),
+          HzGlassButton(
+            key: const Key('listing-share'),
+            tooltip: 'Share',
+            icon: Icons.ios_share_rounded,
+            onPressed: widget.onShare,
+          ),
+          if (widget.showHeart) ...[
+            const SizedBox(width: 8),
+            HzGlassButton(
+              key: const Key('listing-save'),
+              tooltip: widget.liked ? 'Interest sent' : "I'm interested",
+              icon: widget.liked
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              iconSize: 19,
+              iconColor: widget.liked ? Hz.orange : Colors.white,
+              onPressed: widget.liked ? null : widget.onHeart,
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+const _pillText = TextStyle(
+  color: Colors.white,
+  fontSize: 12,
+  fontWeight: FontWeight.w700,
+);
 
 class _RoundBack extends StatelessWidget {
   const _RoundBack();
@@ -221,10 +315,11 @@ class _RoundBack extends StatelessWidget {
     if (route != null && !route.isCurrent) {
       return const SizedBox.shrink();
     }
-    return _RoundIconButton(
+    return HzGlassButton(
       key: const Key('listing-back'),
       tooltip: 'Back',
-      icon: Icons.arrow_back,
+      icon: Icons.chevron_left_rounded,
+      iconSize: 26,
       onPressed: () => HomiziBackButton.leave(context),
     );
   }
@@ -235,125 +330,84 @@ class _RoundIconButton extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     required this.onPressed,
-    this.color = HomiziColors.ink,
-    super.key,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return GlassIconButton(
       icon: icon,
       label: homiziText(context, tooltip),
-      color: color,
       onPressed: onPressed,
     );
   }
 }
 
-class _ReportMenu extends StatelessWidget {
-  const _ReportMenu({required this.onReport});
+/// The canvas compare-and-filter round. The app has no compare page, so
+/// it holds the home's other actions: save to the list, skip and report.
+class _MoreMenu extends StatelessWidget {
+  const _MoreMenu({
+    required this.saved,
+    required this.onSave,
+    required this.onSkip,
+    required this.onReport,
+  });
 
+  final bool saved;
+  final VoidCallback? onSave;
+  final VoidCallback? onSkip;
   final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.glassStrong,
-      shape: const CircleBorder(
-        side: BorderSide(color: HomiziColors.glassEdge),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: PopupMenuButton<String>(
-        key: const Key('listing-more'),
-        tooltip: homiziText(context, 'More'),
-        padding: EdgeInsets.zero,
-        color: HomiziColors.white,
-        onSelected: (value) {
-          if (value == 'report') {
+    const itemStyle = TextStyle(color: HomiziColors.ink);
+    return PopupMenuButton<String>(
+      key: const Key('listing-more'),
+      tooltip: homiziText(context, 'More'),
+      padding: EdgeInsets.zero,
+      color: HomiziColors.white,
+      onSelected: (value) {
+        switch (value) {
+          case 'save':
+            onSave?.call();
+          case 'skip':
+            onSkip?.call();
+          case 'report':
             onReport();
-          }
-        },
-        itemBuilder: (context) => [
+        }
+      },
+      itemBuilder: (context) => [
+        if (onSave != null)
           PopupMenuItem<String>(
-            value: 'report',
+            value: 'save',
             child: Text(
-              homiziText(context, 'Report'),
-              key: const Key('listing-report'),
-              style: const TextStyle(color: HomiziColors.ink),
+              homiziText(context, saved ? 'Remove from saved' : 'Save'),
+              key: const Key('listing-save-list'),
+              style: itemStyle,
             ),
           ),
-        ],
-        child: const SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(Icons.more_horiz, color: HomiziColors.ink, size: 22),
-        ),
-      ),
-    );
-  }
-}
-
-class _VerifiedPropertyBadge extends StatelessWidget {
-  const _VerifiedPropertyBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('listing-verified-property'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: HomiziColors.glassStrong,
-        border: Border.all(color: HomiziColors.glassEdge),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.verified, size: 16, color: HomiziColors.success),
-          const SizedBox(width: 6),
-          Text(
-            homiziText(context, 'Verified Property'),
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
+        if (onSkip != null)
+          PopupMenuItem<String>(
+            value: 'skip',
+            child: Text(
+              homiziText(context, 'Skip'),
+              key: const Key('listing-skip'),
+              style: itemStyle,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Counter extends StatelessWidget {
-  const _Counter({required this.index, required this.total});
-
-  final int index;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('listing-photo-counter'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: HomiziColors.glassStrong,
-        border: Border.all(color: HomiziColors.glassEdge),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        '${index + 1}/$total',
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w800,
-          fontSize: 13,
+        PopupMenuItem<String>(
+          value: 'report',
+          child: Text(
+            homiziText(context, 'Report'),
+            key: const Key('listing-report'),
+            style: itemStyle,
+          ),
         ),
-      ),
+      ],
+      child: const HzGlassCircle(icon: Icons.tune_rounded),
     );
   }
 }
@@ -462,34 +516,6 @@ class _ListingPhotoGalleryPageState extends State<ListingPhotoGalleryPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _GlassPillText extends StatelessWidget {
-  const _GlassPillText({required this.text, super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: HomiziColors.glassStrong,
-        border: Border.all(color: HomiziColors.glassEdge),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
       ),
     );
   }
