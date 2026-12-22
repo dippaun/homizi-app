@@ -221,11 +221,7 @@ class _VisitBookingScreenState extends State<VisitBookingScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  const _Step(
-                    number: '02',
-                    title: 'Time',
-                    trailing: 'Up to 3',
-                  ),
+                  const _Step(number: '02', title: 'Time', trailing: 'Up to 3'),
                   const SizedBox(height: 12),
                   HzSegments(
                     labels: [
@@ -466,10 +462,7 @@ class _Ticket extends StatelessWidget {
                   style: Hz.label.copyWith(color: Hz.accent),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  day,
-                  style: Hz.display.copyWith(fontSize: 17),
-                ),
+                Text(day, style: Hz.display.copyWith(fontSize: 17)),
                 const SizedBox(height: 2),
                 Text(
                   times.isEmpty
@@ -509,9 +502,7 @@ class VisitDoneScreen extends StatelessWidget {
     final name = this.name?.trim() ?? '';
     final title = this.title?.trim() ?? '';
     final first = slots.isEmpty ? null : slots.first;
-    final more = slots.length > 1
-        ? ' +${slots.length - 1}'
-        : '';
+    final more = slots.length > 1 ? ' +${slots.length - 1}' : '';
     return Scaffold(
       key: const Key('visit-done-screen'),
       backgroundColor: Colors.white,
@@ -522,9 +513,7 @@ class VisitDoneScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                HzBackButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
+                HzBackButton(onPressed: () => Navigator.of(context).maybePop()),
                 const Spacer(),
                 Container(
                   height: 32,

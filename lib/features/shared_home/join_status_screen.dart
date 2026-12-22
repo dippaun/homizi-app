@@ -444,10 +444,7 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
                     ? home.occupancy.livingLine
                     : '${home.occupancy.livingLine} (${home.occupancy.housemates.first.displayName})',
               ),
-              HzInfo(
-                label: 'Vacant rooms',
-                value: home.occupancy.vacantLine,
-              ),
+              HzInfo(label: 'Vacant rooms', value: home.occupancy.vacantLine),
               HzInfo(
                 label: 'Total capacity',
                 value: home.occupancy.capacityLine,
@@ -563,10 +560,7 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
     return HzBox(
       child: Column(
         children: [
-          HzInfo(
-            label: 'Home',
-            value: request.homeTag,
-          ),
+          HzInfo(label: 'Home', value: request.homeTag),
           HzInfo(
             label: 'Joining as',
             value: request.mode == JoinMode.group
