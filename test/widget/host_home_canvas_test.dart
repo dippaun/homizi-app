@@ -120,10 +120,7 @@ void main() {
       hostCanvasHome(HomiziRole.host, pgOwner: false),
       isA<OwnerDashboardScreen>(),
     );
-    expect(
-      hostCanvasHome(HomiziRole.host, pgOwner: true),
-      isA<PgOwnerHome>(),
-    );
+    expect(hostCanvasHome(HomiziRole.host, pgOwner: true), isA<PgOwnerHome>());
     expect(
       hostCanvasHome(HomiziRole.broker, pgOwner: false),
       isA<PartnerDashboardScreen>(),
