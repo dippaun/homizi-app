@@ -24,6 +24,8 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -200,130 +202,147 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       for (final notice in notices)
         if (!isToday(notice.createdAt)) notice,
     ];
-    return HandoffScaffold(
-      bar: HandoffBar(
-        title: homiziText(context, 'Notifications'),
-        onBack: () => handoffLeave(context),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (unread)
-              TextButton(
-                key: const Key('mark-all-read'),
-                onPressed: () => unawaited(
-                  _apply(
-                    () => ref.read(notificationGatewayProvider).markAllRead(),
-                  ),
-                ),
-                child: Text(homiziText(context, 'Mark all read')),
-              ),
-            TextButton(
-              onPressed: () => context.push(RoutePaths.settings),
-              child: Text(homiziText(context, 'Settings')),
-            ),
-          ],
-        ),
-      ),
-      body: ColoredBox(
-        color: HomiziColors.soft,
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    // The canvas empty page has no filters and no small print.
+    final quiet =
+        !_loading &&
+        empty &&
+        _error == null &&
+        _filter == NoticeCategory.all;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
         child: HomiziFrame(
-          child: HomiziRefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 12, 6),
+                child: Row(
                   children: [
-                    for (final category in const [
-                      NoticeCategory.all,
-                      NoticeCategory.matches,
-                      NoticeCategory.visits,
-                      NoticeCategory.listings,
-                    ])
-                      HandoffPill(
-                        label: category == NoticeCategory.listings
-                            ? 'Homes'
-                            : categoryLabel(category),
-                        tone: _filter == category
-                            ? HandoffTone.ink
-                            : HandoffTone.neutral,
-                        onTap: () => setState(() => _filter = category),
+                    HzBackButton(onPressed: () => handoffLeave(context)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        homiziText(context, 'Notifications'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.display.copyWith(fontSize: 20),
                       ),
+                    ),
+                    if (unread)
+                      TextButton(
+                        key: const Key('mark-all-read'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Hz.ink,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () => unawaited(
+                          _apply(
+                            () => ref
+                                .read(notificationGatewayProvider)
+                                .markAllRead(),
+                          ),
+                        ),
+                        child: Text(
+                          homiziText(context, 'Mark all read'),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: homiziText(context, 'Notification settings'),
+                      onPressed: () => context.push(RoutePaths.settings),
+                      icon: const Icon(Icons.tune_rounded, color: Hz.ink),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  homiziText(context, InboxCopy.safety),
-                  key: const Key('inbox-safety'),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  ErrorState(
-                    key: const Key('inbox-error'),
-                    title: 'Inbox unavailable',
-                    message: _error!,
-                    onRetry: () => unawaited(_load()),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                if (_loading)
-                  const LoadingState(message: 'Loading notifications…')
-                else if (empty && _error == null)
-                  const EmptyState(
-                    key: Key('inbox-empty'),
-                    title: 'No notifications yet',
-                    message: InboxCopy.empty,
-                  )
-                else
-                  Column(
-                    key: const Key('notification-list'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+              ),
+              Expanded(
+                child: HomiziRefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(bottom: 110 + bottom),
                     children: [
-                      // Real inbox notices come first, today's and earlier
-                      // ones, so an invite or a visit update is never buried
-                      // under the "For you" tiles, which come last.
-                      if (today.isNotEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 8),
-                          child: Text('TODAY', style: handoffLabel),
-                        ),
-                      for (final notice in today)
-                        Dismissible(
-                          key: ValueKey(notice.id),
-                          direction: DismissDirection.endToStart,
-                          onDismissed: (_) => unawaited(
-                            _apply(
-                              () => ref
-                                  .read(notificationGatewayProvider)
-                                  .dismiss(notice.id),
-                            ),
-                          ),
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            color: HomiziColors.mist,
-                            padding: const EdgeInsets.only(right: 16),
-                            child: const Icon(Icons.delete_outline),
-                          ),
-                          child: _NoticeTile(
-                            notice: notice,
-                            onMarkRead: () => unawaited(
-                              _apply(
-                                () => ref
-                                    .read(notificationGatewayProvider)
-                                    .markRead(notice.id),
+                      if (!quiet)
+                        SizedBox(
+                          height: 44,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                          children: [
+                            for (final category in const [
+                              NoticeCategory.all,
+                              NoticeCategory.matches,
+                              NoticeCategory.visits,
+                              NoticeCategory.listings,
+                            ]) ...[
+                              HzChip(
+                                label: category == NoticeCategory.listings
+                                    ? 'Homes'
+                                    : categoryLabel(category),
+                                selected: _filter == category,
+                                onTap: () => setState(() => _filter = category),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: ErrorState(
+                            key: const Key('inbox-error'),
+                            title: 'Inbox unavailable',
+                            message: _error!,
+                            onRetry: () => unawaited(_load()),
                           ),
                         ),
-                      if (earlier.isNotEmpty) ...[
+                      ],
+                      const SizedBox(height: 8),
+                      if (_loading)
                         const Padding(
-                          padding: EdgeInsets.only(top: 8, bottom: 8),
-                          child: Text('EARLIER', style: handoffLabel),
-                        ),
-                        for (final notice in earlier)
+                          padding: EdgeInsets.only(top: 80),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (empty && _error == null)
+                        Padding(
+                          key: const Key('inbox-empty'),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: HzEmptyPage(
+                            art: 'step_rules',
+                            badge: "You're all caught up",
+                            title: 'No alerts',
+                            italic: 'yet',
+                            body:
+                                'Replies, visit updates, price drops and new matches show up here.',
+                            steps: const [
+                              ('scene_chat', 'Replies', 'From owners'),
+                              ('visit_common', 'Visits', 'Confirmations'),
+                              ('glass_2bhk', 'New homes', 'That fit you'),
+                            ],
+                            cta: 'Back to Home',
+                            onCta: () => context.go(RoutePaths.home),
+                            footnote: 'Choose what you hear about in Settings',
+                          ),
+                        )
+                      else
+                        Column(
+                          key: const Key('notification-list'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Real inbox notices come first, today's and
+                            // earlier ones, so an invite or a visit update is
+                            // never buried under the "For you" tiles.
+                            if (today.isNotEmpty) const _Section('TODAY'),
+                            for (final notice in today)
                           Dismissible(
                             key: ValueKey(notice.id),
                             direction: DismissDirection.endToStart,
@@ -336,9 +355,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             ),
                             background: Container(
                               alignment: Alignment.centerRight,
-                              color: HomiziColors.mist,
-                              padding: const EdgeInsets.only(right: 16),
-                              child: const Icon(Icons.delete_outline),
+                              color: Hz.dangerWash,
+                              padding: const EdgeInsets.only(right: 20),
+                              child: const Icon(
+                                Icons.delete_outline,
+                                color: Hz.danger,
+                              ),
                             ),
                             child: _NoticeTile(
                               notice: notice,
@@ -351,30 +373,88 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               ),
                             ),
                           ),
-                      ],
-                      if (live.isNotEmpty) ...[
-                        Padding(
-                          padding: EdgeInsets.only(
-                            top: today.isEmpty && earlier.isEmpty ? 0 : 8,
-                            bottom: 8,
+                            if (earlier.isNotEmpty) ...[
+                              const _Section('EARLIER'),
+                              for (final notice in earlier)
+                          Dismissible(
+                            key: ValueKey(notice.id),
+                            direction: DismissDirection.endToStart,
+                            onDismissed: (_) => unawaited(
+                              _apply(
+                                () => ref
+                                    .read(notificationGatewayProvider)
+                                    .dismiss(notice.id),
+                              ),
+                            ),
+                            background: Container(
+                              alignment: Alignment.centerRight,
+                              color: Hz.dangerWash,
+                              padding: const EdgeInsets.only(right: 20),
+                              child: const Icon(
+                                Icons.delete_outline,
+                                color: Hz.danger,
+                              ),
+                            ),
+                            child: _NoticeTile(
+                              notice: notice,
+                              onMarkRead: () => unawaited(
+                                _apply(
+                                  () => ref
+                                      .read(notificationGatewayProvider)
+                                      .markRead(notice.id),
+                                ),
+                              ),
+                            ),
                           ),
-                          child: const Text('FOR YOU', style: handoffLabel),
+                            ],
+                            if (live.isNotEmpty) ...[
+                              const _Section('FOR YOU'),
+                              for (final item in live)
+                                _LiveTile(
+                                  notice: item,
+                                  onDismiss: () => setState(() {
+                                    _hiddenLive.add(item.id);
+                                  }),
+                                ),
+                            ],
+                          ],
                         ),
-                        for (final item in live)
-                          _LiveTile(
-                            notice: item,
-                            onDismiss: () => setState(() {
-                              _hiddenLive.add(item.id);
-                            }),
+                      if (!quiet)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                          child: Text(
+                            homiziText(context, InboxCopy.safety),
+                          key: const Key('inbox-safety'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: Hz.muted,
                           ),
-                      ],
+                        ),
+                      ),
                     ],
                   ),
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+      child: Text(homiziText(context, text), style: Hz.label),
     );
   }
 }
@@ -397,14 +477,10 @@ class _LiveTile extends StatelessWidget {
     return FadeUp(
       child: Container(
         key: Key('live-notice-${notice.id}'),
-        margin: const EdgeInsets.only(bottom: 6),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF8F4),
-          borderRadius: BorderRadius.circular(16),
-        ),
+        color: Colors.white,
         // One row: the HOMIZI picture, title over the detail, Dismiss.
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -413,11 +489,11 @@ class _LiveTile extends StatelessWidget {
                 image: true,
                 child: Image.asset(
                   art,
-                  width: 52,
-                  height: 52,
+                  width: 48,
+                  height: 48,
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) => const SizedBox(width: 52),
+                  errorBuilder: (_, _, _) => const SizedBox(width: 48),
                 ),
               ),
               const SizedBox(width: 12),
@@ -428,10 +504,9 @@ class _LiveTile extends StatelessWidget {
                     Text(
                       homiziText(context, notice.title),
                       style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: HomiziColors.ink,
+                        color: Hz.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -558,15 +633,11 @@ class _NoticeTile extends ConsumerWidget {
     final propertyId = notice.propertyId;
     return FadeUp(
       delay: const Duration(milliseconds: 60),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        decoration: BoxDecoration(
-          // Unread notices sit on a warm wash, like the design.
-          color: notice.unread ? const Color(0xFFFFF8F4) : HomiziColors.clear,
-          borderRadius: BorderRadius.circular(16),
-        ),
+      child: ColoredBox(
+        // Unread notices sit on a warm wash, edge to edge, like the design.
+        color: notice.unread ? Hz.wash : Colors.white,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -578,8 +649,8 @@ class _NoticeTile extends ConsumerWidget {
                     image: true,
                     child: Image.asset(
                       _noticeArt(notice.type),
-                      width: 52,
-                      height: 52,
+                      width: 48,
+                      height: 48,
                       fit: BoxFit.contain,
                       excludeFromSemantics: true,
                       errorBuilder: (_, _, _) => Icon(
@@ -598,12 +669,12 @@ class _NoticeTile extends ConsumerWidget {
                           homiziText(context, noticeSentence(notice.type)),
                           key: Key('notice-sentence-${notice.id}'),
                           style: TextStyle(
-                            fontSize: 14,
-                            height: 1.35,
-                            color: HomiziColors.ink,
+                            fontSize: 14.5,
+                            height: 1.4,
+                            color: Hz.ink,
                             fontWeight: notice.unread
                                 ? FontWeight.w700
-                                : FontWeight.w500,
+                                : FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -643,7 +714,7 @@ class _NoticeTile extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 18),
                     child: Container(
                       width: 8,
                       height: 8,
@@ -658,7 +729,7 @@ class _NoticeTile extends ConsumerWidget {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.only(left: 64, top: 4, bottom: 6),
+                padding: const EdgeInsets.only(left: 60, top: 2, bottom: 8),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 4,
