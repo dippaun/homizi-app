@@ -363,7 +363,6 @@ class _PosterAddressStepState extends ConsumerState<PosterAddressStep> {
         const SizedBox(height: 10),
         const HzNote(
           'Private: never shown on your public listing or profile',
-          art: 'scene_verified',
           key: Key('poster-flat-private'),
         ),
         if (widget.rooms) ...[
