@@ -15,6 +15,7 @@ import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
@@ -289,17 +290,11 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
         ),
         if (owner) ...[
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('homi-edit-beds'),
-                  onPressed: () => setState(() => _editing = !_editing),
-                  icon: Icon(_editing ? Icons.check : Icons.bed_outlined),
-                  label: Text(_editing ? 'Done' : 'Add or remove beds'),
-                ),
-              ),
-            ],
+          HzOutlineButton(
+            buttonKey: const Key('homi-edit-beds'),
+            icon: _editing ? Icons.check_rounded : Icons.bed_outlined,
+            label: _editing ? 'Done' : 'Add or remove beds',
+            onPressed: () => setState(() => _editing = !_editing),
           ),
         ],
         if (house.joinCode != null) ...[
@@ -312,25 +307,54 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
           const SizedBox(height: 12),
           DecoratedBox(
             decoration: Hz.card(),
-            child: SwitchListTile(
-              key: const Key('homi-listed'),
-              value: house.listed,
-              activeThumbColor: HomiziColors.primary,
-              title: const Text('Show to people looking for a room'),
-              subtitle: Text(
-                house.listed
-                    ? 'People in your city who fit your flatmate preferences see the plan, the faces and the open beds. Never the code.'
-                    : 'Hidden for now. Turn on to show your open beds to people in your city. They never see the code.',
-              ),
-              onChanged: _busy
-                  ? null
-                  : (on) => unawaited(
-                      _run(
-                        () => ref
-                            .read(homiHouseRepositoryProvider)
-                            .setListed(house.id, on),
-                      ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const HzArt('glass_flatmates'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Show to people looking for a room',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: Hz.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          house.listed
+                              ? 'People in your city who fit your flatmate preferences see the plan, the faces and the open beds. Never the code.'
+                              : 'Hidden for now. Turn on to show your open beds to people in your city. They never see the code.',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Hz.muted,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  HzSwitch(
+                    key: const Key('homi-listed'),
+                    value: house.listed,
+                    onChanged: _busy
+                        ? null
+                        : (on) => unawaited(
+                            _run(
+                              () => ref
+                                  .read(homiHouseRepositoryProvider)
+                                  .setListed(house.id, on),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -690,52 +714,51 @@ class _BedSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (who != null && !mine)
-            FilledButton(
-              key: const Key('homi-bed-profile'),
+            HzMainButton(
+              buttonKey: const Key('homi-bed-profile'),
+              label: 'View ${who.firstName}\'s profile',
               onPressed: () => Navigator.of(context).pop('profile'),
-              child: Text('View ${who.firstName}\'s profile'),
             ),
           if (mine)
-            OutlinedButton(
-              key: const Key('homi-bed-leave'),
+            HzOutlineButton(
+              buttonKey: const Key('homi-bed-leave'),
+              label: 'Leave this bed',
               onPressed: () => Navigator.of(context).pop('leave_bed'),
-              child: const Text('Leave this bed'),
             ),
           if (canInvite && invite == null) ...[
-            FilledButton.icon(
-              key: const Key('homi-bed-invite'),
+            HzMainButton(
+              buttonKey: const Key('homi-bed-invite'),
+              label: 'Add a roommate to this bed',
               onPressed: () => Navigator.of(context).pop('invite'),
-              icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Add a roommate to this bed'),
             ),
             const SizedBox(height: 8),
           ],
           if (canInvite && invite != null) ...[
-            OutlinedButton(
-              key: const Key('homi-bed-cancel-invite'),
+            HzOutlineButton(
+              buttonKey: const Key('homi-bed-cancel-invite'),
+              label: 'Take back ${invite!.firstName}\'s invite',
               onPressed: () => Navigator.of(context).pop('cancel_invite'),
-              child: Text('Take back ${invite!.firstName}\'s invite'),
             ),
             const SizedBox(height: 8),
           ],
           if (canTake)
-            OutlinedButton(
-              key: const Key('homi-bed-take'),
+            HzOutlineButton(
+              buttonKey: const Key('homi-bed-take'),
+              label: 'This is my bed',
               onPressed: () => Navigator.of(context).pop('take'),
-              child: const Text('This is my bed'),
             ),
           if (who == null && !canTake && !canRemove && !canInvite)
-            FilledButton(
-              key: const Key('homi-bed-ask'),
+            HzMainButton(
+              buttonKey: const Key('homi-bed-ask'),
+              label: 'Ask for this bed',
               onPressed: () => Navigator.of(context).pop('ask'),
-              child: const Text('Ask for this bed'),
             ),
           if (canRemove) ...[
             const SizedBox(height: 8),
-            OutlinedButton(
-              key: const Key('homi-bed-remove'),
+            HzOutlineButton(
+              buttonKey: const Key('homi-bed-remove'),
+              label: 'Remove this bed',
               onPressed: () => Navigator.of(context).pop('remove'),
-              child: const Text('Remove this bed'),
             ),
           ],
         ],
