@@ -6,6 +6,9 @@ on:
   push:
     branches: [claude/demo-web-shots]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,8 +23,12 @@ jobs:
       - run: |
           echo '{"APP_ENV":"dev","DEMO_SKIP_LOGIN":"true","DEMO_LOGIN":"true"}' > /tmp/demo.json
           flutter build web --release --base-href /homizi-demo/ --dart-define-from-file=/tmp/demo.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: demo-web
-          path: build/web
-          retention-days: 3
+      - name: Save the build on a throwaway branch
+        run: |
+          cd build/web
+          git init -q -b demo-web-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Sample-data web build"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" demo-web-build
