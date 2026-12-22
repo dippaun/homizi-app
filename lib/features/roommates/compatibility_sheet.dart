@@ -60,7 +60,8 @@ class RoommateBreakdownSheet extends StatelessWidget {
                   Row(
                     children: [
                       HzRing(
-                        photo: savedPersonPhoto(photoRef: seeker.photoRef) ?? '',
+                        photo:
+                            savedPersonPhoto(photoRef: seeker.photoRef) ?? '',
                         name: seeker.name,
                         size: 48,
                       ),
@@ -87,7 +88,10 @@ class RoommateBreakdownSheet extends StatelessWidget {
                               style: Hz.display.copyWith(fontSize: 20),
                             ),
                             Text(
-                              homiziText(context, 'How you would live together'),
+                              homiziText(
+                                context,
+                                'How you would live together',
+                              ),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: Hz.muted,
