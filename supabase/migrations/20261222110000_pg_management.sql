@@ -76,6 +76,7 @@ create table if not exists public.pg_issues (
   updated_at timestamptz not null default now()
 );
 create index if not exists pg_issues_property_idx on public.pg_issues (property_id, status);
+create index if not exists pg_issues_raised_by_idx on public.pg_issues (raised_by);
 
 -- updated_at on every change.
 do $$
