@@ -27,7 +27,6 @@ import 'package:homizi/ui/design/hz_batch2.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
-
 class PartnerFlowScreen extends ConsumerStatefulWidget {
   const PartnerFlowScreen({super.key});
 

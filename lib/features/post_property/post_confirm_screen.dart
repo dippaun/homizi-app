@@ -309,7 +309,10 @@ class PartnerSuccessScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    homiziText(context, 'You can start preparing listings now.'),
+                    homiziText(
+                      context,
+                      'You can start preparing listings now.',
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontFamily: 'Inter',
