@@ -104,7 +104,9 @@ ListingPg? parseListingPg(String? raw) {
 
   String text0(Object? value) => value is String ? value.trim() : '';
   int? count(Object? value, int max) {
-    final parsed = value is num ? value.toInt() : int.tryParse('${value ?? ''}');
+    final parsed = value is num
+        ? value.toInt()
+        : int.tryParse('${value ?? ''}');
     return parsed != null && parsed > 0 && parsed <= max ? parsed : null;
   }
 
