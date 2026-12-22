@@ -581,7 +581,9 @@ bool amenityInBuilding(String label) {
 /// The canvas picture for an amenity name.
 String amenityArt(String label) {
   final key = label.toLowerCase();
-  if (key.contains('wi-fi') || key.contains('wifi') || key.contains('internet')) {
+  if (key.contains('wi-fi') ||
+      key.contains('wifi') ||
+      key.contains('internet')) {
     return 'am_wifi';
   }
   if (key == 'ac' || key.contains('air')) {
