@@ -222,7 +222,7 @@ class _FactorTile extends StatelessWidget {
                       child: Text(
                         homiziText(context, factor.label),
                         maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
