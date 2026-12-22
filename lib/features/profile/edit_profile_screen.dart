@@ -26,6 +26,8 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Instagram-style editor for the signed-in profile.
@@ -398,277 +400,326 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final fullName = _fullName;
     final birth = _birthLabel();
     final gender = wizardGenderLabel(_gender);
-    return HandoffScaffold(
-      scaffoldKey: const Key('profile-edit-screen'),
-      bar: HandoffBar(
-        title: homiziText(context, 'Edit profile'),
-        onBack: () => Navigator.of(context).pop(),
-        backKey: const Key('profile-edit-cancel'),
-      ),
-      bottom: HandoffBottomBar(
-        child: HandoffCta(
-          buttonKey: const Key('profile-edit-done'),
-          label: homiziText(context, 'Save changes'),
-          onPressed: () => Navigator.of(context).pop(_result()),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
-          Row(
-            children: [
-              GestureDetector(
-                key: const Key('profile-edit-photo'),
-                onTap: _openViewer,
-                child: Hero(
-                  tag: editProfilePhotoHero,
-                  child: ClipOval(
-                    child: SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: ProfilePortrait(
-                        name: widget.name,
-                        bytes: _bytes,
-                        photoRef: _photoRef,
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      key: const Key('profile-edit-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+              child: Row(
+                children: [
+                  HzBackButton(
+                    key: const Key('profile-edit-cancel'),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: '${homiziText(context, 'Edit')} '),
+                          TextSpan(
+                            text: homiziText(context, 'profile'),
+                            style: Hz.serif.copyWith(fontSize: 23),
+                          ),
+                        ],
                       ),
+                      style: Hz.display.copyWith(fontSize: 21),
                     ),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextButton(
-                      key: const Key('profile-change-photo'),
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: HomiziColors.ink,
-                      ),
-                      onPressed: () => unawaited(_changePhoto()),
-                      child: Text(
-                        homiziText(context, 'Change photo'),
-                        style: handoffBody.copyWith(
-                          fontWeight: FontWeight.w700,
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                children: [
+                  _PhotoCard(
+                    name: widget.name,
+                    portrait: GestureDetector(
+                      key: const Key('profile-edit-photo'),
+                      onTap: _openViewer,
+                      child: Hero(
+                        tag: editProfilePhotoHero,
+                        child: ClipOval(
+                          child: SizedBox(
+                            width: 96,
+                            height: 96,
+                            child: ProfilePortrait(
+                              name: widget.name,
+                              bytes: _bytes,
+                              photoRef: _photoRef,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    Text(
-                      homiziText(
-                        context,
-                        'A clear face photo gets 2x more replies',
+                    onChange: () => unawaited(_changePhoto()),
+                  ),
+                  const SizedBox(height: 14),
+                  _Group(
+                    art: 'step_rules',
+                    plain: 'The',
+                    italic: 'basics',
+                    children: [
+                    _row(
+                      label: 'Name',
+                      value: _nickname,
+                      empty: 'Add your name',
+                      rowKey: const Key('profile-edit-name'),
+                      onTap: () => unawaited(
+                        _editText(
+                          title: 'Name',
+                          initial: _nickname,
+                          capitalization: TextCapitalization.words,
+                          apply: (value) => _nickname = value,
+                        ),
                       ),
-                      style: handoffLabel,
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _row(
-            label: 'Name',
-            value: _nickname,
-            empty: 'Add your name',
-            rowKey: const Key('profile-edit-name'),
-            onTap: () => unawaited(
-              _editText(
-                title: 'Name',
-                initial: _nickname,
-                capitalization: TextCapitalization.words,
-                apply: (value) => _nickname = value,
+                    if (engineShowsDetail(EngineDetail.surname)) ...[
+                      _row(
+                        label: 'Surname',
+                        value: _surname,
+                        empty: 'Add your surname',
+                        rowKey: const Key('profile-edit-surname'),
+                        onTap: () => unawaited(
+                          _editText(
+                            title: 'Surname',
+                            initial: _surname,
+                            capitalization: TextCapitalization.words,
+                            apply: (value) => _surname = value,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (engineShowsDetail(EngineDetail.surname)) ...[
+                      _row(
+                        label: 'Full name',
+                        value: fullName,
+                        empty: 'Full name stays private',
+                        caption: 'Stays private',
+                        rowKey: const Key('profile-edit-full-name'),
+                        onTap: () => unawaited(_editFullName()),
+                      ),
+                    ],
+                    _row(
+                      label: 'Date of birth',
+                      value: birth,
+                      empty: 'Add your date of birth',
+                      rowKey: const Key('profile-edit-dob'),
+                      onTap: () => unawaited(_editBirth()),
+                    ),
+                    _row(
+                      label: 'Gender',
+                      value: gender,
+                      empty: 'Add your gender',
+                      rowKey: const Key('profile-edit-gender'),
+                      onTap: () => unawaited(
+                        _editChoice(
+                          title: 'Gender',
+                          options: profileGenderOptions,
+                          selected: _gender,
+                          apply: (value) => _gender = value,
+                        ),
+                      ),
+                    ),
+                    ],
+                  ),
+                  _Group(
+                    art: 'job_working',
+                    plain: 'About',
+                    italic: 'you',
+                    children: [
+                    if (engineShowsDetail(EngineDetail.bio)) ...[
+                      _row(
+                        label: 'Bio',
+                        value: _about,
+                        empty: 'Add a bio',
+                        rowKey: const Key('profile-edit-about'),
+                        onTap: () => unawaited(
+                          _editText(
+                            title: 'Bio',
+                            initial: _about,
+                            maxLines: 5,
+                            fieldKey: const Key('profile-edit-about-field'),
+                            capitalization: TextCapitalization.sentences,
+                            apply: (value) => _about = value,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (engineShowsDetail(EngineDetail.occupation)) ...[
+                      _row(
+                        label: 'Occupation',
+                        value: _occupation ?? '',
+                        empty: 'Add your occupation',
+                        rowKey: const Key('profile-edit-occupation'),
+                        onTap: () => unawaited(_editOccupation()),
+                      ),
+                    ],
+                    if (engineShowsDetail(EngineDetail.company)) ...[
+                      _row(
+                        label: 'Company',
+                        value: _company,
+                        empty: 'Add your company',
+                        rowKey: const Key('profile-edit-company'),
+                        onTap: () => unawaited(
+                          _editText(
+                            title: 'Company',
+                            initial: _company,
+                            capitalization: TextCapitalization.words,
+                            apply: (value) {
+                              _company = value;
+                              unawaited(_saveOrganisation(value));
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                    ],
+                  ),
+                  _Group(
+                    art: 'step_areas',
+                    plain: 'Where you',
+                    italic: 'live',
+                    children: [
+                    _row(
+                      label: 'Current city',
+                      value: _city,
+                      empty: 'Add your city',
+                      rowKey: const Key('profile-edit-city-row'),
+                      onTap: () => unawaited(_editCity()),
+                    ),
+                    _row(
+                      label: 'Languages',
+                      value: _languages.join(', '),
+                      empty: 'Add languages',
+                      rowKey: const Key('profile-edit-languages'),
+                      onTap: () => unawaited(_editLanguages()),
+                    ),
+                    ],
+                  ),
+                  _Group(
+                    art: 'scene_chat',
+                    plain: 'How you',
+                    italic: 'live',
+                    children: [
+                    _choiceRow('Smoking', _smoking, profileSmokingOptions, (value) {
+                      _smoking = value;
+                    }),
+                    _choiceRow('Drinking', _drinking, profileDrinkingOptions, (value) {
+                      _drinking = value;
+                    }),
+                    _choiceRow('Food', _food, profileFoodOptions, (value) {
+                      _food = value;
+                    }),
+                    _choiceRow('Cooking', _cooking, profileCookingOptions, (value) {
+                      _cooking = value;
+                    }),
+                    if (engineShowsDetail(EngineDetail.cleaningStyle))
+                      _choiceRow('Cleaning', _cleaning, profileCleaningOptions, (value) {
+                        _cleaning = value;
+                      }),
+                    _choiceRow('Pets', _pets, profilePetOptions, (value) {
+                      _pets = value;
+                    }),
+                    _row(
+                      label: 'Tags',
+                      value: _tags.join(', '),
+                      empty: 'Add tags',
+                      rowKey: const Key('profile-edit-tags'),
+                      onTap: () => unawaited(_editTags()),
+                    ),
+                    _row(
+                      label: 'Documents',
+                      value: _documents.join(', '),
+                      empty: 'Add a document',
+                      rowKey: const Key('profile-edit-documents'),
+                      onTap: () => unawaited(_addDocument()),
+                    ),
+                    ],
+                  ),
+                  _Group(
+                    art: 'scene_verified',
+                    plain: 'Profile',
+                    italic: 'information',
+                    children: [
+                    _link(
+                      label: 'Preferences',
+                      value: 'Priorities',
+                      rowKey: const Key('profile-edit-preferences'),
+                      onTap: () => context.push(RoutePaths.priorities),
+                    ),
+                    _link(
+                      label: 'Verification',
+                      value: widget.verified ? 'Verified' : 'Get verified',
+                      rowKey: const Key('profile-edit-verification'),
+                      onTap: () => context.push(RoutePaths.verifyIdentity),
+                    ),
+                    _link(
+                      label: 'Contact options',
+                      value: 'Email, phone',
+                      rowKey: const Key('profile-edit-contact'),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) => const ProfileContactOptionsPage(),
+                          ),
+                        );
+                      },
+                    ),
+                    _link(
+                      label: 'Role',
+                      value: role,
+                      rowKey: const Key('profile-change-role'),
+                      onTap: () => context.push(RoutePaths.role),
+                    ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: Hz.wash,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        const HzArt('scene_verified', size: 44),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            homiziText(
+                              context,
+                              'Lock means private: never shown to others.',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: Hz.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          if (engineShowsDetail(EngineDetail.surname)) ...[
-            _row(
-              label: 'Surname',
-              value: _surname,
-              empty: 'Add your surname',
-              rowKey: const Key('profile-edit-surname'),
-              onTap: () => unawaited(
-                _editText(
-                  title: 'Surname',
-                  initial: _surname,
-                  capitalization: TextCapitalization.words,
-                  apply: (value) => _surname = value,
-                ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottom),
+              child: HzSignupButton(
+                buttonKey: const Key('profile-edit-done'),
+                label: 'Save changes',
+                onPressed: () => Navigator.of(context).pop(_result()),
               ),
             ),
           ],
-          if (engineShowsDetail(EngineDetail.surname)) ...[
-            _row(
-              label: 'Full name',
-              value: fullName,
-              empty: 'Full name stays private',
-              caption: 'Stays private',
-              rowKey: const Key('profile-edit-full-name'),
-              onTap: () => unawaited(_editFullName()),
-            ),
-          ],
-          if (engineShowsDetail(EngineDetail.bio)) ...[
-            _row(
-              label: 'Bio',
-              value: _about,
-              empty: 'Add a bio',
-              rowKey: const Key('profile-edit-about'),
-              onTap: () => unawaited(
-                _editText(
-                  title: 'Bio',
-                  initial: _about,
-                  maxLines: 5,
-                  fieldKey: const Key('profile-edit-about-field'),
-                  capitalization: TextCapitalization.sentences,
-                  apply: (value) => _about = value,
-                ),
-              ),
-            ),
-          ],
-          if (engineShowsDetail(EngineDetail.occupation)) ...[
-            _row(
-              label: 'Occupation',
-              value: _occupation ?? '',
-              empty: 'Add your occupation',
-              rowKey: const Key('profile-edit-occupation'),
-              onTap: () => unawaited(_editOccupation()),
-            ),
-          ],
-          if (engineShowsDetail(EngineDetail.company)) ...[
-            _row(
-              label: 'Company',
-              value: _company,
-              empty: 'Add your company',
-              rowKey: const Key('profile-edit-company'),
-              onTap: () => unawaited(
-                _editText(
-                  title: 'Company',
-                  initial: _company,
-                  capitalization: TextCapitalization.words,
-                  apply: (value) {
-                    _company = value;
-                    unawaited(_saveOrganisation(value));
-                  },
-                ),
-              ),
-            ),
-          ],
-          _row(
-            label: 'Date of birth',
-            value: birth,
-            empty: 'Add your date of birth',
-            rowKey: const Key('profile-edit-dob'),
-            onTap: () => unawaited(_editBirth()),
-          ),
-          _row(
-            label: 'Current city',
-            value: _city,
-            empty: 'Add your city',
-            rowKey: const Key('profile-edit-city-row'),
-            onTap: () => unawaited(_editCity()),
-          ),
-          _row(
-            label: 'Gender',
-            value: gender,
-            empty: 'Add your gender',
-            rowKey: const Key('profile-edit-gender'),
-            onTap: () => unawaited(
-              _editChoice(
-                title: 'Gender',
-                options: profileGenderOptions,
-                selected: _gender,
-                apply: (value) => _gender = value,
-              ),
-            ),
-          ),
-          _row(
-            label: 'Languages',
-            value: _languages.join(', '),
-            empty: 'Add languages',
-            rowKey: const Key('profile-edit-languages'),
-            onTap: () => unawaited(_editLanguages()),
-          ),
-          _choiceRow('Smoking', _smoking, profileSmokingOptions, (value) {
-            _smoking = value;
-          }),
-          _choiceRow('Drinking', _drinking, profileDrinkingOptions, (value) {
-            _drinking = value;
-          }),
-          _choiceRow('Food', _food, profileFoodOptions, (value) {
-            _food = value;
-          }),
-          _choiceRow('Cooking', _cooking, profileCookingOptions, (value) {
-            _cooking = value;
-          }),
-          if (engineShowsDetail(EngineDetail.cleaningStyle))
-            _choiceRow('Cleaning', _cleaning, profileCleaningOptions, (value) {
-              _cleaning = value;
-            }),
-          _choiceRow('Pets', _pets, profilePetOptions, (value) {
-            _pets = value;
-          }),
-          _row(
-            label: 'Tags',
-            value: _tags.join(', '),
-            empty: 'Add tags',
-            rowKey: const Key('profile-edit-tags'),
-            onTap: () => unawaited(_editTags()),
-          ),
-          _row(
-            label: 'Documents',
-            value: _documents.join(', '),
-            empty: 'Add a document',
-            rowKey: const Key('profile-edit-documents'),
-            onTap: () => unawaited(_addDocument()),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 28, 16, 8),
-            child: Text(
-              homiziText(context, 'Profile information'),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          _link(
-            label: 'Preferences',
-            value: 'Priorities',
-            rowKey: const Key('profile-edit-preferences'),
-            onTap: () => context.push(RoutePaths.priorities),
-          ),
-          _link(
-            label: 'Verification',
-            value: widget.verified ? 'Verified' : 'Get verified',
-            rowKey: const Key('profile-edit-verification'),
-            onTap: () => context.push(RoutePaths.verifyIdentity),
-          ),
-          _link(
-            label: 'Contact options',
-            value: 'Email, phone',
-            rowKey: const Key('profile-edit-contact'),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => const ProfileContactOptionsPage(),
-                ),
-              );
-            },
-          ),
-          _link(
-            label: 'Role',
-            value: role,
-            rowKey: const Key('profile-change-role'),
-            onTap: () => context.push(RoutePaths.role),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, 'Lock means private: never shown to others.'),
-            style: handoffLabel,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -790,56 +841,231 @@ class _FormRow extends StatelessWidget {
     final captionText = caption;
     final shown = placeholder ? homiziText(context, value) : value;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: HomiziColors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: HomiziColors.line, width: 1.5),
-        ),
-        child: InkWell(
-          key: rowKey,
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(homiziText(context, label), style: handoffLabel),
-                const SizedBox(height: 4),
-                Row(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                homiziText(context, label),
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: Hz.ink,
+                ),
+              ),
+              if (captionText != null) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.lock_outline, color: Hz.muted, size: 14),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: Hz.line),
+            ),
+            child: InkWell(
+              key: rowKey,
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         shown,
-                        style: handoffBody.copyWith(
-                          color: placeholder
-                              ? HomiziColors.muted
-                              : HomiziColors.ink,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          height: 1.35,
+                          color: placeholder ? Hz.muted : Hz.ink,
                         ),
                       ),
                     ),
-                    if (chevron)
-                      const Icon(
-                        Icons.chevron_right,
-                        color: HomiziColors.muted,
-                        size: 20,
-                      )
-                    else if (captionText != null)
-                      const Icon(
-                        Icons.lock_outline,
-                        color: HomiziColors.muted,
-                        size: 16,
-                      ),
+                    Icon(
+                      chevron ? Icons.chevron_right_rounded : Icons.edit_outlined,
+                      color: Hz.muted,
+                      size: chevron ? 20 : 16,
+                    ),
                   ],
                 ),
-                if (captionText != null)
-                  Text(homiziText(context, captionText), style: handoffLabel),
+              ),
+            ),
+          ),
+          if (captionText != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                homiziText(context, captionText),
+                style: const TextStyle(fontSize: 12, color: Hz.muted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Peach card with the round portrait, its camera badge and the photo tip.
+class _PhotoCard extends StatelessWidget {
+  const _PhotoCard({
+    required this.name,
+    required this.portrait,
+    required this.onChange,
+  });
+
+  final String name;
+  final Widget portrait;
+  final VoidCallback onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFF6D9CB)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF1EA), Color(0xFFFFF8F4)],
+        ),
+      ),
+      child: Row(
+        children: [
+          Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: portrait,
+                  ),
+                  Positioned(
+                    right: -2,
+                    bottom: 0,
+                    child: GestureDetector(
+                      onTap: onChange,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Hz.accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: const Icon(
+                          Icons.photo_camera_outlined,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (name.trim().isNotEmpty)
+                  Text(
+                    name.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Hz.display.copyWith(fontSize: 19),
+                  ),
+                TextButton(
+                  key: const Key('profile-change-photo'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: Hz.accent,
+                  ),
+                  onPressed: onChange,
+                  child: Text(
+                    homiziText(context, 'Change photo'),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  homiziText(context, 'A clear face photo gets 2x more replies'),
+                  style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                ),
               ],
             ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A white canvas card with an art title ("The *basics*") over its fields.
+class _Group extends StatelessWidget {
+  const _Group({
+    required this.art,
+    required this.plain,
+    required this.italic,
+    required this.children,
+  });
+
+  final String art;
+  final String plain;
+  final String italic;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      decoration: Hz.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              HzArt(art, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: '${homiziText(context, plain)} '),
+                      TextSpan(
+                        text: homiziText(context, italic),
+                        style: Hz.serif.copyWith(fontSize: 18),
+                      ),
+                    ],
+                  ),
+                  style: Hz.display.copyWith(fontSize: 17),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
       ),
     );
   }
