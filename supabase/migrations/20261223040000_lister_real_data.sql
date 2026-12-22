@@ -33,8 +33,16 @@
 --    views in the last 7 India days and the 7 before (listing_views), so My
 --    listings can show "this week" and the change. Counts only, no viewers.
 --
+-- 6. public.seeker_fit_by_home_for_host(p_user_ids uuid[]): the same engine
+--    and the same gate as seeker_fit_for_host, but one row per seeker and
+--    per published home of the caller in the seeker's city (not only the
+--    best one), with the owner-safe factors (private.host_safe_factors).
+--    An owner with two homes then sees each seeker's own score for the home
+--    they picked. The best row equals seeker_fit_for_host's row.
+--
 -- Needs 20261219120000_launch_safety_city.sql (private.seeker_city_key,
--- private.host_seeker_cities, private.seeker_hidden_from_hosts).
+-- private.host_seeker_cities, private.seeker_hidden_from_hosts) and
+-- 20261215103623_host_fit_reasons.sql (private.host_safe_factors).
 -- Test: supabase/tests/S64_lister_real_data.sql.
 
 begin;
@@ -281,5 +289,71 @@ grant execute on function public.my_listing_view_weeks() to authenticated;
 
 comment on function public.my_listing_view_weeks() is
   'Views on the caller''s own homes in the last 7 India days and the 7 before. Counts only, no viewer ids.';
+
+-- ------------------------------------------------------------------ 6
+create or replace function public.seeker_fit_by_home_for_host(p_user_ids uuid[])
+returns table (
+  user_id     uuid,
+  listing_id  uuid,
+  score       integer,
+  band        text,
+  estimated   boolean,
+  misses_must boolean,
+  factors     jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_host   uuid := auth.uid();
+  v_cities text[];
+  v_seeker uuid;
+  v_show   boolean;
+begin
+  if v_host is null then
+    return;
+  end if;
+  v_cities := private.host_seeker_cities(v_host);
+  -- Only seekers the host can already see in host_live_seekers.
+  for v_seeker in
+    select distinct b.user_id
+      from public.tenant_brief b
+     where b.user_id = any (coalesce(p_user_ids, '{}'::uuid[]))
+       and b.user_id <> v_host
+       and not private.seeker_hidden_from_hosts(b.user_id)
+       and private.seeker_city_key(b.user_id) = any (v_cities)
+       and not exists (
+         select 1 from public.blocks k
+          where (k.blocker_id = v_host and k.blocked_user_id = b.user_id)
+             or (k.blocker_id = b.user_id and k.blocked_user_id = v_host))
+     limit 500
+  loop
+    -- Same primary-office pick as private.host_view_factors.
+    v_show := null;
+    select o.show_on_profile into v_show
+      from public.account_offices o
+     where o.user_id = v_seeker
+     order by o.is_primary desc, o.updated_at desc
+     limit 1;
+    return query
+      select v_seeker, f.listing_id, f.score, f.band, f.estimated,
+             f.misses_must,
+             private.host_safe_factors(f.factors, coalesce(v_show, false))
+        from public.properties p
+        cross join lateral private.flat_fit_as(v_seeker, array[p.id]) f
+       where p.host_user_id = v_host
+         and p.status = 'published'
+         and private.city_key(p.city) = private.seeker_city_key(v_seeker);
+  end loop;
+end;
+$fn$;
+
+revoke all on function public.seeker_fit_by_home_for_host(uuid[]) from public, anon;
+grant execute on function public.seeker_fit_by_home_for_host(uuid[]) to authenticated;
+
+comment on function public.seeker_fit_by_home_for_host(uuid[]) is
+  'seeker_fit_for_host for every published home of the caller in the seeker''s city, not only the best, with owner-safe factors. Same engine (flat_fit_as), same gate. No answers, phone or email.';
 
 commit;

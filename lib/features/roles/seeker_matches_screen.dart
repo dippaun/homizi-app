@@ -78,6 +78,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
   /// from it. Demo mode and tests use the demo gateway instead.
   var _live = false;
   Map<String, LiveSeekerFit> _fits = const {};
+  Map<String, LiveSeekerFit> _fitsByHome = const {};
 
   @override
   void initState() {
@@ -177,6 +178,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
       _properties = data.properties;
       _seekers = data.seekers;
       _fits = data.fits;
+      _fitsByHome = data.fitsByHome;
       _propertyId = selected;
       _gatewayEmpty = data.properties.isEmpty;
       _loading = false;
@@ -204,6 +206,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
         ? liveScoredSeekers(
             seekers: _seekers,
             fits: _fits,
+            fitsByHome: _fitsByHome,
             property: property,
             filter: _filter,
             dismissed: deck.dismissed,

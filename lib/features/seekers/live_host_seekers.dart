@@ -41,11 +41,60 @@ class LiveHostSeekers {
     required this.properties,
     required this.seekers,
     required this.fits,
+    this.fitsByHome = const {},
   });
 
   final List<HostProperty> properties;
   final List<SeekerPublicProfile> seekers;
+
+  /// Each seeker's best home (`seeker_fit_reasons_for_host`).
   final Map<String, LiveSeekerFit> fits;
+
+  /// Each seeker's score for each of the host's homes in their city
+  /// (`seeker_fit_by_home_for_host`), keyed by [homeFitKey]. Empty before
+  /// that function is on the database: then only the best home has a score.
+  final Map<String, LiveSeekerFit> fitsByHome;
+}
+
+/// The [LiveHostSeekers.fitsByHome] key for a seeker and a home.
+String homeFitKey(String userId, String listingId) => '$userId|$listingId';
+
+/// The score for [userId] on [listingId]: the per-home row when there is
+/// one, else the best-home row when it is for that home.
+LiveSeekerFit? liveFitFor({
+  required String userId,
+  required String listingId,
+  required Map<String, LiveSeekerFit> fits,
+  Map<String, LiveSeekerFit> fitsByHome = const {},
+}) {
+  final byHome = fitsByHome[homeFitKey(userId, listingId)];
+  if (byHome != null) {
+    return byHome;
+  }
+  final best = fits[userId];
+  return best != null && best.listingId == listingId ? best : null;
+}
+
+Map<String, LiveSeekerFit> _fitsFromRows(
+  Iterable<Map<String, dynamic>> rows,
+) {
+  final out = <String, LiveSeekerFit>{};
+  for (final row in rows) {
+    final user = '${row['user_id'] ?? ''}';
+    final listing = '${row['listing_id'] ?? ''}';
+    final score = row['score'];
+    if (!isUuid(user) || !isUuid(listing) || score is! num) {
+      continue;
+    }
+    out[homeFitKey(user, listing)] = LiveSeekerFit(
+      userId: user,
+      listingId: listing,
+      score: score.round(),
+      missesMust: row['misses_must'] == true,
+      result: fitResultFromRow(row, kind: 'seeker'),
+    );
+  }
+  return out;
 }
 
 /// A home the owner owns, for the picker. Only real fields: the title they
@@ -190,6 +239,21 @@ Future<LiveHostSeekers> loadLiveHostSeekers({
     }
   }
   final cards = await loadHostSeekerCards(client, ids);
+  var fitsByHome = const <String, LiveSeekerFit>{};
+  if (ids.isNotEmpty) {
+    try {
+      final raw = await client.rpc<dynamic>(
+        'seeker_fit_by_home_for_host',
+        params: {'p_user_ids': ids},
+      );
+      fitsByHome = _fitsFromRows([
+        for (final row in raw is List ? raw : const <dynamic>[])
+          if (row is Map) Map<String, dynamic>.from(row),
+      ]);
+    } on Object {
+      // Not on the database yet: the best-home scores stay.
+    }
+  }
   return LiveHostSeekers(
     properties: properties,
     seekers: [
@@ -197,5 +261,6 @@ Future<LiveHostSeekers> loadLiveHostSeekers({
         seekerProfileFromLive(seeker, card: cards[seeker.userId]),
     ],
     fits: fits,
+    fitsByHome: fitsByHome,
   );
 }

@@ -82,16 +82,20 @@ List<ScoredSeeker> liveScoredSeekers({
   required HostProperty property,
   required SeekerListFilter filter,
   required Set<String> dismissed,
+  Map<String, LiveSeekerFit> fitsByHome = const {},
 }) {
   if (!property.live) {
     return const [];
   }
   final rows = <ScoredSeeker>[];
   for (final profile in seekers) {
-    final fit = fits[profile.userId];
-    if (fit == null ||
-        fit.listingId != property.id ||
-        dismissed.contains(profile.id)) {
+    final fit = liveFitFor(
+      userId: profile.userId,
+      listingId: property.id,
+      fits: fits,
+      fitsByHome: fitsByHome,
+    );
+    if (fit == null || dismissed.contains(profile.id)) {
       continue;
     }
     if (filter.budgetFits &&
