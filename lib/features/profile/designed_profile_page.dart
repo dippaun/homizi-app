@@ -45,6 +45,20 @@ import 'package:homizi/ui/kit/handoff_widgets.dart' show handoffMotionOff;
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Why to finish the profile, in the words of the people who read it:
+/// tenants hear from owners, owners and PG owners from tenants, and
+/// brokers from seekers. [wire] is the saved role name.
+String profileStrengthLine(String wire) {
+  switch (wire) {
+    case 'owner':
+    case 'pg':
+      return 'Tenants trust complete profiles';
+    case 'broker':
+      return 'Seekers trust complete profiles';
+  }
+  return 'Owners reply faster to complete profiles';
+}
+
 /// One profile page for every role.
 ///
 /// Own page has Edit and View. A visitor sees View, without edit or account,
@@ -553,9 +567,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                               : 'Finish your profile',
                           style: Hz.display.copyWith(fontSize: 16),
                         ),
-                        const Text(
-                          'Owners reply faster to complete profiles',
-                          style: TextStyle(color: Hz.muted, fontSize: 12),
+                        Text(
+                          profileStrengthLine(facts.role.wire),
+                          key: const Key('profile-strength-line'),
+                          style: const TextStyle(color: Hz.muted, fontSize: 12),
                         ),
                       ],
                     ),

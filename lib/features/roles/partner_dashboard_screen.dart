@@ -22,6 +22,9 @@ class PartnerDashboardScreen extends ConsumerWidget {
     // Real counts (host_seeker_demand); null hides the number.
     final demand = ref.watch(hostSeekerDemandProvider).asData?.value;
     void listProperty() => context.push('${RoutePaths.postOwner}?broker=1');
+    // A new partner with nothing posted yet sees only the canvas empty desk
+    // (PartnerHomeEmpty): the title, then the empty page.
+    final fresh = listings != null && listings.isEmpty;
     return Scaffold(
       key: const Key('partner-dashboard'),
       backgroundColor: Colors.white,
@@ -62,9 +65,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (listings != null && listings.isEmpty)
-                  // A new partner with nothing posted yet: the canvas
-                  // empty desk.
+                if (fresh)
                   HzEmptyPage(
                     key: const Key('partner-empty'),
                     art: 'am_maid',
@@ -92,6 +93,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                     count: demand?.seekers,
                     onTap: () => context.go(RoutePaths.seekers),
                   ),
+                if (!fresh) ...[
                 const SizedBox(height: 22),
                 Text(
                   homiziText(context, 'Your work'),
@@ -204,6 +206,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                ],
               ],
             ),
           ),
