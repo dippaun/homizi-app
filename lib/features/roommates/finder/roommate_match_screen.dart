@@ -144,7 +144,10 @@ class _MatchBody extends ConsumerWidget {
         const HzMomentTitle(plain: 'Vibe', italic: 'matched!'),
         const SizedBox(height: 8),
         Text(
-          homiziText(context, 'You and $first both said yes to living together.'),
+          homiziText(
+            context,
+            'You and $first both said yes to living together.',
+          ),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14.5, color: Hz.muted),
         ),

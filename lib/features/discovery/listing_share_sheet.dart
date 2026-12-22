@@ -40,12 +40,7 @@ Future<void> showListingShareSheet({
     backgroundColor: HomiziColors.clear,
     isScrollControlled: true,
     builder: (context) {
-      return _ShareSheet(
-        title: title,
-        place: place,
-        text: text,
-        link: link,
-      );
+      return _ShareSheet(title: title, place: place, text: text, link: link);
     },
   );
 }
@@ -345,10 +340,7 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: Hz.label.copyWith(fontSize: 11),
-    );
+    return Text(text.toUpperCase(), style: Hz.label.copyWith(fontSize: 11));
   }
 }
 
@@ -411,10 +403,7 @@ class _ShareTile extends StatelessWidget {
                           ),
                         ],
                 ),
-                child: Icon(
-                  action.icon,
-                  color: light ? Hz.ink : Colors.white,
-                ),
+                child: Icon(action.icon, color: light ? Hz.ink : Colors.white),
               ),
             const SizedBox(height: 6),
             Text(
