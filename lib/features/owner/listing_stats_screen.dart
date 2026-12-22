@@ -180,9 +180,7 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: _CountTile(value: data.saves, label: 'saves'),
-              ),
+              Expanded(child: _CountTile(value: data.saves, label: 'saves')),
               const SizedBox(width: 12),
               Expanded(
                 child: _CountTile(value: data.interests, label: 'interests'),

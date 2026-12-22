@@ -221,10 +221,7 @@ class _BriefCard extends StatelessWidget {
                     if (where.isNotEmpty)
                       Text(
                         where,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Hz.muted,
-                        ),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
                   ],
                 ),
