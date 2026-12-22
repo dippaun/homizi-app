@@ -439,14 +439,14 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                     ),
                   ),
                 ),
-              if (!widget.quiet)
-                Positioned(
-                  left: 14,
-                  top: 14,
-                  child:
-                      widget.matchBadge ??
-                      CompatibilityRing(percent: widget.percent, size: 44),
-                ),
+              // The card waiting behind keeps its score too.
+              Positioned(
+                left: 14,
+                top: 14,
+                child:
+                    widget.matchBadge ??
+                    CompatibilityRing(percent: widget.percent, size: 44),
+              ),
             ],
           ),
         ),
