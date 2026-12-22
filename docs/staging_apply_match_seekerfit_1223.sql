@@ -5,7 +5,8 @@
 -- Paste into the staging SQL editor and run. Safe to run twice.
 -- ORDER: run this AFTER docs/staging_apply_listing_1223.sql (or any file
 -- that creates private.json_text_field; a copy is included below) and AFTER
--- the flat_fit / engine match-accuracy files of 23 Dec. It patches
+-- the engine file of 23 Dec (20261223130000, flat_fit_as) and the flat_fit /
+-- flatmate files if any. It patches
 -- private.flat_fit_as in place; if flat_fit_as is replaced later, run this
 -- file again (it re-adds the house-rule line and changes nothing else).
 --

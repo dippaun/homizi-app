@@ -49,6 +49,7 @@ begin
   perform public.save_registration_answer('tenant', 'food', to_jsonb('veg'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'smoking', to_jsonb('no'::text), false::boolean);
   perform public.save_registration_answer('tenant', 'drinking', to_jsonb('no'::text), false::boolean);
+  perform public.save_registration_answer('tenant', 'discoverable_as_flatmate', 'true'::jsonb, false::boolean);
   perform public.submit_role_registration('tenant');
 end;
 $$;
@@ -64,6 +65,9 @@ reset role;
 select tests.clear_authentication();
 
 -- Pin every answer the expected numbers depend on.
+update public.account_roles set status = 'active'
+ where role = 'tenant'
+   and user_id in (tests.get_supabase_uid('s72_seeker'), tests.get_supabase_uid('s72_gone'));
 update public.role_tenant t
    set search_city = 'Ahmedabad', looking_for = array['entire_home'],
        preferred_localities = array['Bodakdev'], bhk_preference = array['2bhk'],

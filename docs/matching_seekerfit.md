@@ -44,7 +44,8 @@ active account; the home is the caller's, published, and in the seeker's city
 
 Each factor gives a credit 0..1, or **null = unknown** (left out of the
 denominator). Score = round(100 × Σ weight·credit / Σ weight over answered
-factors). No answered factor → score null, band `unknown` (the app shows no %).
+factors). Fewer than three answered factors (and no must clash) → score null, band
+`unknown` (the app shows no %; engine rule from 20261223130000).
 
 Weights come from the **seeker's** ranking (`match_preferences.ranked`, default
 budget, location, commute, move_in, property_type, furnishing, bhk, food,
@@ -100,12 +101,9 @@ answers shows on the next read (S72 step 4).
 
 - `flat_fit_as` reads `coalesce(m.ranked, '{}')`: a saved preference row with an
   empty ranking gives every factor weight 3 instead of the default order.
-- No answered factor: the host side returns score null (band `unknown`, no %),
-  but the `public.flat_fit` wrapper turns a null score into 0 / `low` for the
-  seeker. The only case where the two sides differ; the fix belongs in
-  `public.flat_fit` (flat_fit owner).
-- Too little data: a score is shown as soon as one factor is answered (marked
-  `estimated`); a minimum-answers rule would belong in `private.fit_result`.
+- Too little data: since 20261223130000 (engine) fewer than three answered
+  factors and no must clash gives no % (band `unknown`) on both sides, and
+  `public.flat_fit` no longer turns a missing score into 0%.
 - House rules on PGs beyond gender (curfew, visitors, meals) and sharing
   (single / double / triple vs the seeker's room type) are not scored.
 - The house-rule factors are added by patching `flat_fit_as` in place, so a
