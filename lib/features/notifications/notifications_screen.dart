@@ -387,32 +387,37 @@ class _LiveTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (notice.title) {
-      'New posting in your area' => Icons.home_outlined,
-      'New roommate in your area' => Icons.groups_outlined,
-      'New message' => Icons.chat_bubble_outline,
-      _ => Icons.favorite_border,
+    final art = switch (notice.title) {
+      'New posting in your area' => 'assets/images/choice/bhk_2.webp',
+      'New roommate in your area' => 'assets/images/choice/glass_flatmates.webp',
+      'New message' => 'assets/images/choice/scene_chat.webp',
+      _ => 'assets/images/choice/who_couple.webp',
     };
     return FadeUp(
-      child: Card.filled(
+      child: Container(
         key: Key('live-notice-${notice.id}'),
-        color: HomiziColors.glassStrong,
-        margin: const EdgeInsets.only(bottom: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: HomiziColors.glassEdge),
+        margin: const EdgeInsets.only(bottom: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8F4),
+          borderRadius: BorderRadius.circular(16),
         ),
-        // UI kit (G4): one compact row: icon tile, title over the detail,
-        // and a quiet Sample tag with Dismiss on the right.
+        // One row: the HOMIZI picture, title over the detail, Dismiss.
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconTile(
-                icon: icon,
-                meaning: iconMeaning(icon),
-                label: notice.title,
+              Semantics(
+                label: homiziText(context, notice.title),
+                image: true,
+                child: Image.asset(
+                  art,
+                  width: 52,
+                  height: 52,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => const SizedBox(width: 52),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -567,18 +572,20 @@ class _NoticeTile extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: HomiziColors.accentWash,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      _noticeIcon(notice.type),
-                      size: 22,
-                      color: HomiziColors.logoOrange,
-                      semanticLabel: noticeSentence(notice.type),
+                  Semantics(
+                    label: homiziText(context, noticeSentence(notice.type)),
+                    image: true,
+                    child: Image.asset(
+                      _noticeArt(notice.type),
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => Icon(
+                        _noticeIcon(notice.type),
+                        size: 26,
+                        color: HomiziColors.logoOrange,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -650,19 +657,22 @@ class _NoticeTile extends ConsumerWidget {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.only(left: 56),
+                padding: const EdgeInsets.only(left: 64, top: 4, bottom: 6),
                 child: Wrap(
                   spacing: 8,
+                  runSpacing: 4,
                   children: [
                     if (notice.unread)
                       TextButton(
                         key: Key('mark-read-${notice.id}'),
+                        style: _quiet,
                         onPressed: onMarkRead,
                         child: Text(homiziText(context, 'Mark read')),
                       ),
                     if (matchId != null)
                       TextButton(
                         key: Key('open-chat-from-notice-${notice.id}'),
+                        style: _pill,
                         onPressed: () => unawaited(
                           guardVerifiedAction(
                             context,
@@ -680,6 +690,7 @@ class _NoticeTile extends ConsumerWidget {
                     if (propertyId != null)
                       TextButton(
                         key: Key('open-listing-from-notice-${notice.id}'),
+                        style: _pill,
                         onPressed: () =>
                             context.push(RoutePaths.listing(propertyId)),
                         child: Text(homiziText(context, 'View listing')),
@@ -701,18 +712,14 @@ class _NoticeTile extends ConsumerWidget {
                     if (notice.type == 'homi_invite')
                       TextButton(
                         key: Key('open-homi-invite-from-notice-${notice.id}'),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
+                        style: _pill,
                         onPressed: () => context.go(RoutePaths.home),
                         child: Text(homiziText(context, 'See invite')),
                       ),
                     if (notice.type == 'homi_invite_accepted')
                       TextButton(
                         key: Key('open-homi-house-from-notice-${notice.id}'),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
+                        style: _pill,
                         onPressed: () => context.push(HomiHouseRoutes.mine),
                         child: Text(homiziText(context, 'See house')),
                       ),
@@ -720,9 +727,7 @@ class _NoticeTile extends ConsumerWidget {
                         notice.type == 'saved_search_digest')
                       TextButton(
                         key: Key('open-saved-search-from-notice-${notice.id}'),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
+                        style: _pill,
                         onPressed: () => context.push(RoutePaths.savedSearches),
                         child: Text(homiziText(context, 'Saved searches')),
                       ),
@@ -735,6 +740,48 @@ class _NoticeTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Orange pill for the action a notice leads to.
+final _pill = TextButton.styleFrom(
+  backgroundColor: HomiziColors.primaryTint,
+  foregroundColor: HomiziColors.primary,
+  minimumSize: const Size(48, 36),
+  tapTargetSize: MaterialTapTargetSize.padded,
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  shape: const StadiumBorder(),
+  textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+);
+
+/// Plain text for Mark read, quieter than the action pills.
+final _quiet = TextButton.styleFrom(
+  foregroundColor: HomiziColors.muted,
+  minimumSize: const Size(48, 36),
+  tapTargetSize: MaterialTapTargetSize.padded,
+  textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+);
+
+/// HOMIZI picture for each kind of notice. No boxes behind pictures.
+String _noticeArt(String type) {
+  const base = 'assets/images/choice/';
+  if (type.startsWith('visit')) {
+    return '${base}visit_yes.webp';
+  }
+  if (type.startsWith('homi_invite')) {
+    return '${base}home_flatmate.webp';
+  }
+  if (type.startsWith('saved_search')) {
+    return '${base}step_areas.webp';
+  }
+  return switch (type) {
+    'match' || 'like' || 'match_reminder' => '${base}glass_flatmates.webp',
+    'message' => '${base}scene_chat.webp',
+    'listing_interest' || 'lead_reminder' => '${base}role_owner.webp',
+    'listing_expired' => '${base}bhk_2.webp',
+    'deposit_reminder' => '${base}paid_tenant.webp',
+    'photo_request' => '${base}step_photo.webp',
+    _ => '${base}scene_verified.webp',
+  };
 }
 
 IconData _noticeIcon(String type) {
