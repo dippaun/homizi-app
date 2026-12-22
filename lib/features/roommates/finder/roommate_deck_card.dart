@@ -159,9 +159,7 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
         person.traits.budgetMinInr != null || person.traits.budgetMaxInr != null
         ? person.seeker.budgetLabel
         : '';
-    final moves = person.traits.moveIn != null
-        ? person.seeker.moveInLabel
-        : '';
+    final moves = person.traits.moveIn != null ? person.seeker.moveInLabel : '';
     final firstLine = [
       if (who.isNotEmpty) who,
       if (place.isNotEmpty) 'Looking in $place',
@@ -186,9 +184,7 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: _photo(context, person, portrait, prompt),
-            ),
+            Expanded(child: _photo(context, person, portrait, prompt)),
             // White behind the details, so a card waiting behind never
             // shows through.
             ColoredBox(
@@ -354,10 +350,7 @@ class _RoommateDeckCardState extends State<RoommateDeckCard>
                     person.name.trim().isEmpty
                         ? '?'
                         : person.name.trim().substring(0, 1).toUpperCase(),
-                    style: Hz.display.copyWith(
-                      color: Hz.accent,
-                      fontSize: 72,
-                    ),
+                    style: Hz.display.copyWith(color: Hz.accent, fontSize: 72),
                   ),
                 )
               else
@@ -507,11 +500,7 @@ class _Reasons extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.auto_awesome,
-                      size: 16,
-                      color: Hz.orange,
-                    ),
+                    const Icon(Icons.auto_awesome, size: 16, color: Hz.orange),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -629,7 +618,11 @@ class _LivesLikeYou extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.star_border_rounded, size: 13, color: Colors.white),
+            const Icon(
+              Icons.star_border_rounded,
+              size: 13,
+              color: Colors.white,
+            ),
             const SizedBox(width: 6),
             Text(
               homiziText(context, 'LIVES LIKE YOU'),
