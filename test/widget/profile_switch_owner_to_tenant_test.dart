@@ -73,16 +73,16 @@ void main() {
 
     // The Switch role sheet opens from the account card and closes cleanly.
     final row = find.text('Switch role');
-    await tester.scrollUntilVisible(
-      row,
-      300,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const Key('profile-me')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final list = find
+        .descendant(
+          of: find.byKey(const Key('profile-me')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(row, 300, scrollable: list);
+    // Lift the row clear of the bottom edge before tapping it.
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
     await tester.tap(row);
     await _settle(tester);
     expect(find.byKey(const Key('profile-switch-role-sheet')), findsOneWidget);
