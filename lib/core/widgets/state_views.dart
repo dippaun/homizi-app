@@ -148,13 +148,22 @@ class EmptyState extends StatelessWidget {
             children: [
               if (HomiziMotionHooks.emptyIllustration case final hook?)
                 hook(context),
-              _picture(context),
-              const SizedBox(height: 22),
-              Text(
-                homiziText(context, title),
-                textAlign: TextAlign.center,
-                style: _titleStyle,
+              Container(
+                key: const Key('empty-state-panel'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: const RadialGradient(
+                    center: Alignment(0, -0.2),
+                    radius: 1.1,
+                    colors: [Color(0xFFFFE3D6), Color(0xFFFFF6F1)],
+                  ),
+                ),
+                child: Center(child: _picture(context)),
               ),
+              const SizedBox(height: 22),
+              _EmptyTitle(text: homiziText(context, title)),
               const SizedBox(height: 8),
               Text(
                 homiziText(context, message),
@@ -166,10 +175,13 @@ class EmptyState extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   height: 52,
-                  child: FilledButton(
-                    style: _mainButton,
-                    onPressed: onAction,
-                    child: Text(homiziText(context, actionLabel!)),
+                  child: DecoratedBox(
+                    decoration: _ctaFill,
+                    child: FilledButton(
+                      style: _ctaButton,
+                      onPressed: onAction,
+                      child: Text(homiziText(context, actionLabel!)),
+                    ),
                   ),
                 ),
               ],
@@ -307,6 +319,58 @@ final _mainButton = FilledButton.styleFrom(
     fontSize: 16,
   ),
 );
+
+/// The HOMIZI orange gradient behind an empty state's button.
+const _ctaFill = BoxDecoration(
+  borderRadius: BorderRadius.all(Radius.circular(16)),
+  gradient: LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+    stops: [0, 0.45, 1],
+  ),
+  boxShadow: [
+    BoxShadow(color: Color(0x47D63E12), blurRadius: 18, offset: Offset(0, 8)),
+  ],
+);
+
+final _ctaButton = _mainButton.copyWith(
+  backgroundColor: const WidgetStatePropertyAll(Color(0x00000000)),
+  shadowColor: const WidgetStatePropertyAll(Color(0x00000000)),
+);
+
+/// An empty state's title. A closing "yet" is italic orange, as in the
+/// design ("No matches *yet*").
+class _EmptyTitle extends StatelessWidget {
+  const _EmptyTitle({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final match = RegExp(r'^(.*\s)(yet)(\.?)$').firstMatch(text);
+    if (match == null) {
+      return Text(text, textAlign: TextAlign.center, style: _titleStyle);
+    }
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: match.group(1)),
+          TextSpan(
+            text: match.group(2),
+            style: const TextStyle(
+              fontStyle: FontStyle.italic,
+              color: HomiziColors.primary,
+            ),
+          ),
+          TextSpan(text: match.group(3)),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      style: _titleStyle,
+    );
+  }
+}
 
 /// A studio picture that rises in once, so a settled frame is not blocked.
 class _FloatingPicture extends StatelessWidget {
