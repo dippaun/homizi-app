@@ -483,9 +483,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
             trailing: HzSwitch(
               key: const Key('deposit-remind'),
               value: reminded,
-              onChanged: reminded || _busy
-                  ? null
-                  : (_) => unawaited(_remind()),
+              onChanged: reminded || _busy ? null : (_) => unawaited(_remind()),
             ),
           ),
           HzListRow(

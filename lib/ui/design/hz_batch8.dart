@@ -348,10 +348,7 @@ class HzListRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       homiziText(context, subtitle!),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Hz.muted,
-                      ),
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                     ),
                   ],
                 ],

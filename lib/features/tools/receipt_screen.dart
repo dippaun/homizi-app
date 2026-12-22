@@ -319,11 +319,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
             Text(
               homiziText(context, _note!),
               key: const Key('receipt-note'),
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.45,
-                color: Hz.ink,
-              ),
+              style: const TextStyle(fontSize: 13, height: 1.45, color: Hz.ink),
             ),
           ],
           const SizedBox(height: 24),

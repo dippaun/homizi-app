@@ -791,9 +791,7 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
         : profile.localities.first.trim();
     final traits = <(String, String)>[
       if (profile.lifestyleKnown)
-        profile.wantsNonVeg
-            ? ('food_non_veg', 'Non-veg')
-            : ('food_veg', 'Veg'),
+        profile.wantsNonVeg ? ('food_non_veg', 'Non-veg') : ('food_veg', 'Veg'),
       if (profile.lifestyleKnown)
         profile.smokes
             ? ('smoke_yes', 'Smokes')
@@ -837,17 +835,13 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
                                     profile.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: Hz.display.copyWith(
-                                      fontSize: 15.5,
-                                    ),
+                                    style: Hz.display.copyWith(fontSize: 15.5),
                                   ),
                                 ),
                                 if (profile.age != null)
                                   Text(
                                     ', ${profile.age}',
-                                    style: Hz.display.copyWith(
-                                      fontSize: 15.5,
-                                    ),
+                                    style: Hz.display.copyWith(fontSize: 15.5),
                                   ),
                                 if (profile.verified) ...[
                                   const SizedBox(width: 4),
@@ -996,10 +990,7 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
                             context,
                             "$first's number stays hidden until you match and $first shares it.",
                           ),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Hz.muted,
-                          ),
+                          style: const TextStyle(fontSize: 12, color: Hz.muted),
                         ),
                       ),
                     ],
@@ -1081,9 +1072,7 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
           decoration: BoxDecoration(
             color: on ? const Color(0xFFFFF1EB) : Colors.white,
             borderRadius: BorderRadius.circular(99),
-            border: Border.all(
-              color: on ? const Color(0xFFF2B79F) : Hz.line,
-            ),
+            border: Border.all(color: on ? const Color(0xFFF2B79F) : Hz.line),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
