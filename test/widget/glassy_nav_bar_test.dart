@@ -249,10 +249,7 @@ void main() {
     expect(active.style?.fontWeight, FontWeight.w700);
 
     final idle = tester.widget<Text>(find.text('Explore').first);
-    expect(
-      idle.style?.color,
-      GlassyNavigationBar.idleColor,
-    );
+    expect(idle.style?.color, GlassyNavigationBar.idleColor);
     expect(idle.style?.fontWeight, FontWeight.w600);
 
     final activeIcon = IconTheme.of(tester.element(find.byIcon(Icons.home)));
@@ -260,10 +257,7 @@ void main() {
     expect(activeIcon.color, HomiziColors.logoOrange);
     expect(activeIcon.size, GlassyNavigationBar.iconSize);
     expect(idleIcon.size, activeIcon.size);
-    expect(
-      idleIcon.color,
-      GlassyNavigationBar.idleColor,
-    );
+    expect(idleIcon.color, GlassyNavigationBar.idleColor);
 
     final item = tester.getRect(find.byKey(const Key('glassy-nav-item-0')));
     expect(
