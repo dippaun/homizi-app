@@ -10,7 +10,9 @@ import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -29,7 +31,6 @@ import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
 import 'package:homizi/features/seekers/live_host_seekers.dart';
 import 'package:homizi/features/seekers/seeker_board.dart';
-import 'package:homizi/features/seekers/seeker_contact.dart';
 import 'package:homizi/features/seekers/seeker_preview_screen.dart';
 import 'package:homizi/features/seekers/seeker_score.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
@@ -740,47 +741,359 @@ class _SeekerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _CanvasSeekerCard(
+      row: row,
+      saved: saved,
+      onSave: onSave,
+      onOpen: onOpen,
+    );
+  }
+}
+
+/// The canvas match card: round photo, name and age, one muted line,
+/// picture traits, the water score, then "Why N% fit" and Shortlist.
+class _CanvasSeekerCard extends StatefulWidget {
+  const _CanvasSeekerCard({
+    required this.row,
+    required this.saved,
+    required this.onSave,
+    required this.onOpen,
+    this.onChat,
+  });
+
+  final ScoredSeeker row;
+  final bool saved;
+  final VoidCallback onSave;
+  final VoidCallback onOpen;
+  final VoidCallback? onChat;
+
+  @override
+  State<_CanvasSeekerCard> createState() => _CanvasSeekerCardState();
+}
+
+class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
+  var _why = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
     final profile = row.profile;
-    final budget = profile.budgetText;
+    final percent = row.fit.percent;
+    final first = profile.name.trim().split(' ').first;
+    final line = [
+      if (engineShowsDetail(EngineDetail.occupation)) profile.occupationLabel,
+      if (profile.hasBudget) profile.budgetText,
+      if (profile.moveInLabel.trim().isNotEmpty)
+        'moves ${profile.moveInLabel.trim()}',
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
     final place = profile.localities.isEmpty
-        ? profile.city
-        : '${profile.localities.first}, ${profile.city}';
+        ? profile.city.trim()
+        : profile.localities.first.trim();
+    final traits = <(String, String)>[
+      if (profile.lifestyleKnown)
+        profile.wantsNonVeg ? ('food_non_veg', 'Non-veg') : ('food_veg', 'Veg'),
+      if (profile.lifestyleKnown)
+        profile.smokes
+            ? ('smoke_yes', 'Smokes')
+            : ('smoke_no', "Doesn't smoke"),
+      if (profile.hasPets) ('pets_ok', 'Has pets'),
+      if (place.isNotEmpty) ('role_home', place),
+    ].take(3).toList();
+    final misses =
+        (row.priorityMatch?.missesMustHave ?? false) || row.missesMust;
+    final engine = row.engineFit;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: HomiziMatchCard(
-        cardKey: Key('seeker-card-${profile.id}'),
-        title: profile.name,
-        price: budget,
-        locality: place,
-        person: true,
-        photos: [profile.photoAsset],
-        photoSeed: profile.id,
-        verified: profile.verified,
-        matchPercent: row.fit.percent,
-        matchKey: Key('seeker-match-${profile.id}'),
-        onMatchTap: () => _openSeekerWhy(context, row),
-        onTap: onOpen,
-        footer: row.engineFit == null
-            ? null
-            : HostFitReasonBlock(fit: row.engineFit!),
-        chips: [
-          HomiziCardChip(
-            [
-              if (profile.age != null) '${profile.age}',
-              if (engineShowsDetail(EngineDetail.occupation))
-                profile.occupationLabel,
-            ].where((part) => part.trim().isNotEmpty).join(' · '),
+      child: DecoratedBox(
+        decoration: Hz.card(),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InkWell(
+                  key: Key('seeker-card-${profile.id}'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: widget.onOpen,
+                  child: Row(
+                    children: [
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: _avatar(profile),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    profile.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Hz.display.copyWith(fontSize: 15.5),
+                                  ),
+                                ),
+                                if (profile.age != null)
+                                  Text(
+                                    ', ${profile.age}',
+                                    style: Hz.display.copyWith(fontSize: 15.5),
+                                  ),
+                                if (profile.verified) ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 16,
+                                    color: Color(0xFF1E6B3A),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            if (line.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                homiziText(context, line),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                  color: Hz.muted,
+                                ),
+                              ),
+                            ],
+                            if (traits.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final trait in traits)
+                                    Expanded(child: _trait(context, trait)),
+                                  for (var i = traits.length; i < 3; i++)
+                                    const Spacer(),
+                                ],
+                              ),
+                            ],
+                            if (misses) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                homiziText(
+                                  context,
+                                  'Misses something they need',
+                                ),
+                                key: Key('seeker-must-miss-${profile.id}'),
+                                style: const TextStyle(
+                                  color: Hz.danger,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        key: Key('seeker-match-${profile.id}'),
+                        onTap: () => _openSeekerWhy(context, row),
+                        child: HomiziWaterScore(percent: percent, size: 46),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFF0EBE6),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    InkWell(
+                      key: Key('seeker-why-${profile.id}'),
+                      onTap: () {
+                        if (engine == null) {
+                          _openSeekerWhy(context, row);
+                          return;
+                        }
+                        setState(() => _why = !_why);
+                      },
+                      child: SizedBox(
+                        height: 44,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              homiziText(context, 'Why $percent% fit'),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Hz.ink,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            AnimatedRotation(
+                              turns: _why ? 0.5 : 0,
+                              duration: const Duration(milliseconds: 300),
+                              child: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: Hz.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (widget.onChat != null) ...[
+                      _pill(
+                        key: Key('seeker-message-${profile.id}'),
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: 'Message',
+                        onTap: widget.onChat!,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    _pill(
+                      key: Key('seeker-shortlist-${profile.id}'),
+                      icon: widget.saved
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      label: widget.saved ? 'Shortlisted' : 'Shortlist',
+                      on: widget.saved,
+                      onTap: widget.onSave,
+                    ),
+                  ],
+                ),
+                if (_why && engine != null) ...[
+                  const SizedBox(height: 4),
+                  HostFitReasonBlock(fit: engine),
+                ],
+                if (widget.onChat != null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    key: Key('seeker-number-hidden-${profile.id}'),
+                    children: [
+                      const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 14,
+                        color: Hz.muted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          homiziText(
+                            context,
+                            "$first's number stays hidden until you match and $first shares it.",
+                          ),
+                          style: const TextStyle(fontSize: 12, color: Hz.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        ],
-        actions: [
-          HomiziCardAction(
-            actionKey: Key('seeker-shortlist-${profile.id}'),
-            tooltip: 'Shortlist',
-            icon: saved ? Icons.favorite : Icons.favorite_border,
-            filled: saved,
-            onPressed: onSave,
+        ),
+      ),
+    );
+  }
+
+  Widget _avatar(SeekerPublicProfile profile) {
+    final frames = homiziCardPhotos(
+      [profile.photoAsset],
+      seed: profile.id,
+      person: true,
+    );
+    final name = profile.name.trim();
+    return SizedBox(
+      width: 64,
+      height: 64,
+      child: ClipOval(
+        child: ColoredBox(
+          color: const Color(0xFFFFE6DA),
+          child: ListingPhoto(
+            asset: frames.isEmpty ? null : frames.first,
+            fallbackAsset: homiziFallbackPhoto(
+              '${profile.id}-stand-in',
+              person: true,
+            ),
+            initialLetter: name.isEmpty ? '?' : name[0].toUpperCase(),
+            semanticLabel: profile.name,
+            alignment: const Alignment(0, -0.4),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _trait(BuildContext context, (String, String) trait) {
+    return Column(
+      children: [
+        HzArt(trait.$1, size: 28),
+        const SizedBox(height: 2),
+        Text(
+          homiziText(context, trait.$2),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 10.5,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF7A2A0E),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pill({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool on = false,
+  }) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: key,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: on ? const Color(0xFFFFF1EB) : Colors.white,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: on ? const Color(0xFFF2B79F) : Hz.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: on ? const Color(0xFFB3330F) : Hz.ink,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                homiziText(context, label),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: on ? const Color(0xFFB3330F) : Hz.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1105,98 +1418,12 @@ class _TopSeekerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final profile = row.profile;
-    final veg = profile.wantsNonVeg
-        ? 'No'
-        : profile.lifestyleKnown
-        ? 'Yes'
-        : '';
-    final moveIn = profile.moveInLabel.trim();
-    final room = profile.roomType.trim().isEmpty ? '' : profile.propertyLine;
-    final facts = <_Fact>[
-      if (profile.hasBudget)
-        _Fact(
-          icon: Icons.currency_rupee,
-          label: 'Budget',
-          value: profile.budgetText,
-        ),
-      if (room.isNotEmpty)
-        _Fact(icon: Icons.bed_outlined, label: 'Occupancy', value: room),
-      if (moveIn.isNotEmpty)
-        _Fact(
-          icon: Icons.calendar_month_outlined,
-          label: 'Move-in',
-          value: moveIn,
-        ),
-      if (veg.isNotEmpty)
-        _Fact(icon: Icons.eco_outlined, label: 'Vegetarian', value: veg),
-    ];
-    final place = profile.localities.isEmpty
-        ? profile.city
-        : '${profile.localities.first}, ${profile.city}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: HomiziMatchCard(
-        cardKey: Key('seeker-card-${profile.id}'),
-        title: profile.name,
-        price: profile.budgetText,
-        locality: place,
-        person: true,
-        photos: [profile.photoAsset],
-        photoSeed: profile.id,
-        verified: profile.verified,
-        matchPercent: row.fit.percent,
-        matchKey: Key('seeker-match-${profile.id}'),
-        onMatchTap: () => _openSeekerWhy(context, row),
-        onTap: onOpen,
-        chips: [
-          HomiziCardChip(
-            [
-              if (engineShowsDetail(EngineDetail.occupation))
-                profile.occupationLabel,
-              if (profile.age != null) '${profile.age} yrs',
-            ].where((part) => part.trim().isNotEmpty).join(' · '),
-          ),
-        ],
-        actions: [
-          HomiziCardAction(
-            actionKey: Key('seeker-shortlist-${profile.id}'),
-            tooltip: 'Shortlist',
-            icon: saved ? Icons.favorite : Icons.favorite_border,
-            filled: saved,
-            onPressed: onSave,
-          ),
-        ],
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (facts.isNotEmpty) Row(children: facts),
-            if (row.engineFit != null) ...[
-              const SizedBox(height: 6),
-              HostFitReasonBlock(fit: row.engineFit!),
-            ],
-            if ((row.priorityMatch?.missesMustHave ?? false) ||
-                row.missesMust) ...[
-              const SizedBox(height: 6),
-              Text(
-                homiziText(context, 'Misses something they need'),
-                key: Key('seeker-must-miss-${profile.id}'),
-                style: const TextStyle(
-                  color: HomiziColors.error,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            SeekerContactButtons(
-              profile: profile,
-              keyPrefix: 'seeker',
-              onChat: onChat,
-            ),
-          ],
-        ),
-      ),
+    return _CanvasSeekerCard(
+      row: row,
+      saved: saved,
+      onSave: onSave,
+      onOpen: onOpen,
+      onChat: onChat,
     );
   }
 }
@@ -1212,38 +1439,4 @@ void _openSeekerWhy(BuildContext context, ScoredSeeker row) {
     return;
   }
   showMatchBreakdown(context, match: listingMatchFromReport(report));
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, required this.value});
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Icon(icon, size: 18, color: HomiziColors.logoOrange),
-          Text(
-            homiziText(context, label),
-            style: const TextStyle(color: HomiziColors.muted, fontSize: 10),
-          ),
-          Text(
-            homiziText(context, value),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
