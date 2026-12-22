@@ -350,7 +350,11 @@ class _MatchesListState extends ConsumerState<_MatchesList> {
                 final match = widget.fresh[index];
                 return _NewMatchCard(
                   match: match,
-                  listing: _listingFor(match, widget.listings, demo: widget.demo),
+                  listing: _listingFor(
+                    match,
+                    widget.listings,
+                    demo: widget.demo,
+                  ),
                   onHello: () => widget.onChat(match),
                 );
               },
