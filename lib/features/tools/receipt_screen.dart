@@ -205,17 +205,6 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          PlaceAutocompleteField(
-            fieldKey: const Key('receipt-address'),
-            controller: _address,
-            labelText: homiziText(context, 'Property address'),
-            stackedLabel: true,
-            allowTyped: true,
-            textCapitalization: TextCapitalization.words,
-            prefixIcon: const Icon(Icons.place_outlined),
-            onSelected: (_) {},
-          ),
-          const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -242,6 +231,25 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 14),
+          HzField(
+            fieldKey: const Key('receipt-pan'),
+            label: 'Owner PAN (above ₹1 lakh a year)',
+            hint: 'ABCDE1234F',
+            controller: _pan,
+            textCapitalization: TextCapitalization.characters,
+          ),
+          const SizedBox(height: 14),
+          PlaceAutocompleteField(
+            fieldKey: const Key('receipt-address'),
+            controller: _address,
+            labelText: homiziText(context, 'Property address'),
+            stackedLabel: true,
+            allowTyped: true,
+            textCapitalization: TextCapitalization.words,
+            prefixIcon: const Icon(Icons.place_outlined),
+            onSelected: (_) {},
           ),
           const SizedBox(height: 14),
           Row(
@@ -286,14 +294,6 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 14),
-          HzField(
-            fieldKey: const Key('receipt-pan'),
-            label: 'Owner PAN (above ₹1 lakh a year)',
-            hint: 'ABCDE1234F',
-            controller: _pan,
-            textCapitalization: TextCapitalization.characters,
           ),
           ListenableBuilder(
             listenable: Listenable.merge([_tenant, _owner, _address, _rent]),
