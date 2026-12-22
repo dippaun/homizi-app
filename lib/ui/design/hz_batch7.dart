@@ -334,3 +334,98 @@ class HzStatusPill extends StatelessWidget {
     );
   }
 }
+
+/// A canvas choice card: picture, title, line and a radio; orange when on.
+class HzPickCard extends StatelessWidget {
+  const HzPickCard({
+    required this.art,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle = '',
+    this.titleKey,
+    super.key,
+  });
+
+  final String art;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Put on the title text, so tests can tap it.
+  final Key? titleKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: selected ? Hz.wash : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? Hz.accent : Hz.line,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? Hz.accent : Hz.line,
+                    width: 2,
+                  ),
+                ),
+                child: selected
+                    ? Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: Hz.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              HzArt(art, size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, title),
+                      key: titleKey,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.ink,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        homiziText(context, subtitle),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
