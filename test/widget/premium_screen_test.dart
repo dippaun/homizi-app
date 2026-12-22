@@ -110,7 +110,7 @@ void main() {
   ) async {
     await _pump(tester, _FakeService());
     expect(find.byKey(const Key('premium-screen')), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
     for (final benefit in premiumBenefits) {
       expect(find.text(benefit.title), findsOneWidget);
     }

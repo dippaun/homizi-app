@@ -184,7 +184,7 @@ void main() {
   testWidgets('priorities prefill saved answers and leave the rest unset', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 900));
+    await tester.binding.setSurfaceSize(const Size(390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final router = GoRouter(
       initialLocation: RoutePaths.priorities,

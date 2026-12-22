@@ -185,16 +185,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         ),
                       ),
                     ],
-                    if (_note != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          homiziText(context, _note!),
-                          key: const Key('premium-note'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13.5, color: Hz.ink),
-                        ),
-                      ),
                     const SizedBox(height: 12),
                     Text(
                       homiziText(
@@ -210,6 +200,16 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   ],
                 ),
               ),
+              if (_note != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Text(
+                    homiziText(context, _note!),
+                    key: const Key('premium-note'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13.5, color: Hz.ink),
+                  ),
+                ),
               if (!active)
                 Padding(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottom),

@@ -100,6 +100,7 @@ class PrioritiesScreen extends ConsumerWidget {
                   PriorityPhase.empty => SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
                     child: HzEmptyPage(
+                      key: const Key('empty-state'),
                       art: 'step_rules',
                       badge: 'Nothing ranked yet',
                       title: 'No priorities',
