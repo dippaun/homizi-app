@@ -15,7 +15,6 @@ import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/requirements/search_setup.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
-import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -69,10 +68,9 @@ class HomiziBottomNav extends ConsumerWidget {
         : destinationsFor(
             ref.watch(currentRoleProvider),
             signedIn: signedIn,
-            showPriorities: !ref.watch(searchPrioritiesProvider).saved,
+            showPriorities: false,
             flatmate: ref.watch(flatmateModeProvider),
             tenantFlatmate: ref.watch(tenantFlatmateModeProvider),
-            chatSection: isChatSectionPath(path),
           );
     final selected = selectedNavIndex(destinations, path);
     // The bar paints its own surface into the bottom inset. An outer

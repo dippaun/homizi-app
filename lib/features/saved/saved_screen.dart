@@ -13,7 +13,7 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
-import 'package:homizi/features/discovery/listing_match_providers.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
@@ -244,7 +244,8 @@ class _SavedCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final match = ref.watch(listingScorerProvider)(listing);
+    // The one server score (flat_fit), the same % as every other screen.
+    final score = watchListingFit(ref, listing.id)?.score;
     final photo = _thumb(listing);
     final line = [
       if (listing.locality.trim().isNotEmpty) listing.locality.trim(),
@@ -289,7 +290,7 @@ class _SavedCard extends ConsumerWidget {
                         color: Hz.wash,
                         child: Center(child: HzArt('glass_2bhk', size: 120)),
                       ),
-                  if (match.showBadge)
+                  if (score != null)
                     Positioned(
                       left: 12,
                       top: 12,
@@ -303,7 +304,7 @@ class _SavedCard extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          '${match.score}% Fit',
+                          '$score% Fit',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,

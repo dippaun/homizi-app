@@ -6,13 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/auth/otp/otp_code_field.dart';
 import 'package:homizi/features/auth/otp/otp_visuals.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch2.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class PostOtpScreen extends ConsumerStatefulWidget {
   const PostOtpScreen({super.key});
@@ -125,128 +126,194 @@ class _PostOtpScreenState extends ConsumerState<PostOtpScreen> {
     final mobile = target?.channel != PostOtpChannel.email;
     final name = contact.fullName.trim();
     final shownContact = _maskContact(target?.contact ?? '');
-    return HandoffScaffold(
-      scaffoldKey: const Key('post-otp-screen'),
-      bar: HandoffBar(
-        title: 'Confirm it\'s you',
-        onBack: () => HomiziBackButton.leave(context),
-        backKey: const Key('post-property-back'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+    return Scaffold(
+      key: const Key('post-otp-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Stack(
           children: [
-            Text(
-              '2 of 4',
-              style: handoffLabel.copyWith(fontWeight: FontWeight.w600),
-            ),
-            HandoffIconButton(
-              buttonKey: const Key('post-property-home'),
-              label: 'Home',
-              icon: Icons.home_outlined,
-              onPressed: () => context.go(RoutePaths.home),
-            ),
-          ],
-        ),
-      ),
-      bottom: HandoffBottomBar(
-        child: HandoffCta(
-          buttonKey: const Key('post-otp-verify'),
-          label: 'Confirm',
-          busy: _busy,
-          onPressed: _busy ? null : _verify,
-        ),
-      ),
-      body: Stack(
-        children: [
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              if (name.isNotEmpty || shownContact != null)
-                HandoffSection(
-                  child: Row(
+            Column(
+              children: [
+                HzStepHeader(
+                  onBack: () => HomiziBackButton.leave(context),
+                  backKey: const Key('post-property-back'),
+                  label: mobile ? 'Verify mobile' : 'Verify email',
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
                     children: [
-                      const IconTile(
-                        icon: Icons.person_outline,
-                        meaning: IconTileMeaning.people,
-                        label: 'Profile',
+                      const _OtpArt(),
+                      const SizedBox(height: 18),
+                      HzHeadline(
+                        plain: 'Verify your',
+                        italic: mobile ? 'mobile' : 'email',
+                        center: true,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (name.isNotEmpty)
-                              Text(
-                                name,
-                                style: handoffBody.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            if (shownContact != null)
-                              Text(shownContact, style: handoffLabel),
-                          ],
+                      const SizedBox(height: 8),
+                      Text(
+                        homiziText(
+                          context,
+                          target == null
+                              ? 'Go back and send a code first.'
+                              : 'Enter the 6-digit code we sent to',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          color: Hz.muted,
                         ),
                       ),
-                      const HandoffPill(
-                        label: 'From profile',
-                        tone: HandoffTone.success,
-                        icon: Icons.verified_outlined,
+                      if (shownContact != null) ...[
+                        const SizedBox(height: 12),
+                        Center(
+                          child: _ContactPill(
+                            name: name,
+                            contact: shownContact,
+                            onChange: () => HomiziBackButton.leave(context),
+                          ),
+                        ),
+                      ],
+                      if (demo) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          homiziText(
+                            context,
+                            'Demo code ${AppConfig.devOtp}. No new SMS provider '
+                            'is used.',
+                          ),
+                          key: const Key('post-otp-demo'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            color: Hz.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      OtpCodeField(
+                        controller: _code,
+                        showBoxes: true,
+                        fieldKey: const Key('post-otp-field'),
+                        errorText: _error,
+                      ),
+                      const SizedBox(height: 4),
+                      OtpResendLine(
+                        remaining: _seconds,
+                        onResend: _resend,
+                        resendKey: const Key('post-otp-resend'),
+                      ),
+                      const SizedBox(height: 14),
+                      const HzNote(
+                        'To protect tenants, we confirm it\'s really you before '
+                        'every new listing.',
+                        art: 'step_rules',
                       ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 12),
-              Text(
-                'To protect tenants, we confirm it\'s really you before every new listing. Enter the code we just sent.',
-                style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                homiziText(
-                  context,
-                  mobile ? 'Verify mobile OTP' : 'Verify email OTP',
-                ),
-                style: handoffSectionTitle,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                homiziText(
-                  context,
-                  target == null
-                      ? 'Go back and send a code first.'
-                      : 'Enter the 6-digit code sent to ${target.contact}.',
-                ),
-                style: handoffLabel,
-              ),
-              if (demo) ...[
-                const SizedBox(height: 8),
-                Text(
-                  homiziText(
-                    context,
-                    'Demo code ${AppConfig.devOtp}. No new SMS provider is used.',
-                  ),
-                  key: const Key('post-otp-demo'),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w600,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: HzSignupButton(
+                    buttonKey: const Key('post-otp-verify'),
+                    label: mobile ? 'Verify mobile' : 'Verify email',
+                    busy: _busy,
+                    onPressed: () => unawaited(_verify()),
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              OtpCodeField(
-                controller: _code,
-                showBoxes: true,
-                fieldKey: const Key('post-otp-field'),
-                errorText: _error,
-              ),
-              const SizedBox(height: 12),
-              OtpResendLine(
-                remaining: _seconds,
-                onResend: _resend,
-                resendKey: const Key('post-otp-resend'),
-              ),
-            ],
+            ),
+            if (_busy) const Positioned.fill(child: OtpVerifyingVeil()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The verified-home picture inside a soft peach ring.
+class _OtpArt extends StatelessWidget {
+  const _OtpArt();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 150,
+        height: 150,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const RadialGradient(
+            colors: [Colors.white, Color(0xFFFFF0E8)],
           ),
-          if (_busy) const Positioned.fill(child: OtpVerifyingVeil()),
+          border: Border.all(color: const Color(0xFFF6C3AE), width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: const HzArt('scene_verified', size: 140),
+      ),
+    );
+  }
+}
+
+/// `+91 98•••• 3210` with a Change link back to the details page.
+class _ContactPill extends StatelessWidget {
+  const _ContactPill({
+    required this.name,
+    required this.contact,
+    required this.onChange,
+  });
+
+  final String name;
+  final String contact;
+  final VoidCallback onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F2EE),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              name.isEmpty ? contact : '$name · $contact',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Hz.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: onChange,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                homiziText(context, 'Change'),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Hz.accent,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/config/app_config.dart';
+import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_from_location.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
@@ -26,6 +27,7 @@ import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
 import 'package:homizi/features/profile/avatar_actions.dart';
+import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/registration/location_gate.dart';
 import 'package:homizi/features/registration/mobile_otp_field.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
@@ -36,6 +38,11 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch4.dart';
+import 'package:homizi/ui/design/hz_final_flatmate.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 import 'package:image_picker/image_picker.dart';
@@ -55,6 +62,7 @@ class PlanStepper extends StatefulWidget {
     this.areaCity,
     this.standaloneEdit = false,
     this.onLeaveEdit,
+    this.flatmate = false,
     super.key,
   });
 
@@ -86,6 +94,11 @@ class PlanStepper extends StatefulWidget {
 
   /// Leaves a standalone edit back to where it started.
   final VoidCallback? onLeaveEdit;
+
+  /// The person chose the Roommate card: the flatmate canvas pages
+  /// (FlatmateRoom, FlatmatePhoto) are used. An answer of "flatmate" to
+  /// "I am looking for" does the same.
+  final bool flatmate;
 
   @override
   State<PlanStepper> createState() => _PlanStepperState();
@@ -336,6 +349,19 @@ class _PlanStepperState extends State<PlanStepper> {
       return;
     }
     final index = _index.clamp(0, current.steps.length - 1);
+    if (_isFlatmate && _photoField(current.steps[index]) != null) {
+      final problem = await _savePromptAnswer();
+      if (!mounted) {
+        return;
+      }
+      if (problem != null) {
+        setState(() {
+          _saving = false;
+          _formError = problem;
+        });
+        return;
+      }
+    }
     var plan = current;
     final keys = [
       for (final field in _cityFirst(current.steps[index].fields)) field.key,
@@ -873,6 +899,7 @@ class _PlanStepperState extends State<PlanStepper> {
     final index = _index.clamp(0, plan.steps.length - 1);
     final step = plan.steps[index];
     final progress = plan.total == 0 ? 0.0 : plan.answered / plan.total;
+    final photoPage = _isFlatmate && _photoField(step) != null;
     return _frame(
       plan: plan,
       title: step.title,
@@ -882,35 +909,79 @@ class _PlanStepperState extends State<PlanStepper> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                IconTile(
-                  icon: _stepIcon(step.key),
-                  meaning: _stepMeaning(step.key),
-                  label: step.title,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    homiziText(context, step.title),
-                    key: const Key('plan-step-title'),
-                    style: handoffHeadline,
+            if (_isFlatmate)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                child: Text(
+                  homiziText(context, 'Flatmate').toUpperCase(),
+                  style: Hz.label.copyWith(
+                    fontSize: 10.5,
+                    color: const Color(0xFFCC3015),
                   ),
                 ),
-              ],
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: photoPage
+                  ? Text.rich(
+                      TextSpan(
+                        text: homiziText(context, 'Show who you '),
+                        children: [
+                          TextSpan(
+                            text: homiziText(context, 'are'),
+                            style: Hz.serif.copyWith(fontSize: 28),
+                          ),
+                        ],
+                      ),
+                      key: const Key('plan-step-title'),
+                      style: Hz.display.copyWith(fontSize: 28, height: 1.15),
+                    )
+                  : Text(
+                      homiziText(context, step.title),
+                      key: const Key('plan-step-title'),
+                      style: Hz.display.copyWith(fontSize: 26, height: 1.2),
+                    ),
             ),
-            if (step.subtitle != null) ...[
+            if (photoPage) ...[
               const SizedBox(height: 6),
-              Text(
-                homiziText(context, step.subtitle!),
-                style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  homiziText(
+                    context,
+                    'This is the card flatmates see first. It changes as you '
+                    'pick below.',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    height: 1.45,
+                    color: Hz.muted,
+                  ),
+                ),
+              ),
+            ] else if (step.subtitle != null) ...[
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  homiziText(context, step.subtitle!),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    height: 1.45,
+                    color: Hz.muted,
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 16),
-            for (final field in _cityFirst(step.fields)) ...[
-              _field(field),
-              const SizedBox(height: 8),
-            ],
+            if (photoPage)
+              ..._flatmatePhotoStep(step, _photoField(step)!)
+            else
+              for (final field in _cityFirst(step.fields))
+                if (!_inBudgetCard(field, step)) ...[
+                  _field(field),
+                  const SizedBox(height: 8),
+                ],
             if (_formError != null)
               Text(
                 _formError!,
@@ -932,76 +1003,87 @@ class _PlanStepperState extends State<PlanStepper> {
     final count = plan.steps.isEmpty ? 1 : plan.steps.length;
     final index = plan.steps.isEmpty ? 0 : _index.clamp(0, count - 1);
     final lead = index >= _hiddenLead ? _hiddenLead : 0;
-    final label = 'Step ${index - lead + 1} of ${count - lead}';
-    return HandoffScaffold(
-      scaffoldKey: const Key('plan-stepper'),
-      bar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          HandoffBar(
-            title: homiziText(context, title),
-            subtitle: label,
-            onBack: _saving ? null : _back,
-            backKey: const Key('plan-back'),
-          ),
-          HandoffStepFill(progress: progress.clamp(0, 1), label: label),
-        ],
-      ),
-      body: ListView(
-        // A new step opens at its top, not where the last one was scrolled.
-        key: ValueKey('plan-scroll-$index'),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          AnimatedSwitcher(
-            duration: Motion.base,
-            switchInCurve: Motion.enter,
-            switchOutCurve: Motion.enter,
-            child: body,
-          ),
-        ],
-      ),
-      bottom: HandoffBottomBar(
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton(
-            key: const Key('plan-continue'),
-            style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.onPrimary,
-              disabledBackgroundColor: HomiziColors.accent.withValues(
-                alpha: 0.5,
-              ),
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
+    final label = 'Step ${index - lead + 1} of ${count - lead}'.toUpperCase();
+    final last = plan.nextKey == null && _index >= plan.steps.length - 1;
+    final cta = _saving
+        ? 'Saving'
+        : widget.standaloneEdit
+        ? (_nextEditStep(
+                    plan,
+                    plan.steps[_index.clamp(0, plan.steps.length - 1)].key,
+                  ) ==
+                  null
+              ? 'Save'
+              : 'Continue')
+        : (last ? 'Finish' : 'Continue');
+    return Scaffold(
+      key: const Key('plan-stepper'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              child: Row(
+                children: [
+                  HzOutlineBack(
+                    buttonKey: const Key('plan-back'),
+                    onPressed: _saving ? null : _back,
+                  ),
+                  const Spacer(),
+                ],
               ),
             ),
-            onPressed: _saving ? null : () => unawaited(_continue()),
-            child: Text(
-              homiziText(
-                context,
-                _saving
-                    ? 'Saving'
-                    : widget.standaloneEdit
-                    ? (_nextEditStep(
-                                plan,
-                                plan
-                                    .steps[_index.clamp(
-                                      0,
-                                      plan.steps.length - 1,
-                                    )]
-                                    .key,
-                              ) ==
-                              null
-                          ? 'Save'
-                          : 'Continue')
-                    : (plan.nextKey == null && _index >= plan.steps.length - 1
-                          ? 'Finish'
-                          : 'Continue'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    label: homiziText(context, title),
+                    child: HzStepBars(
+                      count: count - lead,
+                      done: progress >= 1 ? count - lead : index - lead + 1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(label, style: Hz.label),
+                ],
               ),
             ),
-          ),
+            Expanded(
+              child: ListView(
+                // A new step opens at its top, not where the last one was
+                // scrolled.
+                key: ValueKey('plan-scroll-$index'),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  AnimatedSwitcher(
+                    duration: Motion.base,
+                    switchInCurve: Motion.enter,
+                    switchOutCurve: Motion.enter,
+                    child: body,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                16 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: HzSignupButton(
+                buttonKey: const Key('plan-continue'),
+                label: cta,
+                onPressed: _saving ? null : () => unawaited(_continue()),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1019,6 +1101,7 @@ class _PlanStepperState extends State<PlanStepper> {
         switch (field.input) {
           'select' => _select(field),
           'multi_select' => _multi(field),
+          'money' when field.key == 'budget_max' => _budget(field),
           'money' => _number(field, money: true),
           'number' => _number(field, money: false),
           'rating' => _rating(field),
@@ -1032,7 +1115,10 @@ class _PlanStepperState extends State<PlanStepper> {
           'email' => _text(field, lines: 1),
           'place' => _place(field),
           'kyc' => _later(field, 'Verify later'),
-          'photo' => _photo(field),
+          'photo' => _photo(
+            field,
+            flatmate: _isFlatmate && field.key == 'avatar',
+          ),
           _ => _text(field, lines: 1),
         },
         if (_errors[field.key] != null)
@@ -1048,11 +1134,44 @@ class _PlanStepperState extends State<PlanStepper> {
     );
   }
 
+  /// Canvas pictures for a short choice whose every answer has one, such
+  /// as room type, bathroom or furnishing. Null keeps the tile grid.
+  List<String>? _optionPhotos(RegistrationField field) {
+    if (field.options.length < 2 || field.options.length > 12) {
+      return null;
+    }
+    final photos = <String>[];
+    for (final option in field.options) {
+      final photo = choicePhotoAsset(option.label, group: field.label);
+      if (photo == null) {
+        return null;
+      }
+      photos.add(photo);
+    }
+    return photos;
+  }
+
   Widget _select(RegistrationField field) {
     final shown = _shown(field)?.toString();
     final selected = field.options.any((option) => option.value == shown)
         ? shown
         : null;
+    final photos = _optionPhotos(field);
+    if (photos != null) {
+      return HzArtChoices(
+        title: field.label,
+        options: [
+          for (var i = 0; i < field.options.length; i++)
+            HzArtOption(
+              key: Key('plan-option-${field.key}-${field.options[i].value}'),
+              asset: photos[i],
+              label: field.options[i].label,
+              selected: field.options[i].value == selected,
+              onTap: () => _edit(field, field.options[i].value),
+            ),
+        ],
+      );
+    }
     return KitChoiceField<String>(
       label: field.label,
       selected: selected,
@@ -1073,6 +1192,32 @@ class _PlanStepperState extends State<PlanStepper> {
     final selected = shown is List
         ? {for (final item in shown) item.toString()}
         : <String>{};
+    if (_isFlatmate && field.key == 'languages') {
+      return _languages(field, selected);
+    }
+    final photos = _optionPhotos(field);
+    if (photos != null) {
+      return HzArtChoices(
+        title: field.label,
+        options: [
+          for (var i = 0; i < field.options.length; i++)
+            HzArtOption(
+              key: Key('plan-option-${field.key}-${field.options[i].value}'),
+              asset: photos[i],
+              label: field.options[i].label,
+              selected: selected.contains(field.options[i].value),
+              onTap: () {
+                final value = field.options[i].value;
+                final next = {...selected};
+                if (!next.remove(value)) {
+                  next.add(value);
+                }
+                _edit(field, next.toList());
+              },
+            ),
+        ],
+      );
+    }
     return KitMultiChoice(
       label: field.label,
       selected: selected,
@@ -1123,6 +1268,124 @@ class _PlanStepperState extends State<PlanStepper> {
                 icon: const Icon(Icons.add),
               ),
             ],
+          ),
+      ],
+    );
+  }
+
+  /// The lowest rent asked beside [budget_max] on the same step. The
+  /// canvas slider card sets both, so it is not drawn on its own.
+  RegistrationField? _budgetMinFor(RegistrationField max) {
+    final plan = _plan;
+    if (plan == null) {
+      return null;
+    }
+    for (final step in plan.steps) {
+      if (step.fields.any((field) => field.key == max.key)) {
+        for (final field in step.fields) {
+          if (field.key == 'budget_min' && field.input == 'money') {
+            return field;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  bool _inBudgetCard(RegistrationField field, RegistrationStep step) =>
+      field.key == 'budget_min' &&
+      field.input == 'money' &&
+      step.fields.any(
+        (other) => other.key == 'budget_max' && other.input == 'money',
+      );
+
+  num? _money(RegistrationField? field) {
+    if (field == null) {
+      return null;
+    }
+    final shown = _shown(field);
+    return shown is num ? shown : num.tryParse('${shown ?? ''}');
+  }
+
+  /// The canvas rent card: the amount, "a month" and a slider. With a
+  /// lowest-rent question too it is a range slider that saves both
+  /// answers, as the two amount boxes did.
+  Widget _budget(RegistrationField maxField) {
+    final minField = _budgetMinFor(maxField);
+    const step = 500;
+    final floor = minField == null ? (_bound(maxField, 'min') ?? 1000) : 0;
+    final low = (floor / step).ceil() * step;
+    final savedMax = _money(maxField)?.round();
+    final savedMin = _money(minField)?.round();
+    var high = 100000;
+    if (savedMax != null && savedMax > high) {
+      high = (savedMax / 5000).ceil() * 5000;
+    }
+    final ceiling = _bound(maxField, 'max');
+    if (ceiling != null && ceiling < high) {
+      high = ceiling;
+    }
+    double fit(int value) => value.clamp(low, high).toDouble();
+    int snap(double value) => ((value / step).round() * step).clamp(low, high);
+    final divisions = ((high - low) / step).round().clamp(1, 1000);
+    final flatmate = _isFlatmate;
+    final title = flatmate ? 'Your share of the rent' : maxField.label;
+
+    final String amount;
+    final bool set;
+    final Widget slider;
+    if (minField != null) {
+      set = savedMax != null;
+      final start = fit(savedMin ?? (savedMax == null ? 10000 : low));
+      final end = fit(savedMax ?? 15000);
+      amount = savedMax != null
+          ? '${formatInr(savedMin ?? low)} – ${formatInr(savedMax)}'
+          : 'Slide to set your range';
+      slider = RangeSlider(
+        key: const Key('plan-budget-range'),
+        min: low.toDouble(),
+        max: high.toDouble(),
+        divisions: divisions,
+        values: RangeValues(start, end < start ? start : end),
+        onChanged: (values) {
+          _edit(minField, snap(values.start));
+          _edit(maxField, snap(values.end));
+        },
+      );
+    } else {
+      set = savedMax != null;
+      amount = savedMax != null
+          ? 'Up to ${formatInr(savedMax)}'
+          : 'Slide to set your rent';
+      slider = Slider(
+        key: const Key('plan-budget-slider'),
+        min: low.toDouble(),
+        max: high.toDouble(),
+        divisions: divisions,
+        value: fit(savedMax ?? 15000),
+        onChanged: (value) => _edit(maxField, snap(value)),
+      );
+    }
+    final minError = minField == null ? null : _errors[minField.key];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HzQuestionTitle(title),
+        const SizedBox(height: 8),
+        HzRentRangeCard(
+          key: const Key('plan-budget-card'),
+          amount: amount,
+          set: set,
+          slider: slider,
+        ),
+        if (minError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              minError,
+              key: Key('plan-error-${minField!.key}'),
+              style: const TextStyle(color: HomiziColors.error, fontSize: 12),
+            ),
           ),
       ],
     );
@@ -1184,94 +1447,229 @@ class _PlanStepperState extends State<PlanStepper> {
   /// round, uploaded to the avatars bucket and its address is saved as this
   /// answer, so account_identity.avatar_path holds it and every avatar in
   /// the app shows it.
-  Widget _photo(RegistrationField field) {
+  Widget _photo(RegistrationField field, {bool flatmate = false}) {
     final shown = _shown(field)?.toString().trim() ?? '';
     final has = shown.length >= 2;
     final busy = _photoUploading == field.key;
+    final camera = kIsWeb
+        ? null
+        : Semantics(
+            button: true,
+            label: homiziText(context, 'Camera'),
+            child: GestureDetector(
+              key: Key('plan-photo-camera-${field.key}'),
+              onTap: busy
+                  ? null
+                  : () => unawaited(_pickPhoto(field, ImageSource.camera)),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: Hz.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.photo_camera_outlined,
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ),
+            ),
+          );
     return Column(
       key: Key('plan-photo-${field.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
-        if ((field.help ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              homiziText(context, field.help!),
-              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+        if (flatmate) ...[
+          HzStrengthMeter(filled: _strength(field)),
+          const SizedBox(height: 10),
+          HzFlatmatePreviewCard(
+            cardKey: Key('plan-photo-choose-${field.key}'),
+            onPhoto: busy
+                ? null
+                : () => unawaited(_pickPhoto(field, ImageSource.gallery)),
+            photo: busy
+                ? const CircularProgressIndicator()
+                : _photoBytes != null
+                ? PersonPhoto(name: 'You', bytes: _photoBytes, diameter: 166)
+                : has
+                ? HostAvatar(
+                    name: 'You',
+                    photoRef: displayAvatarRef(shown),
+                    radius: 83,
+                  )
+                : const HzArt('step_photo', size: 166),
+            caption: has ? 'Change photo' : 'Tap to add your real photo',
+            name: _previewName(),
+            place: _previewPlace(),
+            pills: _previewPills(),
+            promptTitle: _promptKey == null ? null : _promptTitle(_promptKey!),
+            promptAnswer: _texts['flatmate-prompt']?.text,
+            camera: camera,
+          ),
+          const SizedBox(height: 12),
+          _extraPhotoSlots(),
+        ] else ...[
+          Text(
+            homiziText(context, field.label),
+            style: const TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: Hz.ink,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            SizedBox(
-              width: 88,
-              height: 88,
-              child: busy
-                  ? const Center(child: CircularProgressIndicator())
-                  : _photoBytes != null
-                  ? PersonPhoto(name: 'You', bytes: _photoBytes, diameter: 88)
-                  : HostAvatar(
-                      name: 'You',
-                      photoRef: has ? displayAvatarRef(shown) : null,
-                      radius: 44,
-                    ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (!kIsWeb)
-                    OutlinedButton.icon(
-                      key: Key('plan-photo-camera-${field.key}'),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(
-                              _pickPhoto(field, ImageSource.camera),
-                            ),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: Text(homiziText(context, 'Camera')),
-                    ),
-                  OutlinedButton.icon(
-                    key: Key('plan-photo-choose-${field.key}'),
-                    onPressed: busy
-                        ? null
-                        : () =>
-                              unawaited(_pickPhoto(field, ImageSource.gallery)),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(
-                      homiziText(
-                        context,
-                        has
-                            ? 'Change photo'
-                            : kIsWeb
-                            ? 'Choose photo'
-                            : 'Gallery',
-                      ),
-                    ),
-                  ),
-                  if (_offersTestPhoto())
-                    OutlinedButton.icon(
-                      key: Key('plan-photo-test-${field.key}'),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(_useTestPhoto(field)),
-                      icon: const Icon(Icons.science_outlined),
-                      label: Text(homiziText(context, 'Use test photo')),
-                    ),
-                ],
+          if ((field.help ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                homiziText(context, field.help!),
+                style: const TextStyle(color: Hz.muted, height: 1.35),
               ),
             ),
+          const SizedBox(height: 12),
+          // The canvas main-photo card: the whole card opens the gallery.
+          DecoratedBox(
+            decoration: Hz.card(),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: Key('plan-photo-choose-${field.key}'),
+                onTap: busy
+                    ? null
+                    : () => unawaited(_pickPhoto(field, ImageSource.gallery)),
+                child: SizedBox(
+                  height: 230,
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 150,
+                              height: 150,
+                              child: busy
+                                  ? const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  : _photoBytes != null
+                                  ? PersonPhoto(
+                                      name: 'You',
+                                      bytes: _photoBytes,
+                                      diameter: 150,
+                                    )
+                                  : has
+                                  ? HostAvatar(
+                                      name: 'You',
+                                      photoRef: displayAvatarRef(shown),
+                                      radius: 75,
+                                    )
+                                  : const HzArt('step_photo', size: 150),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              homiziText(
+                                context,
+                                has
+                                    ? 'Change photo'
+                                    : 'Tap to add your real photo',
+                              ),
+                              style: const TextStyle(
+                                color: Hz.muted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 14,
+                        top: 14,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x14172033),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            homiziText(context, 'Main photo'),
+                            style: const TextStyle(
+                              color: Hz.ink,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (camera != null)
+                        Positioned(right: 12, top: 12, child: camera),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            for (final line in const [
+              'Face clearly visible',
+              'Just you, no group',
+              'Taken this year',
+            ])
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 15,
+                    color: Color(0xFF1E6B3A),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    homiziText(context, line),
+                    style: const TextStyle(
+                      color: Hz.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
+        if (_offersTestPhoto())
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TextButton.icon(
+              key: Key('plan-photo-test-${field.key}'),
+              onPressed: busy ? null : () => unawaited(_useTestPhoto(field)),
+              icon: const Icon(Icons.science_outlined, size: 18),
+              label: Text(homiziText(context, 'Use test photo')),
+            ),
+          ),
         // The photo is optional: Skip moves on without one.
         if (!has && !field.required && !widget.standaloneEdit)
           TextButton(
             key: Key('plan-photo-skip-${field.key}'),
             style: TextButton.styleFrom(
-              foregroundColor: HomiziColors.inkSoft,
+              foregroundColor: Hz.muted,
               padding: EdgeInsets.zero,
               minimumSize: const Size(0, 40),
             ),
@@ -1280,6 +1678,366 @@ class _PlanStepperState extends State<PlanStepper> {
           ),
       ],
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // FlatmatePhoto canvas: the live card, extra photos, section cards and
+  // the prompt picker. Used only for the flatmate's step with the
+  // profile photo question.
+  // ---------------------------------------------------------------------
+
+  bool get _isFlatmate {
+    if (widget.flatmate) {
+      return true;
+    }
+    final looking = _plan?.fieldByKey('looking_for');
+    final shown = looking == null ? null : _shown(looking);
+    return shown is List && shown.map((item) => '$item').contains('flatmate');
+  }
+
+  RegistrationField? _photoField(RegistrationStep step) {
+    for (final field in step.fields) {
+      if (field.key == 'avatar' && field.input == 'photo') {
+        return field;
+      }
+    }
+    return null;
+  }
+
+  List<Widget> _flatmatePhotoStep(
+    RegistrationStep step,
+    RegistrationField photo,
+  ) {
+    if (!_mediaAsked) {
+      _mediaAsked = true;
+      unawaited(_loadMedia());
+    }
+    return [
+      _field(photo),
+      const SizedBox(height: 22),
+      for (final field in step.fields)
+        if (field.key != photo.key) ...[
+          HzSectionCard(child: _field(field)),
+          const SizedBox(height: 16),
+        ],
+      HzSectionCard(key: const Key('plan-prompt-card'), child: _promptPicker()),
+      const SizedBox(height: 8),
+    ];
+  }
+
+  String? _previewName() {
+    final field = _plan?.fieldByKey('public_name');
+    final name = field == null ? '' : '${_shown(field) ?? ''}'.trim();
+    return name.isEmpty ? null : name;
+  }
+
+  String? _previewPlace() {
+    final field = _plan?.fieldByKey('preferred_localities');
+    final shown = field == null ? null : _shown(field);
+    final area = shown is List && shown.isNotEmpty ? '${shown.first}' : '';
+    final located = widget.areaCity?.trim() ?? '';
+    final city = located.isEmpty ? '' : catalogCityName(located);
+    final parts = [
+      if (area.trim().isNotEmpty) area.trim(),
+      if (city.isNotEmpty && !samePlaceName(area, city)) city,
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
+  }
+
+  List<String> _previewPills() {
+    final field = _plan?.fieldByKey('languages');
+    final shown = field == null ? null : _shown(field);
+    if (field == null || shown is! List) {
+      return const [];
+    }
+    final chosen = {for (final item in shown) '$item'};
+    return [
+      for (final option in field.options)
+        if (chosen.contains(option.value)) option.label,
+    ];
+  }
+
+  int _strength(RegistrationField photo) {
+    final hasPhoto = '${_shown(photo) ?? ''}'.trim().length >= 2;
+    final answer = _texts['flatmate-prompt']?.text.trim() ?? '';
+    return [
+      hasPhoto,
+      _previewName() != null,
+      _previewPills().isNotEmpty,
+      (_media?.photos ?? const []).isNotEmpty,
+      _promptKey != null && answer.isNotEmpty,
+    ].where((done) => done).length;
+  }
+
+  final ProfileMediaStore? _mediaStore = ProfileMediaStore.tryLive();
+  ProfileMedia? _media;
+  var _mediaAsked = false;
+  int? _slotBusy;
+  String? _promptKey;
+  final _promptAnswers = <String, String>{};
+
+  Future<void> _loadMedia() async {
+    final store = _mediaStore;
+    if (store == null) {
+      return;
+    }
+    final media = await store.load();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _media = media;
+      for (final prompt in media.prompts) {
+        _promptAnswers[prompt.key] = prompt.answer;
+      }
+      if (_promptKey == null && media.prompts.isNotEmpty) {
+        final first = _flatmatePrompts.firstWhere(
+          (prompt) => _promptAnswers.containsKey(prompt.key),
+          orElse: () => _flatmatePrompts.first,
+        );
+        _promptKey = first.key;
+        _controller('flatmate-prompt', '').text =
+            _promptAnswers[first.key] ?? '';
+      }
+    });
+  }
+
+  Widget _extraPhotoSlots() {
+    final photos = [...?_media?.photos]
+      ..sort((a, b) => a.position.compareTo(b.position));
+    Widget slot(int index) {
+      final photo = index < photos.length ? photos[index] : null;
+      return Expanded(
+        child: HzPhotoSlot(
+          key: Key('plan-extra-photo-$index'),
+          imageUrl: photo == null ? null : _mediaStore?.urlFor(photo.path),
+          busy: _slotBusy == index,
+          onTap: _slotBusy != null
+              ? null
+              : () => unawaited(_chooseExtraPhoto(index, photo, photos)),
+        ),
+      );
+    }
+
+    return Row(children: [slot(0), const SizedBox(width: 10), slot(1)]);
+  }
+
+  Future<void> _chooseExtraPhoto(
+    int index,
+    ProfilePhotoTile? photo,
+    List<ProfilePhotoTile> photos,
+  ) async {
+    final store = _mediaStore;
+    if (store == null) {
+      setState(() => _formError = 'Sign in to add a photo.');
+      return;
+    }
+    final used = {for (final item in photos) item.position};
+    var position = photo?.position ?? 0;
+    for (var i = 1; position == 0 && i <= 6; i++) {
+      if (!used.contains(i)) {
+        position = i;
+      }
+    }
+    if (position == 0) {
+      setState(() => _formError = 'You can keep up to 6 photos.');
+      return;
+    }
+    setState(() {
+      _slotBusy = index;
+      _formError = null;
+    });
+    final problem = await store.chooseAndSave(
+      context,
+      position: position,
+      replacingPath: photo?.path,
+    );
+    final media = await store.load();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _slotBusy = null;
+      _media = media;
+      _formError = problem;
+    });
+  }
+
+  Widget _languages(RegistrationField field, Set<String> selected) {
+    void toggle(String value) {
+      final next = {...selected};
+      if (!next.remove(value)) {
+        next.add(value);
+      }
+      _edit(field, next.toList());
+    }
+
+    final pictured = <HzArtOption>[];
+    final others = <RegistrationOption>[];
+    for (final option in field.options) {
+      final photo = choicePhotoAsset(option.label, group: field.label);
+      if (photo == null) {
+        others.add(option);
+      } else {
+        pictured.add(
+          HzArtOption(
+            key: Key('plan-option-${field.key}-${option.value}'),
+            asset: photo,
+            label: option.label,
+            selected: selected.contains(option.value),
+            onTap: () => toggle(option.value),
+          ),
+        );
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (pictured.isNotEmpty)
+          HzArtChoices(title: field.label, options: pictured)
+        else
+          HzQuestionTitle(field.label),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final option in others) ...[
+                  HzAreaChip(
+                    key: Key('plan-option-${field.key}-${option.value}'),
+                    label: option.label,
+                    selected: selected.contains(option.value),
+                    leadingPlus: true,
+                    onTap: () => toggle(option.value),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _promptTitle(String key) {
+    for (final prompt in _flatmatePrompts) {
+      if (prompt.key == key) {
+        return prompt.title;
+      }
+    }
+    return profilePromptQuestions[key] ?? key;
+  }
+
+  Widget _promptPicker() {
+    final controller = _controller('flatmate-prompt', '');
+    final chosen = _promptKey;
+    _FlatmatePrompt? current;
+    for (final prompt in _flatmatePrompts) {
+      if (prompt.key == chosen) {
+        current = prompt;
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const HzQuestionTitle('Your prompt', hint: 'pick one'),
+        const SizedBox(height: 10),
+        for (final prompt in _flatmatePrompts) ...[
+          HzPromptChoice(
+            key: Key('plan-prompt-${prompt.key}'),
+            art: prompt.art,
+            title: prompt.title,
+            example: prompt.example,
+            selected: prompt.key == chosen,
+            onTap: () {
+              if (prompt.key == chosen) {
+                return;
+              }
+              setState(() {
+                final typed = controller.text.trim();
+                if (chosen != null && typed.isNotEmpty) {
+                  _promptDrafts[chosen] = typed;
+                }
+                _promptKey = prompt.key;
+                controller.text =
+                    _promptDrafts[prompt.key] ??
+                    _promptAnswers[prompt.key] ??
+                    '';
+              });
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (current != null) ...[
+          const SizedBox(height: 6),
+          HzPromptAnswerBox(
+            key: const Key('plan-prompt-answer'),
+            title: current.title,
+            ideas: current.ideas,
+            count: controller.text.length,
+            onIdea: (idea) => setState(() => controller.text = idea),
+            field: TextField(
+              key: const Key('plan-prompt-input'),
+              controller: controller,
+              minLines: 3,
+              maxLines: 3,
+              maxLength: 150,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(
+                color: Hz.ink,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: homiziText(context, 'Write one or two lines'),
+                hintStyle: const TextStyle(color: Hz.muted),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Hz.line, width: 1.5),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Hz.accent, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  final _promptDrafts = <String, String>{};
+
+  /// Saves the typed prompt answer through `save_profile_prompt` when it
+  /// changed. Null when there is nothing to save or it saved.
+  Future<String?> _savePromptAnswer() async {
+    final key = _promptKey;
+    if (key == null) {
+      return null;
+    }
+    final answer = _texts['flatmate-prompt']?.text.trim() ?? '';
+    if (answer.isEmpty || answer == _promptAnswers[key]) {
+      return null;
+    }
+    final store = _mediaStore;
+    if (store == null) {
+      return null;
+    }
+    final problem = await store.savePrompt(key, answer);
+    if (problem == null) {
+      _promptAnswers[key] = answer;
+    }
+    return problem;
   }
 
   /// Staging test mailboxes only. See [offersTestPhoto].
@@ -1508,10 +2266,57 @@ class _PlanStepperState extends State<PlanStepper> {
     return located.isEmpty ? '' : catalogCityName(located);
   }
 
+  /// The person's own name, lower case, in every form this sign-up knows.
+  /// An area list never takes it as a place (a browser autofill or a typed
+  /// name left in the search box used to add "Fresh Flatmate" as an area).
+  Set<String> _ownNames() {
+    final names = <String>{};
+    void add(Object? raw) {
+      final text = '${raw ?? ''}'.trim().toLowerCase();
+      if (text.length >= 2) {
+        names.add(text);
+      }
+    }
+
+    final plan = _plan;
+    if (plan != null) {
+      for (final key in const ['public_name', 'full_name', 'display_name']) {
+        final field = plan.fieldByKey(key);
+        if (field != null) {
+          add(_shown(field));
+        }
+      }
+      final first = plan.fieldByKey('first_name');
+      final last = plan.fieldByKey('last_name');
+      if (first != null) {
+        add(_shown(first));
+        if (last != null) {
+          add('${_shown(first) ?? ''} ${_shown(last) ?? ''}');
+        }
+      }
+    }
+    try {
+      add(
+        ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(ownPublicNameProvider).asData?.value,
+      );
+    } on Object {
+      // No provider scope (a bare widget test).
+    }
+    return names;
+  }
+
   Widget _places(RegistrationField field) {
     final shown = _shown(field);
+    final own = field.input == 'locality_multi' ? _ownNames() : <String>{};
     final selected = shown is List
-        ? [for (final item in shown) item.toString()]
+        ? [
+            for (final item in shown)
+              if (!own.contains(item.toString().trim().toLowerCase()))
+                item.toString(),
+          ]
         : <String>[];
     final controller = _controller('${field.key}-query', '');
     final areas = field.input == 'locality_multi';
@@ -1529,9 +2334,58 @@ class _PlanStepperState extends State<PlanStepper> {
         }
       });
     }
+    // The canvas area chips: chosen areas in navy, then a few of the
+    // city's areas to tap. Search still adds any other area.
+    final canvasAreas = field.key == 'preferred_localities';
+    final suggestions = canvasAreas && city.isNotEmpty
+        ? [
+            for (final place in catalogLocalitySuggestions(city))
+              if (!selected.any((item) => samePlaceName(item, place.label)))
+                place.label,
+          ].take(6).toList()
+        : const <String>[];
+    void toggleArea(String place) {
+      if (selected.contains(place)) {
+        _edit(field, [
+          for (final item in selected)
+            if (item != place) item,
+        ]);
+      } else if (selected.length < 10) {
+        _edit(field, [...selected, place]);
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (canvasAreas) ...[
+          HzQuestionTitle(field.label),
+          const SizedBox(height: 8),
+          if (selected.isNotEmpty || suggestions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final place in selected)
+                    HzAreaChip(
+                      key: Key('plan-chip-${field.key}-$place'),
+                      label: place,
+                      selected: true,
+                      onTap: () => toggleArea(place),
+                    ),
+                  for (final place in suggestions)
+                    HzAreaChip(
+                      key: Key('plan-area-${field.key}-$place'),
+                      label: place,
+                      selected: false,
+                      onTap: atCap ? null : () => toggleArea(place),
+                    ),
+                ],
+              ),
+            ),
+        ],
         if (areas && city.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -1544,11 +2398,11 @@ class _PlanStepperState extends State<PlanStepper> {
           PlaceAutocompleteField(
             fieldKey: Key('plan-places-${field.key}'),
             controller: controller,
-            labelText: field.label,
+            labelText: canvasAreas ? null : field.label,
             hintText: field.input == 'city_multi'
                 ? 'Add a city'
                 : (city.isEmpty ? 'Add an area' : 'Search inside $city'),
-            stackedLabel: true,
+            stackedLabel: !canvasAreas,
             helperText: field.help,
             pickOnly: areas,
             allowTyped: areas,
@@ -1571,7 +2425,7 @@ class _PlanStepperState extends State<PlanStepper> {
               final name = areas
                   ? pickedLocalityName(place, city)
                   : place.label;
-              if (name.isEmpty) {
+              if (name.isEmpty || own.contains(name.trim().toLowerCase())) {
                 controller.clear();
                 return;
               }
@@ -1605,22 +2459,23 @@ class _PlanStepperState extends State<PlanStepper> {
               label: Text(homiziText(context, 'Use my current area')),
             ),
           ),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final place in selected)
-              InputChip(
-                key: Key('plan-chip-${field.key}-$place'),
-                label: Text(place),
-                onDeleted: () {
-                  _edit(field, [
-                    for (final item in selected)
-                      if (item != place) item,
-                  ]);
-                },
-              ),
-          ],
-        ),
+        if (!canvasAreas)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final place in selected)
+                InputChip(
+                  key: Key('plan-chip-${field.key}-$place'),
+                  label: Text(place),
+                  onDeleted: () {
+                    _edit(field, [
+                      for (final item in selected)
+                        if (item != place) item,
+                    ]);
+                  },
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -1758,37 +2613,6 @@ class _PlanStepperState extends State<PlanStepper> {
     final minute = picked.minute.toString().padLeft(2, '0');
     _edit(field, '$hour:$minute:00');
   }
-
-  IconData _stepIcon(String key) {
-    if (key.contains('budget') || key.contains('fee')) {
-      return Icons.payments_outlined;
-    }
-    if (key.contains('city') || key.contains('local') || key == 'place') {
-      return Icons.place_outlined;
-    }
-    if (key.contains('verify') || key == 'kyc' || key == 'photo') {
-      return Icons.verified_user_outlined;
-    }
-    return Icons.home_outlined;
-  }
-
-  IconTileMeaning _stepMeaning(String key) {
-    if (key.contains('budget') || key.contains('fee')) {
-      return IconTileMeaning.money;
-    }
-    if (key.contains('city') || key.contains('local')) {
-      return IconTileMeaning.location;
-    }
-    if (key.contains('life') ||
-        key.contains('flatmate') ||
-        key.contains('about')) {
-      return IconTileMeaning.people;
-    }
-    if (key.contains('verify')) {
-      return IconTileMeaning.safety;
-    }
-    return IconTileMeaning.home;
-  }
 }
 
 /// Loads the live plan for [role] and finishes on the existing confirmation.
@@ -1830,6 +2654,7 @@ class RegistrationPlanScreen extends ConsumerWidget {
     final roommate = ref.read(currentRoleProvider) == HomiziRole.roommate;
     Widget stepper(String? city) => PlanStepper(
       areaCity: city,
+      flatmate: roommate && wire == 'tenant',
       focusLabel: focus,
       standaloneEdit: standaloneEdit,
       onLeaveEdit: leaveEdit,
@@ -2041,3 +2866,37 @@ class _ProfileCityEditState extends State<ProfileCityEdit> {
     );
   }
 }
+
+/// The three prompts the canvas offers, stored under the
+/// `profile_prompts` keys.
+typedef _FlatmatePrompt = ({
+  String key,
+  String title,
+  String example,
+  String art,
+  List<String> ideas,
+});
+
+const _flatmatePrompts = <_FlatmatePrompt>[
+  (
+    key: 'sunday_at_home',
+    title: 'My perfect Sunday',
+    example: 'Filter coffee, a long walk, then cricket',
+    art: 'hob_reading',
+    ideas: ['Chai and a long walk', 'Brunch with friends', 'Movies all day'],
+  ),
+  (
+    key: 'the_flatmate_i_am',
+    title: "I'm the flatmate who",
+    example: 'Always has snacks and fixes the Wi-Fi',
+    art: 'guests_often',
+    ideas: ['Cooks for everyone', 'Keeps the plants alive', 'Fixes the Wi-Fi'],
+  ),
+  (
+    key: 'what_i_do_differently',
+    title: 'House rule I live by',
+    example: 'Dishes done before bed, no exceptions',
+    art: 'step_rules',
+    ideas: ['Dishes before bed', 'Quiet after 11 pm', 'Ask before borrowing'],
+  ),
+];

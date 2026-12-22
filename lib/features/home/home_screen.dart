@@ -64,7 +64,10 @@ class HomeScreen extends ConsumerWidget {
           constraints: const BoxConstraints(maxWidth: homeHubMaxWidth),
           child: Scaffold(
             key: const Key('home-screen'),
-            backgroundColor: HomiziColors.soft,
+            // The canvas Home sits on white; the flatmate Home keeps its own.
+            backgroundColor: ref.watch(flatmateModeProvider)
+                ? HomiziColors.soft
+                : HomiziColors.white,
             body: HomiziErrorBoundary(
               child: SafeArea(
                 bottom: false,

@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_page.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
@@ -16,7 +16,10 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch10.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class _VisitRow {
   const _VisitRow({
@@ -95,6 +98,7 @@ class BrokerVisitsScreen extends ConsumerStatefulWidget {
 
 class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
   List<_VisitRow> _leads = const [];
+  Map<String, HostLeadExtra> _extras = const {};
   var _loading = true;
   String? _error;
 
@@ -128,6 +132,15 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
         _leads = rows;
         _loading = false;
       });
+      final client = supabaseClientOrNull();
+      if (client != null && rows.isNotEmpty && !demoModeOn(ref)) {
+        final extras = await loadHostLeadExtras(client, [
+          for (final row in rows) row.leadId,
+        ]);
+        if (mounted && extras.isNotEmpty) {
+          setState(() => _extras = extras);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -141,51 +154,57 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return HandoffScaffold(
-      scaffoldKey: const Key('broker-visits-screen'),
-      bar: HandoffBar(title: 'Visits', onBack: () => handoffLeave(context)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
-          Text(
-            homiziText(
-              context,
-              'Seekers ask for a visit from the chat. Confirm a time here or agree one in the chat; the street address stays hidden until the visit is accepted.',
-            ),
-            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
+    return BrokerPage(
+      screenKey: const Key('broker-visits-screen'),
+      title: 'Your visits',
+      children: [
+        if (_loading) const LinearProgressIndicator(color: Hz.accent),
+        if (_error != null) ...[
+          HzEmptyLine(
+            _error!,
+            key: const Key('broker-visit-note'),
+            art: 'visit_yes',
+            title: 'Visits did not load',
           ),
-          const SizedBox(height: 20),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null) ...[
-            Text(
-              homiziText(context, _error!),
-              key: const Key('broker-visit-note'),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () => unawaited(_load()),
-              child: Text(homiziText(context, 'Try again')),
-            ),
-          ] else ...[
-            for (final row in _leads)
-              BrokerTapCard(
-                cardKey: Key('broker-visit-card-${row.id}'),
-                onTap: () => context.push(RoutePaths.brokerVisit(row.id)),
-                child: _VisitSummary(
-                  seeker: row.seeker,
-                  place: row.place,
-                  detail: row.detail,
-                  status: row.status,
-                ),
+          const SizedBox(height: 12),
+          HzCta(label: 'Try again', onPressed: () => unawaited(_load())),
+        ] else ...[
+          for (final row in _leads)
+            BrokerTapCard(
+              cardKey: Key('broker-visit-card-${row.id}'),
+              onTap: () => context.push(RoutePaths.brokerVisit(row.id)),
+              child: _VisitSummary(
+                seeker: row.seeker,
+                place: row.place,
+                detail: row.detail,
+                status: row.status,
+                visitAt: _extras[row.leadId]?.visitAt,
               ),
-            if (!_loading && _leads.isEmpty)
-              Text(
-                homiziText(context, 'No visit requested yet.'),
-                key: const Key('broker-visits-empty'),
-              ),
-          ],
+            ),
+          if (!_loading && _leads.isEmpty)
+            HzEmptyPage(
+              key: const Key('broker-visits-empty'),
+              art: 'visit_yes',
+              badge: 'Requests show here',
+              title: 'No visits',
+              italic: 'yet',
+              body:
+                  'Seekers ask for a visit from the chat. Confirm a time here or agree one in the chat.',
+              steps: const [
+                ('scene_chat', 'Seeker asks', 'From the chat'),
+                ('visit_yes', 'Confirm a time', 'Here or in chat'),
+                ('scene_verified', 'Meet them', 'Verified seekers'),
+              ],
+              cta: 'Open leads',
+              onCta: () => context.push(RoutePaths.brokerLeads),
+            ),
         ],
-      ),
+        const SizedBox(height: 14),
+        const HzNote(
+          'The street address stays hidden until the visit is accepted.',
+          art: 'visit_yes',
+        ),
+      ],
     );
   }
 }
@@ -201,6 +220,7 @@ class BrokerVisitScreen extends ConsumerStatefulWidget {
 
 class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
   _VisitRow? _row;
+  HostLeadExtra? _extra;
   var _loading = true;
   var _busy = false;
   String? _error;
@@ -236,6 +256,14 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
         _loading = false;
         _error = found == null ? 'This visit is not on your desk.' : null;
       });
+      final client = supabaseClientOrNull();
+      final leadId = found?.leadId;
+      if (leadId != null && client != null && !demoModeOn(ref)) {
+        final extra = (await loadHostLeadExtras(client, [leadId]))[leadId];
+        if (mounted && extra != null) {
+          setState(() => _extra = extra);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -347,70 +375,122 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
     if (_loading) {
       return const Scaffold(
         key: Key('broker-visit-screen'),
-        backgroundColor: HomiziColors.soft,
+        backgroundColor: Colors.white,
         body: Center(child: CircularProgressIndicator()),
       );
     }
     final row = _row;
     if (row == null) {
-      return BrokerPage(
+      return HzBrokerDetail(
         screenKey: const Key('broker-visit-screen'),
-        title: 'Visit',
+        header: HzBrokerTop(
+          plain: '',
+          italic: 'Visit',
+          onBack: () => HomiziBackButton.leave(context),
+        ),
         children: [
-          Text(
-            homiziText(context, _error ?? 'This visit is not on your desk.'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            child: HzEmptyLine(
+              _error ?? 'This visit is not on your desk.',
+              art: 'visit_no',
+            ),
           ),
         ],
       );
     }
-    return BrokerPage(
+    final first = row.seeker.trim().split(' ').first;
+    return HzBrokerDetail(
       screenKey: const Key('broker-visit-screen'),
-      title: 'Visit',
+      header: HzBrokerTop(
+        plain: 'Visit with',
+        italic: row.seeker,
+        sub: row.detail,
+        onBack: () => HomiziBackButton.leave(context),
+      ),
       children: [
         _VisitSummary(
           seeker: row.seeker,
           place: row.place,
           detail: row.detail,
           status: row.status,
+          visitAt: _extra?.visitAt,
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(homiziText(context, _error!)),
-        ],
-        const SizedBox(height: 20),
-        FilledButton(
-          key: const Key('broker-visit-confirm'),
-          onPressed: _busy ? null : () => unawaited(_confirm()),
-          child: Text(homiziText(context, 'Confirm visit')),
+        HzBrokerHead('At the home', note: _locality(row.place)),
+        const HzBrokerNote(
+          art: 'broker_individual',
+          title: 'You show this home',
+          line: 'The street address is shared only for this visit.',
         ),
-        const SizedBox(height: 8),
-        if (row.personUserId.isNotEmpty)
-          OutlinedButton(
-            key: const Key('broker-visit-chat'),
-            onPressed: () => unawaited(
-              openProfileChat(
-                context,
-                ref,
-                otherUserId: row.personUserId,
-                name: row.seeker,
-                listingId: row.propertyId,
-                listingTitle: row.detail,
-                offerVisits: true,
-              ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Text(
+              homiziText(context, _error!),
+              style: const TextStyle(fontSize: 13, color: Hz.danger),
             ),
-            child: Text(homiziText(context, 'Open chat')),
           ),
+        const HzBrokerHead('Manage'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(
+            children: [
+              HzBrokerAction(
+                tapKey: const Key('broker-visit-confirm'),
+                art: 'visit_yes',
+                title: 'Confirm visit',
+                line: 'Accept the visit request',
+                onTap: _busy ? null : () => unawaited(_confirm()),
+              ),
+              if (row.personUserId.isNotEmpty)
+                HzBrokerAction(
+                  tapKey: const Key('broker-visit-chat'),
+                  art: 'scene_chat',
+                  title: first.isEmpty ? 'Open chat' : 'Message $first',
+                  line: 'Agree a time · chat stays in HOMIZI',
+                  onTap: () => unawaited(
+                    openProfileChat(
+                      context,
+                      ref,
+                      otherUserId: row.personUserId,
+                      name: row.seeker,
+                      listingId: row.propertyId,
+                      listingTitle: row.detail,
+                      offerVisits: true,
+                    ),
+                  ),
+                ),
+              if (row.propertyId.isNotEmpty)
+                HzBrokerAction(
+                  art: 'bhk_2',
+                  title: 'See the home',
+                  line: row.detail,
+                  onTap: () =>
+                      context.push(RoutePaths.brokerListing(row.propertyId)),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
 }
 
+/// "Kharadi, Pune" → "Kharadi".
+String _locality(String place) {
+  final first = place.split(',').first.trim();
+  return first;
+}
+
+/// `.tk`: the orange visit ticket with its status, the home, a dashed cut
+/// and the seeker.
 class _VisitSummary extends StatelessWidget {
   const _VisitSummary({
     required this.seeker,
     required this.place,
     required this.detail,
     required this.status,
+    this.visitAt,
   });
 
   final String seeker;
@@ -418,25 +498,188 @@ class _VisitSummary extends StatelessWidget {
   final String detail;
   final String status;
 
+  /// The asked-for time (`host_lead_extras`). Null hides it.
+  final DateTime? visitAt;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(context, seeker),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 6),
-        Text(homiziText(context, place)),
-        const SizedBox(height: 4),
-        Text(homiziText(context, detail)),
-        const SizedBox(height: 4),
-        Text(
-          homiziText(context, status),
-          key: const Key('broker-visit-status'),
-        ),
-      ],
+    final cleanPlace = place.trim() == ',' ? '' : place.trim();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      decoration: hzBrokerHot(radius: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0x2EFFFFFF),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF8BE0A4),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              homiziText(context, status).toUpperCase(),
+                              key: const Key('broker-visit-status'),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.9,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        homiziText(context, detail),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.display.copyWith(
+                          fontSize: 24,
+                          height: 1.1,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (cleanPlace.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          homiziText(context, cleanPlace),
+                          style: Hz.display.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
+                            color: const Color(0xF2FFFFFF),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const HzArt('visit_yes', size: 80),
+              ],
+            ),
+          ),
+          const _TicketCut(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+            child: Row(
+              children: [
+                HzBrokerFace(name: seeker, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, seeker),
+                        style: Hz.display.copyWith(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        visitAt == null
+                            ? homiziText(context, 'Asked to visit on HOMIZI')
+                            : homiziText(
+                                context,
+                                'Asked for ${leadVisitTimeLabel(visitAt!)}',
+                              ),
+                        key: visitAt == null
+                            ? null
+                            : const Key('broker-visit-time'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xD9FFFFFF),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The ticket's dashed tear line with a white notch at each side.
+class _TicketCut extends StatelessWidget {
+  const _TicketCut();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 22,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final count = (box.maxWidth / 10).floor();
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < count; i++)
+                      Container(
+                        width: 5,
+                        height: 2,
+                        color: const Color(0x66FFFFFF),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const Positioned(left: -11, child: _Notch()),
+          const Positioned(right: -11, child: _Notch()),
+        ],
+      ),
+    );
+  }
+}
+
+class _Notch extends StatelessWidget {
+  const _Notch();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
     );
   }
 }

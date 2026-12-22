@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/format/ordered_range.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -12,7 +11,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
-import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/office/office_repository.dart';
@@ -26,10 +24,14 @@ import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_final_req.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 
-/// Multi-step brief for a tenant or a roommate.
-/// Progress, back, and next stay on screen. Save keeps the draft for later.
+/// The home brief for a tenant or a roommate, as one scrolling page
+/// (Requirement.dc.html): the live brief on top, each question as a
+/// section, then Save draft and Send to owners.
 class RequirementFormScreen extends ConsumerStatefulWidget {
   const RequirementFormScreen({
     this.seekerKind,
@@ -90,7 +92,9 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   String? _note;
   var _loading = true;
   var _busy = false;
-  var _step = 0;
+
+  /// Whole flat is picked; its sizes show below the tiles.
+  var _flatOpen = false;
 
   @override
   void initState() {
@@ -147,42 +151,6 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     _about.dispose();
     _flatmate.dispose();
     super.dispose();
-  }
-
-  List<String> get _steps {
-    if (_kind == 'tenant') {
-      // What they want first, then how they live, then whether hosts may
-      // contact them; Publish and Save draft sit on that last step. Work and
-      // commute are asked at sign-up, and About me lives on the profile.
-      return const [
-        'place',
-        'budget',
-        'timing',
-        'home',
-        'building',
-        'amenities',
-        'living',
-        'people',
-        'guests',
-        'discover',
-      ];
-    }
-    return [
-      'place',
-      'budget',
-      'timing',
-      'home',
-      'building',
-      'living',
-      'people',
-      'work',
-      'guests',
-      'amenities',
-      'about',
-      'discover',
-      if (_kind == 'roommate') 'lifestyle',
-      'review',
-    ];
   }
 
   Future<void> _load() async {
@@ -272,8 +240,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       ..clear()
       ..addAll(loaded.hobbies);
     _flatmate.text = loaded.flatmateNote;
-    final steps = _steps;
-    _step = loaded.wizardStep.clamp(0, steps.length - 1);
+    _flatOpen = _rooms.any(_flatSizes.contains);
   }
 
   void _replace(List<String> target, List<String> values) {
@@ -341,66 +308,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       languages: _languages.toList(),
       hobbies: _hobbies.toList(),
       flatmateNote: _flatmate.text,
-      wizardStep: _step,
     );
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await pickHomiziDate(
-      context,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: DateTime(now.year + 2),
-      initial: _moveIn,
-    );
-    if (picked != null) {
-      _edit(() => _moveIn = picked);
-    }
-  }
-
-  void _continue() {
-    setState(_absorbLocality);
-    final draft = _draft();
-    final issues = _stepIssues(draft);
-    if (issues.isNotEmpty && !demoModeOn(ref)) {
-      setState(() {
-        _errors = issues;
-        _note = null;
-      });
-      return;
-    }
-    setState(() {
-      _errors = const [];
-      _note = null;
-      _step = (_step + 1).clamp(0, _steps.length - 1);
-    });
-  }
-
-  List<String> _stepIssues(RequirementDraft draft) {
-    final all = draft.errors(today: DateTime.now());
-    final id = _steps[_step];
-    return switch (id) {
-      'place' => [
-        for (final issue in all)
-          if (issue.startsWith('Choose a city') ||
-              issue.startsWith('Add at least one locality'))
-            issue,
-      ],
-      'budget' => [
-        for (final issue in all)
-          if (issue.contains('budget')) issue,
-      ],
-      'timing' => [
-        for (final issue in all)
-          if (issue.startsWith('Move-in') || issue.startsWith('Choose a lease'))
-            issue,
-      ],
-      'people' => [
-        for (final issue in all)
-          if (issue.startsWith('Occupancy must')) issue,
-      ],
-      _ => const [],
-    };
   }
 
   Future<void> _write({required bool publish}) async {
@@ -523,80 +431,28 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         ),
       );
     }
-    final steps = _steps;
-    final id = steps[_step];
-    final draft = _draft();
-    final demo = ref.watch(appConfigProvider).demoSkipLogin;
-    final ready = draft.errors(today: DateTime.now()).isEmpty || demo;
-    final last = _step == steps.length - 1;
+    final roommate = _kind == 'roommate';
+    final tenant = _kind == 'tenant';
     final otherErrors = [
       for (final error in _errors)
-        if (!_errorOnCurrentStep(error)) error,
+        if (!_errorHasSection(error)) error,
     ];
     return MinTouchScope(
       child: Scaffold(
         backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: HomiziBackButton(
-            key: _kind == 'roommate'
-                ? const Key('flatmate-profile-back')
-                : null,
-            onPressed: () {
-              if (_step > 0) {
-                setState(() {
-                  _errors = const [];
-                  _note = null;
-                  _step -= 1;
-                });
-                return;
-              }
-              ref.read(flatmateReturnProvider.notifier).clear();
-              if (_kind == 'roommate') {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(RoutePaths.roommates);
-                }
-                return;
-              }
-              HomiziBackButton.leave(context);
-            },
-          ),
-          title: Text(
-            homiziText(
-              context,
-              _kind == 'roommate' ? 'Roommate brief' : 'What you need',
-            ),
-          ),
-          actions: [
-            if (_kind == 'tenant')
-              IconButton(
-                key: const Key('tenant-brief-home'),
-                tooltip: homiziText(context, 'Tenant home'),
-                onPressed: () {
-                  final router = GoRouter.maybeOf(context);
-                  if (router == null) {
-                    return;
-                  }
-                  router.go(RoutePaths.home);
-                },
-                icon: const Icon(Icons.home_outlined),
-              ),
-          ],
-        ),
-        body: PageBackground(
-          variant: pageVariantFor('requirement-$_kind'),
+        body: SafeArea(
+          bottom: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            key: const Key('requirement-page'),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
-              StepHeader(
-                step: _step + 1,
-                total: steps.length,
-                labelKey: const Key('requirement-step-label'),
-                progressKey: const Key('requirement-progress'),
+              _header(context, roommate: roommate),
+              const SizedBox(height: 16),
+              HzReqLiveBrief(
+                parts: _briefParts(context),
+                strength: _strength(),
               ),
-              if (widget.firstSearch && _step == 0) ...[
+              if (widget.firstSearch) ...[
                 const SizedBox(height: 16),
                 Text(
                   homiziText(
@@ -605,7 +461,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                   ),
                   key: const Key('requirement-setup-intro'),
                   style: const TextStyle(
-                    color: HomiziColors.muted,
+                    color: Hz.muted,
+                    fontSize: 13,
                     height: 1.45,
                   ),
                 ),
@@ -620,179 +477,251 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
-              StepTransition(stepKey: id, child: _body(context, id)),
+              _place(context),
+              _need(context),
+              _budget(context),
+              ..._timing(context),
+              _furnishing(context),
+              _building(context),
+              if (tenant) _amenitiesSection(context),
+              _living(context, tenant: tenant),
+              _people(context),
+              if (!tenant) _workSection(context),
+              _guestsSection(context),
+              if (!tenant) ...[
+                _amenitiesSection(context),
+                _aboutSection(context),
+              ],
+              _discover(context),
+              if (roommate) _lifestyle(context),
             ],
           ),
         ),
-        bottomNavigationBar: Material(
-          color: HomiziColors.white,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_errors.isNotEmpty)
-                  LiveLabel(
-                    key: const Key('requirement-errors'),
-                    message: _errors
-                        .map((error) => homiziText(context, error))
-                        .join(' '),
-                  ),
-                for (final error in otherErrors)
-                  LiveNotice(
-                    message: homiziText(context, error),
-                    isError: true,
-                  ),
-                if (last && !ready && _errors.isEmpty)
-                  LiveNotice(
-                    key: const Key('requirement-blocked'),
-                    message: draft
-                        .errors(today: DateTime.now())
-                        .map((error) => homiziText(context, error))
-                        .join(' '),
-                    isError: true,
-                  ),
-                if (_note != null)
-                  LiveNotice(
-                    key: const Key('requirement-note'),
-                    message: homiziText(context, _note!),
-                  ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Spacer(),
-                    if (!last)
-                      FilledButton(
-                        key: const Key('requirement-continue'),
-                        onPressed: _continue,
-                        child: Text(homiziText(context, 'Next')),
-                      ),
-                    if (last) ...[
-                      FilledButton(
-                        key: const Key('requirement-save'),
-                        onPressed: _busy
-                            ? null
-                            : () => unawaited(_write(publish: false)),
-                        child: Text(homiziText(context, 'Save draft')),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        key: const Key('requirement-publish'),
-                        onPressed: _busy || !ready
-                            ? null
-                            : () => unawaited(_write(publish: true)),
-                        child: Text(
-                          homiziText(
-                            context,
-                            _busy ? 'Publishing…' : 'Publish',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                if (!last)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      key: const Key('requirement-save-draft'),
-                      onPressed: _busy
-                          ? null
-                          : () => unawaited(_write(publish: false)),
-                      child: Text(homiziText(context, 'Save and resume later')),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        bottomNavigationBar: _actions(context, otherErrors: otherErrors),
       ),
     );
   }
 
-  bool _errorOnCurrentStep(String error) {
-    final id = _steps[_step];
-    if (error.startsWith('Choose a city') ||
-        error.startsWith('Add at least one locality')) {
-      return id == 'place';
-    }
-    if (error.toLowerCase().contains('budget')) {
-      return id == 'budget';
-    }
-    if (error.startsWith('Move-in') || error.startsWith('Choose a lease')) {
-      return id == 'timing';
-    }
-    return false;
+  Widget _header(BuildContext context, {required bool roommate}) {
+    return Row(
+      children: [
+        HzBackButton(
+          key: roommate ? const Key('flatmate-profile-back') : null,
+          onPressed: () {
+            ref.read(flatmateReturnProvider.notifier).clear();
+            if (roommate) {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RoutePaths.roommates);
+              }
+              return;
+            }
+            HomiziBackButton.leave(context);
+          },
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: homiziText(
+                        context,
+                        roommate ? 'Roommate ' : 'Your home ',
+                      ),
+                    ),
+                    TextSpan(
+                      text: homiziText(context, 'brief'),
+                      style: Hz.serif.copyWith(fontSize: 22),
+                    ),
+                  ],
+                ),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: Hz.ink,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
+              Text(
+                homiziText(
+                  context,
+                  'Owners and brokers see this and send you homes',
+                ),
+                style: const TextStyle(color: Hz.muted, fontSize: 12.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
-  String? _issue(bool Function(String error) test) {
+  Widget _actions(BuildContext context, {required List<String> otherErrors}) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00FFFFFF), Colors.white],
+          stops: [0, 0.3],
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        14 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_errors.isNotEmpty)
+            LiveLabel(
+              key: const Key('requirement-errors'),
+              message: _errors
+                  .map((error) => homiziText(context, error))
+                  .join(' '),
+            ),
+          for (final error in otherErrors)
+            LiveNotice(message: homiziText(context, error), isError: true),
+          if (_note != null)
+            LiveNotice(
+              key: const Key('requirement-note'),
+              message: homiziText(context, _note!),
+            ),
+          if (_errors.isNotEmpty || _note != null) const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                flex: 10,
+                child: HzOutlineButton(
+                  buttonKey: const Key('requirement-save'),
+                  label: 'Save draft',
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(_write(publish: false)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 16,
+                child: HzSignupButton(
+                  buttonKey: const Key('requirement-publish'),
+                  label: _busy
+                      ? 'Publishing…'
+                      : (_kind == 'roommate' ? 'Publish' : 'Send to owners'),
+                  busy: _busy,
+                  onPressed: () => unawaited(_write(publish: true)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The live brief sentence, built only from answers given so far.
+  List<HzBriefPart> _briefParts(BuildContext context) {
+    String t(String text) => homiziText(context, text);
+    final rooms = [
+      for (final room in _rooms) t(requirementRoomTypeLabel(room)),
+    ];
+    final where = _localities.isNotEmpty
+        ? (_localities.length <= 2
+              ? _localities.join(' ${t('and')} ')
+              : '${_localities.take(2).join(', ')} +${_localities.length - 2}')
+        : _city;
+    return [
+      HzBriefPart('${t('Looking for')} '),
+      if (rooms.isEmpty)
+        HzBriefPart(t('a home'))
+      else
+        HzBriefPart(rooms.take(2).join(', '), strong: true),
+      if (where.isNotEmpty) ...[
+        HzBriefPart(' ${t('in')} '),
+        HzBriefPart(where, strong: true),
+      ],
+      const HzBriefPart(', '),
+      HzBriefPart(
+        '${formatInrCompact(_budgetMin)}–${formatInrCompact(_budgetMax)}',
+        strong: true,
+      ),
+      HzBriefPart(' ${t('a month')}'),
+      if (_moveIn != null) ...[
+        HzBriefPart(', ${t('moving')} '),
+        HzBriefPart(formatHomiziDay(_moveIn!), strong: true),
+      ],
+      if (_lease > 0) ...[
+        HzBriefPart(' ${t('for')} '),
+        HzBriefPart(t(_leaseLabel(_lease)), strong: true),
+      ],
+      const HzBriefPart('.'),
+    ];
+  }
+
+  /// How much of the brief is filled in: areas, home, budget, date, lease.
+  int _strength() {
+    var strength = 0;
+    if (_city.isNotEmpty || _localities.isNotEmpty) {
+      strength += 15;
+    }
+    if (_localities.isNotEmpty) {
+      strength += 15;
+    }
+    if (_rooms.isNotEmpty) {
+      strength += 20;
+    }
+    if (_budgetMax > _budgetMin) {
+      strength += 20;
+    }
+    if (_moveIn != null) {
+      strength += 15;
+    }
+    if (_lease > 0) {
+      strength += 15;
+    }
+    return strength.clamp(0, 100);
+  }
+
+  /// Errors with a section of their own are shown under that section.
+  bool _errorHasSection(String error) {
+    return error.startsWith('Choose a city') ||
+        error.startsWith('Add at least one locality') ||
+        error.toLowerCase().contains('budget') ||
+        error.startsWith('Move-in') ||
+        error.startsWith('Choose a lease');
+  }
+
+  String? _shownIssue(bool Function(String error) test) {
     for (final error in _errors) {
       if (test(error)) {
-        return error;
+        return homiziText(context, error);
       }
     }
     return null;
   }
 
-  String? _shownIssue(bool Function(String error) test) {
-    final issue = _issue(test);
-    if (issue == null || !_errorOnCurrentStep(issue)) {
-      return null;
-    }
-    return homiziText(context, issue);
-  }
-
-  Widget _body(BuildContext context, String id) {
-    return switch (id) {
-      'place' => _place(context),
-      'budget' => _budget(context),
-      'timing' => _timing(context),
-      'home' => _home(context),
-      'building' => _building(context),
-      'living' => _living(context),
-      'people' => _people(context),
-      'work' => _workStep(context),
-      'guests' => _choice(
-        context,
-        title: 'Guests',
-        prompt: 'How often can people stay over?',
-        options: requirementGuests,
-        labelOf: requirementGuestLabel,
-        selected: _guests,
-        onToggled: (value) =>
-            _edit(() => _toggle(_guests, value, requirementGuests)),
-      ),
-      'amenities' => _amenitiesStep(context),
-      'about' => _aboutStep(context),
-      'discover' => _discover(context),
-      'lifestyle' => _lifestyle(context),
-      _ => _review(context),
-    };
-  }
-
   Widget _place(BuildContext context) {
-    final placeError = _shownIssue(
-      (error) =>
-          error.startsWith('Choose a city') ||
-          error.startsWith('Add at least one locality'),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return HzReqSection(
+      art: 'step_areas',
+      title: 'Where',
+      subtitle: 'Pick one or more areas. No street address needed.',
+      error: _shownIssue(
+        (error) =>
+            error.startsWith('Choose a city') ||
+            error.startsWith('Add at least one locality'),
+      ),
+      errorKey: const Key('requirement-place-error'),
       children: [
-        Text(
-          homiziText(context, 'City and localities'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          homiziText(
-            context,
-            'Add every locality you would actually live in. A street address is not collected.',
-          ),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         CityLocalityField(
           cityKey: const Key('requirement-city'),
           localityKey: const Key('requirement-locality'),
@@ -808,11 +737,82 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               ..addAll([for (final place in selection.localities) place.label]);
           }),
         ),
-        if (placeError != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            placeError,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ],
+    );
+  }
+
+  /// What you need: picture tiles. Whole flat opens its sizes below.
+  Widget _need(BuildContext context) {
+    final flat = _flatOpen || _rooms.any(_flatSizes.contains);
+    final tiles = <Widget>[
+      HzReqTile(
+        key: const Key('requirement-type-flat'),
+        art: 'home_flat',
+        title: 'Whole flat',
+        subtitle: '1 RK to 4 BHK',
+        selected: flat,
+        onTap: () => _edit(() {
+          if (flat) {
+            _flatOpen = false;
+            _rooms.removeWhere(_flatSizes.contains);
+          } else {
+            _flatOpen = true;
+          }
+        }),
+      ),
+      HzReqTile(
+        key: const Key('requirement-type-private_room'),
+        art: 'home_room',
+        title: 'Private room',
+        subtitle: 'In a shared flat',
+        selected: _rooms.contains('private_room'),
+        onTap: () =>
+            _edit(() => _toggle(_rooms, 'private_room', requirementRoomTypes)),
+      ),
+      HzReqTile(
+        key: const Key('requirement-type-shared'),
+        art: 'home_shared_room',
+        title: 'Shared room',
+        subtitle: 'Split with one',
+        selected: _rooms.contains('shared'),
+        onTap: () =>
+            _edit(() => _toggle(_rooms, 'shared', requirementRoomTypes)),
+      ),
+    ];
+    return HzReqSection(
+      title: 'What you need',
+      subtitle: 'Tap what suits you. You can change it any time.',
+      children: [
+        const SizedBox(height: 12),
+        for (var row = 0; row < tiles.length; row += 2)
+          Padding(
+            padding: EdgeInsets.only(top: row == 0 ? 0 : 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: tiles[row]),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: row + 1 < tiles.length
+                      ? tiles[row + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        if (flat) ...[
+          const HzReqSub('Flat size'),
+          HzReqWrap(
+            children: [
+              for (final size in _flatSizes)
+                HzReqChip(
+                  key: Key('requirement-room-$size'),
+                  label: requirementRoomTypeLabel(size),
+                  selected: _rooms.contains(size),
+                  onTap: () =>
+                      _edit(() => _toggle(_rooms, size, requirementRoomTypes)),
+                ),
+            ],
           ),
         ],
       ],
@@ -820,132 +820,213 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   }
 
   Widget _budget(BuildContext context) {
-    final budgetError = _shownIssue(
-      (error) => error.toLowerCase().contains('budget'),
+    final lo = _budgetMin.clamp(InrRangeScale.min, InrRangeScale.max);
+    final hi = _budgetMax.clamp(lo, InrRangeScale.max);
+    const valueStyle = TextStyle(
+      fontFamily: 'PlusJakartaSans',
+      color: Hz.ink,
+      fontSize: 28,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.56,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return HzReqSection(
+      art: 'paid_tenant',
+      title: 'Monthly budget',
+      subtitle: 'Slide to set your range.',
+      error: _shownIssue((error) => error.toLowerCase().contains('budget')),
+      errorKey: const Key('requirement-budget-error'),
       children: [
-        Text(
-          homiziText(context, 'Monthly budget'),
-          style: Theme.of(context).textTheme.headlineSmall,
+        const SizedBox(height: 26),
+        Semantics(
+          key: const Key('requirement-budget-value'),
+          label: '${formatInr(lo)} – ${formatInr(hi)}',
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(formatInrCompact(lo), style: valueStyle),
+                const SizedBox(width: 10),
+                Text(
+                  homiziText(context, 'to'),
+                  style: const TextStyle(
+                    color: Hz.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(formatInrCompact(hi), style: valueStyle),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        Text(homiziText(context, 'Rent you can pay, including a range.')),
-        const SizedBox(height: 16),
-        RangeSliderField(
-          min: InrRangeScale.min,
-          max: InrRangeScale.max,
-          step: InrRangeScale.step,
-          format: formatInr,
-          start: _budgetMin,
-          end: _budgetMax,
-          sliderKey: const Key('requirement-budget-slider'),
-          valueKey: const Key('requirement-budget-value'),
-          onChanged: (start, end) => _edit(() {
-            _budgetMin = start;
-            _budgetMax = end;
-          }),
+        const SizedBox(height: 6),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 4,
+            activeTrackColor: Hz.accent,
+            inactiveTrackColor: const Color(0xFFF0E2DA),
+            thumbColor: Colors.white,
+            overlayColor: Hz.accent.withValues(alpha: 0.12),
+            rangeThumbShape: const _RingThumb(),
+            showValueIndicator: ShowValueIndicator.never,
+            activeTickMarkColor: Colors.transparent,
+            inactiveTickMarkColor: Colors.transparent,
+            rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
+          ),
+          child: RangeSlider(
+            key: const Key('requirement-budget-slider'),
+            min: InrRangeScale.min.toDouble(),
+            max: InrRangeScale.max.toDouble(),
+            divisions:
+                (InrRangeScale.max - InrRangeScale.min) ~/ InrRangeScale.step,
+            values: RangeValues(lo.toDouble(), hi.toDouble()),
+            semanticFormatterCallback: (value) => formatInr(value.round()),
+            onChanged: (values) {
+              final a = values.start.round();
+              final b = values.end.round();
+              _edit(() {
+                _budgetMin = a <= b ? a : b;
+                _budgetMax = a <= b ? b : a;
+              });
+            },
+          ),
         ),
-        if (budgetError != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            budgetError,
-            key: const Key('requirement-budget-error'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                formatInrCompact(InrRangeScale.min),
+                style: const TextStyle(
+                  color: Color(0xFF9AA1AE),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                formatInrCompact(InrRangeScale.max),
+                style: const TextStyle(
+                  color: Color(0xFF9AA1AE),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await pickHomiziDate(
+      context,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+      initial: _moveIn,
+    );
+    if (picked != null) {
+      _edit(() => _moveIn = picked);
+    }
+  }
+
+  /// When you move, then the lease length: two canvas sections.
+  List<Widget> _timing(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final next = DateTime(now.year, now.month + 1);
+    final after = DateTime(now.year, now.month + 2);
+    bool same(DateTime? a, DateTime b) =>
+        a != null && a.year == b.year && a.month == b.month && a.day == b.day;
+    final move = _moveIn;
+    final thisMonth =
+        move != null &&
+        move.year == today.year &&
+        move.month == today.month &&
+        !move.isBefore(today);
+    final custom =
+        move != null && !thisMonth && !same(move, next) && !same(move, after);
+    String first(DateTime day) =>
+        '1 ${homiziText(context, homiziMonthLabels[day.month - 1])}';
+    return [
+      HzReqSection(
+        art: 'fee_one_month',
+        title: 'When you move',
+        subtitle: 'Owners plan visits around this.',
+        error: _shownIssue((error) => error.startsWith('Move-in')),
+        errorKey: const Key('requirement-move-error'),
+        children: [
+          HzReqWrap(
+            children: [
+              HzReqPill(
+                key: const Key('requirement-move-this-month'),
+                label: 'This month',
+                selected: thisMonth,
+                onTap: () => _edit(() => _moveIn = today),
+              ),
+              HzReqPill(
+                key: const Key('requirement-move-next'),
+                label: first(next),
+                selected: same(move, next),
+                onTap: () => _edit(() => _moveIn = next),
+              ),
+              HzReqPill(
+                key: const Key('requirement-move-after'),
+                label: first(after),
+                selected: same(move, after),
+                onTap: () => _edit(() => _moveIn = after),
+              ),
+              HzReqPill(
+                key: const Key('requirement-move-flexible'),
+                label: 'Flexible',
+                selected: move == null,
+                onTap: () => _edit(() => _moveIn = null),
+              ),
+              HzReqPill(
+                key: const Key('requirement-move-in'),
+                label: custom ? formatHomiziDay(move) : 'Pick a date',
+                selected: custom,
+                onTap: () => unawaited(_pickDate()),
+              ),
+            ],
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _timing(BuildContext context) {
-    final moveLabel = _moveIn == null
-        ? 'Choose a move-in date'
-        : formatHomiziDay(_moveIn!);
-    final moveError = _shownIssue((error) => error.startsWith('Move-in'));
-    final leaseError = _shownIssue(
-      (error) => error.startsWith('Choose a lease'),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(context, 'When you move'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 16),
-        MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      HzReqSection(
+        title: 'Lease length',
+        subtitle: '11 months is the usual.',
+        error: _shownIssue((error) => error.startsWith('Choose a lease')),
+        errorKey: const Key('requirement-lease-error'),
+        children: [
+          HzReqWrap(
             children: [
-              OutlinedButton(
-                key: const Key('requirement-move-in'),
-                onPressed: _pickDate,
-                child: Text(homiziText(context, moveLabel)),
-              ),
-              if (moveError != null)
-                Text(
-                  moveError,
-                  key: const Key('requirement-move-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              for (final months in requirementLeaseMonths)
+                HzReqPill(
+                  key: Key('requirement-lease-$months'),
+                  label: _leaseLabel(months),
+                  selected: _lease == months,
+                  onTap: () => _edit(() => _lease = months),
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: 20),
-        Text(homiziText(context, 'Lease length')),
-        const SizedBox(height: 8),
-        MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final months in requirementLeaseMonths)
-                    IconChoiceChip(
-                      key: Key('requirement-lease-$months'),
-                      multi: false,
-                      label: Text(homiziText(context, '$months months')),
-                      selected: _lease == months,
-                      onSelected: (_) => _edit(() => _lease = months),
-                    ),
-                ],
-              ),
-              if (leaseError != null)
-                Text(
-                  leaseError,
-                  key: const Key('requirement-lease-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
+        ],
+      ),
+    ];
   }
 
-  Widget _home(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _furnishing(BuildContext context) {
+    return HzReqSection(
+      art: 'furnished',
+      title: 'Furnishing',
+      subtitle: 'Pick every kind that works for you.',
       children: [
-        _choice(
-          context,
-          title: 'Home',
-          prompt: 'Private room, shared room, 1 RK, or a BHK.',
-          options: requirementRoomTypes,
-          labelOf: requirementRoomTypeLabel,
-          selected: _rooms,
-          onToggled: (value) =>
-              _edit(() => _toggle(_rooms, value, requirementRoomTypes)),
-        ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Furnishing')),
-        const SizedBox(height: 8),
         _chips(
-          context,
+          keyPrefix: 'requirement-furnishing',
           options: requirementFurnishings,
           labelOf: requirementFurnishingLabel,
           selected: _furnishings,
@@ -957,35 +1038,31 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   }
 
   Widget _building(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return HzReqSection(
+      art: 'park_car',
+      title: 'Building',
+      subtitle: 'Parking you need.',
       children: [
-        _choice(
-          context,
-          title: 'Building',
-          prompt: 'Parking you need.',
+        _chips(
+          keyPrefix: 'requirement-parking',
           options: requirementParkingNeeds,
           labelOf: requirementParkingLabel,
           selected: _parking,
           onToggled: (value) =>
               _edit(() => _toggle(_parking, value, requirementParkingNeeds)),
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Preferred floor')),
-        const SizedBox(height: 8),
+        const HzReqSub('Preferred floor'),
         _chips(
-          context,
+          keyPrefix: 'requirement-floor',
           options: requirementFloors,
           labelOf: requirementFloorLabel,
           selected: _floors,
           onToggled: (value) =>
               _edit(() => _toggle(_floors, value, requirementFloors)),
         ),
-        const SizedBox(height: 8),
-        SwitchListTile(
-          key: const Key('requirement-lift'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(homiziText(context, 'Lift required')),
+        HzReqToggle(
+          switchKey: const Key('requirement-lift'),
+          label: 'Lift required',
           value: _lift,
           onChanged: (value) => _edit(() => _lift = value),
         ),
@@ -993,123 +1070,171 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     );
   }
 
-  Widget _living(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _amenitiesSection(BuildContext context) {
+    return HzReqSection(
+      art: 'am_wifi',
+      title: 'Amenities',
+      subtitle: 'Pick what the home should have.',
       children: [
-        _choice(
-          context,
-          title: 'How you live',
-          prompt: 'Pets',
+        HzReqWrap(
+          children: [
+            for (final item in requirementAmenities)
+              HzReqChip(
+                key: Key('requirement-amenity-$item'),
+                label: requirementAmenityLabel(item),
+                selected: _amenities.contains(item),
+                onTap: () => _edit(() {
+                  if (!_amenities.remove(item)) {
+                    _amenities.add(item);
+                  }
+                }),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _living(BuildContext context, {required bool tenant}) {
+    return HzReqSection(
+      art: 'food_veg',
+      title: 'How you live',
+      subtitle: 'Pets, food and habits.',
+      children: [
+        const HzReqSub('Pets'),
+        _chips(
+          keyPrefix: 'requirement-pet',
           options: requirementPets,
           labelOf: requirementPetLabel,
           selected: _pets,
           onToggled: (value) =>
               _edit(() => _toggle(_pets, value, requirementPets)),
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Food')),
-        const SizedBox(height: 8),
+        const HzReqSub('Food'),
         _chips(
-          context,
+          keyPrefix: 'requirement-food',
           options: requirementFoodHabits,
           labelOf: requirementFoodLabel,
           selected: _foods,
           onToggled: (value) =>
               _edit(() => _toggle(_foods, value, requirementFoodHabits)),
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Smoking')),
-        const SizedBox(height: 8),
+        const HzReqSub('Smoking'),
         _chips(
-          context,
+          keyPrefix: 'requirement-smoking',
           options: requirementHabits,
           labelOf: requirementHabitLabel,
           selected: _smoking,
           onToggled: (value) =>
               _edit(() => _toggle(_smoking, value, requirementHabits)),
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Drinking')),
-        const SizedBox(height: 8),
+        const HzReqSub('Drinking'),
         _chips(
-          context,
+          keyPrefix: 'requirement-drinking',
           options: requirementHabits,
           labelOf: requirementHabitLabel,
           selected: _drinking,
           onToggled: (value) =>
               _edit(() => _toggle(_drinking, value, requirementHabits)),
         ),
-        if (_kind == 'tenant') ...[
-          const SizedBox(height: 16),
-          Text(
-            homiziText(
-              context,
-              _cleanliness < 1
-                  ? 'Cleanliness'
-                  : 'Cleanliness $_cleanliness of 5',
-            ),
-            key: const Key('requirement-cleanliness'),
-          ),
-          Slider(
-            value: (_cleanliness < 1 ? 1 : _cleanliness).toDouble(),
-            min: 1,
-            max: 5,
-            divisions: 4,
-            label: '$_cleanliness',
-            onChanged: (value) => _edit(() => _cleanliness = value.round()),
-          ),
-        ],
+        if (tenant) ..._cleanlinessPicker(context),
       ],
     );
   }
 
+  /// Cleanliness 1 to 5 as canvas pills; 0 means not answered.
+  List<Widget> _cleanlinessPicker(BuildContext context) {
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Text(
+          homiziText(
+            context,
+            _cleanliness < 1 ? 'Cleanliness' : 'Cleanliness $_cleanliness of 5',
+          ),
+          key: const Key('requirement-cleanliness'),
+          style: const TextStyle(
+            color: Hz.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      HzReqWrap(
+        children: [
+          for (var level = 1; level <= 5; level++)
+            HzReqPill(
+              key: Key('requirement-cleanliness-$level'),
+              label: '$level',
+              selected: _cleanliness == level,
+              onTap: () => _edit(() => _cleanliness = level),
+            ),
+        ],
+      ),
+    ];
+  }
+
   Widget _people(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return HzReqSection(
+      art: 'glass_flatmates',
+      title: 'Who you live with',
+      subtitle:
+          'Gender preference for flatmates. This is not used in the match score.',
       children: [
-        _choice(
-          context,
-          title: 'Who you live with',
-          prompt:
-              'Gender preference for flatmates. This is not used in the match score.',
+        _pills(
+          keyPrefix: 'requirement-gender',
           options: requirementGenders,
           labelOf: requirementGenderLabel,
-          selected: [_gender],
-          multi: false,
-          onToggled: (value) => _edit(() => _gender = value),
+          selected: _gender,
+          onPicked: (value) => _edit(() => _gender = value),
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Occupancy')),
-        const SizedBox(height: 8),
-        _chips(
-          context,
+        const HzReqSub('Occupancy'),
+        _pills(
+          keyPrefix: 'requirement-occupancy',
           options: requirementOccupancyPreferences,
           labelOf: requirementOccupancyPreferenceLabel,
-          selected: [_occupancyPreference],
-          multi: false,
-          onToggled: (value) => _edit(() => _occupancyPreference = value),
+          selected: _occupancyPreference,
+          onPicked: (value) => _edit(() => _occupancyPreference = value),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(homiziText(context, 'People in the home')),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
             children: [
+              Expanded(
+                child: Text(
+                  homiziText(context, 'People in the home'),
+                  style: const TextStyle(
+                    color: Hz.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
               IconButton(
+                key: const Key('requirement-people-less'),
                 tooltip: homiziText(context, 'Fewer people'),
                 onPressed: _occupancy > 1
                     ? () => _edit(() => _occupancy -= 1)
                     : null,
-                icon: const Icon(Icons.remove),
+                icon: const Icon(Icons.remove_rounded),
               ),
-              Text(homiziText(context, '$_occupancy')),
+              Text(
+                '$_occupancy',
+                key: const Key('requirement-people-count'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  color: Hz.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               IconButton(
+                key: const Key('requirement-people-more'),
                 tooltip: homiziText(context, 'More people'),
                 onPressed: _occupancy < 20
                     ? () => _edit(() => _occupancy += 1)
                     : null,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_rounded),
               ),
             ],
           ),
@@ -1118,14 +1243,14 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     );
   }
 
-  Widget _workStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _workSection(BuildContext context) {
+    return HzReqSection(
+      art: 'work_office',
+      title: 'Work and commute',
+      subtitle: 'Student or working.',
       children: [
-        _choice(
-          context,
-          title: 'Work and commute',
-          prompt: 'Student or working.',
+        _chips(
+          keyPrefix: 'requirement-profession',
           options: requirementProfessions,
           labelOf: requirementProfessionLabel,
           selected: _professions,
@@ -1140,92 +1265,54 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     );
   }
 
-  Widget _amenitiesStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _guestsSection(BuildContext context) {
+    return HzReqSection(
+      art: 'guests_sometimes',
+      title: 'Guests',
+      subtitle: 'How often can people stay over?',
       children: [
-        Text(
-          homiziText(context, 'Amenities'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(homiziText(context, 'Pick what the home should have.')),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in requirementAmenities)
-              IconChoiceChip(
-                key: Key('requirement-amenity-$item'),
-                label: Text(homiziText(context, requirementAmenityLabel(item))),
-                selected: _amenities.contains(item),
-                onSelected: (selected) => _edit(() {
-                  if (selected) {
-                    _amenities.add(item);
-                  } else {
-                    _amenities.remove(item);
-                  }
-                }),
-              ),
-          ],
+        _chips(
+          keyPrefix: 'requirement-guests',
+          options: requirementGuests,
+          labelOf: requirementGuestLabel,
+          selected: _guests,
+          onToggled: (value) =>
+              _edit(() => _toggle(_guests, value, requirementGuests)),
         ),
       ],
     );
   }
 
-  Widget _aboutStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _aboutSection(BuildContext context) {
+    return HzReqSection(
+      art: 'scene_chat',
+      title: 'About you',
+      subtitle:
+          'A short note hosts can read. Leave out your phone number and email.',
       children: [
-        Text(
-          homiziText(context, 'About you'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          homiziText(
-            context,
-            'A short note hosts can read. Leave out your phone number and email.',
-          ),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         TextField(
           key: const Key('requirement-about'),
           controller: _about,
           minLines: 4,
           maxLines: 6,
           maxLength: 500,
-          decoration: InputDecoration(
-            labelText: homiziText(context, 'About me'),
-          ),
+          decoration: _fieldDecoration(context, 'About me'),
         ),
       ],
     );
   }
 
   Widget _discover(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return HzReqSection(
+      art: 'scene_verified',
+      title: 'Who can find you',
+      subtitle:
+          'Your phone stays hidden until you both match and you choose to share it.',
       children: [
-        Text(
-          homiziText(context, 'Who can find you'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          homiziText(
-            context,
-            'Your phone stays hidden until you both match and you choose to share it.',
-          ),
-        ),
-        const SizedBox(height: 12),
-        SwitchListTile(
-          key: const Key('requirement-discoverable'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            homiziText(context, 'Let verified hosts and brokers contact me'),
-          ),
+        HzReqToggle(
+          switchKey: const Key('requirement-discoverable'),
+          label: 'Let verified hosts and brokers contact me',
           value: _discoverable,
           onChanged: (value) => _edit(() => _discoverable = value),
         ),
@@ -1234,113 +1321,75 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   }
 
   Widget _lifestyle(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return HzReqSection(
+      art: 'sleep_night',
+      title: 'Flatmate fit',
+      subtitle: 'How you live day to day.',
       children: [
-        Text(
-          homiziText(context, 'Flatmate fit'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Sleep schedule')),
-        const SizedBox(height: 8),
+        const HzReqSub('Sleep schedule'),
         _chips(
-          context,
+          keyPrefix: 'requirement-sleep',
           options: requirementSleep,
           labelOf: requirementSleepLabel,
           selected: _sleeps,
           onToggled: (value) =>
               _edit(() => _toggle(_sleeps, value, requirementSleep)),
         ),
-        const SizedBox(height: 16),
-        Text(
-          homiziText(
-            context,
-            _cleanliness < 1 ? 'Cleanliness' : 'Cleanliness $_cleanliness of 5',
-          ),
-          key: const Key('requirement-cleanliness'),
-        ),
-        Semantics(
-          label: homiziText(
-            context,
-            _cleanliness < 1 ? 'Cleanliness' : 'Cleanliness $_cleanliness of 5',
-          ),
-          child: Slider(
-            value: (_cleanliness < 1 ? 1 : _cleanliness).toDouble(),
-            min: 1,
-            max: 5,
-            divisions: 4,
-            label: '$_cleanliness',
-            onChanged: (value) => _edit(() => _cleanliness = value.round()),
-          ),
-        ),
-        Text(homiziText(context, 'Home style')),
-        const SizedBox(height: 8),
+        ..._cleanlinessPicker(context),
+        const HzReqSub('Home style'),
         _chips(
-          context,
+          keyPrefix: 'requirement-social',
           options: requirementSocial,
           labelOf: requirementSocialLabel,
           selected: _socials,
           onToggled: (value) =>
               _edit(() => _toggle(_socials, value, requirementSocial)),
         ),
-        SwitchListTile(
-          key: const Key('requirement-wfh'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(homiziText(context, 'I work from home')),
+        HzReqToggle(
+          switchKey: const Key('requirement-wfh'),
+          label: 'I work from home',
           value: _wfh,
           onChanged: (value) => _edit(() {
             _wfh = value;
             _wfhChosen = true;
           }),
         ),
-        Text(homiziText(context, 'Cooking')),
-        const SizedBox(height: 8),
+        const HzReqSub('Cooking'),
         _chips(
-          context,
+          keyPrefix: 'requirement-cooking',
           options: requirementCooking,
           labelOf: requirementCookingLabel,
           selected: _cooking,
           onToggled: (value) =>
               _edit(() => _toggle(_cooking, value, requirementCooking)),
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Languages')),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const HzReqSub('Languages'),
+        HzReqWrap(
           children: [
             for (final item in requirementLanguages)
-              IconChoiceChip(
-                label: Text(homiziText(context, item)),
+              HzReqChip(
+                key: Key('requirement-language-$item'),
+                label: item,
                 selected: _languages.contains(item),
-                onSelected: (selected) => _edit(() {
-                  if (selected) {
+                onTap: () => _edit(() {
+                  if (!_languages.remove(item)) {
                     _languages.add(item);
-                  } else {
-                    _languages.remove(item);
                   }
                 }),
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        Text(homiziText(context, 'Hobbies')),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const HzReqSub('Hobbies'),
+        HzReqWrap(
           children: [
             for (final item in requirementHobbies)
-              IconChoiceChip(
-                label: Text(homiziText(context, item)),
+              HzReqChip(
+                key: Key('requirement-hobby-$item'),
+                label: item,
                 selected: _hobbies.contains(item),
-                onSelected: (selected) => _edit(() {
-                  if (selected) {
+                onTap: () => _edit(() {
+                  if (!_hobbies.remove(item)) {
                     _hobbies.add(item);
-                  } else {
-                    _hobbies.remove(item);
                   }
                 }),
               ),
@@ -1353,139 +1402,116 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           minLines: 3,
           maxLines: 5,
           maxLength: 500,
-          decoration: InputDecoration(
-            labelText: homiziText(
-              context,
-              "What I'm looking for in a flatmate",
-            ),
+          decoration: _fieldDecoration(
+            context,
+            "What I'm looking for in a flatmate",
           ),
         ),
       ],
     );
   }
 
-  /// Joins the answers that exist. A question left unanswered adds nothing,
-  /// so the summary never shows an empty slot.
-  String _reviewLine(List<String> parts) {
-    return [
-      for (final part in parts)
-        if (part.trim().isNotEmpty) part.trim(),
-    ].join(' · ');
-  }
-
-  Widget _review(BuildContext context) {
-    final draft = _draft();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(context, 'Review'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          homiziText(
-            context,
-            '${draft.city} · ${draft.localityList.join(', ')}',
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          homiziText(
-            context,
-            _reviewLine([
-              '${formatInr(draft.budgetMinInr ?? 0)} – ${formatInr(draft.budgetMaxInr ?? 0)}',
-              joinRequirementLabels(draft.roomTypes, requirementRoomTypeLabel),
-              joinRequirementLabels(
-                draft.furnishings,
-                requirementFurnishingLabel,
-              ),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          homiziText(
-            context,
-            _reviewLine([
-              joinRequirementLabels(draft.foodHabits, requirementFoodLabel),
-              joinRequirementLabels(
-                draft.professions,
-                requirementProfessionLabel,
-              ),
-              draft.discoverable
-                  ? 'Hosts and brokers can see this brief'
-                  : 'Hidden from hosts and brokers',
-            ]),
-          ),
-        ),
-        if (draft.aboutMe.trim().isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(homiziText(context, draft.aboutMe.trim())),
-        ],
-        const SizedBox(height: 12),
-        Text(
-          homiziText(
-            context,
-            'Saving keeps a private draft. Publish makes this brief live. You can verify your profile later.',
-          ),
-        ),
-      ],
+  /// `.inp`: the canvas text field.
+  InputDecoration _fieldDecoration(BuildContext context, String label) {
+    const border = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(14)),
+      borderSide: BorderSide(color: Color(0xFFE2DCD6), width: 1.5),
+    );
+    return InputDecoration(
+      labelText: homiziText(context, label),
+      filled: true,
+      fillColor: Colors.white,
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: const BorderSide(color: Hz.accent, width: 1.5),
+      ),
     );
   }
 
-  Widget _choice(
-    BuildContext context, {
-    required String title,
-    required String prompt,
+  /// `.achs`: many-of-many chips.
+  Widget _chips({
+    required String keyPrefix,
     required List<String> options,
     required String Function(String value) labelOf,
     required List<String> selected,
     required ValueChanged<String> onToggled,
-    bool multi = true,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          homiziText(context, title),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(homiziText(context, prompt)),
-        const SizedBox(height: 12),
-        _chips(
-          context,
-          options: options,
-          labelOf: labelOf,
-          selected: selected,
-          onToggled: onToggled,
-          multi: multi,
-        ),
-      ],
-    );
-  }
-
-  Widget _chips(
-    BuildContext context, {
-    required List<String> options,
-    required String Function(String value) labelOf,
-    required List<String> selected,
-    required ValueChanged<String> onToggled,
-    bool multi = true,
-  }) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return HzReqWrap(
       children: [
         for (final option in options)
-          IconChoiceChip(
-            multi: multi,
-            label: Text(homiziText(context, labelOf(option))),
+          HzReqChip(
+            key: Key('$keyPrefix-$option'),
+            label: labelOf(option),
             selected: selected.contains(option),
-            onSelected: (_) => onToggled(option),
+            onTap: () => onToggled(option),
           ),
       ],
     );
+  }
+
+  /// `.pcs`: one-of-many pills.
+  Widget _pills({
+    required String keyPrefix,
+    required List<String> options,
+    required String Function(String value) labelOf,
+    required String selected,
+    required ValueChanged<String> onPicked,
+  }) {
+    return HzReqWrap(
+      children: [
+        for (final option in options)
+          HzReqPill(
+            key: Key('$keyPrefix-$option'),
+            label: labelOf(option),
+            selected: selected == option,
+            onTap: () => onPicked(option),
+          ),
+      ],
+    );
+  }
+}
+
+/// Room types that make a whole flat.
+const _flatSizes = <String>['1rk', '1bhk', '2bhk', '3bhk', '4bhk'];
+
+String _leaseLabel(int months) => switch (months) {
+  1 => '1 month',
+  24 => '2 years',
+  _ => '$months months',
+};
+
+/// The canvas budget thumb: white with an orange ring.
+class _RingThumb extends RangeSliderThumbShape {
+  const _RingThumb();
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(24, 24);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    bool? isDiscrete,
+    bool? isEnabled,
+    bool? isOnTop,
+    TextDirection? textDirection,
+    required SliderThemeData sliderTheme,
+    Thumb? thumb,
+    bool? isPressed,
+  }) {
+    final canvas = context.canvas;
+    canvas
+      ..drawCircle(
+        center.translate(0, 3),
+        12,
+        Paint()
+          ..color = const Color(0x4DD63E12)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      )
+      ..drawCircle(center, 12, Paint()..color = Hz.accent)
+      ..drawCircle(center, 9, Paint()..color = Colors.white);
   }
 }

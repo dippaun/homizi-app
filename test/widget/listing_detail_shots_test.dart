@@ -118,7 +118,7 @@ void main() {
     await tester.pump();
     await shoot(tester, '03-commute-nearby');
 
-    await tester.ensureVisible(find.text('Why this matches?'));
+    await tester.ensureVisible(find.text('HOMIZI AI brief'));
     await tester.pump();
     await shoot(tester, '04-host-match');
 

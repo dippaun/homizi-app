@@ -62,11 +62,22 @@ class OwnerListing {
 
 /// One day of view counts for the performance chart.
 class DayCount {
-  const DayCount({required this.day, required this.views});
+  const DayCount({
+    required this.day,
+    required this.views,
+    this.saves = 0,
+    this.interests = 0,
+  });
 
   /// Calendar day in local date, time ignored.
   final DateTime day;
+
+  /// People who opened the listing that day (one per person).
   final int views;
+
+  /// Saves and interests made that day. Zero on an older server.
+  final int saves;
+  final int interests;
 }
 
 class ListingStats {
@@ -76,9 +87,27 @@ class ListingStats {
     required this.saves,
     required this.interests,
     required this.visitRequests,
+    this.prevViews7,
+    this.prevViews30,
   });
 
   final String propertyId;
+
+  /// Views in the 7 or 30 days before the current window. Null when the
+  /// server did not send them, so no change is shown.
+  final int? prevViews7;
+  final int? prevViews30;
+
+  /// Views in the window before the last [days]. Null when unknown.
+  int? previousViews(int days) => days == 30 ? prevViews30 : prevViews7;
+
+  /// Interests per day over the last [days], oldest first.
+  List<int> interestsFor(int days) {
+    final slice = this.days.length <= days
+        ? this.days
+        : this.days.sublist(this.days.length - days);
+    return [for (final day in slice) day.interests];
+  }
 
   /// Thirty days ending today, oldest first. Missing days are zero.
   final List<DayCount> days;
@@ -173,7 +202,14 @@ ListingStats listingStatsFromJson(Map<String, dynamic> json) {
       if (day == null) {
         continue;
       }
-      days.add(DayCount(day: day, views: _asInt(row['views'])));
+      days.add(
+        DayCount(
+          day: day,
+          views: _asInt(row['views']),
+          saves: _asInt(row['saves']),
+          interests: _asInt(row['interests']),
+        ),
+      );
     }
   }
   return ListingStats(
@@ -182,6 +218,12 @@ ListingStats listingStatsFromJson(Map<String, dynamic> json) {
     saves: _asInt(json['saves']),
     interests: _asInt(json['interests']),
     visitRequests: _asInt(json['visit_requests']),
+    prevViews7: json.containsKey('prev_views_7')
+        ? _asInt(json['prev_views_7'])
+        : null,
+    prevViews30: json.containsKey('prev_views_30')
+        ? _asInt(json['prev_views_30'])
+        : null,
   );
 }
 

@@ -66,6 +66,7 @@ import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/personalize/personalize_screen.dart';
 import 'package:homizi/features/pg_manage/pg_manage_screen.dart';
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
+import 'package:homizi/features/post_property/pg_add_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_seekers.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
@@ -93,6 +94,7 @@ import 'package:homizi/features/roommates/roommate_screen.dart';
 import 'package:homizi/features/roommates/shared_rooms_screen.dart';
 import 'package:homizi/features/safety/report_block_screen.dart';
 import 'package:homizi/features/saved/saved_screen.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
 import 'package:homizi/features/search_properties/search_entry.dart';
 import 'package:homizi/features/search_properties/search_properties_screen.dart';
 import 'package:homizi/features/seekers/host_match_deck.dart';
@@ -476,7 +478,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.filters,
-        redirect: (context, state) => RoutePaths.searchStart,
+        pageBuilder: (context, state) =>
+            homiziTransitionPage(state, const FiltersScreen()),
       ),
       GoRoute(
         path: RoutePaths.recentlyViewed,
@@ -774,6 +777,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.uri.queryParameters['list'] == '1'
               ? const ListingFlow(postFlow: true, pgMode: true)
               : const PgOwnerHome(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgAdd,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(state, const PgAddScreen()),
         ),
       ),
       GoRoute(

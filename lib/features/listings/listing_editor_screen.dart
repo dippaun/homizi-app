@@ -47,6 +47,8 @@ import 'package:homizi/features/publish/publish_gate.dart';
 import 'package:homizi/features/registration/test_photo.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
@@ -1077,6 +1079,12 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         draft.posterKind == 'room_sharer';
   }
 
+  List<String> get _postStageLabels => widget.roomSharerMode
+      ? const ['Address', 'Details', 'Photos']
+      : widget.addressFirst
+      ? const ['Address', 'Details', 'Photos', 'Verification']
+      : const ['Basic Info', 'Property Details', 'Verification'];
+
   int get _lastPostStage =>
       widget.addressFirst ? (widget.roomSharerMode ? 2 : 3) : 2;
 
@@ -1508,10 +1516,33 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
         : (_step + 1) / listingWizardSteps.length;
     final scaffold = Scaffold(
       key: widget.postFlow ? const Key('post-owner-flow') : null,
-      backgroundColor: HomiziColors.soft,
-      appBar: widget.postFlow ? PostPropertyBar(onBack: _listingBack) : null,
+      backgroundColor: widget.postFlow ? Colors.white : HomiziColors.soft,
       body: Column(
         children: [
+          if (widget.postFlow)
+            SafeArea(
+              bottom: false,
+              child: HzWizardHeader(
+                title: widget.pgMode ? 'Add a PG' : 'Post your property',
+                onBack: _listingBack,
+                backKey: const Key('post-property-back'),
+                onSaveDraft: _busy || _loading
+                    ? null
+                    : () {
+                        _persist();
+                        unawaited(_autosave());
+                      },
+                saveKey: const Key('post-save-draft'),
+                step: _stage,
+                total: _postStageLabels.length,
+                label:
+                    _postStageLabels[_stage.clamp(
+                      0,
+                      _postStageLabels.length - 1,
+                    )],
+                stepKeyPrefix: 'post-step-',
+              ),
+            ),
           if (!widget.postFlow)
             HandoffBar(
               title: 'List your property',
@@ -1527,17 +1558,18 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
               padding: EdgeInsets.only(bottom: 4),
               child: SizedBox(width: 190, child: FlowWordmark()),
             ),
-          HandoffStepFill(
-            progress: done,
-            label: '${(done * 100).round()}% done',
-          ),
+          if (!widget.postFlow)
+            HandoffStepFill(
+              progress: done,
+              label: '${(done * 100).round()}% done',
+            ),
           Expanded(
             child: ListingWizardScope(
               targets: _targets,
               child: PageBackground(
-                variant: pageVariantFor(
-                  widget.postFlow ? 'post-owner-listing' : 'listing-wizard',
-                ),
+                variant: widget.postFlow
+                    ? PageBackgroundVariant.plain
+                    : pageVariantFor('listing-wizard'),
                 child: _loading
                     ? const Center(
                         child: CircularProgressIndicator(
@@ -1546,41 +1578,24 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                       )
                     : Column(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                            child: widget.postFlow
-                                ? PostStepper(
-                                    labels: widget.roomSharerMode
-                                        ? const ['Address', 'Details', 'Photos']
-                                        : widget.addressFirst
-                                        ? const [
-                                            'Address',
-                                            'Details',
-                                            'Photos',
-                                            'Verification',
-                                          ]
-                                        : const [
-                                            'Basic Info',
-                                            'Property Details',
-                                            'Verification',
-                                          ],
-                                    index: _stage,
-                                  )
-                                : StepHeader(
-                                    step: _step + 1,
-                                    total: listingWizardSteps.length,
-                                    title: widget.spec
-                                        ? listingFlowTitles[_step]
-                                        : listingWizardSteps[_step],
-                                    subtitle: widget.spec
-                                        ? listingFlowSubtitles[_step]
-                                        : null,
-                                    progressColor: widget.spec
-                                        ? HomiziColors.logoOrange
-                                        : HomiziColors.accent,
-                                    fractionKey: const Key('flow-step-pill'),
-                                  ),
-                          ),
+                          if (!widget.postFlow)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                              child: StepHeader(
+                                step: _step + 1,
+                                total: listingWizardSteps.length,
+                                title: widget.spec
+                                    ? listingFlowTitles[_step]
+                                    : listingWizardSteps[_step],
+                                subtitle: widget.spec
+                                    ? listingFlowSubtitles[_step]
+                                    : null,
+                                progressColor: widget.spec
+                                    ? HomiziColors.logoOrange
+                                    : HomiziColors.accent,
+                                fractionKey: const Key('flow-step-pill'),
+                              ),
+                            ),
                           if (widget.spec && !widget.postFlow)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -1636,30 +1651,10 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     !widget.addressFirst &&
                                     _stage == 0)
                                   const OwnerContactFields(),
-                                if (widget.postFlow &&
-                                    widget.addressFirst &&
-                                    _stage == 2) ...[
-                                  Text(
-                                    homiziText(context, 'Photos'),
-                                    style: const TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: HomiziColors.ink,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 22,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const SizedBox(height: 12),
-                                ],
                                 if (widget.postFlow && _stage == 1) ...[
                                   Text(
                                     homiziText(context, 'Property Details'),
-                                    style: const TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      color: HomiziColors.ink,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 22,
-                                    ),
+                                    style: Hz.display.copyWith(fontSize: 27),
                                   ),
                                   const SizedBox(height: 12),
                                   ListingTitleField(
@@ -1677,6 +1672,20 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                       unawaited(_verifyLaterPressed());
                                     },
                                   ),
+                                if (widget.postFlow &&
+                                    _visibleStep(0) &&
+                                    !(widget.addressFirst &&
+                                        draft.listingIntent.isNotEmpty)) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'What are you listing?',
+                                    ),
+                                    style: Hz.display.copyWith(fontSize: 27),
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
                                 if (_visibleStep(0) &&
                                     !(widget.addressFirst &&
                                         draft.listingIntent.isNotEmpty))
@@ -1864,6 +1873,13 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                       (current) =>
                                           current.copyWith(wcType: value),
                                     ),
+                                    onBathrooms: draft.listingIntent == 'pg'
+                                        ? null
+                                        : (value) => _set(
+                                            (current) => current.copyWith(
+                                              bathroomsText: value,
+                                            ),
+                                          ),
                                     onWater: (value) => _set(
                                       (current) =>
                                           current.copyWith(waterSupply: value),

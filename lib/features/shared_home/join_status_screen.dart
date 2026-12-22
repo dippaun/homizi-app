@@ -9,14 +9,15 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
-import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 /// Rent split prefilled with the housemates and the home.
 String rentSplitPathFor(SharedHome? home, JoinRequest request) {
@@ -104,36 +105,66 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           _back();
         }
       },
-      child: HandoffScaffold(
-        scaffoldKey: const Key('join-status-screen'),
-        bar: HandoffBar(
-          title: homiziText(context, title),
-          leading: HomiziBackButton(onPressed: _back),
-        ),
-        body: request == null
-            ? EmptyState(
-                title: 'Request not found',
-                message: 'It may have been sent from another device.',
-                actionLabel: 'See shared homes',
-                onAction: () =>
-                    context.pushReplacement(SharedHomePaths.results()),
-              )
-            : ListView(
-                key: const Key('join-status-list'),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-                children: switch (request.status) {
-                  JoinStatus.pending => _sent(request, home),
-                  JoinStatus.accepted =>
-                    _showHome
-                        ? _yourHome(request, home)
-                        : _accepted(request, home),
-                  JoinStatus.movedIn => _movedIn(request, home),
-                  JoinStatus.declined ||
-                  JoinStatus.withdrawn => _closed(request),
-                },
+      child: Scaffold(
+        key: const Key('join-status-screen'),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HzTitleBar(
+                plain: _head(title).$1,
+                italic: _head(title).$2,
+                subtitle: home == null ? '' : home.place,
+                onBack: _back,
               ),
+              Expanded(
+                child: request == null
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        child: HzEmptyPage(
+                          art: 'glass_room',
+                          badge: 'Rooms in your city',
+                          title: 'Request not',
+                          italic: 'found',
+                          body: 'It may have been sent from another device.',
+                          steps: const [],
+                          cta: 'See shared homes',
+                          onCta: () => context.pushReplacement(
+                            SharedHomePaths.results(),
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        key: const Key('join-status-list'),
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+                        children: switch (request.status) {
+                          JoinStatus.pending => _sent(request, home),
+                          JoinStatus.accepted =>
+                            _showHome
+                                ? _yourHome(request, home)
+                                : _accepted(request, home),
+                          JoinStatus.movedIn => _movedIn(request, home),
+                          JoinStatus.declined ||
+                          JoinStatus.withdrawn => _closed(request),
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  /// "Your request" → ("Your", "request"): the last word goes italic.
+  (String, String) _head(String title) {
+    final cut = title.lastIndexOf(' ');
+    if (cut < 0) {
+      return ('', title);
+    }
+    return (title.substring(0, cut), title.substring(cut + 1));
   }
 
   Widget _noteText() => _note == null
@@ -148,13 +179,12 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         );
 
   List<Widget> _sent(JoinRequest request, SharedHome? home) {
-    final text = Theme.of(context).textTheme;
     final notifier = ref.read(joinRequestsProvider.notifier);
     final host = request.hostName.trim().isEmpty
         ? 'the host'
         : request.hostName.split(' ').first;
     return [
-      HandoffSection(
+      HzBox(
         child: Row(
           children: [
             ClipRRect(
@@ -178,42 +208,36 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
                     request.homeTitle.isEmpty
                         ? request.homeTag
                         : request.homeTitle,
-                    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                    style: Hz.display.copyWith(fontSize: 15.5),
                   ),
                   Text(
                     homiziText(context, 'Sent ${_sentWhen(request.sentAt)}'),
-                    style: handoffLabel,
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                   ),
                 ],
               ),
             ),
-            const HandoffPill(
-              label: 'Waiting',
-              tone: HandoffTone.caution,
-              icon: Icons.schedule,
-            ),
+            const HzStatusPill(label: 'Waiting', tone: 2),
           ],
         ),
       ),
       const SizedBox(height: 12),
-      HandoffSection(
+      HzBox(
         child: Column(
           children: [
-            _Step(
+            HzStepLine(
               done: true,
               index: 1,
               title: 'Request sent',
               detail: '$host was notified',
             ),
-            _Step(
-              done: false,
+            HzStepLine(
               current: true,
               index: 2,
               title: 'Waiting for $host',
               detail: 'We will show the reply here',
             ),
-            const _Step(
-              done: false,
+            const HzStepLine(
               index: 3,
               title: 'Visit and move in',
               detail: 'Chat opens when they agree',
@@ -222,18 +246,13 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      HandoffBanner(
-        text: homiziText(context, "We'll notify you the moment $host replies."),
-      ),
+      HzNote("We'll notify you the moment $host replies."),
       const SizedBox(height: 14),
       Text(
         homiziText(context, 'Join request sent'),
         key: const Key('join-sent'),
         textAlign: TextAlign.center,
-        style: text.headlineSmall?.copyWith(
-          color: HomiziColors.success,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Hz.display.copyWith(fontSize: 22),
       ),
       const SizedBox(height: 8),
       Text(
@@ -254,13 +273,12 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         ),
         key: const Key('join-saved-where'),
         textAlign: TextAlign.center,
-        style: text.bodySmall,
+        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
       ),
       const SizedBox(height: 18),
       if (request.sample)
-        ShGradientButton(
+        HzMainButton(
           buttonKey: const Key('join-sample-reply'),
-          icon: Icons.visibility_outlined,
           label: 'See ${request.hostName.split(' ').first}\'s sample reply',
           busy: _busy,
           onPressed: () => _run(() async {
@@ -268,9 +286,8 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           }),
         )
       else
-        ShGradientButton(
+        HzMainButton(
           buttonKey: const Key('join-check'),
-          icon: Icons.refresh,
           label: 'Check for a reply',
           busy: _busy,
           onPressed: () => _run(() async {
@@ -286,25 +303,24 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         ),
       _noteText(),
       const SizedBox(height: 10),
-      OutlinedButton(
-        key: const Key('join-withdraw'),
+      HzOutlineButton(
+        buttonKey: const Key('join-withdraw'),
+        label: 'Withdraw request',
         onPressed: _busy
             ? null
             : () => _run(() async {
                 await notifier.withdraw(request.id);
               }),
-        child: Text(homiziText(context, 'Withdraw request')),
       ),
-      TextButton(
-        key: const Key('join-more-homes'),
+      HzLinkButton(
+        buttonKey: const Key('join-more-homes'),
+        label: 'See more shared homes',
         onPressed: () => context.pushReplacement(SharedHomePaths.results()),
-        child: Text(homiziText(context, 'See more shared homes')),
       ),
     ];
   }
 
   List<Widget> _accepted(JoinRequest request, SharedHome? home) {
-    final text = Theme.of(context).textTheme;
     final first = request.hostName.split(' ').first;
     final match = home == null
         ? null
@@ -330,10 +346,7 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         '${homiziText(context, 'You')} & ${request.hostName} ${homiziText(context, 'are a match!')}',
         key: const Key('join-accepted'),
         textAlign: TextAlign.center,
-        style: text.headlineSmall?.copyWith(
-          color: HomiziColors.success,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Hz.display.copyWith(fontSize: 22),
       ),
       const SizedBox(height: 8),
       Text(
@@ -346,14 +359,13 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           homiziText(context, 'Sample reply: this home is seed data.'),
           key: const Key('join-sample-accepted'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: HomiziColors.muted),
+          style: const TextStyle(color: Hz.muted),
         ),
       ],
       const SizedBox(height: 18),
       if (match != null)
-        ShGreenButton(
+        HzMainButton(
           buttonKey: const Key('join-chat'),
-          icon: Icons.chat_bubble_outline,
           label: 'Chat with $first',
           onPressed: () => unawaited(
             openProfileChat(
@@ -367,9 +379,8 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           ),
         )
       else if (!request.sample)
-        ShGreenButton(
+        HzMainButton(
           buttonKey: const Key('join-chat'),
-          icon: Icons.chat_bubble_outline,
           label: 'Open my matches',
           onPressed: () => context.go(RoutePaths.matches),
         )
@@ -381,24 +392,17 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           ),
           key: const Key('join-chat-note'),
           textAlign: TextAlign.center,
-          style: text.bodySmall,
+          style: const TextStyle(fontSize: 12.5, color: Hz.muted),
         ),
       const SizedBox(height: 10),
-      OutlinedButton.icon(
-        key: const Key('join-discuss'),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: HomiziColors.brandDeepRed,
-          side: const BorderSide(color: HomiziColors.brandOrange),
-          minimumSize: const Size.fromHeight(48),
-        ),
+      HzOutlineButton(
+        buttonKey: const Key('join-discuss'),
+        label: 'Discuss & finalize: split the rent',
         onPressed: () => context.push(rentSplitPathFor(home, request)),
-        icon: const Icon(Icons.calculate_outlined),
-        label: Text(homiziText(context, 'Discuss & finalize: split the rent')),
       ),
       const SizedBox(height: 10),
-      ShGradientButton(
+      HzMainButton(
         buttonKey: const Key('join-continue-home'),
-        icon: Icons.home_outlined,
         label: 'Continue to your shared home',
         onPressed: () => setState(() => _showHome = true),
       ),
@@ -428,38 +432,29 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         child: ShTag(label: request.homeTag),
       ),
       const SizedBox(height: 12),
-      ShSection(
+      HzBox(
         title: 'Home summary',
-        icon: Icons.home_outlined,
         child: Column(
           key: const Key('join-home-summary'),
           children: [
             if (home != null) ...[
-              ShInfoRow(
-                icon: Icons.person_outline,
+              HzInfo(
                 label: 'Currently living',
                 value: home.occupancy.housemates.isEmpty
                     ? home.occupancy.livingLine
                     : '${home.occupancy.livingLine} (${home.occupancy.housemates.first.displayName})',
               ),
-              ShInfoRow(
-                icon: Icons.bed_outlined,
-                label: 'Vacant rooms',
-                value: home.occupancy.vacantLine,
-              ),
-              ShInfoRow(
-                icon: Icons.groups_outlined,
+              HzInfo(label: 'Vacant rooms', value: home.occupancy.vacantLine),
+              HzInfo(
                 label: 'Total capacity',
                 value: home.occupancy.capacityLine,
               ),
             ],
-            ShInfoRow(
-              icon: Icons.currency_rupee,
+            HzInfo(
               label: 'Your share',
               value: '${formatInr(request.shareInr)} / month',
             ),
-            ShInfoRow(
-              icon: Icons.calendar_month_outlined,
+            HzInfo(
               label: 'Move-in from',
               value: moveIn == null ? 'Agree a date' : formatMoveIn(moveIn),
             ),
@@ -467,16 +462,14 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         ),
       ),
       const SizedBox(height: 10),
-      TextButton.icon(
-        key: const Key('join-split'),
+      HzLinkButton(
+        buttonKey: const Key('join-split'),
+        label: 'Split rent with your housemates',
         onPressed: () => context.push(rentSplitPathFor(home, request)),
-        icon: const Icon(Icons.calculate_outlined),
-        label: Text(homiziText(context, 'Split rent with your housemates')),
       ),
       const SizedBox(height: 10),
-      ShGreenButton(
+      HzMainButton(
         buttonKey: const Key('join-move-in'),
-        icon: Icons.check_circle_outline,
         label: 'Confirm & move in',
         onPressed: _busy
             ? null
@@ -491,18 +484,14 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
   }
 
   List<Widget> _movedIn(JoinRequest request, SharedHome? home) {
-    final text = Theme.of(context).textTheme;
     return [
-      const ShDoneMark(),
+      const HzBadgeArt(art: 'glass_3bhk'),
       const SizedBox(height: 14),
       Text(
         homiziText(context, 'You are moving in!'),
         key: const Key('join-moved-in'),
         textAlign: TextAlign.center,
-        style: text.headlineSmall?.copyWith(
-          color: HomiziColors.success,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Hz.display.copyWith(fontSize: 22),
       ),
       const SizedBox(height: 8),
       Text(
@@ -516,34 +505,36 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         Text(
           homiziText(context, 'Sample home: nothing was booked.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: HomiziColors.muted),
+          style: const TextStyle(color: Hz.muted),
         ),
       ],
       const SizedBox(height: 18),
-      ShGreenButton(
+      HzMainButton(
         buttonKey: const Key('join-done'),
-        icon: Icons.home,
         label: 'Done',
         onPressed: () => context.go(RoutePaths.home),
       ),
       const SizedBox(height: 10),
-      OutlinedButton.icon(
-        key: const Key('join-checklist'),
+      HzOutlineButton(
+        buttonKey: const Key('join-checklist'),
+        label: 'Open the move-in checklist',
         onPressed: () => context.push(RoutePaths.moveInChecklist),
-        icon: const Icon(Icons.checklist),
-        label: Text(homiziText(context, 'Open the move-in checklist')),
       ),
-      TextButton(
-        key: const Key('join-split-after'),
+      HzLinkButton(
+        buttonKey: const Key('join-split-after'),
+        label: 'Split the rent',
         onPressed: () => context.push(rentSplitPathFor(home, request)),
-        child: Text(homiziText(context, 'Split the rent')),
       ),
     ];
   }
 
   List<Widget> _closed(JoinRequest request) {
     return [
-      const ShDoneMark(icon: Icons.do_not_disturb_on_outlined),
+      const HzBadgeArt(
+        art: 'glass_room',
+        icon: Icons.remove_rounded,
+        color: Hz.muted,
+      ),
       const SizedBox(height: 14),
       Text(
         homiziText(
@@ -554,12 +545,11 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
         ),
         key: const Key('join-closed'),
         textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.titleMedium,
+        style: Hz.display.copyWith(fontSize: 17),
       ),
       const SizedBox(height: 18),
-      ShGradientButton(
+      HzMainButton(
         buttonKey: const Key('join-other-homes'),
-        icon: Icons.search,
         label: 'See other shared homes',
         onPressed: () => context.pushReplacement(SharedHomePaths.results()),
       ),
@@ -567,98 +557,19 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
   }
 
   Widget _summary(JoinRequest request) {
-    return ShSection(
+    return HzBox(
       child: Column(
         children: [
-          ShInfoRow(
-            icon: Icons.home_outlined,
-            label: 'Home',
-            value: request.homeTag,
-          ),
-          ShInfoRow(
-            icon: Icons.person_outline,
+          HzInfo(label: 'Home', value: request.homeTag),
+          HzInfo(
             label: 'Joining as',
             value: request.mode == JoinMode.group
                 ? 'A group of ${request.people}'
                 : 'An individual',
           ),
-          ShInfoRow(
-            icon: Icons.currency_rupee,
+          HzInfo(
             label: 'Your share',
             value: '${formatInr(request.shareInr)} / month',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Step extends StatelessWidget {
-  const _Step({
-    required this.done,
-    required this.index,
-    required this.title,
-    required this.detail,
-    this.current = false,
-  });
-
-  final bool done;
-  final bool current;
-  final int index;
-  final String title;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final mark = done
-        ? const CircleAvatar(
-            radius: 14,
-            backgroundColor: HomiziColors.success,
-            child: Icon(Icons.check, color: HomiziColors.white, size: 16),
-          )
-        : Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: current ? HomiziColors.accent : const Color(0xFFC9C5BE),
-                width: 2.5,
-              ),
-            ),
-            child: Text(
-              '$index',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: current ? HomiziColors.accent : const Color(0xFFC9C5BE),
-              ),
-            ),
-          );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          mark,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, title),
-                  style: handoffBody.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: done || current
-                        ? HomiziColors.ink
-                        : HomiziColors.muted,
-                  ),
-                ),
-                Text(homiziText(context, detail), style: handoffLabel),
-              ],
-            ),
           ),
         ],
       ),

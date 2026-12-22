@@ -34,10 +34,19 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+const _tenantBar = ['Home', 'Search', 'Chats', 'Profile'];
+
+int _selected(WidgetTester tester) {
+  return tester
+      .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))
+      .selectedIndex;
+}
+
 void main() {
-  testWidgets('chats shows Home, Chats, Likes and Home restores the bar', (
-    tester,
-  ) async {
+  // QA bug 11: Chats and Likes showed a 3-tab Home, Chats, Likes bar with a
+  // missing icon. A tenant keeps the same four tabs on every page.
+  testWidgets('a tenant sees the same four tabs on home, search, chats and '
+      'likes', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -48,25 +57,27 @@ void main() {
     );
     await _settle(tester);
     final context = tester.element(find.byType(Scaffold).first);
-    GoRouter.of(context).go(RoutePaths.chats);
-    await _settle(tester);
+    final router = GoRouter.of(context);
 
-    expect(_barLabels(tester), ['Home', 'Chats', 'Likes']);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(GlassyNavigationBar),
-        matching: find.text('Home'),
-      ),
-    );
-    await _settle(tester);
-
-    expect(_barLabels(tester), [
-      'Home',
-      'Search',
-      'Chats',
-      'Priorities',
-      'Profile',
-    ]);
+    final selected = {
+      RoutePaths.home: 'Home',
+      RoutePaths.explore: 'Search',
+      RoutePaths.chats: 'Chats',
+      RoutePaths.likes: 'Chats',
+    };
+    for (final entry in selected.entries) {
+      router.go(entry.key);
+      await _settle(tester);
+      expect(_barLabels(tester), _tenantBar, reason: entry.key);
+      expect(_tenantBar[_selected(tester)], entry.value, reason: entry.key);
+      expect(
+        find.descendant(
+          of: find.byType(GlassyNavigationBar),
+          matching: find.text('Likes'),
+        ),
+        findsNothing,
+        reason: entry.key,
+      );
+    }
   });
 }

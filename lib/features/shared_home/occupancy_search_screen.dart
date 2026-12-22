@@ -10,6 +10,10 @@ import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Which design the search screen follows.
@@ -133,33 +137,29 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
     final subtitle = _roomie
         ? 'Set your preferences to find a compatible roomie or join a home where someone already lives.'
         : 'Find the right home based on actual room availability, not just BHK.';
-    return HandoffScaffold(
+    return HzPage(
       scaffoldKey: Key(_roomie ? 'roomie-search-screen' : 'occ-search-screen'),
-      bar: HandoffBar(
-        title: homiziText(
-          context,
-          _roomie ? 'Share an existing home' : 'Find a spot in a shared home',
-        ),
-        leading: const HomiziBackButton(),
-      ),
-      bottom: HandoffBottomBar(
-        child: ShGradientButton(
-          buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
-          icon: Icons.search,
-          label: _roomie ? 'Find my roomie' : 'Find matching homes',
-          onPressed: _find,
-        ),
+      plain: _roomie ? 'Share an existing' : 'Find a spot in a shared',
+      italic: 'home',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: HzCta(
+        buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
+        label: _roomie ? 'Find my roomie' : 'Find matching homes',
+        onPressed: _find,
       ),
       body: ListView(
         key: const Key('occ-search-list'),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         children: [
           Text(
             homiziText(context, title),
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: Hz.display.copyWith(fontSize: 22),
           ),
           const SizedBox(height: 4),
-          Text(homiziText(context, subtitle), style: text.bodyMedium),
+          Text(
+            homiziText(context, subtitle),
+            style: const TextStyle(fontSize: 14, color: Hz.muted, height: 1.45),
+          ),
           const SizedBox(height: 16),
           if (_roomie) ..._roomieFields(context) else ..._occupancyFields(),
           if (!_need.saved && !_touched) ...[
@@ -193,64 +193,56 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
 
   List<Widget> _occupancyFields() {
     return [
-      SegmentedButton<JoinMode>(
+      Column(
         key: const Key('occ-mode'),
-        segments: [
-          ButtonSegment(
-            value: JoinMode.individual,
-            icon: const Icon(Icons.person_outline),
-            label: Text(
-              homiziText(context, 'I need a room'),
-              key: const Key('occ-mode-individual'),
-            ),
+        children: [
+          HzPickCard(
+            art: 'home_room',
+            title: 'I need a room',
+            subtitle: 'A room in a shared home',
+            titleKey: const Key('occ-mode-individual'),
+            selected: _need.mode == JoinMode.individual,
+            onTap: () => _edit(_need.copyWith(mode: JoinMode.individual)),
           ),
-          ButtonSegment(
-            value: JoinMode.group,
-            icon: const Icon(Icons.groups_outlined),
-            label: Text(
-              homiziText(context, 'We are a group'),
-              key: const Key('occ-mode-group'),
-            ),
+          const SizedBox(height: 10),
+          HzPickCard(
+            art: 'home_shared_room',
+            title: 'We are a group',
+            subtitle: 'Rooms for me and friends',
+            titleKey: const Key('occ-mode-group'),
+            selected: _need.mode == JoinMode.group,
+            onTap: () => _edit(_need.copyWith(mode: JoinMode.group)),
           ),
         ],
-        selected: {_need.mode},
-        onSelectionChanged: (value) => _edit(_need.copyWith(mode: value.first)),
       ),
       if (_need.mode == JoinMode.group) ...[
         const SizedBox(height: 12),
         _groupStepper(),
       ],
-      const SizedBox(height: 14),
+      const SizedBox(height: 20),
       Text(
-        homiziText(context, 'Spots free'),
-        style: handoffLabel.copyWith(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w600,
-        ),
+        homiziText(context, 'Desired occupancy'),
+        style: Hz.display.copyWith(fontSize: 15),
       ),
-      const SizedBox(height: 6),
-      ShSection(
-        title: 'Desired occupancy',
-        icon: Icons.bed_outlined,
-        child: OptionGrid(
-          maxColumns: 1,
-          children: [
-            for (final option in DesiredOccupancy.values)
-              OptionTile(
-                key: Key('occ-occupancy-${option.wire}'),
-                label: homiziText(context, option.label),
-                subtitle: homiziText(context, '(${option.hint})'),
-                icon: RealLifeIcons.privateRoom,
-                selected: _need.occupancy == option,
-                onTap: () => _edit(_need.copyWith(occupancy: option)),
-              ),
-          ],
+      const SizedBox(height: 10),
+      for (final option in DesiredOccupancy.values) ...[
+        HzPickCard(
+          key: Key('occ-occupancy-${option.wire}'),
+          art: switch (option) {
+            DesiredOccupancy.single => 'share_single',
+            DesiredOccupancy.double => 'share_double',
+            DesiredOccupancy.flexible => 'share_four',
+          },
+          title: option.label,
+          subtitle: option.hint,
+          selected: _need.occupancy == option,
+          onTap: () => _edit(_need.copyWith(occupancy: option)),
         ),
-      ),
+        const SizedBox(height: 8),
+      ],
       const SizedBox(height: 14),
-      ShSection(
+      HzBox(
         title: 'Preference',
-        icon: Icons.tune,
         child: Column(
           children: [
             _budget(),
@@ -270,7 +262,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
 
   List<Widget> _roomieFields(BuildContext context) {
     return [
-      ShSection(
+      HzBox(
         child: Column(
           children: [
             _budget(label: 'Budget (my share)'),
@@ -312,25 +304,23 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
         ),
       ),
       const SizedBox(height: 14),
-      ShSection(
+      HzBox(
         title: 'Looking for',
-        icon: Icons.home_outlined,
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            ChoiceChip(
-              key: const Key('roomie-looking-individual'),
-              label: Text(homiziText(context, 'A room in a shared home')),
+            HzChip(
+              chipKey: const Key('roomie-looking-individual'),
+              label: 'A room in a shared home',
               selected: _need.mode == JoinMode.individual,
-              onSelected: (_) =>
-                  _edit(_need.copyWith(mode: JoinMode.individual)),
+              onTap: () => _edit(_need.copyWith(mode: JoinMode.individual)),
             ),
-            ChoiceChip(
-              key: const Key('roomie-looking-group'),
-              label: Text(homiziText(context, 'Rooms for me and friends')),
+            HzChip(
+              chipKey: const Key('roomie-looking-group'),
+              label: 'Rooms for me and friends',
               selected: _need.mode == JoinMode.group,
-              onSelected: (_) => _edit(_need.copyWith(mode: JoinMode.group)),
+              onTap: () => _edit(_need.copyWith(mode: JoinMode.group)),
             ),
             if (_need.mode == JoinMode.group) _groupStepper(),
           ],
@@ -460,22 +450,50 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
 
   Widget _moveIn() {
     final date = _need.moveIn;
-    return ListTile(
-      key: const Key('occ-move-in'),
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(
-        Icons.calendar_month_outlined,
-        color: HomiziColors.brandOrange,
-      ),
-      title: Text(homiziText(context, 'Move-in date')),
-      trailing: Text(
-        date == null ? homiziText(context, 'Pick a date') : formatMoveIn(date),
-        style: const TextStyle(
-          fontWeight: FontWeight.w700,
-          color: HomiziColors.ink,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          homiziText(context, 'Move-in date'),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
-      ),
-      onTap: _pickDate,
+        const SizedBox(height: 6),
+        GestureDetector(
+          key: const Key('occ-move-in'),
+          onTap: _pickDate,
+          child: Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Hz.line, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    date == null
+                        ? homiziText(context, 'Pick a date')
+                        : formatMoveIn(date),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: date == null ? Hz.muted : Hz.ink,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.calendar_month_outlined,
+                  size: 20,
+                  color: Hz.ink,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -566,16 +584,15 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
       ),
     ];
     final text = Theme.of(context).textTheme;
-    return ShSection(
+    return HzBox(
       title: 'Other occupancy examples on HOMIZI',
-      icon: Icons.apartment_outlined,
       child: Column(
         children: [
           for (final row in rows)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
-                color: HomiziColors.soft,
+                color: Hz.wash,
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   key: Key(row.$1),
@@ -632,21 +649,17 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
   }
 
   Widget _hostCard(BuildContext context) {
-    return Material(
-      color: HomiziColors.accentWash,
-      borderRadius: BorderRadius.circular(18),
+    return DecoratedBox(
+      decoration: Hz.card(),
       child: InkWell(
         key: const Key('occ-post-home'),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => context.push(SharedHomePaths.host),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(
-                Icons.add_home_outlined,
-                color: HomiziColors.brandDeepRed,
-              ),
+              const HzArt('home_flatmate', size: 48),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -668,7 +681,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              const Icon(Icons.chevron_right_rounded, color: Hz.muted),
             ],
           ),
         ),

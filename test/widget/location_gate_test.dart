@@ -44,7 +44,7 @@ void main() {
     await tester.pumpWidget(_app(_gate(reads: const [], saved: [])));
     expect(find.byKey(const Key('location-title')), findsOneWidget);
     expect(find.byKey(const Key('location-allow')), findsOneWidget);
-    expect(find.text('Allow location'), findsOneWidget);
+    expect(find.text('Use my location'), findsOneWidget);
     expect(find.textContaining('Skip'), findsNothing);
     expect(find.textContaining('later'), findsNothing);
     // One Back button, and no city question.

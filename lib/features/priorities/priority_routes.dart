@@ -8,7 +8,6 @@ import 'package:homizi/core/format/place_label.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -17,11 +16,11 @@ import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/priorities/priorities_screen.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
-import 'package:homizi/features/priorities/priority_widgets.dart';
 import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 
 List<RouteBase> priorityRoutes() {
   return [
@@ -61,63 +60,136 @@ class PrioritiesSavedScreen extends ConsumerWidget {
     return RepaintBoundary(
       key: const Key('priority-saved-shot'),
       child: Scaffold(
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.white,
-          foregroundColor: HomiziColors.ink,
-          leading: HomiziBackButton(
-            // Back to the priorities screen (and so to wherever it was
-            // opened from), not straight to Home.
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RoutePaths.home);
-              }
-            },
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Tooltip(
+                    message: homiziText(context, 'Back'),
+                    child: HzBackButton(
+                      // Back to the priorities screen (and so to wherever it
+                      // was opened from), not straight to Home.
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(RoutePaths.home);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: host
+                    ? _HostSummary(where: where)
+                    : _TenantSummary(where: where),
+              ),
+            ],
           ),
-          title: Text(homiziText(context, 'Your priorities summary')),
         ),
-        body: host ? _HostSummary(where: where) : _TenantSummary(where: where),
       ),
     );
   }
 }
 
+/// Ring, "YOUR MATCH RULES", "Priorities *saved*" and where it was saved.
 class _Saved extends StatelessWidget {
-  const _Saved({required this.where});
+  const _Saved({required this.where, required this.count});
 
   final String where;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        const Icon(Icons.check_circle, color: HomiziColors.success, size: 28),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                homiziText(context, 'Priorities saved'),
-                style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
+        SizedBox(
+          height: 120,
+          child: Center(
+            child: Container(
+              width: 104,
+              height: 104,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: Hz.orange, width: 3),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33F75620),
+                    blurRadius: 30,
+                    spreadRadius: 6,
+                  ),
+                ],
               ),
-              Text(
-                homiziText(context, where),
-                key: const Key('priority-saved-where'),
-                style: const TextStyle(
-                  color: HomiziColors.inkSoft,
-                  fontSize: 12,
-                ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Center(child: HzArt('step_rules', size: 70)),
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Hz.orange,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 3),
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          homiziText(context, 'Your match rules').toUpperCase(),
+          style: Hz.label.copyWith(color: Hz.accent),
+        ),
+        const SizedBox(height: 6),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${homiziText(context, 'Priorities')} '),
+              TextSpan(
+                text: homiziText(context, 'saved'),
+                style: Hz.serif.copyWith(fontSize: 30),
               ),
             ],
           ),
+          textAlign: TextAlign.center,
+          style: Hz.display.copyWith(fontSize: 28),
+        ),
+        const SizedBox(height: 8),
+        if (count > 0)
+          Text(
+            homiziText(
+              context,
+              'Every home and flatmate now shows a match % from your $count priorities.',
+            ),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, height: 1.45, color: Hz.muted),
+          ),
+        const SizedBox(height: 6),
+        Text(
+          homiziText(context, where),
+          key: const Key('priority-saved-where'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12.5, color: Hz.muted),
         ),
       ],
     );
@@ -144,47 +216,52 @@ class _TenantSummary extends ConsumerWidget {
     final rows = p.saved ? p.activeOrdered : const <PriorityCriterion>[];
     return ListView(
       key: const Key('priority-summary'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
-        _Saved(where: where),
-        const SizedBox(height: 16),
-        ShSection(
-          child: Column(
-            children: [
-              for (final c in rows)
-                _SummaryRow(
-                  rowKey: Key('priority-summary-${criterionWire(c)}'),
-                  rank: rows.indexOf(c) + 1,
-                  label: criterionTitle(c),
-                  value: criterionValue(p, c),
-                  mustHave: p.isMustHave(c),
-                  onAdd: () => context.push(
-                    '${RoutePaths.priorities}?focus=${criterionWire(c)}',
-                  ),
+        _Saved(where: where, count: rows.length),
+        const SizedBox(height: 20),
+        _RuleGrid(
+          children: [
+            for (final c in rows)
+              _SummaryRow(
+                rowKey: Key('priority-summary-${criterionWire(c)}'),
+                rank: rows.indexOf(c) + 1,
+                label: criterionTitle(c),
+                value: criterionValue(p, c),
+                mustHave: p.isMustHave(c),
+                onAdd: () => context.push(
+                  '${RoutePaths.priorities}?focus=${criterionWire(c)}',
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
-        const _BetterMatches(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 22),
         Text(
           homiziText(context, 'Match preview (based on your priorities)'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: HomiziColors.brandDeepRed,
-            fontWeight: FontWeight.w700,
-          ),
+          style: Hz.display.copyWith(fontSize: 17),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (discovery.loading && discovery.listings.isEmpty)
           Padding(
             key: const Key('priority-preview-loading'),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               children: [
-                const Icon(Icons.hourglass_top, color: HomiziColors.muted),
-                const SizedBox(width: 8),
-                Text(homiziText(context, 'Finding homes that fit…')),
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  homiziText(context, 'Finding homes that fit…'),
+                  style: const TextStyle(color: Hz.muted),
+                ),
               ],
             ),
           )
@@ -197,25 +274,23 @@ class _TenantSummary extends ConsumerWidget {
                   : 'No homes to preview yet. Find matches to search.',
             ),
             key: const Key('priority-preview-empty'),
-            style: const TextStyle(color: HomiziColors.muted),
+            style: const TextStyle(color: Hz.muted),
           )
         else
           for (final row in preview)
             _PreviewCard(listing: row.listing, fit: row.fit),
-        const SizedBox(height: 16),
-        ShGradientButton(
+        const SizedBox(height: 12),
+        const _BetterMatches(),
+        const SizedBox(height: 22),
+        HzSignupButton(
           buttonKey: const Key('priority-find-matches'),
-          label: 'Find Matches Now',
-          icon: Icons.chevron_right,
+          label: 'Show my matches',
           onPressed: () => context.go(RoutePaths.explore),
         ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('priority-edit-again'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: HomiziColors.brandDeepRed,
-            minimumSize: const Size.fromHeight(46),
-          ),
+        const SizedBox(height: 12),
+        _OutlineButton(
+          buttonKey: const Key('priority-edit-again'),
+          label: 'Change my answers',
           onPressed: () {
             final router = GoRouter.of(context);
             if (router.canPop()) {
@@ -224,12 +299,15 @@ class _TenantSummary extends ConsumerWidget {
               router.go(RoutePaths.priorities);
             }
           },
-          child: Text(homiziText(context, 'Edit priorities')),
         ),
-        TextButton(
-          key: const Key('priority-saved-home'),
-          onPressed: () => context.go(RoutePaths.home),
-          child: Text(homiziText(context, 'Back to Home')),
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton(
+            key: const Key('priority-saved-home'),
+            style: TextButton.styleFrom(foregroundColor: Hz.muted),
+            onPressed: () => context.go(RoutePaths.home),
+            child: Text(homiziText(context, 'Back to Home')),
+          ),
         ),
       ],
     );
@@ -244,64 +322,153 @@ class _HostSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(hostTenantPrioritiesProvider);
+    final rows = p.activeOrdered;
     return ListView(
       key: const Key('priority-summary'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
-        _Saved(where: where),
-        const SizedBox(height: 16),
-        ShSection(
-          title: 'Preferred tenant profile',
-          icon: Icons.badge_outlined,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (p.propertyLabel.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    '${homiziText(context, 'For')} ${p.propertyLabel}',
-                    style: const TextStyle(color: HomiziColors.inkSoft),
-                  ),
-                ),
-              for (final c in p.activeOrdered)
-                _SummaryRow(
-                  rowKey: Key('priority-summary-${hostCriterionWire(c)}'),
-                  rank: p.activeOrdered.indexOf(c) + 1,
-                  label: hostCriterionTitle(c),
-                  value: p.valueLine(c),
-                  mustHave: p.isMustHave(c),
-                  onAdd: () => context.push(RoutePaths.priorities),
-                ),
-            ],
-          ),
+        _Saved(where: where, count: rows.length),
+        const SizedBox(height: 18),
+        Text(
+          homiziText(context, 'Preferred tenant profile').toUpperCase(),
+          textAlign: TextAlign.center,
+          style: Hz.label,
         ),
-        const SizedBox(height: 12),
+        if (p.propertyLabel.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${homiziText(context, 'For')} ${p.propertyLabel}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Hz.muted),
+            ),
+          ),
+        const SizedBox(height: 14),
+        _RuleGrid(
+          children: [
+            for (final c in rows)
+              _SummaryRow(
+                rowKey: Key('priority-summary-${hostCriterionWire(c)}'),
+                rank: rows.indexOf(c) + 1,
+                label: hostCriterionTitle(c),
+                value: p.valueLine(c),
+                mustHave: p.isMustHave(c),
+                onAdd: () => context.push(RoutePaths.priorities),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
         Text(
           homiziText(
             context,
             'Top match profiles now rank seekers by this list. A must-have miss moves a seeker to Other profiles.',
           ),
-          style: const TextStyle(color: HomiziColors.ink),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13.5, height: 1.45, color: Hz.ink),
         ),
-        const SizedBox(height: 16),
-        ShGradientButton(
+        const SizedBox(height: 22),
+        HzSignupButton(
           buttonKey: const Key('priority-see-top-matches'),
           label: 'See Top Match Profiles',
-          icon: Icons.groups_outlined,
           onPressed: () => context.push(RoutePaths.hostTopMatches),
         ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('priority-saved-done'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: HomiziColors.brandDeepRed,
-            minimumSize: const Size.fromHeight(46),
-          ),
+        const SizedBox(height: 12),
+        _OutlineButton(
+          buttonKey: const Key('priority-saved-done'),
+          label: 'Done',
           onPressed: () => context.go(RoutePaths.home),
-          child: Text(homiziText(context, 'Done')),
         ),
       ],
+    );
+  }
+}
+
+/// The saved rules as circles in rows, with the must-have legend under.
+class _RuleGrid extends StatelessWidget {
+  const _RuleGrid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 6,
+          runSpacing: 14,
+          children: children,
+        ),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Hz.orange, width: 2),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              homiziText(context, 'Orange ring = must-have'),
+              style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _OutlineButton extends StatelessWidget {
+  const _OutlineButton({
+    required this.buttonKey,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Hz.line, width: 1.5),
+      ),
+      child: InkWell(
+        key: buttonKey,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onPressed,
+        child: SizedBox(
+          height: 54,
+          child: Center(
+            child: Text(
+              homiziText(context, label),
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: Hz.ink,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -325,56 +492,85 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      key: rowKey,
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          PriorityBadge(rank: rank),
-          const SizedBox(width: 10),
-          Expanded(
-            child:
-                SavedField(
-                  label: label,
-                  icon: savedFieldIcon(label),
-                  value: value,
-                ).filled
-                ? Row(
-                    children: [
-                      Icon(
-                        savedFieldIcon(label),
-                        size: 18,
-                        color: HomiziColors.logoOrange,
+    final filled = SavedField(
+      label: label,
+      icon: savedFieldIcon(label),
+      value: value,
+    ).filled;
+    return Semantics(
+      label: homiziText(
+        context,
+        '$rank. ${filled ? '$label: $value' : label}. '
+        '${mustHave ? 'Must have' : 'Flexible'}',
+      ),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: rowKey,
+        onTap: filled ? null : onAdd,
+        child: SizedBox(
+          width: 82,
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: mustHave ? Hz.wash : Colors.white,
+                      border: Border.all(
+                        color: mustHave ? Hz.orange : Hz.line,
+                        width: mustHave ? 2.5 : 1.5,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          homiziText(context, '$label: $value'),
-                          style: const TextStyle(
-                            color: HomiziColors.ink,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: ActionChip(
-                      avatar: Icon(
-                        savedFieldIcon(label),
-                        size: 16,
-                        color: HomiziColors.logoOrange,
-                      ),
-                      label: Text(homiziText(context, 'Add $label')),
-                      onPressed: onAdd,
+                    ),
+                    child: Icon(
+                      savedFieldIcon(label),
+                      size: 26,
+                      color: filled ? Hz.orange : Hz.muted,
                     ),
                   ),
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: mustHave ? Hz.accent : const Color(0xFFE8E2DC),
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: Text(
+                        '$rank',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: mustHave ? Colors.white : Hz.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, filled ? value : 'Add $label'),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
+                  color: filled ? Hz.ink : Hz.accent,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 6),
-          PriorityTypeChip(mustHave: mustHave),
-        ],
+        ),
       ),
     );
   }
@@ -394,7 +590,7 @@ class _BetterMatches extends StatelessWidget {
       key: const Key('priority-better-matches'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HomiziColors.successWash,
+        color: const Color(0xFFF3FAF5),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(

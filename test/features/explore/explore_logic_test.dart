@@ -157,8 +157,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('clear-recently-viewed')), findsOneWidget);
-    // #186 (b0389de) relabelled the action "Clear".
-    expect(find.text('Clear'), findsOneWidget);
+    // The canvas Recently viewed labels the action "Clear all".
+    expect(find.text('Clear all'), findsOneWidget);
     expect(
       find.byKey(const Key('listing-card-lst_koramangala')),
       findsOneWidget,
@@ -170,7 +170,7 @@ void main() {
     await tester.tap(find.byKey(const Key('clear-recently-viewed')));
     await tester.pumpAndSettle();
 
-    expect(find.text('No homes viewed yet'), findsOneWidget);
+    expect(find.byKey(const Key('recently-viewed-empty')), findsOneWidget);
     expect(find.byKey(const Key('clear-recently-viewed')), findsNothing);
     expect(find.byKey(const Key('listing-card-lst_koramangala')), findsNothing);
     expect(await gateway.recentlyViewedIds(), isEmpty);

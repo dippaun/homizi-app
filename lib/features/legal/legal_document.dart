@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class LegalSection {
   const LegalSection({required this.heading, required this.body});
@@ -27,57 +27,169 @@ class LegalDocumentPage extends StatelessWidget {
 
   static const draftBanner = 'Draft, pending legal review';
 
+  static const _art = ['step_rules', 'scene_verified', 'fee_days', 'visit_yes'];
+
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final words = title.split(' ');
+    final lead = words.length > 1
+        ? '${words.sublist(0, words.length - 1).join(' ')} '
+        : '';
+    final last = words.last;
     return Scaffold(
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(title),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const BrandLockup(markSize: 28),
-            const SizedBox(height: 16),
-            Container(
-              key: const Key('legal-draft-banner'),
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              color: HomiziColors.accentWash,
-              child: Text(
-                draftBanner,
-                style: text.titleSmall?.copyWith(color: HomiziColors.ink),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+              child: Row(
+                children: [
+                  Tooltip(
+                    message: 'Back',
+                    child: HzBackButton(
+                      onPressed: () => HomiziBackButton.leave(context),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: lead),
+                              TextSpan(
+                                text: last,
+                                style: Hz.serif.copyWith(fontSize: 23),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Hz.display.copyWith(fontSize: 21),
+                        ),
+                        const Text(
+                          'Policy version 2026-10-11-draft',
+                          style: TextStyle(fontSize: 12.5, color: Hz.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Policy version 2026-10-11-draft. This page describes the current build. It is not legal advice and it is not approved.',
-              style: text.bodyMedium?.copyWith(color: HomiziColors.muted),
-            ),
-            const SizedBox(height: 16),
-            Text(intro, style: text.bodyLarge),
-            for (final section in sections) ...[
-              const SizedBox(height: 20),
-              Text(section.heading, style: text.titleMedium),
-              const SizedBox(height: 8),
-              Text(section.body, style: text.bodyMedium),
-            ],
-            const SizedBox(height: 28),
-            const Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _Link(label: 'Privacy', path: RoutePaths.privacy),
-                _Link(label: 'Terms', path: RoutePaths.terms),
-                _Link(label: 'Support', path: RoutePaths.support),
-                _Link(label: 'Delete account', path: RoutePaths.deleteAccount),
-                _Link(label: 'Open HOMIZI', path: RoutePaths.home),
-              ],
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  10,
+                  20,
+                  32 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      key: const Key('legal-draft-banner'),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        color: Hz.wash,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            draftBanner,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: Hz.accent,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'This page describes the current build. It is not legal advice and it is not approved.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.4,
+                              color: Hz.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            intro,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.5,
+                              color: Hz.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (var i = 0; i < sections.length; i++) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        decoration: Hz.card(),
+                        padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            HzArt(_art[i % _art.length], size: 54),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    sections[i].heading,
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: Hz.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    sections[i].body,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      height: 1.6,
+                                      color: Hz.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    const Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _Link(label: 'Privacy', path: RoutePaths.privacy),
+                        _Link(label: 'Terms', path: RoutePaths.terms),
+                        _Link(label: 'Support', path: RoutePaths.support),
+                        _Link(
+                          label: 'Delete account',
+                          path: RoutePaths.deleteAccount,
+                        ),
+                        _Link(label: 'Open HOMIZI', path: RoutePaths.home),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -94,9 +206,6 @@ class _Link extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: () => context.go(path),
-      child: Text(label),
-    );
+    return HzChip(label: label, selected: false, onTap: () => context.go(path));
   }
 }

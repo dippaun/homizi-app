@@ -20,7 +20,6 @@ import 'package:homizi/features/account/delete_account_flow.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
-import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
@@ -31,13 +30,16 @@ import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
+import 'package:homizi/features/profile/profile_tile_lines.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
+import 'package:homizi/features/roommates/habit_compare.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart' show handoffMotionOff;
 import 'package:homizi/ui/kit/homizi_sheet.dart';
@@ -171,6 +173,23 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   var _loading = true;
   _ProfileFacts? _facts;
   Future<ProfileActivity>? _activity;
+  Future<ProfileTileLines?>? _lines;
+  Future<(ProfileActivity, ProfileTileLines?)>? _tiles;
+
+  /// The lines under the tiles and in "Who asked about you". Null hides them.
+  Future<ProfileTileLines?> _linesFuture() =>
+      _lines ??= loadProfileTileLines(ref);
+
+  /// Tile counts and their lines, read together once.
+  Future<(ProfileActivity, ProfileTileLines?)> _tilesFuture() {
+    return _tiles ??= () async {
+      final both = await Future.wait<Object?>([
+        _activityFuture(),
+        _linesFuture(),
+      ]);
+      return (both[0] as ProfileActivity, both[1] as ProfileTileLines?);
+    }();
+  }
 
   /// Counts for the tiles on your own page. Read once; empty on failure.
   Future<ProfileActivity> _activityFuture() {
@@ -188,6 +207,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     super.initState();
     _edit = !widget.visitor;
     unawaited(_load());
+    _countView();
+  }
+
+  /// A visitor's open counts toward the person's "views this week".
+  void _countView() {
+    final id = widget.userId;
+    if (widget.visitor && id != null) {
+      unawaited(recordProfileView(ref, id));
+    }
   }
 
   @override
@@ -202,6 +230,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         _loading = true;
       });
       unawaited(_load());
+      _countView();
     }
   }
 
@@ -233,10 +262,13 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         }
       });
     }
+    if (widget.visitor) {
+      return _visitorPage();
+    }
     final facts = _facts;
     return Scaffold(
-      key: Key(widget.visitor ? 'profile-visitor' : 'profile-me'),
-      backgroundColor: widget.visitor ? HomiziColors.soft : Colors.white,
+      key: const Key('profile-me'),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -245,33 +277,24 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ? const Center(child: CircularProgressIndicator())
                 : Column(
                     children: [
-                      if (widget.visitor) _bar(facts),
                       Expanded(
                         child: ListView(
-                          padding: EdgeInsets.fromLTRB(
-                            0,
-                            widget.visitor ? 8 : 0,
-                            0,
-                            110,
-                          ),
+                          padding: const EdgeInsets.only(bottom: 110),
                           children: [
                             // Your own hero runs edge to edge, as the canvas.
-                            if (!widget.visitor) _myHead(facts),
+                            _myHead(facts),
                             for (final child in <Widget>[
-                              if (widget.visitor)
-                                _head(facts)
-                              else ...[
-                                _myStats(facts),
-                                _strength(facts),
-                                _myMenu(facts),
-                              ],
+                              _myStats(facts),
+                              _whoAsked(),
+                              _howYouLive(facts),
+                              _strength(facts),
+                              _myMenu(facts),
                               // Only seekers show up in people decks.
-                              if (!widget.visitor &&
-                                  (facts.role.wire == 'tenant' ||
-                                      facts.role.wire.isEmpty))
+                              if (facts.role.wire == 'tenant' ||
+                                  facts.role.wire.isEmpty)
                                 const ProfileQualityCard(),
-                              if (!widget.visitor) _tabs(),
-                              if (!widget.visitor && _edit)
+                              _tabs(),
+                              if (_edit)
                                 ..._editBody(facts)
                               else
                                 ..._viewBody(facts),
@@ -285,7 +308,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           ],
                         ),
                       ),
-                      if (widget.visitor) _visitorBar(facts),
                     ],
                   ),
           ),
@@ -294,166 +316,169 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     );
   }
 
-  Widget _bar(_ProfileFacts facts) {
-    return SizedBox(
-      height: 52,
-      child: Row(
-        children: [
-          // Your own Profile is a bottom-bar tab: no Back. A visited profile
-          // keeps one.
-          if (widget.visitor)
-            IconButton(
-              key: const Key('profile-back'),
-              tooltip: 'Back',
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(RoutePaths.home);
-                }
-              },
-              icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
-            )
-          else
-            const SizedBox(width: 48),
-          Expanded(
-            child: Text(
-              widget.visitor ? facts.name : 'Profile',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
-                color: HomiziColors.ink,
+  /// A visited profile, as the canvas: a full photo hero, a white sheet
+  /// with the match and facts, how they live, the fit, prompts and photos,
+  /// then Message and Like pinned at the bottom.
+  Widget _visitorPage() {
+    final facts = _facts;
+    return Scaffold(
+      key: const Key('profile-visitor'),
+      backgroundColor: Colors.white,
+      body: _loading || facts == null
+          ? const SafeArea(child: Center(child: CircularProgressIndicator()))
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 390),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 28),
+                        children: [
+                          _head(facts),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: _viewBody(facts),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _visitorBar(facts),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 48),
-        ],
-      ),
     );
   }
 
-  Widget _head(_ProfileFacts facts) {
-    final photo = facts.avatarUrl.isNotEmpty
-        ? facts.avatarUrl
-        : facts.media.photos.isEmpty
-        ? null
-        : ProfileMediaStore.tryLive()?.urlFor(facts.media.photos.first.path);
-    final letter = facts.name.trim().isEmpty
-        ? '?'
-        : facts.name.trim().substring(0, 1).toUpperCase();
-    // UI kit profile (H1): a room photo banner, the portrait overlapping
-    // its bottom-left edge, then the name and role on the left.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// The round back button over the hero photo.
+  Widget _bar(_ProfileFacts facts) {
+    return Row(
       children: [
-        SizedBox(
-          height: 266,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                bottom: 46,
-                child: ProfilePhotoGallery(
-                  urls: _photoUrls(facts),
-                  // No stock photo: a plain brand surface until real photos exist.
-                  fallback: const DecoratedBox(
-                    key: Key('profile-cover'),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [HomiziColors.accentWash, HomiziColors.soft],
+        HzBackButton(
+          key: const Key('profile-back'),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RoutePaths.home);
+            }
+          },
+        ),
+        const Spacer(),
+      ],
+    );
+  }
+
+  /// The canvas hero: the person's photos edge to edge, a dark fade, the
+  /// name and age in white, and the white sheet's rounded lip.
+  Widget _head(_ProfileFacts facts) {
+    final urls = _photoUrls(facts);
+    final photos = urls.isNotEmpty
+        ? urls
+        : [if (facts.avatarUrl.isNotEmpty) facts.avatarUrl];
+    final top = MediaQuery.paddingOf(context).top;
+    final years = RegExp(r'\d+').stringMatch(facts.age) ?? '';
+    final title = [
+      if (facts.name.trim().isNotEmpty) facts.name.trim(),
+      if (years.isNotEmpty) years,
+    ].join(', ');
+    final line = [
+      facts.subtitle,
+      facts.city,
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
+    return SizedBox(
+      height: 330 + top,
+      child: Stack(
+        children: [
+          Positioned.fill(child: _HeroPhotos(urls: photos)),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x4D172033),
+                      Color(0x00172033),
+                      Color(0x00172033),
+                      Color(0xBF172033),
+                    ],
+                    stops: [0, 0.3, 0.55, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(top: top + 10, left: 20, right: 20, child: _bar(facts)),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 40,
+            child: IgnorePointer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (title.isNotEmpty)
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Hz.display.copyWith(
+                        color: Colors.white,
+                        fontSize: 28,
+                        height: 1.15,
                       ),
                     ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 16,
-                bottom: 0,
-                child: _avatarTap(
-                  Container(
-                    width: 92,
-                    height: 92,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: HomiziColors.white, width: 4),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: HomiziColors.glassShadow,
-                          blurRadius: 18,
-                          offset: Offset(0, 8),
+                  if (line.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        line,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xE6FFFFFF),
+                          fontSize: 14,
                         ),
-                      ],
+                      ),
                     ),
-                    child: ClipOval(
-                      child: photo == null
-                          ? DecoratedBox(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    HomiziColors.logoOrange,
-                                    HomiziColors.brandRedOrange,
-                                  ],
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  letter,
-                                  style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w800,
-                                    color: HomiziColors.white,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Image.network(photo, fit: BoxFit.cover),
+                  if (facts.roleNames.isNotEmpty)
+                    Padding(
+                      key: const Key('profile-role-chips'),
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final name in facts.roleNames)
+                            _rolePill(name, dark: true),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (facts.name.isNotEmpty || !widget.visitor)
-          Text(
-            facts.name.isEmpty ? 'Add your name' : facts.name,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 26,
-              height: 1.15,
-              letterSpacing: -0.6,
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
             ),
           ),
-        if (facts.roleNames.isNotEmpty)
-          Padding(
-            key: const Key('profile-role-chips'),
-            padding: const EdgeInsets.only(top: 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [for (final name in facts.roleNames) _rolePill(name)],
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -1,
+            height: 25,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
             ),
           ),
-        if (facts.subtitle.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              facts.subtitle,
-              style: const TextStyle(color: HomiziColors.muted, fontSize: 14),
-            ),
-          ),
-        const SizedBox(height: 16),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1084,7 +1109,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     }
     final parts = [
       if (facts.city.isNotEmpty) 'in ${facts.city}',
-      if (facts.budget.isNotEmpty) 'up to ${facts.budget}',
+      if (facts.budget.isNotEmpty) profileBudgetPart(facts.budget),
     ];
     if (parts.isEmpty) {
       return '';
@@ -1124,10 +1149,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// Four picture tiles with your real counts. Each opens its list.
   Widget _myStats(_ProfileFacts facts) {
     final seeker = facts.role.wire == 'tenant' || facts.role.wire.isEmpty;
-    return FutureBuilder<ProfileActivity>(
-      future: _activityFuture(),
+    return FutureBuilder<(ProfileActivity, ProfileTileLines?)>(
+      future: _tilesFuture(),
       builder: (context, snapshot) {
-        final a = snapshot.data ?? ProfileActivity.empty;
+        final a = snapshot.data?.$1 ?? ProfileActivity.empty;
+        final lines = snapshot.data?.$2;
+        final replies = lines?.likedHomeReplies ?? 0;
+        final writer = lines?.latestWriter;
+        final next = lines?.nextVisitAt;
         final tiles = <_StatTile>[
           if (seeker)
             _StatTile(
@@ -1136,6 +1165,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               a.savedCount,
               'Liked homes',
               RoutePaths.likes,
+              replies <= 0
+                  ? null
+                  : '$replies new ${replies == 1 ? 'reply' : 'replies'}',
             )
           else
             _StatTile(
@@ -1151,6 +1183,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             a.matchCount,
             'Matches',
             RoutePaths.matches,
+            writer == null ? null : '$writer messaged you',
           ),
           _StatTile(
             'visits',
@@ -1158,6 +1191,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             a.visitCount,
             'Visits',
             seeker ? RoutePaths.tenantVisits : null,
+            next == null ? null : '${visitTimeLabel(next)} next',
           ),
           _StatTile(
             'requests',
@@ -1176,7 +1210,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.3,
+            // Room for the sub-line under each label, so nothing is cut off.
+            childAspectRatio: 1.12,
             children: [
               for (var i = 0; i < tiles.length; i++)
                 _statTile(tiles[i], snapshot.hasData, i),
@@ -1184,6 +1219,215 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           ),
         );
       },
+    );
+  }
+
+  /// "Who asked about you", as the canvas: your real request and view
+  /// counts, opening the list of who asked. Hidden until the counts load.
+  Widget _whoAsked() {
+    return FutureBuilder<(ProfileActivity, ProfileTileLines?)>(
+      future: _tilesFuture(),
+      builder: (context, snapshot) {
+        final a = snapshot.data?.$1;
+        if (a == null) {
+          return const SizedBox.shrink();
+        }
+        // Views of YOUR profile in the last 7 days and people who liked
+        // you, from profile_tile_lines(). Homes you opened are not views of
+        // you, so without the server counts only the requests show.
+        final lines = snapshot.data?.$2;
+        final line = lines == null
+            ? (a.requestCount == 0
+                  ? 'No requests yet'
+                  : '${a.requestCount} ${a.requestCount == 1 ? 'request' : 'requests'}')
+            : [
+                '${lines.viewsWeek} ${lines.viewsWeek == 1 ? 'view' : 'views'} this week',
+                if (lines.likedYou > 0) '${lines.likedYou} liked you',
+              ].join(' · ');
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('profile-who-asked'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => context.push(RoutePaths.profileInquiries),
+              child: Ink(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFF3E4D9)),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFF3EA), Colors.white],
+                    stops: [0, 0.7],
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const HzArt('visit_common', size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            homiziText(context, 'Who asked about you'),
+                            style: Hz.display.copyWith(fontSize: 14.5),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF1E9E55),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  homiziText(context, line),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Hz.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (a.requestCount > 0)
+                      Container(
+                        key: const Key('profile-who-asked-count'),
+                        constraints: const BoxConstraints(minWidth: 24),
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Hz.accent,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${a.requestCount}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    else
+                      const Icon(Icons.chevron_right_rounded, color: Hz.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// "How you live", as the canvas: your saved habits as pictures with a
+  /// short answer under each. Only habits that have a picture show here.
+  Widget _howYouLive(_ProfileFacts facts) {
+    final rows = [
+      for (final (label, value) in facts.habitRows)
+        if (choicePhotoAsset(value, group: label) case final asset?)
+          (label, value, asset),
+    ];
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      key: const Key('profile-how-you-live'),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: Hz.card(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    homiziText(context, 'How you live'),
+                    style: Hz.display.copyWith(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  key: const Key('profile-how-you-live-edit'),
+                  onTap: () => setState(() => _edit = true),
+                  child: Text(
+                    homiziText(context, 'Edit'),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (label, value, asset) in rows)
+                    SizedBox(
+                      width: 66,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Center(
+                              child: Image.asset(
+                                asset,
+                                width: 38,
+                                height: 36,
+                                fit: BoxFit.contain,
+                                excludeFromSemantics: true,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            homiziText(context, habitPictureLine(label, value)),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              height: 1.2,
+                              fontWeight: FontWeight.w700,
+                              color: Hz.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1232,6 +1476,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     color: HomiziColors.ink,
                   ),
                 ),
+                if (tile.line case final line?)
+                  Text(
+                    homiziText(context, line),
+                    key: Key('profile-me-stat-${tile.id}-line'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+                  ),
               ],
             ),
           ),
@@ -1414,6 +1666,9 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   }
 
   List<Widget> _viewBody(_ProfileFacts facts) {
+    if (widget.visitor) {
+      return _visitorBody(facts);
+    }
     final reply = repliesInAboutMinutes(facts.media.replyMinutes);
     final chips = [
       if (facts.age.isNotEmpty) facts.age,
@@ -1450,7 +1705,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           index: shown++,
           child: _aboutCard(facts.about.trim()),
         ),
-      if (widget.visitor) _fits(facts),
       ..._interleaved(facts, () => shown++),
       if (facts.listings.isNotEmpty) ...[
         _section('Listings'),
@@ -1657,113 +1911,301 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     );
   }
 
-  Widget _fits(_ProfileFacts facts) {
-    final id = widget.userId ?? '';
-    if (facts.role.wire == 'tenant') {
-      // An owner sees the seeker's score on the owner's own home, the same
-      // number the seeker sees on that home card.
-      final host = ref.watch(seekerHostFitProvider(id));
-      if (host.isLoading) {
-        return const SizedBox.shrink();
-      }
-      final asHost = host.asData?.value;
-      if (asHost != null && !asHost.result.hasScore) {
-        // The owner's homes are not in this seeker's city: the database has
-        // no score, so none is shown (never a 0% stand-in).
-        return const SizedBox.shrink();
-      }
-      if (asHost != null && asHost.result.hasScore) {
-        if ((asHost.result.score ?? 0) > 0 ||
-            asHost.result.factors.isNotEmpty) {
-          return HostFitCard(fit: asHost);
-        }
-        return _fitShell(0, const [], forHome: asHost.listingTitle);
-      }
-    }
-    final fit = facts.role.wire == 'tenant' ? watchFlatmateFit(ref, id) : null;
-    final factors = fit?.factors ?? const <FitFactor>[];
-    final shown =
-        [
-          for (final factor in factors)
-            if (factor.state == 'full' ||
-                factor.state == 'partial' ||
-                factor.state == 'miss')
-              factor,
-        ]..sort((a, b) {
-          final aHit = a.state == 'miss' ? 1 : 0;
-          final bHit = b.state == 'miss' ? 1 : 0;
-          return aHit.compareTo(bHit);
-        });
-    if (shown.isEmpty || fit == null || !fit.hasScore) {
-      final empty =
-          fit ??
-          const FitResult(
-            id: '',
-            kind: 'flatmate',
-            score: 0,
-            band: '',
-            estimated: false,
-            missesMust: false,
-            factors: [],
-          );
-      if (shown.isEmpty && (fit == null || !fit.hasScore)) {
-        return _fitShell(empty.score ?? 0, const []);
-      }
-    }
-    final score = fit?.score ?? 0;
-    return _fitShell(score, shown);
-  }
-
-  Widget _fitShell(int score, List<FitFactor> rows, {String forHome = ''}) {
-    if (rows.isEmpty && score == 0) {
-      return const SizedBox.shrink();
-    }
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: glassCardDecoration(radius: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$score%  HOMIZI fits',
+  /// The white sheet under a visited profile's hero, in canvas order.
+  List<Widget> _visitorBody(_ProfileFacts facts) {
+    final reply = repliesInAboutMinutes(facts.media.replyMinutes);
+    final first = facts.name.trim().split(' ').first;
+    final sections = [...facts.sections];
+    final habitsAt = sections.indexWhere((s) => s.title == 'Habits');
+    final habits = habitsAt < 0 ? null : sections.removeAt(habitsAt);
+    final looking = sections.where((s) => s.title == 'Looking for').firstOrNull;
+    final savedBudget =
+        looking?.rows
+            .where((row) => row.label == 'Budget')
+            .firstOrNull
+            ?.value ??
+        '';
+    final budget = savedBudget.isNotEmpty ? savedBudget : facts.budget;
+    final move = facts.moveIn.startsWith('Move-in ')
+        ? 'From ${facts.moveIn.substring(8)}'
+        : facts.moveIn;
+    final fit = _visitorFit(facts);
+    final pills = <Widget>[
+      if (fit?.score case final score?)
+        Container(
+          key: const Key('profile-match-pill'),
+          height: 28,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF1EB),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            homiziText(context, '$score% match'),
             style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
+              color: Color(0xFFCC3015),
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
             ),
           ),
-          if (forHome.trim().isNotEmpty)
-            Text(
-              homiziText(context, 'For your home: ${forHome.trim()}'),
-              key: const Key('profile-fit-for-home'),
-              style: const TextStyle(color: HomiziColors.muted),
-            ),
-          const SizedBox(height: 8),
-          for (final factor in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    factor.state == 'miss' ? Icons.close : Icons.check,
-                    size: 18,
-                    color: factor.state == 'miss'
-                        ? HomiziColors.error
-                        : HomiziColors.success,
+        ),
+      for (final text in [budget, move, facts.gender, facts.office])
+        if (text.trim().isNotEmpty) _softChip(text.trim()),
+    ];
+    final pictured = [
+      if (habits != null)
+        for (final row in habits.rows)
+          if (_habitPicture(row) != null) row,
+    ];
+    final plainHabits = [
+      if (habits != null)
+        for (final row in habits.rows)
+          if (!pictured.contains(row)) row,
+    ];
+    // "Same as you" / "You: x" under each habit, from both people's saved
+    // answers (flatmate_habit_compare). Hidden until both answered.
+    final compare = habits == null
+        ? const <String, HabitCompare>{}
+        : ref
+                  .watch(flatmateHabitCompareProvider(widget.userId ?? ''))
+                  .asData
+                  ?.value ??
+              const <String, HabitCompare>{};
+    final prompts = [
+      for (final prompt in facts.media.prompts)
+        if (prompt.answer.trim().isNotEmpty) prompt,
+    ];
+    final urls = _photoUrls(facts);
+    var shown = 0;
+    return [
+      if (pills.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Wrap(spacing: 10, runSpacing: 8, children: pills),
+        ),
+      if (reply != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF22A55B),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  reply,
+                  key: const Key('profile-reply-minutes'),
+                  style: const TextStyle(
+                    color: Hz.muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 8),
+                ),
+              ),
+            ],
+          ),
+        ),
+      if (facts.about.trim().isNotEmpty)
+        _FactReveal(
+          key: const Key('profile-about-card'),
+          index: shown++,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+              facts.about.trim(),
+              style: const TextStyle(
+                color: Hz.ink,
+                fontSize: 14.5,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
+      if (habits != null)
+        _FactReveal(
+          key: const Key('profile-section-habits'),
+          index: shown++,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _visitorHeading(
+                first.isEmpty ? 'How they live' : 'How $first lives',
+              ),
+              if (pictured.isNotEmpty)
+                GridView(
+                  key: const Key('profile-pictures-habits'),
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    mainAxisExtent: 100,
+                  ),
+                  children: [
+                    for (final row in pictured)
+                      _LivesTile(row: row, note: _sameAsYou(row, compare)),
+                  ],
+                ),
+              if (plainHabits.isNotEmpty)
+                _factRowsCard(plainHabits, top: pictured.isEmpty ? 0 : 10),
+            ],
+          ),
+        ),
+      if (fit != null) _fits(facts, fit, first),
+      if (prompts.isNotEmpty) ...[
+        _visitorHeading(first.isEmpty ? 'In their words' : 'In $first’s words'),
+        for (var i = 0; i < prompts.length; i++)
+          _VisitorPrompt(
+            key: Key('profile-pair-$i'),
+            art: const ['social_quiet', 'tidy_very', 'step_rules'][i % 3],
+            question: prompts[i].question,
+            answer: prompts[i].answer.trim(),
+          ),
+      ],
+      if (urls.length > 1) ...[
+        _visitorHeading('Photos'),
+        GridView.builder(
+          key: const Key('profile-more-photos'),
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: urls.length - 1,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 4 / 5,
+          ),
+          itemBuilder: (context, i) => GestureDetector(
+            key: Key('profile-photo-view-${i + 1}'),
+            onTap: () => unawaited(
+              openProfilePhotoViewer(context, urls: urls, start: i + 1),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: ProfilePhoto(url: urls[i + 1]),
+            ),
+          ),
+        ),
+      ],
+      for (final section in sections)
+        _FactReveal(
+          key: Key('profile-section-${section.title.toLowerCase()}'),
+          index: shown++,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _visitorHeading(section.title),
+              _factRowsCard(section.rows),
+            ],
+          ),
+        ),
+      if (facts.listings.isNotEmpty) ...[
+        _visitorHeading('Listings'),
+        for (final home in facts.listings) _home(home),
+      ],
+    ];
+  }
+
+  /// The orange line under a habit picture: "Same as you", the viewer's
+  /// own answer, or null to keep the habit's name.
+  String? _sameAsYou(_FactRow row, Map<String, HabitCompare> compare) {
+    final key = habitCompareKeys[row.label];
+    final hit = key == null ? null : compare[key];
+    if (hit == null) {
+      return null;
+    }
+    if (hit.same) {
+      return 'Same as you';
+    }
+    final clean = int.tryParse(hit.mine);
+    final mine = key == 'cleanliness' && clean != null
+        ? '$clean of 5'
+        : _sentence(hit.mine);
+    return mine.isEmpty ? null : 'You: $mine';
+  }
+
+  Widget _visitorHeading(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 10),
+      child: Text(
+        homiziText(context, text),
+        style: Hz.display.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  /// `.chip` at 28px: a white pill with a hairline.
+  Widget _softChip(String text) {
+    return Container(
+      height: 28,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Hz.line),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: Hz.ink,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  /// Saved answers as rows on a canvas card: icon, label, answer.
+  Widget _factRowsCard(List<_FactRow> rows, {double top = 0}) {
+    return Container(
+      margin: EdgeInsets.only(top: top),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: Hz.card(),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: BoxDecoration(
+                border: i == 0
+                    ? null
+                    : const Border(top: BorderSide(color: Color(0xFFEEE9E4))),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(_rowIcon(rows[i].label), size: 18, color: Hz.orange),
+                  const SizedBox(width: 10),
                   Expanded(
+                    flex: 4,
                     child: Text(
-                      factor.label,
-                      style: const TextStyle(color: HomiziColors.ink),
+                      rows[i].label,
+                      style: const TextStyle(color: Hz.muted, fontSize: 13),
                     ),
                   ),
-                  Text(
-                    '${factor.weight.round()}',
-                    style: const TextStyle(
-                      color: HomiziColors.muted,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    flex: 6,
+                    child: Text(
+                      rows[i].value,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: Hz.ink,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ),
                 ],
@@ -1774,8 +2216,188 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     );
   }
 
+  /// The rules-engine fit for a visited seeker: the owner's home score
+  /// when the viewer hosts, else the flatmate score. Null hides it.
+  _VisitorFit? _visitorFit(_ProfileFacts facts) {
+    if (facts.role.wire != 'tenant') {
+      return null;
+    }
+    final id = widget.userId ?? '';
+    // An owner sees the seeker's score on the owner's own home, the same
+    // number the seeker sees on that home card.
+    final host = ref.watch(seekerHostFitProvider(id));
+    if (host.isLoading) {
+      return null;
+    }
+    final asHost = host.asData?.value;
+    if (asHost != null) {
+      // The owner's homes are not in this seeker's city: the database has
+      // no score, so none is shown (never a 0% stand-in).
+      if (!asHost.result.hasScore) {
+        return null;
+      }
+      final result = asHost.result;
+      final rows = [
+        for (final f in result.factors)
+          if (f.state != 'gap') f,
+        for (final f in result.factors)
+          if (f.state == 'gap') f,
+      ];
+      if ((result.score ?? 0) <= 0 && rows.isEmpty) {
+        return null;
+      }
+      return _VisitorFit(
+        score: result.score,
+        rows: rows,
+        forHome: asHost.listingTitle.trim(),
+        result: result,
+        host: true,
+      );
+    }
+    final fit = watchFlatmateFit(ref, id);
+    if (fit == null) {
+      return null;
+    }
+    final shown =
+        [
+          for (final factor in fit.factors)
+            if (factor.state == 'full' ||
+                factor.state == 'partial' ||
+                factor.state == 'miss')
+              factor,
+        ]..sort((a, b) {
+          final aHit = a.state == 'miss' ? 1 : 0;
+          final bHit = b.state == 'miss' ? 1 : 0;
+          return aHit.compareTo(bHit);
+        });
+    final score = fit.hasScore ? fit.score : null;
+    if (shown.isEmpty && (score ?? 0) <= 0) {
+      return null;
+    }
+    return _VisitorFit(score: score, rows: shown, result: fit);
+  }
+
+  /// "Why they fit": the water score, then each rule as a row with a tick.
+  Widget _fits(_ProfileFacts facts, _VisitorFit fit, String first) {
+    final result = fit.result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _visitorHeading(first.isEmpty ? 'Why they fit' : 'Why $first fits'),
+        Container(
+          key: Key(fit.host ? 'host-fit-card' : 'profile-fit-card'),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+          decoration: Hz.card(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  HomiziWaterScore(
+                    percent: fit.score,
+                    size: 64,
+                    caption: 'fit',
+                    labelKey: const Key('profile-fit-score'),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, 'HOMIZI fit'),
+                          style: Hz.display.copyWith(fontSize: 16),
+                        ),
+                        if (fit.forHome.isNotEmpty)
+                          Text(
+                            homiziText(
+                              context,
+                              'For your home: ${fit.forHome}',
+                            ),
+                            key: const Key('profile-fit-for-home'),
+                            style: const TextStyle(
+                              color: Hz.muted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        if (fit.host && result.mustMissLine != null)
+                          Text(
+                            homiziText(context, result.mustMissLine!),
+                            key: const Key('host-fit-rule-miss'),
+                            style: const TextStyle(
+                              color: Hz.danger,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        if (fit.host && result.estimateNote != null)
+                          Text(
+                            homiziText(context, result.estimateNote!),
+                            style: const TextStyle(
+                              color: Hz.muted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final factor in fit.rows)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: Color(0xFFEEE9E4))),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homiziText(context, factor.label),
+                              style: const TextStyle(
+                                color: Hz.ink,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                            if (_factorLine(factor) case final line?)
+                              Text(
+                                line,
+                                style: const TextStyle(
+                                  color: Hz.muted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      _FitTick(state: factor.state),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String? _factorLine(FitFactor factor) {
+    final parts = [
+      if (factor.theirs.trim().isNotEmpty) factor.theirs.trim(),
+      if (factor.mine.trim().isNotEmpty) 'You: ${factor.mine.trim()}',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   Widget _visitorBar(_ProfileFacts facts) {
     final id = widget.userId ?? '';
+    final first = facts.name.trim().split(' ').first;
     // After a match there is nothing left to like: the chat is the next step.
     final graph = ref.watch(socialGraphProvider).asData?.value;
     final matched =
@@ -1788,49 +2410,73 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               like.targetType == 'user' &&
               like.targetId == id,
         );
+    void message() => unawaited(
+      openProfileChat(context, ref, otherUserId: id, name: facts.name),
+    );
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      color: HomiziColors.white,
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              key: const Key('profile-message'),
-              onPressed: () => openProfileChat(
-                context,
-                ref,
-                otherUserId: id,
-                name: facts.name,
-              ),
-              icon: const Icon(Icons.mail_outline, color: HomiziColors.ink),
-              label: const Text('Message'),
-            ),
-          ),
-          if (!matched) ...[
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('profile-like'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: HomiziColors.logoOrange,
-                  foregroundColor: HomiziColors.white,
-                ),
-                onPressed: liked
-                    ? null
-                    : () => unawaited(
-                        guardVerifiedAction(
-                          context,
-                          ref,
-                          action: () => _likeVisited(id, graph),
-                        ),
-                      ),
-                icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
-                label: Text(liked ? 'Liked' : 'Like'),
-              ),
-            ),
-          ],
-        ],
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        14 + MediaQuery.paddingOf(context).bottom,
       ),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFEEE9E4))),
+      ),
+      child: matched
+          ? HzCta(
+              buttonKey: const Key('profile-message'),
+              label: first.isEmpty ? 'Message' : 'Message $first',
+              onPressed: message,
+            )
+          : Row(
+              children: [
+                Semantics(
+                  button: true,
+                  label: homiziText(context, 'Message'),
+                  child: GestureDetector(
+                    key: const Key('profile-message'),
+                    onTap: message,
+                    child: Container(
+                      width: 56,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Hz.line, width: 1.5),
+                      ),
+                      child: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        color: Hz.ink,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _LikeButton(
+                    key: const Key('profile-like'),
+                    liked: liked,
+                    label: liked
+                        ? 'Liked'
+                        : first.isEmpty
+                        ? 'Like'
+                        : 'Like $first',
+                    onPressed: liked
+                        ? null
+                        : () => unawaited(
+                            guardVerifiedAction(
+                              context,
+                              ref,
+                              action: () => _likeVisited(id, graph),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -3915,13 +4561,23 @@ class _HabitTile extends StatelessWidget {
 }
 
 class _StatTile {
-  const _StatTile(this.id, this.picture, this.count, this.label, this.route);
+  const _StatTile(
+    this.id,
+    this.picture,
+    this.count,
+    this.label,
+    this.route, [
+    this.line,
+  ]);
 
   final String id;
   final String picture;
   final int count;
   final String label;
   final String? route;
+
+  /// Real sub-line from profile_tile_lines(), such as "Sun 11 AM next".
+  final String? line;
 }
 
 /// Orange arc around your photo, filled to how complete your profile is.
@@ -4146,4 +4802,351 @@ class _FloatArtState extends State<_FloatArt>
       ),
     );
   }
+}
+
+/// The fit shown on a visited seeker's page.
+class _VisitorFit {
+  const _VisitorFit({
+    required this.score,
+    required this.rows,
+    required this.result,
+    this.forHome = '',
+    this.host = false,
+  });
+
+  final int? score;
+  final List<FitFactor> rows;
+  final FitResult result;
+  final String forHome;
+  final bool host;
+}
+
+/// The hero photos of a visited profile: swipe through them, tap to open
+/// the viewer. A brand gradient when there are none.
+class _HeroPhotos extends StatefulWidget {
+  const _HeroPhotos({required this.urls});
+
+  final List<String> urls;
+
+  @override
+  State<_HeroPhotos> createState() => _HeroPhotosState();
+}
+
+class _HeroPhotosState extends State<_HeroPhotos> {
+  final _pages = PageController();
+  var _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final urls = widget.urls;
+    if (urls.isEmpty) {
+      return const DecoratedBox(
+        key: Key('profile-cover'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+          ),
+        ),
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          key: const Key('profile-hero-photos'),
+          controller: _pages,
+          itemCount: urls.length,
+          onPageChanged: (page) => setState(() => _page = page),
+          itemBuilder: (context, index) => GestureDetector(
+            onTap: () => unawaited(
+              openProfilePhotoViewer(context, urls: urls, start: index),
+            ),
+            child: ProfilePhoto(url: urls[index]),
+          ),
+        ),
+        if (urls.length > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 34,
+            child: IgnorePointer(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < urls.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == _page ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == _page
+                            ? Colors.white
+                            : const Color(0x80FFFFFF),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One habit in "How they live": its picture, the answer, what it is about.
+class _LivesTile extends StatelessWidget {
+  const _LivesTile({required this.row, this.note});
+
+  final _FactRow row;
+
+  /// "Same as you" or "You: …" from both people's answers. Null shows the
+  /// habit's name instead.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = _habitPicture(row);
+    return Semantics(
+      label: note == null
+          ? '${row.label}: ${row.value}'
+          : '${row.label}: ${row.value}. $note',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+        child: Column(
+          children: [
+            SizedBox(
+              width: 62,
+              height: 50,
+              child: asset == null
+                  ? null
+                  : Image.asset(
+                      asset,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              row.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                color: Hz.ink,
+              ),
+            ),
+            Text(
+              note ?? row.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 10.5,
+                color: Color(0xFFCC3015),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A prompt answer on a visited profile: a picture, the question in small
+/// orange capitals, the answer in italic serif.
+class _VisitorPrompt extends StatelessWidget {
+  const _VisitorPrompt({
+    required this.art,
+    required this.question,
+    required this.answer,
+    super.key,
+  });
+
+  final String art;
+  final String question;
+  final String answer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+      decoration: Hz.card(radius: 18),
+      child: Row(
+        children: [
+          HzArt(art, size: 54),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (question.trim().isNotEmpty)
+                  Text(
+                    question.trim().toUpperCase(),
+                    style: Hz.label.copyWith(
+                      color: const Color(0xFFCC3015),
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  answer,
+                  style: Hz.serif.copyWith(
+                    color: Hz.ink,
+                    fontSize: 16,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `.ck`: a green tick for a met rule, amber for part, red for a miss.
+class _FitTick extends StatelessWidget {
+  const _FitTick({required this.state});
+
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    final (IconData icon, Color fg, Color bg) = switch (state) {
+      'full' => (
+        Icons.check_rounded,
+        const Color(0xFF1F8A4C),
+        const Color(0xFFE5F5EC),
+      ),
+      'partial' => (
+        Icons.check_rounded,
+        const Color(0xFFB7791F),
+        const Color(0xFFFFF4DE),
+      ),
+      'miss' => (Icons.close_rounded, Hz.danger, Hz.dangerWash),
+      _ => (Icons.remove_rounded, Hz.muted, const Color(0xFFF1EEEA)),
+    };
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(icon, size: 16, color: fg),
+    );
+  }
+}
+
+/// The Like button: the HOMIZI gradient with a heart, soft once liked.
+class _LikeButton extends StatelessWidget {
+  const _LikeButton({
+    required this.liked,
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final bool liked;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(16));
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Container(
+          height: 54,
+          decoration: liked
+              ? const BoxDecoration(
+                  color: Color(0xFFFFF1EB),
+                  borderRadius: radius,
+                )
+              : const BoxDecoration(
+                  borderRadius: radius,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFFE04A1A),
+                      Color(0xFFD63E12),
+                      Color(0xFFA82F0C),
+                    ],
+                    stops: [0, 0.45, 1],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x47D63E12),
+                      blurRadius: 18,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                color: liked ? Hz.accent : Colors.white,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  homiziText(context, label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: liked ? Hz.accent : Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "up to ₹50,000". A budget already saved as "Up to ₹50,000" is not
+/// given a second "up to".
+String profileBudgetPart(String budget) {
+  final text = budget.trim();
+  if (text.toLowerCase().startsWith('up to')) {
+    return 'up to ${text.substring(5).trim()}';
+  }
+  return 'up to $text';
+}
+
+/// The answer under a "How you live" picture. A bare "No" or "Yes" says
+/// what it answers ("Smoking: No"); a full answer like "Veg" stands alone.
+String habitPictureLine(String label, String value) {
+  final answer = value.trim();
+  final topic = label.trim();
+  const bare = {'yes', 'no', 'sometimes', 'never', 'flexible', 'prefer not'};
+  if (topic.isNotEmpty && bare.contains(answer.toLowerCase())) {
+    return '$topic: $answer';
+  }
+  return answer;
 }

@@ -1,26 +1,22 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/current_user_avatar.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
-import 'package:homizi/features/roommates/compatibility_sheet.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
+import 'package:homizi/features/fit/why_this_match_sheet.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
-import 'package:homizi/features/roommates/domain/roommate_traits.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
-import 'package:homizi/ui/kit/handoff_widgets.dart';
-import 'package:homizi/ui/kit/homizi_animation.dart';
-import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 class MutualInterestScreen extends ConsumerStatefulWidget {
   const MutualInterestScreen({super.key});
@@ -34,7 +30,6 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
   var _rows = const <RoommateSeeker>[];
   var _loading = true;
   String? _error;
-  var _index = 0;
 
   @override
   void initState() {
@@ -55,7 +50,6 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
       setState(() {
         _rows = rows;
         _loading = false;
-        _index = 0;
       });
     } on RoommateFailure catch (error) {
       if (!mounted) {
@@ -68,112 +62,56 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
     }
   }
 
+  /// The flatmate_fit sheet: the same score and reasons as the deck card,
+  /// the profile and the chat. Nothing is scored on the device.
   Future<void> _score(RoommateSeeker seeker) async {
+    FitResult? fit;
     try {
-      final score = await ref.read(roommateGatewayProvider).breakdown(seeker);
-      if (!mounted) {
-        return;
-      }
-      await showHomiziSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: HomiziColors.white,
-        builder: (context) =>
-            RoommateBreakdownSheet(seeker: seeker, score: score),
-      );
-    } on RoommateFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
-      );
+      fit = await ref.read(flatmateFitProvider(seeker.id).future);
+    } on Object {
+      fit = null;
     }
+    if (!mounted) {
+      return;
+    }
+    if (fit == null || !fit.hasScore) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            homiziText(context, 'No HOMIZI fit for this person yet.'),
+          ),
+        ),
+      );
+      return;
+    }
+    await showWhyThisMatch(context, fit);
   }
 
   @override
   Widget build(BuildContext context) {
-    final ready = !_loading && _error == null && _rows.isNotEmpty;
-    final seeker = ready ? _rows[_index.clamp(0, _rows.length - 1)] : null;
     return MinTouchScope(
-      child: HandoffScaffold(
-        scaffoldKey: const Key('flatmate-mutual-screen'),
-        backgroundColor: ready ? HomiziColors.ink : HomiziColors.soft,
-        bar: ready
-            ? null
-            : HandoffBar(
-                title: homiziText(context, 'Mutual interest'),
-                leading: const HomiziBackButton(),
+      child: Scaffold(
+        key: const Key('flatmate-mutual-screen'),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              HzTitleBar(
+                plain: 'Mutual',
+                italic: 'interest',
+                subtitle: 'You both said yes',
+                onBack: () => handoffLeave(context),
               ),
-        bottom: seeker == null
-            ? null
-            : ColoredBox(
-                color: HomiziColors.ink,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        HandoffCta(
-                          icon: Icons.chat_bubble_outline,
-                          label: homiziText(
-                            context,
-                            'Say hi to ${_first(seeker.name)}',
-                          ),
-                          onPressed: () => context.push(
-                            RoutePaths.flatmatePerson(seeker.id),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 54,
-                          child: OutlinedButton(
-                            key: const Key('mutual-keep-looking'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: HomiziColors.white,
-                              side: const BorderSide(
-                                color: Color(0x4DFFFFFF),
-                                width: 1.5,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              textStyle: const TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 17,
-                              ),
-                            ),
-                            onPressed: () => context.go(RoutePaths.roommates),
-                            child: Text(homiziText(context, 'Keep looking')),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          homiziText(
-                            context,
-                            'This match stays open for 72 hours',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: Color(0xA6FFFFFF),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-        body: _body(seeker),
+              Expanded(child: _body()),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _body(RoommateSeeker? seeker) {
+  Widget _body() {
     if (_loading) {
       return const LoadingState(message: 'Checking mutual interest…');
     }
@@ -184,71 +122,116 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
         onRetry: _load,
       );
     }
-    if (seeker == null) {
-      return EmptyState(
-        title: 'No mutual interest yet',
-        animation: HomiziAnim.emptyMatches,
-        message:
-            'When you and someone else are both interested, they show up here. Contact stays hidden.',
-        actionLabel: 'See roommates',
-        onAction: () => context.go(RoutePaths.roommates),
+    if (_rows.isEmpty) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 110),
+        child: HzEmptyPage(
+          art: 'splash_flatmates',
+          badge: 'Mutual interest',
+          title: 'No mutual interest',
+          italic: 'yet',
+          body:
+              'When you and someone else are both interested, they show up here. Contact stays hidden.',
+          steps: const [
+            ('role_flatmate', 'Say yes', 'Tap Interested on people you like'),
+            ('scene_chat', 'They say yes', 'You both show up here'),
+            ('scene_verified', 'Chat safely', 'Contact stays hidden'),
+          ],
+          cta: 'See roommates',
+          onCta: () => context.go(RoutePaths.roommates),
+        ),
       );
     }
-    final portrait = ref.watch(currentUserPhotoProvider).asData?.value;
-    return Column(
+    final first = _first(_rows.first.name);
+    return ListView(
       key: const Key('flatmate-mutual-list'),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
       children: [
-        Expanded(
-          child: _Celebration(
-            seeker: seeker,
-            you: portrait,
-            onScore: () => unawaited(_score(seeker)),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFFFF1EB), Colors.white],
+              stops: [0, 0.8],
+            ),
+            border: Border.all(color: const Color(0xFFF5DDD0)),
+          ),
+          child: Row(
+            children: [
+              const HzArt('scene_verified', size: 60),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: homiziText(
+                          context,
+                          _rows.length == 1
+                              ? '$first liked you back. '
+                              : '$first and ${_rows.length - 1} more liked you back. ',
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text: homiziText(
+                          context,
+                          'Contact stays hidden until you both share.',
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(fontSize: 13.5, color: Hz.ink),
+                ),
+              ),
+            ],
           ),
         ),
-        Material(
-          color: HomiziColors.ink,
+        const SizedBox(height: 16),
+        DecoratedBox(
+          decoration: Hz.card(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                _SplitRentPrompt(
-                  onTap: () => context.push(
-                    Uri(
-                      path: RoutePaths.rentSplit,
-                      queryParameters: {
-                        'with': [
-                          for (final row in _rows.take(5))
-                            row.name.trim().split(' ').first,
-                        ].join(','),
-                      },
-                    ).toString(),
+                for (var i = 0; i < _rows.length; i++)
+                  _MutualRow(
+                    seeker: _rows[i],
+                    divider: i != _rows.length - 1,
+                    onTap: () => unawaited(_score(_rows[i])),
+                    onSayHi: () =>
+                        context.push(RoutePaths.flatmatePerson(_rows[i].id)),
                   ),
-                ),
-                if (_rows.length > 1) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _rows.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final row = _rows[index];
-                        final selected = index == _index;
-                        return HandoffPill(
-                          label: _first(row.name),
-                          tone: selected
-                              ? HandoffTone.accent
-                              : HandoffTone.neutral,
-                          onTap: () => setState(() => _index = index),
-                        );
-                      },
-                    ),
-                  ),
-                ],
               ],
             ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(0, 22, 0, 10),
+          child: Text(
+            'Moving in together?',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Hz.ink,
+            ),
+          ),
+        ),
+        _SplitRentPrompt(
+          onTap: () => context.push(
+            Uri(
+              path: RoutePaths.rentSplit,
+              queryParameters: {
+                'with': [
+                  for (final row in _rows.take(5))
+                    row.name.trim().split(' ').first,
+                ].join(','),
+              },
+            ).toString(),
           ),
         ),
       ],
@@ -256,205 +239,77 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
   }
 }
 
-class _Celebration extends StatelessWidget {
-  const _Celebration({
+class _MutualRow extends ConsumerWidget {
+  const _MutualRow({
     required this.seeker,
-    required this.you,
-    required this.onScore,
+    required this.divider,
+    required this.onTap,
+    required this.onSayHi,
   });
 
   final RoommateSeeker seeker;
-  final CurrentUserPortrait? you;
-  final VoidCallback onScore;
+  final bool divider;
+  final VoidCallback onTap;
+  final VoidCallback onSayHi;
 
   @override
-  Widget build(BuildContext context) {
-    final chips = [for (final c in _lifeChips(seeker.traits)) c.toLowerCase()];
-    final first = _first(seeker.name);
-    final pill = [
-      if (seeker.score > 0) '${seeker.score}% match',
-      if (chips.isNotEmpty) chips.take(2).join(', '),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final city = seeker.traits.city.trim();
+    // flatmate_fit, the one score per pair shown everywhere.
+    final fit = watchFlatmateFit(ref, seeker.id);
+    final score = fit != null && fit.hasScore ? fit.score : null;
+    final line = [
+      if (score != null) '$score% HOMIZI Fit',
+      if (city.isNotEmpty) city,
     ].join(' · ');
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const ColoredBox(color: HomiziColors.ink),
-        Opacity(
-          opacity: 0.18,
-          child: Image.asset(
-            'assets/images/real/living.webp',
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
+    return InkWell(
+      key: Key('mutual-row-${seeker.id}'),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          border: divider
+              ? const Border(bottom: BorderSide(color: Color(0xFFF0EBE6)))
+              : null,
         ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    tooltip: homiziText(context, 'Back'),
-                    onPressed: () => handoffLeave(context),
-                    icon: const Icon(Icons.close, color: HomiziColors.white),
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: SizedBox(
-                        width: 340,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              homiziText(context, 'NEW FLATMATE MATCH'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11.5,
-                                letterSpacing: 0.9,
-                                color: Color(0xFFF9A27E),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              homiziText(
-                                context,
-                                'You and $first\nboth said yes',
-                              ),
-                              key: const Key('mutual-headline'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontWeight: FontWeight.w800,
-                                fontSize: 36,
-                                height: 1.05,
-                                color: HomiziColors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 28),
-                            HandoffPop(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Transform.rotate(
-                                    angle: -0.105,
-                                    child: _Face(
-                                      name: 'You',
-                                      photoRef: you?.url,
-                                      bytes: you?.bytes,
-                                    ),
-                                  ),
-                                  Transform.translate(
-                                    offset: const Offset(-26, 0),
-                                    child: Transform.rotate(
-                                      angle: 0.105,
-                                      child: _Face(
-                                        name: seeker.name,
-                                        photoRef: seeker.photoRef,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 26),
-                            if (pill.isNotEmpty)
-                              Material(
-                                color: const Color(0x1AFFFFFF),
-                                borderRadius: BorderRadius.circular(99),
-                                child: InkWell(
-                                  key: const Key('mutual-compatibility'),
-                                  borderRadius: BorderRadius.circular(99),
-                                  onTap: onScore,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 10,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.star_outline_rounded,
-                                          size: 18,
-                                          color: HomiziColors.logoOrange,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Flexible(
-                                          child: Text(
-                                            pill,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 14,
-                                              color: HomiziColors.white,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        const Icon(
-                                          Icons.info_outline,
-                                          size: 16,
-                                          color: Color(0xB3FFFFFF),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              )
-                            else
-                              TextButton(
-                                key: const Key('mutual-compatibility'),
-                                onPressed: onScore,
-                                child: Text(
-                                  homiziText(context, 'Compatibility'),
-                                  style: handoffLabel.copyWith(
-                                    color: HomiziColors.white,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+        child: Row(
+          children: [
+            PersonPhoto(
+              name: seeker.name,
+              photoRef: seeker.photoRef,
+              diameter: 48,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _first(seeker.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.ink,
                     ),
                   ),
-                ),
-              ],
+                  if (line.isNotEmpty)
+                    Text(
+                      homiziText(context, line),
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Face extends StatelessWidget {
-  const _Face({required this.name, this.photoRef, this.bytes});
-
-  final String name;
-  final String? photoRef;
-  final Uint8List? bytes;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: HomiziColors.ink, width: 5),
-        boxShadow: const [
-          BoxShadow(color: HomiziColors.logoOrange, spreadRadius: 3),
-        ],
-      ),
-      child: ClipOval(
-        child: SizedBox(
-          width: 130,
-          height: 130,
-          child: PersonPhoto(name: name, photoRef: photoRef, bytes: bytes),
+            const SizedBox(width: 10),
+            HzChip(
+              label: 'Say hi',
+              selected: true,
+              chipKey: Key('mutual-say-hi-${seeker.id}'),
+              onTap: onSayHi,
+            ),
+          ],
         ),
       ),
     );
@@ -469,44 +324,36 @@ class _SplitRentPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('mutual-split-rent'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              const IconTile(
-                icon: Icons.calculate_outlined,
-                meaning: IconTileMeaning.money,
-                label: 'Split the rent',
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      homiziText(context, 'Moving in together?'),
-                      style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+    return GestureDetector(
+      key: const Key('mutual-split-rent'),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: Hz.card(),
+        child: Row(
+          children: [
+            const HzArt('fee_fixed', size: 50),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    homiziText(context, 'Split the rent'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Hz.ink,
                     ),
-                    Text(
-                      homiziText(
-                        context,
-                        'Split the rent fairly by room and bathroom.',
-                      ),
-                      style: handoffLabel,
-                    ),
-                  ],
-                ),
+                  ),
+                  Text(
+                    homiziText(context, 'Fairly by room and bathroom'),
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  ),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: HomiziColors.muted),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Hz.muted),
+          ],
         ),
       ),
     );
@@ -519,48 +366,4 @@ String _first(String name) {
     return 'them';
   }
   return trimmed.split(' ').first;
-}
-
-List<String> _lifeChips(RoommateTraits traits) {
-  final chips = <String>[];
-  final food = _food(traits.food);
-  if (food != null) {
-    chips.add(food);
-  }
-  final smoke = _smoke(traits.smoking);
-  if (smoke != null) {
-    chips.add(smoke);
-  }
-  final sleep = _sleep(traits.sleep);
-  if (sleep != null) {
-    chips.add(sleep);
-  }
-  return chips;
-}
-
-String? _food(String? value) {
-  return switch (value) {
-    'veg' => 'Vegetarian',
-    'eggetarian' => 'Eggetarian',
-    'non_veg' => 'Non-vegetarian',
-    _ => null,
-  };
-}
-
-String? _smoke(String? value) {
-  return switch (value) {
-    'never' => 'Non-smoker',
-    'sometimes' => 'Smokes sometimes',
-    'regularly' => 'Smokes',
-    _ => null,
-  };
-}
-
-String? _sleep(String? value) {
-  return switch (value) {
-    'early' => 'Early riser',
-    'night' => 'Night owl',
-    'flexible' => 'Flexible sleep',
-    _ => null,
-  };
 }
