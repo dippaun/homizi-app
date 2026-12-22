@@ -88,6 +88,10 @@ flutter:
     - assets/images/choice/
 
   fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Italic.ttf
+          style: italic
     - family: PlusJakartaSans
       fonts:
         - asset: assets/fonts/PlusJakartaSans-Regular.ttf

@@ -3,17 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/locale_controller.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/account/delete_account_flow.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/moderation/moderation_providers.dart';
+import 'package:homizi/features/notifications/domain/notification_preferences.dart';
+import 'package:homizi/features/notifications/notification_providers.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/push/push_providers.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -23,6 +25,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/l10n/app_localizations.dart';
+import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -32,9 +35,67 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+/// The phone number or email the account signs in with, middle hidden.
+String maskedContact(String contact) {
+  final value = contact.trim();
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  if (!value.contains('@') && digits.length >= 10) {
+    final local = digits.substring(digits.length - 10);
+    return '+91 ${local.substring(0, 5)} ••${local.substring(7)}';
+  }
+  final at = value.indexOf('@');
+  if (at > 2) {
+    return '${value.substring(0, 2)}••${value.substring(at)}';
+  }
+  return value;
+}
+
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   var _deleting = false;
   var _matchAlerts = true;
+  NotificationPreferences _prefs = NotificationPreferences.standard;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPrefs());
+  }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final prefs = await ref
+          .read(notificationGatewayProvider)
+          .loadPreferences();
+      if (mounted) {
+        setState(() => _prefs = prefs);
+      }
+    } on Object {
+      // Keep the defaults; the switches still save.
+    }
+  }
+
+  Future<void> _savePrefs(NotificationPreferences next) async {
+    final before = _prefs;
+    setState(() => _prefs = next);
+    try {
+      final saved = await ref
+          .read(notificationGatewayProvider)
+          .savePreferences(next);
+      if (mounted) {
+        setState(() => _prefs = saved);
+      }
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _prefs = before);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(homiziText(context, 'That did not save. Try again.')),
+        ),
+      );
+    }
+  }
 
   Future<void> _deleteAccount() async {
     await confirmAndDeleteAccount(
@@ -55,6 +116,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final locale = ref.watch(localeProvider);
     final copy = AppLocalizations.of(context);
     final staff = ref.watch(staffStatusProvider).asData?.value ?? false;
+    final host =
+        session.role == AccountRole.host || session.role == AccountRole.both;
     final role = switch (session.role) {
       AccountRole.tenant => 'Tenant',
       AccountRole.host => 'Host',
@@ -62,611 +125,406 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       null => 'Not chosen',
     };
     final dark = ref.watch(personalizationProvider).theme == 'dark';
+    final contact = session.contact.trim();
+    final finderAsk = ref.watch(finderProvider).ask;
     return MinTouchScope(
-      child: HandoffScaffold(
-        bar: HandoffBar(
-          title: homiziText(context, 'Settings'),
-          onBack: () => handoffLeave(context),
-        ),
-        body: ColoredBox(
-          color: HomiziColors.soft,
+      child: Scaffold(
+        key: const Key('settings-screen'),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
           child: HomiziFrame(
-            child: Theme(
-              data: Theme.of(context).copyWith(
-                listTileTheme: const ListTileThemeData(
-                  tileColor: HomiziColors.clear,
-                  iconColor: HomiziColors.ink,
-                  textColor: HomiziColors.ink,
-                  contentPadding: EdgeInsets.symmetric(horizontal: 14),
-                ),
-              ),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                children: _grouped([
-                  const _SettingsHeading('ACCOUNT'),
-                  if (session.contact.trim().isNotEmpty)
-                    ListTile(
-                      leading: const IconTile(
-                        icon: Icons.badge_outlined,
-                        meaning: IconTileMeaning.people,
-                        label: 'Signed in as',
-                      ),
-                      title: Text(homiziText(context, 'Signed in as')),
-                      subtitle: Text(
-                        homiziText(context, session.contact.trim()),
-                      ),
-                    ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.swap_horiz,
-                      meaning: IconTileMeaning.people,
-                      label: 'Role',
-                    ),
-                    title: Text(homiziText(context, 'Role')),
-                    subtitle: Text(homiziText(context, role)),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.person_outline,
-                      meaning: IconTileMeaning.people,
-                      label: 'Profile',
-                    ),
-                    key: const Key('open-profile-hub'),
-                    title: Text(homiziText(context, 'Profile')),
-                    subtitle: Text(
-                      homiziText(context, 'Activity, role, and language.'),
-                    ),
-                    onTap: () => context.push(RoutePaths.profile),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.home_outlined,
-                      meaning: IconTileMeaning.home,
-                      label: 'Tenant profile',
-                    ),
-                    title: Text(homiziText(context, 'Tenant profile')),
-                    onTap: () => context.push(RoutePaths.tenantProfile),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.apartment_outlined,
-                      meaning: IconTileMeaning.home,
-                      label: 'Host profile',
-                    ),
-                    title: Text(homiziText(context, 'Host profile')),
-                    onTap: () => context.push(RoutePaths.hostProfile),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.star_outline,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Your requirement',
-                    ),
-                    title: Text(homiziText(context, 'Your requirement')),
-                    onTap: () => context.push(RoutePaths.personalize),
-                  ),
-                  const _SettingsHeading('YOUR HOMES'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.search,
-                      meaning: IconTileMeaning.location,
-                      label: 'Find a home',
-                    ),
-                    key: const Key('settings-find-home'),
-                    title: Text(homiziText(context, 'Find a home')),
-                    onTap: () => context.go(RoutePaths.explore),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.add_home_outlined,
-                      meaning: IconTileMeaning.home,
-                      label: 'List your home',
-                    ),
-                    key: const Key('settings-list-home'),
-                    title: Text(homiziText(context, 'List your home')),
-                    onTap: () => context.push(RoutePaths.listStart),
-                  ),
-                  if (session.role == AccountRole.host ||
-                      session.role == AccountRole.both) ...[
-                    ListTile(
-                      leading: const IconTile(
-                        icon: Icons.domain_outlined,
-                        meaning: IconTileMeaning.home,
-                        label: 'For owners',
-                      ),
-                      key: const Key('for-owners-entry'),
-                      title: Text(homiziText(context, 'For owners')),
-                      subtitle: Text(
-                        homiziText(
-                          context,
-                          'List your home free. Zero brokerage.',
-                        ),
-                      ),
-                      onTap: () => context.push(RoutePaths.forOwners),
-                    ),
-                    ListTile(
-                      leading: const IconTile(
-                        icon: Icons.list_alt,
-                        meaning: IconTileMeaning.home,
-                        label: 'My listings',
-                      ),
-                      key: const Key('owner-dashboard-entry'),
-                      title: Text(homiziText(context, 'My listings')),
-                      subtitle: Text(
-                        homiziText(
-                          context,
-                          'Drafts, live homes, pauses, and rented listings.',
-                        ),
-                      ),
-                      onTap: () => context.push(RoutePaths.ownerDashboard),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+              children: [
+                Row(
+                  children: [
+                    HzBackButton(onPressed: () => handoffLeave(context)),
+                    const SizedBox(width: 14),
+                    Text(
+                      homiziText(context, 'Settings'),
+                      style: Hz.serif.copyWith(fontSize: 30, height: 1.1),
                     ),
                   ],
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.add_box_outlined,
-                      meaning: IconTileMeaning.home,
-                      label: 'Create a listing',
+                ),
+                const HzSectionLabel('Account'),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      rowKey: const Key('open-profile-hub'),
+                      art: 'step_photo',
+                      title: 'Profile',
+                      subtitle: 'Name and photo, activity and language',
+                      onTap: () => context.push(RoutePaths.profile),
                     ),
-                    title: Text(homiziText(context, 'Create a listing')),
-                    onTap: () => context.push(RoutePaths.listStart),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.favorite_border,
-                      meaning: IconTileMeaning.likes,
-                      label: 'Swipe to match',
+                    if (contact.isNotEmpty)
+                      HzRow(
+                        art: 'scene_chat',
+                        title: contact.contains('@')
+                            ? 'Email'
+                            : 'Mobile number',
+                        subtitle: maskedContact(contact),
+                      ),
+                    HzRow(
+                      art: 'role_home',
+                      title: 'Role',
+                      subtitle: role,
+                      onTap: () => context.push(RoutePaths.profileRole),
                     ),
-                    key: const Key('settings-swipe'),
-                    title: Text(homiziText(context, 'Swipe to match')),
-                    onTap: () => context.push(RoutePaths.matchSwipe),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.favorite,
-                      meaning: IconTileMeaning.likes,
-                      label: 'Matches',
+                    HzRow(
+                      rowKey: const Key('open-verify'),
+                      art: 'scene_verified',
+                      title: 'Verify identity',
+                      subtitle: 'A blue tick that owners trust',
+                      onTap: () => context.push(RoutePaths.verifyIdentity),
                     ),
-                    key: const Key('settings-matches'),
-                    title: Text(homiziText(context, 'Matches')),
-                    onTap: () => context.go(RoutePaths.matches),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.bookmark_border,
-                      meaning: IconTileMeaning.likes,
-                      label: 'Saved',
-                    ),
-                    key: const Key('settings-saved'),
-                    title: Text(homiziText(context, 'Saved')),
-                    onTap: () => context.go(RoutePaths.saved),
-                  ),
-                  const _SettingsHeading('APP'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.language,
-                      meaning: IconTileMeaning.chat,
-                      label: 'Language',
-                    ),
-                    title: Text(
-                      homiziText(context, copy?.languageTitle ?? 'Language'),
-                    ),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        copy?.languageHint ??
-                            'English and Hindi cover the buttons, help, and messages in this app. Demo home titles follow the same language.',
+                  ],
+                ),
+                const HzSectionLabel('Alerts'),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      art: 'bhk_2',
+                      title: 'New homes that fit',
+                      trailing: HzSwitch(
+                        key: const Key('settings-alert-homes'),
+                        value: _prefs.listings,
+                        onChanged: (value) =>
+                            _savePrefs(_prefs.copyWith(listings: value)),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: OptionGrid(
-                      children: [
-                        OptionTile(
-                          label: homiziText(
-                            context,
-                            copy?.languageEnglish ?? 'English',
+                    HzRow(
+                      art: 'glass_flatmates',
+                      title: 'Chat messages',
+                      trailing: HzSwitch(
+                        key: const Key('settings-alert-chat'),
+                        value: _prefs.chat,
+                        onChanged: (value) =>
+                            _savePrefs(_prefs.copyWith(chat: value)),
+                      ),
+                    ),
+                    HzRow(
+                      art: 'visit_yes',
+                      title: 'Alerts on this phone',
+                      subtitle: ref.watch(pushGatewayProvider).configured
+                          ? 'Match, chat and visit alerts'
+                          : 'Your inbox still shows every alert',
+                      trailing: HzSwitch(
+                        value: _matchAlerts,
+                        onChanged: (value) {
+                          setState(() => _matchAlerts = value);
+                          unawaited(
+                            ref.read(pushGatewayProvider).setEnabled(value),
+                          );
+                        },
+                      ),
+                    ),
+                    HzRow(
+                      art: 'scene_chat',
+                      title: 'Notifications',
+                      subtitle: 'Matches, messages and visits',
+                      onTap: () => context.push(RoutePaths.notifications),
+                    ),
+                  ],
+                ),
+                const HzSectionLabel('Your homes'),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      rowKey: const Key('settings-find-home'),
+                      art: 'step_areas',
+                      title: 'Find a home',
+                      onTap: () => context.go(RoutePaths.explore),
+                    ),
+                    HzRow(
+                      rowKey: const Key('settings-list-home'),
+                      art: 'role_owner',
+                      title: 'List your home',
+                      subtitle: 'Free, zero brokerage',
+                      onTap: () => context.push(RoutePaths.listStart),
+                    ),
+                    if (host) ...[
+                      HzRow(
+                        rowKey: const Key('owner-dashboard-entry'),
+                        art: 'bhk_3',
+                        title: 'My listings',
+                        subtitle: 'Drafts, live homes and rented ones',
+                        onTap: () => context.push(RoutePaths.ownerDashboard),
+                      ),
+                      HzRow(
+                        rowKey: const Key('for-owners-entry'),
+                        art: 'paid_owner',
+                        title: 'For owners',
+                        onTap: () => context.push(RoutePaths.forOwners),
+                      ),
+                    ],
+                    HzRow(
+                      rowKey: const Key('settings-swipe'),
+                      art: 'who_couple',
+                      title: 'Swipe to match',
+                      onTap: () => context.push(RoutePaths.matchSwipe),
+                    ),
+                    HzRow(
+                      rowKey: const Key('settings-matches'),
+                      art: 'glass_flatmates',
+                      title: 'Matches',
+                      onTap: () => context.go(RoutePaths.matches),
+                    ),
+                    HzRow(
+                      rowKey: const Key('settings-saved'),
+                      art: 'home_flat',
+                      title: 'Saved',
+                      onTap: () => context.go(RoutePaths.saved),
+                    ),
+                  ],
+                ),
+                const HzSectionLabel('App'),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      art: 'lang_english',
+                      title: copy?.languageTitle ?? 'Language',
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _LanguageChip(
+                            label: copy?.languageEnglish ?? 'English',
+                            selected: locale.languageCode == 'en',
+                            onTap: () =>
+                                ref.read(localeProvider.notifier).setCode('en'),
                           ),
-                          icon: RealLifeIcons.language,
-                          selected: locale.languageCode == 'en',
-                          onTap: () =>
-                              ref.read(localeProvider.notifier).setCode('en'),
-                        ),
-                        OptionTile(
-                          label: homiziText(
-                            context,
-                            copy?.languageHindi ?? 'Hindi',
+                          const SizedBox(width: 6),
+                          _LanguageChip(
+                            label: copy?.languageHindi ?? 'Hindi',
+                            selected: locale.languageCode == 'hi',
+                            onTap: () =>
+                                ref.read(localeProvider.notifier).setCode('hi'),
                           ),
-                          icon: RealLifeIcons.language,
-                          selected: locale.languageCode == 'hi',
-                          onTap: () =>
-                              ref.read(localeProvider.notifier).setCode('hi'),
+                        ],
+                      ),
+                    ),
+                    HzRow(
+                      art: 'sleep_night',
+                      title: 'Dark mode',
+                      trailing: HzSwitch(
+                        value: dark,
+                        onChanged: (value) => ref
+                            .read(personalizationProvider.notifier)
+                            .setTheme(value ? 'dark' : 'light'),
+                      ),
+                    ),
+                    if (finderAsk.postAsked)
+                      HzRow(
+                        art: 'home_flatmate',
+                        title: 'Post as a roommate finder',
+                        subtitle: 'Others can see you in Find Roomie',
+                        trailing: HzSwitch(
+                          key: const Key('settings-roommate-post'),
+                          value: finderAsk.profilePosted,
+                          onChanged: (value) {
+                            unawaited(
+                              writeDeviceString(
+                                roommatePostChoiceKey,
+                                value ? 'allow' : 'decline',
+                              ),
+                            );
+                            final ask = finderAsk.copyWith(
+                              profilePosted: value,
+                              postAsked: true,
+                            );
+                            ref.read(finderProvider.notifier).saveAsk(ask);
+                            unawaited(
+                              LiveAccountSync.roommateBrief(ask.toJson()),
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                  ),
-                  SwitchListTile(
-                    secondary: const IconTile(
-                      icon: Icons.dark_mode_outlined,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Dark mode',
-                    ),
-                    title: Text(homiziText(context, 'Dark mode')),
-                    subtitle: Text(
-                      homiziText(context, 'Light or dark, on this device.'),
-                    ),
-                    value: dark,
-                    onChanged: (value) => ref
-                        .read(personalizationProvider.notifier)
-                        .setTheme(value ? 'dark' : 'light'),
-                  ),
-                  const _SettingsHeading('SAFETY'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.verified_outlined,
-                      meaning: IconTileMeaning.safety,
-                      label: 'Verify identity',
-                    ),
-                    key: const Key('open-verify'),
-                    title: Text(homiziText(context, 'Verify identity')),
-                    onTap: () => context.push(RoutePaths.verifyIdentity),
-                  ),
-                  const _SettingsHeading('ALERTS'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.notifications_outlined,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Notifications',
-                    ),
-                    title: Text(homiziText(context, 'Notifications')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Matches, messages, and visits. No phone, email, or street address.',
+                      ),
+                    HzRow(
+                      art: 'step_rules',
+                      title: 'Product analytics',
+                      subtitle: 'Counts only, never your name or number',
+                      trailing: HzSwitch(
+                        key: const Key('analytics-sharing'),
+                        value: !ref.watch(analyticsOptOutProvider),
+                        onChanged: (value) => ref
+                            .read(analyticsOptOutProvider.notifier)
+                            .setOptedOut(!value),
                       ),
                     ),
-                    onTap: () => context.push(RoutePaths.notifications),
-                  ),
-                  SwitchListTile(
-                    secondary: const IconTile(
-                      icon: Icons.notifications_active_outlined,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Match alerts on this device',
+                  ],
+                ),
+                const HzSectionLabel('Money and papers'),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      rowKey: const Key('open-payments'),
+                      art: 'paid_tenant',
+                      title: 'Payments',
+                      subtitle: 'Plans, receipts and history',
+                      onTap: () => context.push(RoutePaths.payments),
                     ),
-                    title: Text(
-                      homiziText(context, 'Match alerts on this device'),
+                    HzRow(
+                      art: 'step_rules',
+                      title: 'Rent agreement',
+                      onTap: () => context.push(RoutePaths.agreements),
                     ),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        ref.watch(pushGatewayProvider).configured
-                            ? 'Match, chat, and visit alerts on this device.'
-                            : 'Push stays off until a Firebase project is compiled into this build. The in-app inbox still works.',
-                      ),
+                    HzRow(
+                      rowKey: const Key('open-tools'),
+                      art: 'paid_both',
+                      title: 'Tools',
+                      subtitle: 'Receipts, split, checklist and deposit',
+                      onTap: () => context.push(RoutePaths.tools),
                     ),
-                    value: _matchAlerts,
-                    onChanged: (value) {
-                      setState(() => _matchAlerts = value);
-                      unawaited(
-                        ref.read(pushGatewayProvider).setEnabled(value),
-                      );
-                    },
-                  ),
-                  const _SettingsHeading('PRIVACY'),
-                  if (ref.watch(finderProvider).ask.postAsked)
-                    SwitchListTile(
-                      secondary: const IconTile(
-                        icon: Icons.groups_outlined,
-                        meaning: IconTileMeaning.people,
-                        label: 'Post as a roommate finder',
+                    HzRow(
+                      rowKey: const Key('settings-services'),
+                      art: 'clean_help',
+                      title: 'Home services',
+                      subtitle: 'Packers, cleaning and repairs',
+                      onTap: () => context.push(RoutePaths.services),
+                    ),
+                  ],
+                ),
+                const HzSectionLabel('Help and legal'),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      rowKey: const Key('settings-help'),
+                      art: 'scene_verified',
+                      title: 'Help',
+                      subtitle: 'Support and safety',
+                      onTap: () => context.push(RoutePaths.help),
+                    ),
+                    HzRow(
+                      art: 'visit_no',
+                      title: 'Privacy Policy',
+                      onTap: () => context.push(RoutePaths.privacy),
+                    ),
+                    HzRow(
+                      art: 'step_rules',
+                      title: 'Terms of Use',
+                      onTap: () => context.push(RoutePaths.terms),
+                    ),
+                    HzRow(
+                      art: 'scene_chat',
+                      title: 'Support',
+                      onTap: () => context.push(RoutePaths.support),
+                    ),
+                    if (staff)
+                      HzRow(
+                        rowKey: const Key('open-moderation'),
+                        art: 'scene_verified',
+                        title: 'Review reports',
+                        onTap: () => context.push(RoutePaths.moderation),
                       ),
-                      key: const Key('settings-roommate-post'),
-                      title: Text(
-                        homiziText(context, 'Post as a roommate finder'),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                HzCardList(
+                  children: [
+                    HzRow(
+                      art: 'visit_yes',
+                      title: 'Log out',
+                      onTap: () => unawaited(confirmLogOut(context, ref)),
+                    ),
+                    HzRow(
+                      rowKey: const Key('delete-account'),
+                      leading: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Hz.dangerWash,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Hz.danger,
+                        ),
                       ),
-                      subtitle: Text(
+                      title: 'Delete account',
+                      titleColor: Hz.danger,
+                      onTap: _deleting
+                          ? null
+                          : () => unawaited(_deleteAccount()),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                Center(
+                  child: Column(
+                    children: [
+                      const HomiziMark(size: 40),
+                      const SizedBox(height: 8),
+                      Text(
+                        'HOMIZI',
+                        style: Hz.display.copyWith(
+                          fontSize: 15,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
                         homiziText(
                           context,
-                          'Other people can see your profile in Find Roomie. Turn this off to stay hidden.',
+                          'Homes and flatmates matched to how you live.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 13, color: Hz.muted),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${config.environment.name} · '
+                        '${session.policyVersion ?? 'policy not accepted'}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF9AA1AD),
                         ),
                       ),
-                      value: ref.watch(finderProvider).ask.profilePosted,
-                      onChanged: (value) {
-                        unawaited(
-                          writeDeviceString(
-                            roommatePostChoiceKey,
-                            value ? 'allow' : 'decline',
-                          ),
-                        );
-                        final ask = ref
-                            .read(finderProvider)
-                            .ask
-                            .copyWith(profilePosted: value, postAsked: true);
-                        ref.read(finderProvider.notifier).saveAsk(ask);
-                        unawaited(LiveAccountSync.roommateBrief(ask.toJson()));
-                      },
-                    ),
-                  SwitchListTile(
-                    secondary: const IconTile(
-                      icon: Icons.insights_outlined,
-                      meaning: IconTileMeaning.chat,
-                      label: 'Product analytics',
-                    ),
-                    key: const Key('analytics-sharing'),
-                    title: Text(homiziText(context, 'Product analytics')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Counts of screens and actions stay in this database. Phone numbers, email addresses, and names are not included. Turn this off to stop new events.',
-                      ),
-                    ),
-                    value: !ref.watch(analyticsOptOutProvider),
-                    onChanged: (value) => ref
-                        .read(analyticsOptOutProvider.notifier)
-                        .setOptedOut(!value),
+                    ],
                   ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.health_and_safety_outlined,
-                      meaning: IconTileMeaning.safety,
-                      label: 'Help and safety',
-                    ),
-                    title: Text(homiziText(context, 'Help and safety')),
-                    onTap: () => context.push(RoutePaths.help),
-                  ),
-                  const _SettingsHeading('MONEY AND PAPERS'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.payments_outlined,
-                      meaning: IconTileMeaning.money,
-                      label: 'Pay rent (test mode)',
-                    ),
-                    key: const Key('open-payments'),
-                    title: Text(homiziText(context, 'Pay rent (test mode)')),
-                    onTap: () => context.push(RoutePaths.payments),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.description_outlined,
-                      meaning: IconTileMeaning.chat,
-                      label: 'Rent agreement',
-                    ),
-                    title: Text(homiziText(context, 'Rent agreement')),
-                    onTap: () => context.push(RoutePaths.agreements),
-                  ),
-                  const _SettingsHeading('HELP AND LEGAL'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.help_outline,
-                      meaning: IconTileMeaning.safety,
-                      label: 'Help',
-                    ),
-                    key: const Key('settings-help'),
-                    title: Text(homiziText(context, 'Help')),
-                    onTap: () => context.push(RoutePaths.help),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.lock_outline,
-                      meaning: IconTileMeaning.safety,
-                      label: 'Privacy',
-                    ),
-                    title: Text(homiziText(context, 'Privacy')),
-                    onTap: () => context.push(RoutePaths.privacy),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.gavel,
-                      meaning: IconTileMeaning.chat,
-                      label: 'Terms',
-                    ),
-                    title: Text(homiziText(context, 'Terms')),
-                    onTap: () => context.push(RoutePaths.terms),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.support_agent_outlined,
-                      meaning: IconTileMeaning.people,
-                      label: 'Support',
-                    ),
-                    title: Text(homiziText(context, 'Support')),
-                    onTap: () => context.push(RoutePaths.support),
-                  ),
-                  const _SettingsHeading('MORE'),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.dns_outlined,
-                      meaning: IconTileMeaning.location,
-                      label: 'Environment',
-                    ),
-                    title: Text(homiziText(context, 'Environment')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        '${config.environment.name} · ${config.connectsToSupabase ? 'Supabase configured' : 'demo mode, no project connected'}',
-                      ),
-                    ),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.policy_outlined,
-                      meaning: IconTileMeaning.safety,
-                      label: 'Policy version',
-                    ),
-                    title: Text(homiziText(context, 'Policy version')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        session.policyVersion ?? 'Not accepted',
-                      ),
-                    ),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.handyman_outlined,
-                      meaning: IconTileMeaning.home,
-                      label: 'Tools',
-                    ),
-                    key: const Key('open-tools'),
-                    title: Text(homiziText(context, 'Tools')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Receipts, agreement draft, split, checklist, and deposit.',
-                      ),
-                    ),
-                    onTap: () => context.push(RoutePaths.tools),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.home_repair_service_outlined,
-                      meaning: IconTileMeaning.home,
-                      label: 'Home services',
-                    ),
-                    key: const Key('settings-services'),
-                    title: Text(homiziText(context, 'Home services')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Packers, cleaning, repairs. A HOMIZI partner contacts you.',
-                      ),
-                    ),
-                    onTap: () => context.push(RoutePaths.services),
-                  ),
-                  if (staff)
-                    ListTile(
-                      leading: const IconTile(
-                        icon: Icons.flag_outlined,
-                        meaning: IconTileMeaning.alerts,
-                        label: 'Review reports',
-                      ),
-                      key: const Key('open-moderation'),
-                      title: Text(homiziText(context, 'Review reports')),
-                      subtitle: Text(
-                        homiziText(
-                          context,
-                          'Staff accounts can hide a listing or suspend an account. No phone number or email is shown.',
-                        ),
-                      ),
-                      onTap: () => context.push(RoutePaths.moderation),
-                    ),
-                  const _SettingsHeading(''),
-                  HandoffRow(
-                    title: homiziText(context, 'Sign out'),
-                    divider: false,
-                    leading: const IconTile(
-                      icon: Icons.logout,
-                      meaning: IconTileMeaning.people,
-                      label: 'Sign out',
-                    ),
-                    onTap: () => unawaited(confirmLogOut(context, ref)),
-                  ),
-                  ListTile(
-                    leading: const IconTile(
-                      icon: Icons.delete_outline,
-                      meaning: IconTileMeaning.alerts,
-                      label: 'Delete account',
-                    ),
-                    key: const Key('delete-account'),
-                    title: Text(homiziText(context, 'Delete account')),
-                    subtitle: Text(
-                      homiziText(
-                        context,
-                        'Removes your listings, photos and chats, then signs you out.',
-                      ),
-                    ),
-                    enabled: !_deleting,
-                    onTap: _deleting ? null : () => unawaited(_deleteAccount()),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Puts the rows under each heading into one white card, with a thin line
-/// between rows, so a section reads as one group.
-List<Widget> _grouped(List<Widget> items) {
-  final out = <Widget>[];
-  var rows = <Widget>[];
-  void flush() {
-    if (rows.isEmpty) {
-      return;
-    }
-    final group = rows;
-    out.add(
-      Container(
-        margin: const EdgeInsets.only(bottom: 4),
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: HomiziColors.line),
-          boxShadow: const [
-            BoxShadow(
-              color: HomiziColors.shadowSoft,
-              blurRadius: 24,
-              offset: Offset(0, 8),
-              spreadRadius: -10,
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < group.length; i++) ...[
-                if (i > 0)
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: HomiziColors.line,
-                  ),
-                group[i],
+                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
-    rows = <Widget>[];
   }
-
-  Widget? heading;
-  for (final item in items) {
-    if (item is _SettingsHeading) {
-      if (rows.isNotEmpty) {
-        if (heading != null) {
-          out.add(heading);
-        }
-        flush();
-      }
-      heading = item.title.isEmpty ? const SizedBox(height: 16) : item;
-    } else {
-      rows.add(item);
-    }
-  }
-  if (rows.isNotEmpty && heading != null) {
-    out.add(heading);
-  }
-  flush();
-  return out;
 }
 
-class _SettingsHeading extends StatelessWidget {
-  const _SettingsHeading(this.title);
+class _LanguageChip extends StatelessWidget {
+  const _LanguageChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final String title;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return HandoffHeading(homiziText(context, title).toUpperCase());
+    return Material(
+      color: selected ? Hz.ink : Colors.white,
+      shape: StadiumBorder(
+        side: BorderSide(color: selected ? Hz.ink : Hz.line),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            homiziText(context, label),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : Hz.ink,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
