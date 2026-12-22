@@ -865,10 +865,7 @@ class _ListingStats extends StatelessWidget {
               children: [
                 HzArt(item.$1, size: 46),
                 const SizedBox(height: 4),
-                Text(
-                  item.$2,
-                  style: Hz.display.copyWith(fontSize: 16),
-                ),
+                Text(item.$2, style: Hz.display.copyWith(fontSize: 16)),
                 Text(
                   homiziText(context, item.$3),
                   style: const TextStyle(fontSize: 11.5, color: Hz.muted),
