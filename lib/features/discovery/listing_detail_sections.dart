@@ -13,6 +13,7 @@ import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/features/activity/activity_chip.dart';
 import 'package:homizi/features/discovery/commute_route_map.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
@@ -35,6 +36,7 @@ import 'package:homizi/features/nearby/nearby_places_page.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/features/office/office_location.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -343,6 +345,9 @@ class ListingPgDetails extends StatelessWidget {
       if (pg.mealsLabel.isNotEmpty) ('Meals', pg.mealsLabel),
       if (pg.genderLabel.isNotEmpty) ('For', pg.genderLabel),
       if (pg.curfew.isNotEmpty) ('Gate closes', pg.curfew),
+      if (pg.visitorsLabel.isNotEmpty) ('Visitors', pg.visitorsLabel),
+      if (pg.rooms != null) ('Rooms', '${pg.rooms}'),
+      if (pg.bedsPerRoom != null) ('Beds per room', '${pg.bedsPerRoom}'),
     ];
     return HandoffSection(
       sectionKey: const Key('listing-pg-details'),
@@ -1141,11 +1146,13 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
 
   @override
   Widget build(BuildContext context) {
-    // Nothing measured yet: hide the section rather than show guesses.
-    if (_rows.isEmpty) {
+    // Maps rows first, then the places the owner saved for kinds Maps did
+    // not find. Nothing measured or saved: the section hides.
+    final rows = withOwnerNearby(_rows, widget.listing.nearbyPlaces);
+    if (rows.isEmpty) {
       return const SizedBox.shrink();
     }
-    final picks = _nearbyPicks(_rows);
+    final picks = _nearbyPicks(rows);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
@@ -1175,7 +1182,7 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: HzSectionTitle(
                     title: 'Nearby places',
-                    trailing: 'See all ${_rows.length}',
+                    trailing: 'See all ${rows.length}',
                     onTrailing: _open,
                   ),
                 ),
@@ -1222,6 +1229,26 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
       ),
     );
   }
+}
+
+/// Maps rows plus the owner's saved places (`near:<kind>`) for every kind
+/// Maps did not return. The owner's distance is theirs; none is invented.
+List<NearbyCommuteRow> withOwnerNearby(
+  List<NearbyCommuteRow> measured,
+  List<ListingNearby> saved,
+) {
+  final kinds = {for (final row in measured) row.kind};
+  return [
+    ...measured,
+    for (final place in saved)
+      if (!kinds.contains(place.kind))
+        NearbyCommuteRow(
+          kind: place.kind,
+          name: place.name,
+          km: place.km,
+          minutes: place.minutes,
+        ),
+  ];
 }
 
 List<NearbyCommuteRow> _nearbyPicks(List<NearbyCommuteRow> rows) {
@@ -1310,6 +1337,13 @@ class ListingHostRow extends ConsumerWidget {
       if (count != null && count > 0) '$count $listingsWord',
     ].join(' • ');
     final business = engineShowsDetail(EngineDetail.hostBusinessDetails);
+    // "Active today" / "Active this week" from activity_labels. Nothing
+    // while unknown or when the owner was last seen over a week ago.
+    final active = activityText(
+      listing.hostUserId.isEmpty
+          ? null
+          : ref.watch(personActivityProvider(listing.hostUserId)).value,
+    );
     return Column(
       key: const Key('listing-host'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1357,6 +1391,18 @@ class ListingHostRow extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, color: Hz.muted),
+                    ),
+                  ],
+                  if (active != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      homiziText(context, active),
+                      key: const Key('listing-host-active'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF16794A),
+                      ),
                     ),
                   ],
                   if (business && replyLabel != null) ...[
