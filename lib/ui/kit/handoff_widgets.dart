@@ -21,7 +21,7 @@ enum IconTileMeaning {
 /// Shared design-handoff widgets. Primary stays HOMIZI orange #F47B0B.
 /// The HOMIZI picture (under assets/images/choice) shown for each icon an
 /// [IconTile] is given. Icons not listed keep their glyph.
-const iconTileArt = <IconData, String>{
+final iconTileArt = <IconData, String>{
   Icons.home_outlined: 'role_home',
   Icons.verified_outlined: 'scene_verified',
   Icons.verified_user_outlined: 'scene_verified',
