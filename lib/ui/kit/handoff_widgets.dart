@@ -19,6 +19,63 @@ enum IconTileMeaning {
 }
 
 /// Shared design-handoff widgets. Primary stays HOMIZI orange #F47B0B.
+/// The HOMIZI picture (under assets/images/choice) shown for each icon an
+/// [IconTile] is given. Icons not listed keep their glyph.
+const iconTileArt = <IconData, String>{
+  Icons.home_outlined: 'role_home',
+  Icons.verified_outlined: 'scene_verified',
+  Icons.verified_user_outlined: 'scene_verified',
+  Icons.health_and_safety_outlined: 'scene_verified',
+  Icons.person_outline: 'who_single',
+  Icons.badge_outlined: 'who_single',
+  Icons.people_outline: 'who_friends',
+  Icons.favorite_border: 'who_couple',
+  Icons.favorite: 'who_couple',
+  Icons.lock_outline: 'step_rules',
+  Icons.policy_outlined: 'step_rules',
+  Icons.gavel: 'step_rules',
+  Icons.description_outlined: 'step_rules',
+  Icons.settings_outlined: 'step_rules',
+  Icons.groups_outlined: 'glass_flatmates',
+  Icons.apartment_outlined: 'role_pg',
+  Icons.domain_outlined: 'role_pg',
+  Icons.event_outlined: 'visit_yes',
+  Icons.schedule_outlined: 'visit_yes',
+  Icons.schedule: 'visit_yes',
+  Icons.bedroom_parent_outlined: 'home_room',
+  Icons.meeting_room_outlined: 'home_room',
+  Icons.search: 'step_areas',
+  Icons.place_outlined: 'step_areas',
+  Icons.place: 'step_areas',
+  Icons.home_repair_service_outlined: 'clean_help',
+  Icons.handyman_outlined: 'clean_help',
+  Icons.carpenter_outlined: 'clean_help',
+  Icons.plumbing: 'clean_help',
+  Icons.electrical_services_outlined: 'clean_help',
+  Icons.format_paint_outlined: 'clean_help',
+  Icons.cleaning_services_outlined: 'clean_help',
+  Icons.pest_control_outlined: 'clean_help',
+  Icons.chat_bubble_outline: 'scene_chat',
+  Icons.support_agent_outlined: 'scene_chat',
+  Icons.mail_outline: 'scene_chat',
+  Icons.help_outline: 'scene_chat',
+  Icons.workspace_premium_outlined: 'paid_both',
+  Icons.star_outline: 'paid_both',
+  Icons.payments_outlined: 'paid_tenant',
+  Icons.currency_rupee: 'paid_tenant',
+  Icons.savings_outlined: 'paid_tenant',
+  Icons.calculate_outlined: 'paid_tenant',
+  Icons.receipt_long_outlined: 'paid_owner',
+  Icons.home_work_outlined: 'role_owner',
+  Icons.add_home_outlined: 'role_owner',
+  Icons.storefront_outlined: 'role_broker',
+  Icons.handshake_outlined: 'role_broker',
+  Icons.photo_camera_outlined: 'step_photo',
+  Icons.kitchen_outlined: 'cook_myself',
+  Icons.language: 'lang_english',
+  Icons.local_shipping_outlined: 'home_house',
+};
+
 class IconTile extends StatelessWidget {
   const IconTile({
     required this.icon,
@@ -37,8 +94,29 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // UI kit (Dec 2026): one calm look for every meaning, an orange
-    // glyph on a light orange tile. [meaning] stays for callers.
+    // Dec 2026 design: a HOMIZI picture with no box behind it wherever one
+    // fits the meaning. Other icons keep the calm orange glyph on a light
+    // orange tile. [meaning] stays for callers.
+    final art = glyph == null ? iconTileArt[icon] : null;
+    if (art != null) {
+      return Semantics(
+        label: label,
+        child: Image.asset(
+          'assets/images/choice/$art.webp',
+          width: 44,
+          height: 44,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: handoffGlyph(icon, color: HomiziColors.primary),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       label: label,
       child: Container(
