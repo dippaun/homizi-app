@@ -413,10 +413,7 @@ class _MatchCard extends StatelessWidget {
                     if (factors.isNotEmpty)
                       Text(
                         '$matched of ${factors.length} ${homiziText(context, 'things match')}',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Hz.muted,
-                        ),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
                   ],
                 ),
