@@ -8,7 +8,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
@@ -22,6 +21,8 @@ import 'package:homizi/features/chat/visit_from_direct_chat.dart';
 import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_chat.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 /// Thread with one other profile, always on the server with realtime.
@@ -376,276 +377,190 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
     return MinTouchScope(
       child: Scaffold(
         key: const Key('direct-chat-screen'),
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: const HomiziBackButton(),
-          title: InkWell(
-            key: const Key('direct-chat-profile'),
-            onTap: _openProfile,
-            child: Row(
-              children: [
-                HostAvatar(name: name, photoRef: widget.avatarUrl, radius: 16),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        homiziText(context, name),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (safeTitle != null)
-                        Text(
-                          homiziText(context, safeTitle),
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: HomiziColors.muted),
-                        ),
-                    ],
-                  ),
+        backgroundColor: Colors.white,
+        bottomNavigationBar: _loading
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
                 ),
+                child: HzComposer(
+                  controller: _body,
+                  hint: 'Message ${name.split(' ').first}',
+                  onSend: _busy || _demoPerson
+                      ? null
+                      : () => unawaited(_send()),
+                ),
+              ),
+        body: Column(
+          children: [
+            HzChatHeader(
+              name: name,
+              avatar: widget.avatarUrl,
+              line: safeTitle ?? '',
+              profileKey: const Key('direct-chat-profile'),
+              onBack: () => HomiziBackButton.leave(context),
+              onProfile: _openProfile,
+              actions: [
+                ChatFitBadge(
+                  otherUserId: widget.otherUserId,
+                  listingId: widget.listingId,
+                  badgeKey: const Key('chat-match-badge'),
+                ),
+                if (widget.otherUserId.isNotEmpty)
+                  IconButton(
+                    key: const Key('report-match'),
+                    tooltip: homiziText(context, 'Report or block'),
+                    onPressed: () => context.push(
+                      RoutePaths.reportLocation(
+                        targetType: 'user',
+                        targetId: widget.otherUserId,
+                        blockedUserId: widget.otherUserId,
+                      ),
+                    ),
+                    icon: const Icon(Icons.more_horiz_rounded, color: Hz.ink),
+                  ),
               ],
             ),
-          ),
-          actions: [
-            ChatFitBadge(
-              otherUserId: widget.otherUserId,
-              listingId: widget.listingId,
-              badgeKey: const Key('chat-match-badge'),
-            ),
-            if (widget.otherUserId.isNotEmpty)
-              IconButton(
-                key: const Key('report-match'),
-                tooltip: homiziText(context, 'Report'),
-                onPressed: () => context.push(
-                  RoutePaths.reportLocation(
-                    targetType: 'user',
-                    targetId: widget.otherUserId,
-                    blockedUserId: widget.otherUserId,
-                  ),
-                ),
-                icon: const Icon(Icons.flag_outlined),
-              ),
-          ],
-        ),
-        body: _loading
-            ? const LoadingState(message: 'Opening the conversation…')
-            : Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Text(
-                      homiziText(
-                        context,
-                        'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.',
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: HomiziColors.muted,
-                      ),
-                    ),
-                  ),
-                  if (_note == ThreadCopy.contactRejected)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: _ContactWarning(
-                        message: homiziText(context, _note!),
-                      ),
-                    )
-                  else if (_note != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: LiveNotice(
-                        key: const Key('chat-note'),
-                        message: homiziText(context, _note!),
-                      ),
-                    ),
-                  if (_conversationId == null && !_demoPerson)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const Key('chat-retry'),
-                          onPressed: () => unawaited(_open()),
-                          icon: const Icon(Icons.refresh),
-                          label: Text(homiziText(context, 'Try again')),
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: _messages.isEmpty
-                        ? _NoMessagesYet(
-                            key: const Key('direct-chat-empty'),
-                            otherName: name,
-                          )
-                        : ListView(
-                            key: const Key('chat-log'),
-                            controller: _scroll,
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                            children: _bubbles(context),
+            Expanded(
+              child: _loading
+                  ? const LoadingState(message: 'Opening the conversation…')
+                  : Column(
+                      children: [
+                        if ((widget.listingId ?? '').trim().isNotEmpty &&
+                            safeTitle != null &&
+                            !widget.suggestGreeting)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: HzListingStrip(
+                              title: safeTitle,
+                              line: (widget.place ?? '').trim(),
+                              onTap: () => context.push(
+                                RoutePaths.listing(widget.listingId!.trim()),
+                              ),
+                            ),
                           ),
-                  ),
-                  if (widget.offerVisits &&
-                      !_demoPerson &&
-                      (widget.listingId ?? '').trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          key: const Key('offer-visit-times'),
-                          onPressed: _busy
-                              ? null
-                              : () => unawaited(_offerVisitTimes()),
-                          icon: const Icon(Icons.event_available_outlined),
-                          label: Text(homiziText(context, 'Offer visit times')),
-                        ),
-                      ),
-                    ),
-                  if (visitMatchId != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          key: const Key('request-visit-direct'),
-                          onPressed: _busy
-                              ? null
-                              : () => unawaited(_askForVisit(visitMatchId)),
-                          icon: const Icon(Icons.event_available_outlined),
-                          label: Text(homiziText(context, 'Request a visit')),
-                        ),
-                      ),
-                    ),
-                  if (widget.suggestGreeting &&
-                      (widget.listingId ?? '').trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: Material(
-                        key: const Key('host-listing-card'),
-                        color: HomiziColors.accentWash,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => context.push(
-                            RoutePaths.listing(widget.listingId!.trim()),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.home_work_outlined,
-                                  color: HomiziColors.logoOrange,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        homiziText(
-                                          context,
-                                          (widget.listingTitle ?? '')
-                                                  .trim()
-                                                  .isEmpty
-                                              ? 'Your property'
-                                              : widget.listingTitle!.trim(),
-                                        ),
-                                        style: const TextStyle(
-                                          color: HomiziColors.ink,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      if ((widget.place ?? '')
-                                          .trim()
-                                          .isNotEmpty)
-                                        Text(
-                                          widget.place!.trim(),
-                                          style: const TextStyle(
-                                            color: HomiziColors.inkSoft,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                          child: Text(
+                            homiziText(
+                              context,
+                              'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Hz.muted,
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
+                        if (_note == ThreadCopy.contactRejected)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: _ContactWarning(
+                              message: homiziText(context, _note!),
+                            ),
+                          )
+                        else if (_note != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: LiveNotice(
+                              key: const Key('chat-note'),
+                              message: homiziText(context, _note!),
+                            ),
+                          ),
+                        if (_conversationId == null && !_demoPerson)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                key: const Key('chat-retry'),
+                                onPressed: () => unawaited(_open()),
+                                icon: const Icon(Icons.refresh),
+                                label: Text(homiziText(context, 'Try again')),
+                              ),
+                            ),
+                          ),
                         Expanded(
-                          child: TextField(
-                            key: const Key('chat-body'),
-                            controller: _body,
-                            keyboardType: TextInputType.text,
-                            minLines: 1,
-                            maxLines: 4,
-                            decoration:
-                                kitInputDecoration(
-                                  hint: homiziText(context, 'Write a message'),
-                                  prefixIcon: const Icon(
-                                    RealLifeIcons.chat,
-                                    color: HomiziColors.logoOrange,
+                          child: _messages.isEmpty
+                              ? _NoMessagesYet(
+                                  key: const Key('direct-chat-empty'),
+                                  otherName: name,
+                                )
+                              : ListView(
+                                  key: const Key('chat-log'),
+                                  controller: _scroll,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    12,
                                   ),
-                                ).copyWith(
-                                  filled: true,
-                                  fillColor: HomiziColors.mist,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                    borderSide: const BorderSide(
-                                      color: HomiziColors.accent,
-                                      width: 1.5,
-                                    ),
-                                  ),
+                                  children: _bubbles(context),
                                 ),
-                          ),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          key: const Key('chat-send'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: HomiziColors.logoOrange,
-                            foregroundColor: HomiziColors.onPrimary,
-                            minimumSize: const Size(48, 48),
-                            shape: const CircleBorder(),
-                            padding: EdgeInsets.zero,
+                        if (widget.offerVisits &&
+                            !_demoPerson &&
+                            (widget.listingId ?? '').trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: OutlinedButton.icon(
+                                key: const Key('offer-visit-times'),
+                                onPressed: _busy
+                                    ? null
+                                    : () => unawaited(_offerVisitTimes()),
+                                icon: const Icon(
+                                  Icons.event_available_outlined,
+                                ),
+                                label: Text(
+                                  homiziText(context, 'Offer visit times'),
+                                ),
+                              ),
+                            ),
                           ),
-                          onPressed: _busy || _demoPerson
-                              ? null
-                              : () => unawaited(_send()),
-                          child: Semantics(
-                            label: homiziText(context, 'Send'),
-                            child: const Icon(Icons.send_rounded, size: 20),
+                        if (visitMatchId != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: OutlinedButton.icon(
+                                key: const Key('request-visit-direct'),
+                                onPressed: _busy
+                                    ? null
+                                    : () =>
+                                          unawaited(_askForVisit(visitMatchId)),
+                                icon: const Icon(
+                                  Icons.event_available_outlined,
+                                ),
+                                label: Text(
+                                  homiziText(context, 'Request a visit'),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        if (widget.suggestGreeting &&
+                            (widget.listingId ?? '').trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: HzListingStrip(
+                              stripKey: const Key('host-listing-card'),
+                              title: (widget.listingTitle ?? '').trim().isEmpty
+                                  ? 'Your property'
+                                  : widget.listingTitle!.trim(),
+                              line: (widget.place ?? '').trim(),
+                              onTap: () => context.push(
+                                RoutePaths.listing(widget.listingId!.trim()),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
-                  ),
-                ],
-              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -662,19 +577,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
       final label = formatChatDay(message.createdAt, now);
       if (label != day) {
         day = label;
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Center(
-              child: Text(
-                homiziText(context, label),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: HomiziColors.muted),
-              ),
-            ),
-          ),
-        );
+        children.add(HzDayLabel(label));
       }
       final read = chatMessageWasRead(
         createdAt: message.createdAt,
@@ -683,71 +586,13 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
         readAt: message.readAt,
       );
       children.add(
-        Align(
-          alignment: message.mine
-              ? Alignment.centerRight
-              : Alignment.centerLeft,
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            constraints: const BoxConstraints(maxWidth: 320),
-            decoration: BoxDecoration(
-              // UI kit: my messages are ink with white text; theirs are
-              // white cards.
-              color: message.mine ? HomiziColors.ink : HomiziColors.white,
-              border: message.mine
-                  ? null
-                  : Border.all(color: HomiziColors.hairline),
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: Radius.circular(message.mine ? 18 : 4),
-                bottomRight: Radius.circular(message.mine ? 4 : 18),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    homiziText(context, message.body),
-                    key: Key('chat-message-${message.id}'),
-                    style: TextStyle(
-                      color: message.mine
-                          ? HomiziColors.white
-                          : HomiziColors.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      formatChatClock(message.createdAt),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: message.mine
-                            ? HomiziColors.white.withValues(alpha: 0.75)
-                            : HomiziColors.muted,
-                      ),
-                    ),
-                    if (message.mine) ...[
-                      const SizedBox(width: 4),
-                      Icon(
-                        read ? Icons.done_all : Icons.done,
-                        key: Key('chat-tick-${message.id}'),
-                        size: 14,
-                        color: read
-                            ? HomiziColors.logoOrange
-                            : HomiziColors.white.withValues(alpha: 0.75),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
+        HzChatBubble(
+          text: homiziText(context, message.body),
+          mine: message.mine,
+          time: formatChatClock(message.createdAt),
+          read: read,
+          textKey: Key('chat-message-${message.id}'),
+          tickKey: message.mine ? Key('chat-tick-${message.id}') : null,
         ),
       );
     }

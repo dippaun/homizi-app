@@ -196,8 +196,8 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
                   ],
                 ),
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 280),
+                  // No cross-fade: a dismissed banner must leave at once.
+                  child: KeyedSubtree(
                     child: switch (_segment) {
                       TenantLikeSegment.liked => _LikedPane(
                         key: const ValueKey('liked'),
@@ -347,7 +347,6 @@ bool _matchInCity(
   return _sameCity(listing.city, viewerCity);
 }
 
-
 /// One thing in the Liked or Matches list, from either data source.
 class _Item {
   const _Item({
@@ -375,8 +374,9 @@ class _Item {
   final String story;
 }
 
-String _homePhoto(Listing home) =>
-    home.photoAssets.isEmpty ? home.hostAvatarUrl : home.photoAssets.first;
+String _homePhoto(Listing home) => home.photoAssets.isEmpty
+    ? (home.hostAvatarUrl ?? '')
+    : home.photoAssets.first;
 
 String _short(String place) {
   final words = place.trim().split(RegExp(r'\s+'));
@@ -450,7 +450,8 @@ List<_Item> _likedItems(BuildContext context, WidgetRef ref) {
         _Item(
           id: home.id,
           title: home.title,
-          subtitle: '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
+          subtitle:
+              '${home.locality}, ${home.city} · ${formatInr(home.rentInr)}',
           photo: _homePhoto(home),
           story: _short(home.locality),
           onTap: () => context.push('/listing/${home.id}'),
