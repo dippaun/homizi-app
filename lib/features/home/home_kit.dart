@@ -767,7 +767,7 @@ class KitListingCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: 200,
+                height: 180,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [

@@ -241,23 +241,31 @@ class _WaveHero extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 22, 170, 30),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                homiziText(context, 'HOMIZI'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 3,
-                  color: HomiziColors.white,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  homiziText(context, 'HOMIZI'),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 3,
+                    color: HomiziColors.white,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(homiziText(context, 'Find a home.'), style: _heroLine),
-              Text(homiziText(context, 'Find your people.'), style: _heroLine),
-            ],
+                const SizedBox(height: 10),
+                Text(homiziText(context, 'Find a home.'), style: _heroLine),
+                Text(
+                  homiziText(context, 'Find your people.'),
+                  style: _heroLine,
+                ),
+              ],
+            ),
           ),
         ),
         const Positioned(
