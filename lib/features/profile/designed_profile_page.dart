@@ -260,18 +260,18 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                             else ...[
                               // The hero runs edge to edge, as the canvas.
                               OverflowBox(
-                                  alignment: Alignment.topCenter,
-                                  fit: OverflowBoxFit.deferToChild,
-                                  minWidth: 0,
-                                  maxWidth: double.infinity,
-                                  child: Builder(
-                                    builder: (context) => SizedBox(
-                                      width: MediaQuery.sizeOf(context).width
-                                          .clamp(0, 390)
-                                          .toDouble(),
-                                      child: _myHead(facts),
-                                    ),
+                                alignment: Alignment.topCenter,
+                                fit: OverflowBoxFit.deferToChild,
+                                minWidth: 0,
+                                maxWidth: double.infinity,
+                                child: Builder(
+                                  builder: (context) => SizedBox(
+                                    width: MediaQuery.sizeOf(
+                                      context,
+                                    ).width.clamp(0, 390).toDouble(),
+                                    child: _myHead(facts),
                                   ),
+                                ),
                               ),
                               _myStats(facts),
                               _strength(facts),
@@ -540,10 +540,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                       ],
                     ),
                   ),
-                  Text(
-                    '$percent%',
-                    style: Hz.serif.copyWith(fontSize: 26),
-                  ),
+                  Text('$percent%', style: Hz.serif.copyWith(fontSize: 26)),
                 ],
               ),
               const SizedBox(height: 14),
@@ -834,7 +831,13 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ),
               ),
             ),
-            const _FloatArt('home_house', left: 30, top: 90, size: 52, delay: 0),
+            const _FloatArt(
+              'home_house',
+              left: 30,
+              top: 90,
+              size: 52,
+              delay: 0,
+            ),
             const _FloatArt(
               'glass_flatmates',
               right: 30,
@@ -842,10 +845,34 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               size: 52,
               delay: 0.4,
             ),
-            const _FloatArt('home_room', left: 16, top: 182, size: 48, delay: 0.7),
-            const _FloatArt('am_balcony', right: 18, top: 190, size: 46, delay: 0.2),
-            const _FloatArt('scene_chat', left: 66, top: 14, size: 36, delay: 0.5),
-            const _FloatArt('glass_2bhk', left: 214, top: 14, size: 38, delay: 0.9),
+            const _FloatArt(
+              'home_room',
+              left: 16,
+              top: 182,
+              size: 48,
+              delay: 0.7,
+            ),
+            const _FloatArt(
+              'am_balcony',
+              right: 18,
+              top: 190,
+              size: 46,
+              delay: 0.2,
+            ),
+            const _FloatArt(
+              'scene_chat',
+              left: 66,
+              top: 14,
+              size: 36,
+              delay: 0.5,
+            ),
+            const _FloatArt(
+              'glass_2bhk',
+              left: 214,
+              top: 14,
+              size: 38,
+              delay: 0.9,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 16, 20),
               child: Column(
@@ -998,10 +1025,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         children: [
                           for (var i = 0; i < facts.roleNames.length; i++)
                             Expanded(
-                              child: _rolePill(
-                                facts.roleNames[i],
-                                on: i == 0,
-                              ),
+                              child: _rolePill(facts.roleNames[i], on: i == 0),
                             ),
                           if (facts.roleNames.length < 3)
                             Expanded(
