@@ -19,7 +19,7 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: dart format . && git diff --exit-code -- '*.dart'
+      - run: dart format --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
       - run: dart run tool/secret_scan.dart
