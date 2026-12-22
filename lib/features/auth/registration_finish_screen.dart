@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -372,17 +373,62 @@ class _RegistrationFinishScreenState
     final wire =
         profilePrimaryWire(ProfileCreateDraft(roles: rolesForGoals(_roles))) ??
         'tenant';
+    final draft = ref.watch(profileCreateStoreProvider).draft;
     final place = _place.isEmpty ? 'your city' : _place;
-    final seeker = wire != 'host' && wire != 'broker';
-    final detail = switch (wire) {
-      'host' => 'List a home in $place whenever you are ready.',
-      'broker' => 'Seeker briefs and listings for $place are on your desk.',
-      'roommate' => 'Flatmate matches around $place are ready.',
-      _ => 'Homes in $place are ready on your feed.',
+    final runsPg =
+        wire == 'host' &&
+        (_roles.contains('pg') || ref.watch(pgOwnerModeProvider).value == true);
+    final kind = switch (wire) {
+      'broker' => _DoneKind.broker,
+      'roommate' => _DoneKind.flatmate,
+      'host' when runsPg => _DoneKind.pg,
+      'host' => _DoneKind.owner,
+      _ => _DoneKind.tenant,
+    };
+    final name = draft.nickname.trim().isNotEmpty
+        ? draft.nickname.trim()
+        : draft.firstName.trim();
+    final areas = [
+      for (final area in draft.localities)
+        if (area.trim().isNotEmpty) area.trim(),
+    ];
+    final chips = [...areas.take(3), if (areas.isEmpty && _place.isNotEmpty) _place];
+    final budget = _budgetLine(draft.budgetMin, draft.budgetMax);
+    final (pill, emphasis, rest, body) = switch (kind) {
+      _DoneKind.broker => (
+        'Broker profile live',
+        'Tenant briefs',
+        ' for your areas.',
+        'Briefs from people who opted in. Their numbers stay hidden until they reply to you.',
+      ),
+      _DoneKind.flatmate => (
+        'Profile live',
+        'Flatmates',
+        name.isEmpty ? ' who fit you.' : ' who fit you, $name.',
+        'People who match your budget, your areas and the way you live.',
+      ),
+      _DoneKind.pg => (
+        'PG profile live',
+        'Seekers',
+        ' are looking for a PG.',
+        'Students and working people looking for a bed in $place.',
+      ),
+      _DoneKind.owner => (
+        'Home ready to list',
+        'Verified tenants',
+        ' are looking in $place.',
+        'List a home in $place whenever you are ready.',
+      ),
+      _DoneKind.tenant => (
+        'Profile complete',
+        'Homes',
+        ' in $place are ready.',
+        'Your answers are saved once and used across HOMIZI, so nobody asks twice.',
+      ),
     };
     final bottom = MediaQuery.paddingOf(context).bottom;
     return ListView(
-      padding: EdgeInsets.fromLTRB(24, 14, 24, 24 + bottom),
+      padding: EdgeInsets.fromLTRB(24, 14, 24, 30 + bottom),
       children: [
         Row(
           children: [
@@ -396,104 +442,170 @@ class _RegistrationFinishScreenState
               ),
             ),
             const Spacer(),
-            _Pill(
-              text: homiziText(
-                context,
-                wire == 'host' ? 'Home ready to list' : 'Profile complete',
-              ),
-            ),
+            _Pill(text: homiziText(context, pill)),
           ],
         ),
-        const SizedBox(height: 14),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5EC),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 20,
-                  color: Color(0xFF15803D),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  homiziText(context, "You're signed up. Profile saved."),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF166534),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
         Text(
           homiziText(context, "You're all set"),
           key: const Key('registration-success'),
-          style: Hz.display.copyWith(fontSize: 30, height: 1.15),
+          style: Hz.serif.copyWith(fontSize: 18),
         ),
-        const SizedBox(height: 10),
-        Text(
-          homiziText(
-            context,
-            'Your answers are saved once and used across HOMIZI, so nobody asks twice.',
-          ),
-          style: const TextStyle(fontSize: 15, height: 1.45, color: Hz.muted),
-        ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: Hz.card(),
-          child: Row(
+        const SizedBox(height: 6),
+        Text.rich(
+          TextSpan(
             children: [
-              HzArt(switch (wire) {
-                'host' => 'role_owner',
-                'broker' => 'role_broker',
-                'roommate' => 'role_flatmate',
-                _ => 'role_home',
-              }, size: 72),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  homiziText(context, detail),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 15,
-                    height: 1.4,
-                    fontWeight: FontWeight.w700,
-                    color: Hz.ink,
-                  ),
+              TextSpan(
+                text: homiziText(context, emphasis),
+                style: Hz.serif.copyWith(
+                  fontSize: 30,
+                  height: 1.12,
+                  decoration: TextDecoration.underline,
+                  decorationColor: const Color(0xFFFFD3C2),
+                  decorationThickness: 3,
                 ),
               ),
+              TextSpan(text: homiziText(context, rest)),
             ],
           ),
+          style: Hz.display.copyWith(fontSize: 30, height: 1.12),
         ),
-        const SizedBox(height: 28),
-        if (seeker)
-          _matchQuestion()
-        else
-          HzSignupButton(
-            buttonKey: const Key('registration-home'),
-            label: switch (wire) {
-              'host' => 'List my home',
-              'broker' => 'Open my desk',
-              _ => 'Show my matches',
-            },
-            onPressed: () => _home(
-              justFinished: true,
-              target: wire == 'host' ? RoutePaths.postProperty : null,
+        const SizedBox(height: 8),
+        Text(
+          homiziText(context, body),
+          style: const TextStyle(
+            fontSize: 14.5,
+            height: 1.45,
+            color: Hz.muted,
+          ),
+        ),
+        if (chips.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final chip in chips) _AreaChip(text: chip),
+              ],
             ),
           ),
+        const SizedBox(height: 20),
+        _DoneCard(
+          art: switch (kind) {
+            _DoneKind.broker => 'role_broker',
+            _DoneKind.flatmate => 'glass_flatmates',
+            _DoneKind.pg => 'glass_pg',
+            _DoneKind.owner => 'role_owner',
+            _DoneKind.tenant => 'role_home',
+          },
+          badge: switch (kind) {
+            _DoneKind.broker => 'Broker desk',
+            _DoneKind.flatmate => 'Flatmates',
+            _DoneKind.pg => 'Your PG',
+            _DoneKind.owner => 'Your home',
+            _DoneKind.tenant => 'Your feed',
+          },
+          title: switch (kind) {
+            _DoneKind.broker => 'Finding deals in your areas',
+            _DoneKind.flatmate => 'Matching you with flatmates',
+            _DoneKind.pg => 'Finding people for your beds',
+            _DoneKind.owner => 'Meet verified tenants',
+            _DoneKind.tenant => 'Homes that fit you',
+          },
+          lines: [
+            if (kind == _DoneKind.flatmate && budget != null)
+              'Your share · $budget a month',
+            if (kind == _DoneKind.tenant && budget != null)
+              'Budget · $budget a month',
+            if (areas.isNotEmpty)
+              areas.length > 2
+                  ? '${areas.take(2).join(', ')} and ${areas.length - 2} more'
+                  : areas.join(' and ')
+            else if (_place.isNotEmpty)
+              _place,
+            if (kind == _DoneKind.broker) 'Your fee shown upfront',
+            if (kind == _DoneKind.pg) 'Seekers who fit your rules',
+            if (kind == _DoneKind.owner) 'Free to list, no brokerage',
+          ],
+        ),
+        const SizedBox(height: 24),
+        if (kind == _DoneKind.tenant)
+          _matchQuestion()
+        else
+          ..._doneButtons(kind),
       ],
     );
+  }
+
+  static String? _budgetLine(int? min, int? max) {
+    if (min == null && max == null) {
+      return null;
+    }
+    if (min != null && max != null) {
+      final low = formatInrCompact(min);
+      final high = formatInrCompact(max).replaceFirst('₹', '');
+      return '$low–$high';
+    }
+    return formatInrCompact((min ?? max)!);
+  }
+
+  List<Widget> _doneButtons(_DoneKind kind) {
+    final (kicker, label, target) = switch (kind) {
+      _DoneKind.broker => (
+        'Fresh leads, ready now',
+        'See tenant briefs',
+        RoutePaths.brokerBriefs,
+      ),
+      _DoneKind.flatmate => (
+        'Say hello first',
+        'Meet my flatmate matches',
+        null,
+      ),
+      _DoneKind.pg => (
+        'Fill your empty beds',
+        'List my PG',
+        RoutePaths.postProperty,
+      ),
+      _ => ('Free, no brokerage', 'List my home', RoutePaths.postProperty),
+    };
+    final (secondary, secondaryTarget) = switch (kind) {
+      _DoneKind.broker => ('Go to my broker dashboard', RoutePaths.brokerHome),
+      _DoneKind.flatmate => ('Go to my home', RoutePaths.home),
+      _DoneKind.pg => ('Go to my PG', RoutePaths.home),
+      _ => ('Go to my home', RoutePaths.home),
+    };
+    return [
+      _TwoLineCta(
+        buttonKey: const Key('registration-home'),
+        kicker: kicker,
+        label: label,
+        onPressed: () => _home(justFinished: true, target: target),
+      ),
+      const SizedBox(height: 10),
+      _OutlineArrowButton(
+        buttonKey: const Key('registration-secondary'),
+        label: secondary,
+        onPressed: () => _home(target: secondaryTarget),
+      ),
+      if (kind == _DoneKind.flatmate)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Center(
+            child: TextButton(
+              key: const Key('registration-priorities-yes'),
+              onPressed: () => _home(target: RoutePaths.priorities),
+              child: Text(
+                homiziText(context, 'Set my priorities first'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: Hz.accent,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 }
 
@@ -604,6 +716,267 @@ class _Pill extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+enum _DoneKind { broker, flatmate, pg, owner, tenant }
+
+class _AreaChip extends StatelessWidget {
+  const _AreaChip({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF0EA),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFB3330F),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `.fe.fx2`: text on the left, HOMIZI art on the right, on a warm wash.
+class _DoneCard extends StatelessWidget {
+  const _DoneCard({
+    required this.art,
+    required this.badge,
+    required this.title,
+    required this.lines,
+  });
+
+  final String art;
+  final String badge;
+  final String title;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 170),
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+      decoration: Hz.card(radius: 22).copyWith(color: Hz.wash),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 26,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE7F5EC),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    homiziText(context, badge),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF14632F),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  homiziText(context, title),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 17,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    color: Hz.ink,
+                  ),
+                ),
+                for (final line in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 18,
+                          height: 18,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF1E9E55),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            homiziText(context, line),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                              color: Hz.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          HzArt(art, size: 128),
+        ],
+      ),
+    );
+  }
+}
+
+/// The gradient button with a small line above its label.
+class _TwoLineCta extends StatelessWidget {
+  const _TwoLineCta({
+    required this.buttonKey,
+    required this.kicker,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String kicker;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(16));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: buttonKey,
+        onTap: onPressed,
+        child: Container(
+          height: 58,
+          decoration: const BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+              stops: [0, 0.45, 1],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x42D63E12),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              borderRadius: radius,
+              gradient: RadialGradient(
+                center: Alignment.topLeft,
+                radius: 1.2,
+                colors: [Color(0x73FFB79C), Color(0x00FFB79C)],
+                stops: [0, 0.55],
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  homiziText(context, kicker),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xE6FFFFFF),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  homiziText(context, label),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OutlineArrowButton extends StatelessWidget {
+  const _OutlineArrowButton({
+    required this.buttonKey,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Hz.line, width: 1.5),
+      ),
+      child: InkWell(
+        key: buttonKey,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onPressed,
+        child: SizedBox(
+          height: 54,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  homiziText(context, label),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Hz.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, size: 18, color: Hz.ink),
+            ],
+          ),
+        ),
       ),
     );
   }
