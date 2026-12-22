@@ -271,6 +271,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
             const Divider(height: 20),
             _dropdown(
               key: 'roomie-occupation',
+              icon: Icons.work_outline,
               label: 'Occupation',
               value: _need.occupation,
               options: {for (final o in occupationOptions) o: o},
@@ -279,6 +280,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
             const SizedBox(height: 12),
             _dropdown(
               key: 'roomie-food',
+              icon: Icons.restaurant_outlined,
               label: 'Food preference',
               value: _need.food,
               options: foodOptions,
