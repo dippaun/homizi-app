@@ -186,8 +186,12 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
                 children: [
-                  if (!_typeIt) const Center(child: _AroundMap()),
-                  if (_typeIt) const SizedBox(height: 24),
+                  // The map is a picture only: it steps aside for a
+                  // message or the city field.
+                  if (_message == null && !_typeIt)
+                    const Center(child: _AroundMap())
+                  else
+                    const SizedBox(height: 24),
                   Text.rich(
                     TextSpan(
                       children: [
