@@ -374,8 +374,9 @@ class _Item {
   final String story;
 }
 
-String _homePhoto(Listing home) =>
-    home.photoAssets.isEmpty ? home.hostAvatarUrl : home.photoAssets.first;
+String _homePhoto(Listing home) => home.photoAssets.isEmpty
+    ? (home.hostAvatarUrl ?? '')
+    : home.photoAssets.first;
 
 String _short(String place) {
   final words = place.trim().split(RegExp(r'\s+'));
