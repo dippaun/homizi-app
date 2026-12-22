@@ -965,7 +965,10 @@ List<ListingRuleCard> listingRuleCards(Listing listing, FitResult? fit) {
     }
     if (text.contains('famil') ||
         text.contains('bachelor') ||
-        text.contains('couple')) {
+        text.contains('couple') ||
+        text.contains('girl') ||
+        text.contains('women') ||
+        text.contains('female')) {
       return 'household';
     }
     return null;

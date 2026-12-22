@@ -88,13 +88,12 @@ class _PostPropertyChooserScreenState
         title: 'List a property',
         onBack: () => HomiziBackButton.leave(context),
         backKey: const Key('post-property-back'),
+        // No step count here: this picker comes before the wizard, and the
+        // wizard counts its own steps ("STEP 1 OF 3" or "OF 4" by path). A
+        // fixed "1 of 4" here clashed with the wizard's own count.
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '1 of 4',
-              style: handoffLabel.copyWith(fontWeight: FontWeight.w600),
-            ),
             HandoffIconButton(
               buttonKey: const Key('post-property-home'),
               label: 'Home',
