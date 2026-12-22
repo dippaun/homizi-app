@@ -62,21 +62,23 @@ void main() {
 
       expect(find.byKey(const Key('likes-tab-liked')), findsOneWidget);
       expect(find.byKey(const Key('likes-tab-matches')), findsOneWidget);
-      expect(find.byKey(const Key('likes-tab-liked-you')), findsNothing);
+      expect(find.byKey(const Key('likes-tab-liked-you')), findsOneWidget);
       expect(find.byKey(const Key('likes-tab-chats')), findsNothing);
       expect(
         find.byWidgetPredicate((widget) {
           final key = widget.key;
           return key is ValueKey<String> && key.value.startsWith('likes-tab-');
         }),
-        findsNWidgets(2),
+        findsNWidgets(3),
       );
-      // Liked you sits inside Liked.
-      expect(find.byKey(const Key('likes-section-incoming')), findsOneWidget);
       expect(
         find.byKey(const Key('likes-section-flats')),
         role.flats ? findsOneWidget : findsNothing,
       );
+      // Liked you has its own tab.
+      await tester.tap(find.byKey(const Key('likes-tab-liked-you')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('likes-section-incoming')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('likes-tab-matches')));
       await tester.pump(const Duration(seconds: 1));
