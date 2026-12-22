@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/tools/domain/tool_pdf.dart';
@@ -13,7 +12,10 @@ import 'package:homizi/features/tools/domain/tool_records.dart';
 import 'package:homizi/features/tools/pdf_delivery.dart';
 import 'package:homizi/features/tools/tools_gateway.dart';
 import 'package:homizi/features/tools/tools_providers.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch8.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class ReceiptScreen extends ConsumerStatefulWidget {
   const ReceiptScreen({super.key});
@@ -164,228 +166,388 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   @override
   Widget build(BuildContext context) {
     final years = [for (var year = 2025; year <= 2028; year++) year];
-    return HandoffScaffold(
-      bar: HandoffBar(
-        title: homiziText(context, 'Rent receipts'),
-        leading: const HomiziBackButton(),
-      ),
-      body: HandoffPage(
+    final months = [
+      for (var month = 1; month <= 12; month++) (month, monthLabels[month - 1]),
+    ];
+    final yearItems = [for (final year in years) (year, '$year')];
+    return HzPage(
+      plain: 'Rent',
+      italic: 'receipt',
+      subtitle: 'For HRA',
+      onBack: () => HomiziBackButton.leave(context),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
         children: [
-          Text(
-            homiziText(
-              context,
-              "Download monthly receipts for HRA. The owner's PAN is added when they share it.",
-            ),
-            style: handoffLabel.copyWith(fontSize: 14, height: 1.5),
-          ),
-          if (_saved.isEmpty)
-            Text(
-              homiziText(
-                context,
-                'No receipts yet. A receipt stays on your account so you can download it again.',
-              ),
-              key: const Key('receipt-empty'),
-              style: handoffLabel,
-            )
-          else
-            HandoffSection(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < _saved.length; i++)
-                    HandoffRow(
-                      rowKey: Key('receipt-${_saved[i].id}'),
-                      title: monthSpan(
-                        _saved[i].periodStart,
-                        _saved[i].periodEnd,
-                      ),
-                      subtitle:
-                          '${_saved[i].tenantName} · ${formatInr(_saved[i].monthlyRentInr)}',
-                      leading: const IconTile(
-                        icon: Icons.description_outlined,
-                        meaning: IconTileMeaning.chat,
-                        label: 'Receipt',
-                      ),
-                      divider: i < _saved.length - 1,
-                      trailing: TextButton(
-                        key: Key('receipt-download-${_saved[i].id}'),
-                        onPressed: _busy
-                            ? null
-                            : () => unawaited(_save(again: _saved[i])),
-                        child: Text(homiziText(context, 'Download')),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          if (_saved.isNotEmpty)
-            HandoffSecondaryCta(
-              label: homiziText(context, 'Download all for this year'),
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      for (final receipt in _saved) {
-                        await _save(again: receipt);
-                      }
-                    },
-            ),
-          HandoffSection(
-            child: Column(
-              children: [
-                Text(
-                  homiziText(
-                    context,
-                    'For a payment you already made. HOMIZI does not collect the rent.',
-                  ),
-                  style: handoffLabel,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('receipt-tenant'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: HzField(
+                  fieldKey: const Key('receipt-tenant'),
+                  label: 'Tenant',
                   controller: _tenant,
-                  decoration: _box(context, 'Tenant'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('receipt-owner'),
-                  controller: _owner,
-                  decoration: _box(context, 'Owner'),
-                ),
-                const SizedBox(height: 12),
-                PlaceAutocompleteField(
-                  fieldKey: const Key('receipt-address'),
-                  controller: _address,
-                  labelText: homiziText(context, 'Property address'),
-                  stackedLabel: true,
-                  allowTyped: true,
                   textCapitalization: TextCapitalization.words,
-                  prefixIcon: const Icon(Icons.place_outlined),
-                  onSelected: (_) {},
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('receipt-rent'),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HzField(
+                  fieldKey: const Key('receipt-owner'),
+                  label: 'Owner',
+                  controller: _owner,
+                  textCapitalization: TextCapitalization.words,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          PlaceAutocompleteField(
+            fieldKey: const Key('receipt-address'),
+            controller: _address,
+            labelText: homiziText(context, 'Property address'),
+            stackedLabel: true,
+            allowTyped: true,
+            textCapitalization: TextCapitalization.words,
+            prefixIcon: const Icon(Icons.place_outlined),
+            onSelected: (_) {},
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: HzField(
+                  fieldKey: const Key('receipt-rent'),
+                  label: 'Monthly rent',
+                  hint: '₹',
                   controller: _rent,
                   keyboardType: TextInputType.number,
-                  decoration: _box(context, 'Monthly rent'),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _month(
-                        _startMonth,
-                        (value) => _startMonth = value,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _year(
-                        years,
-                        _startYear,
-                        (value) => _startYear = value,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _month(_endMonth, (value) => _endMonth = value),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _year(
-                        years,
-                        _endYear,
-                        (value) => _endYear = value,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('receipt-pan'),
-                  controller: _pan,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: _box(context, 'Owner PAN, optional'),
-                ),
-                const SizedBox(height: 12),
-                KitChoiceField<String>(
-                  key: const Key('receipt-mode'),
-                  label: 'Payment mode',
-                  icon: RealLifeIcons.wallet,
-                  selected: _mode,
-                  options: [
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HzDropdown<String>(
+                  fieldKey: const Key('receipt-mode'),
+                  label: 'Paid by',
+                  value: _mode,
+                  items: [
                     for (final mode in paymentModes)
-                      KitOption(
-                        value: mode,
-                        label: paymentModeLabel(mode),
-                        icon: RealLifeIcons.wallet,
-                      ),
+                      (mode, paymentModeLabel(mode)),
                   ],
                   onChanged: (value) => setState(() => _mode = value),
                 ),
-                const SizedBox(height: 16),
-                HandoffCta(
-                  buttonKey: const Key('receipt-save'),
-                  label: homiziText(context, 'Generate PDF'),
-                  busy: _busy,
-                  onPressed: () => unawaited(_save()),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (_note != null)
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: HzDropdown<int>(
+                  label: 'From',
+                  value: _startMonth,
+                  items: months,
+                  onChanged: (value) => setState(() => _startMonth = value),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HzDropdown<int>(
+                  label: 'Year',
+                  value: _startYear,
+                  items: yearItems,
+                  onChanged: (value) => setState(() => _startYear = value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: HzDropdown<int>(
+                  label: 'To',
+                  value: _endMonth,
+                  items: months,
+                  onChanged: (value) => setState(() => _endMonth = value),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: HzDropdown<int>(
+                  label: 'Year',
+                  value: _endYear,
+                  items: yearItems,
+                  onChanged: (value) => setState(() => _endYear = value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          HzField(
+            fieldKey: const Key('receipt-pan'),
+            label: 'Owner PAN (above ₹1 lakh a year)',
+            hint: 'ABCDE1234F',
+            controller: _pan,
+            textCapitalization: TextCapitalization.characters,
+          ),
+          ListenableBuilder(
+            listenable: Listenable.merge([_tenant, _owner, _address, _rent]),
+            builder: (context, _) => _preview(context),
+          ),
+          const SizedBox(height: 18),
+          HzCta(
+            buttonKey: const Key('receipt-save'),
+            label: _busy ? 'Preparing…' : 'Download PDF',
+            onPressed: () {
+              if (!_busy) {
+                unawaited(_save());
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          Text(
+            homiziText(
+              context,
+              'For a payment you already made. HOMIZI does not collect the rent.',
+            ),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: Hz.muted),
+          ),
+          if (_note != null) ...[
+            const SizedBox(height: 12),
             Text(
               homiziText(context, _note!),
               key: const Key('receipt-note'),
-              style: handoffBody,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: Hz.ink,
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  homiziText(context, 'Your receipts'),
+                  style: Hz.display.copyWith(fontSize: 18),
+                ),
+              ),
+              if (_saved.isNotEmpty)
+                GestureDetector(
+                  key: const Key('receipt-download-all'),
+                  onTap: _busy
+                      ? null
+                      : () async {
+                          for (final receipt in _saved) {
+                            await _save(again: receipt);
+                          }
+                        },
+                  child: Text(
+                    homiziText(context, 'Download all'),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.accent,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_saved.isEmpty)
+            const HzNote(
+              'No receipts yet. A receipt stays on your account so you can download it again.',
+              art: 'db_bills',
+              key: Key('receipt-empty'),
+            )
+          else
+            HzRowCard(
+              children: [
+                for (final receipt in _saved)
+                  HzListRow(
+                    rowKey: Key('receipt-${receipt.id}'),
+                    art: 'db_bills',
+                    title: receipt.tenantName,
+                    subtitle:
+                        '${monthSpan(receipt.periodStart, receipt.periodEnd)} · ${formatInr(receipt.monthlyRentInr)}',
+                    trailing: TextButton(
+                      key: Key('receipt-download-${receipt.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_save(again: receipt)),
+                      style: TextButton.styleFrom(foregroundColor: Hz.accent),
+                      child: Text(homiziText(context, 'Download')),
+                    ),
+                  ),
+              ],
             ),
         ],
       ),
     );
   }
 
-  InputDecoration _box(BuildContext context, String label) {
-    return InputDecoration(
-      labelText: homiziText(context, label),
-      filled: true,
-      fillColor: HomiziColors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+  Widget _preview(BuildContext context) {
+    final rent = wholeRupees(_rent.text);
+    final tenant = _tenant.text.trim();
+    final owner = _owner.text.trim();
+    final address = _address.text.trim();
+    if (rent == null || rent < 1 || tenant.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final span = monthSpan(
+      DateTime(_startYear, _startMonth),
+      DateTime(_endYear, _endMonth),
     );
-  }
-
-  Widget _month(int selected, ValueChanged<int> onChanged) {
-    return KitChoiceField<int>(
-      label: 'Month',
-      icon: RealLifeIcons.calendar,
-      dense: true,
-      selected: selected,
-      options: [
-        for (var month = 1; month <= 12; month++)
-          KitOption(
-            value: month,
-            label: monthLabels[month - 1],
-            icon: RealLifeIcons.calendar,
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: CustomPaint(
+        painter: const _DashedBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homiziText(context, 'PREVIEW'),
+                              style: Hz.label.copyWith(
+                                color: const Color(0xFFB3330F),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${homiziText(context, 'RENT RECEIPT')} · $span',
+                              style: Hz.display.copyWith(fontSize: 15),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              formatInr(rent),
+                              style: Hz.display.copyWith(
+                                fontSize: 28,
+                                height: 1.15,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const HzArt('db_bills', size: 76),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const HzArt('paid_tenant', size: 44),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          address.isEmpty
+                              ? 'Received ${formatInr(rent)} from $tenant.'
+                              : 'Received ${formatInr(rent)} from $tenant for $address.',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.6,
+                            color: Hz.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (owner.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 86),
+                      child: Row(
+                        children: [
+                          const HzArt('role_owner', size: 44),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Signed: $owner',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Transform.rotate(
+                  angle: -0.14,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xD91E6B3A),
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      homiziText(context, 'RECEIVED'),
+                      style: Hz.display.copyWith(
+                        fontSize: 11,
+                        letterSpacing: 0.9,
+                        color: const Color(0xD91E6B3A),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-      ],
-      onChanged: (value) => setState(() => onChanged(value)),
+        ),
+      ),
     );
+  }
+}
+
+/// `.rcp`: white card, 20px corners, a dashed peach border.
+class _DashedBorder extends CustomPainter {
+  const _DashedBorder();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(20),
+    );
+    canvas.drawRRect(rrect, Paint()..color = Colors.white);
+    final paint = Paint()
+      ..color = const Color(0xFFE8CFC2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()..addRRect(rrect);
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + 6), paint);
+        distance += 10;
+      }
+    }
   }
 
-  Widget _year(List<int> years, int selected, ValueChanged<int> onChanged) {
-    return KitChoiceField<int>(
-      label: 'Year',
-      icon: RealLifeIcons.calendar,
-      dense: true,
-      selected: selected,
-      options: [
-        for (final year in years)
-          KitOption(value: year, label: '$year', icon: RealLifeIcons.calendar),
-      ],
-      onChanged: (value) => setState(() => onChanged(value)),
-    );
-  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
