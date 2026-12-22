@@ -319,9 +319,11 @@ class SupabaseOwnerGateway implements OwnerGateway {
   String _publicAvatar(String path) {
     final trimmed = path.trim();
     if (photoKind(trimmed) != PhotoKind.empty) {
-      return trimmed;
+      return storageImageUrl(trimmed);
     }
-    return _client.storage.from('avatars').getPublicUrl(trimmed);
+    return storageImageUrl(
+      _client.storage.from('avatars').getPublicUrl(trimmed),
+    );
   }
 
   Future<ListingDraft> _hydrate(Map<String, dynamic> row) async {

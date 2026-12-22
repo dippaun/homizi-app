@@ -773,6 +773,7 @@ class ListingPlaceCards extends StatelessWidget {
     required this.listing,
     required this.point,
     required this.onCommute,
+    this.showCommute = true,
     super.key,
   });
 
@@ -780,18 +781,23 @@ class ListingPlaceCards extends StatelessWidget {
   final GeoPoint? point;
   final CommuteMeasured onCommute;
 
+  /// False for the home's own owner: the office commute is tenant-only.
+  final bool showCommute;
+
   @override
   Widget build(BuildContext context) {
     // Redesign 2026-12: two full-width cards, each led by its map.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListingOfficeCommute(
-          point: point,
-          place: listingPlaceLine(listing.locality, listing.city),
-          onMeasured: onCommute,
-        ),
-        const SizedBox(height: 12),
+        if (showCommute) ...[
+          ListingOfficeCommute(
+            point: point,
+            place: listingPlaceLine(listing.locality, listing.city),
+            onMeasured: onCommute,
+          ),
+          const SizedBox(height: 12),
+        ],
         ListingNearbyMini(listing: listing, point: point),
       ],
     );
