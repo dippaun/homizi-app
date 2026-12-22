@@ -545,9 +545,7 @@ class _PaymentTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              HzArt(
-                row.kind == PaymentKind.rent ? 'paid_tenant' : 'paid_both',
-              ),
+              HzArt(row.kind == PaymentKind.rent ? 'paid_tenant' : 'paid_both'),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
