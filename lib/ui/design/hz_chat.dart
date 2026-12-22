@@ -53,7 +53,7 @@ class HzChatHeader extends StatelessWidget {
                   onTap: onProfile,
                   child: Row(
                     children: [
-                      HostAvatar(name: name, photoRef: avatar, radius: 22),
+                      HostAvatar(name: name, photoRef: avatar),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
