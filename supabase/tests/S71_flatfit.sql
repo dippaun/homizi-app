@@ -215,6 +215,46 @@ select is((select score from public.flatmate_fit(array[tests.get_supabase_uid('s
 select is((select my_side from public.flatmate_fit(array[tests.get_supabase_uid('s71_p')])), 98, 'sides swap');
 reset role;
 
+-- Minimum data (docs/matching_flatfit.md §5): 3 known factors across the
+-- pair always give a score. Y answered only budget, areas and move-in.
+select tests.create_supabase_user('s71_y', 's71_y@example.test', '+910000000720');
+select tests.authenticate_as('s71_y');
+set local role authenticated;
+select tests.s71_signup('9000000720');
+reset role;
+select tests.clear_authentication();
+select tests.s71_set('s71_y', 'Pune', '{Baner}', 12000, 15000, private.today_ist() + 10,
+  null, null, '{}', null,
+  false, null, null, null, null, null, null, null, null, null);
+-- Z: an older flatmate with only a roommate_profiles row (the list shows them).
+select tests.create_supabase_user('s71_z', 's71_z@example.test', '+910000000721');
+delete from public.role_tenant where user_id = tests.get_supabase_uid('s71_z');
+update public.account_identity set gender = null, languages = '{}', date_of_birth = null, current_city = null
+ where user_id = tests.get_supabase_uid('s71_z');
+insert into public.roommate_profiles (user_id, discoverable, open_to_flatmates, city, localities,
+  budget_min_inr, budget_max_inr, move_in_date, gender, food, smoking, sleep, languages)
+values (tests.get_supabase_uid('s71_z'), true, true, 'Pune', '{Baner}', 12000, 16000,
+  private.today_ist() + 20, 'woman', 'veg', 'never', 'night', '{hi}')
+on conflict (user_id) do update set discoverable = true, open_to_flatmates = true, city = 'Pune',
+  localities = '{Baner}', budget_min_inr = 12000, budget_max_inr = 16000,
+  move_in_date = private.today_ist() + 20, gender = 'woman', food = 'veg', smoking = 'never',
+  sleep = 'night', languages = '{hi}', social = null, wfh = null, guests = null, cleanliness = null,
+  pets = null, gender_preference = null, age = null;
+delete from public.role_tenant_flatmate_wants where user_id = tests.get_supabase_uid('s71_z');
+delete from public.match_preferences where user_id = tests.get_supabase_uid('s71_z');
+
+select tests.authenticate_as('s71_p');
+set local role authenticated;
+select is((select score from public.flatmate_fit(array[tests.get_supabase_uid('s71_y')])), 100,
+  'only budget, areas and move-in answered: still a score');
+select is((select estimated from public.flatmate_fit(array[tests.get_supabase_uid('s71_y')])), true,
+  'few answers: shown as an estimate (~)');
+-- P->Z 70/88 -> 80, Z->P 85/89 -> 96, sqrt(80*96) -> 88
+select is((select score from public.flatmate_fit(array[tests.get_supabase_uid('s71_z')])), 88,
+  'a roommate_profiles-only flatmate is scored from those answers: 88');
+reset role;
+select tests.clear_authentication();
+
 -- "Same as me" with no own gender is unknown, not a must miss.
 update public.role_tenant_flatmate_wants set gender = 'same' where user_id = tests.get_supabase_uid('s71_p');
 update public.account_identity set gender = null where user_id = tests.get_supabase_uid('s71_p');

@@ -86,9 +86,32 @@ can say "Based on your own habits".
 
 - An unanswered or "undisclosed" answer on either side makes the factor
   unknown. It is never counted as a match or a miss.
-- A direction needs **at least 3 known factors** to show a %. With fewer,
-  it has no score. The exception is a clear must-have miss: that still
-  shows, capped at 49.
+- **Minimum-data rule.** A pair needs **at least 3 known factors, counted
+  across both directions** (A's wants vs B's answers plus B's wants vs A's
+  answers) to show a %. With fewer, it has no score. The exception is a
+  clear must-have miss, which still shows, capped at 49. Any pair with 3 or
+  more known factors **always** gets a score. For example, two people who
+  only gave a budget, areas and a move-in date get one (shown as an
+  estimate, "~100%"). See S71 and flatfit.test.mjs.
+- Each direction (`mate_direction`) always returns its raw score plus
+  `answered`, the number of known factors. The deck order
+  (`private.mutual_fit`) uses those raw scores.
+- **Older flatmates with only a `roommate_profiles` row.** The flatmate
+  list shows these people. `flatmate_fit` scores the same people the list
+  shows: a `role_tenant` opt-in, or a `roommate_profiles` opt-in
+  (discoverable and open to flatmates). A `roommate_profiles` opt-out still
+  hides them. Their `roommate_profiles` answers fill whatever the new tables
+  lack, after translating the old answer values to the new ones:
+  - smoking never/sometimes/regularly → no/occasional/yes
+  - sleep early/night → early_riser/night_owl
+  - guests rare/sometimes/often → rarely/occasionally/frequently
+  - wfh office/home → never/always
+  - social → noise
+  - pets has → has a pet
+  - city, areas, budget, move-in, gender, gender preference, languages and
+    age are copied as they are
+- Before this change, a deck card with a roommate_profiles-only person
+  had no % badge, because flatmate_fit returned no row for them.
 - If neither direction has a score, `score` is **null** and `band` is
   `unknown`. The app shows "Not enough answers", never 0%.
 - `estimated` is true when under 70% of the possible weight was answered,

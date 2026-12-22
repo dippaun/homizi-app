@@ -246,8 +246,14 @@ abstract final class FlatmateWantsSync {
           await _saveMatch(
             client,
             userId,
-            [for (final key in match.ranked) if (key != 'noise') key],
-            [for (final key in match.must) if (key != 'noise') key],
+            [
+              for (final key in match.ranked)
+                if (key != 'noise') key,
+            ],
+            [
+              for (final key in match.must)
+                if (key != 'noise') key,
+            ],
           );
         }
       }

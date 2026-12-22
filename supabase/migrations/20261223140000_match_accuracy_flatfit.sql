@@ -12,9 +12,14 @@
 --     "Not enough answers". Another city still shows 0% (the owner's
 --     13 Dec rule), and is the only case that gives 0 without answers.
 --  2. One answered factor gave a full %. A single shared answer (say both
---     speak Hindi) scored 100%. A direction now needs at least 3 factors
---     both people answered; with fewer it has no score, unless a
---     must-have is clearly missed (that is a real answer: capped at 49).
+--     speak Hindi) scored 100%. A pair now needs at least 3 known factors
+--     across both directions; with fewer it has no score, unless a
+--     must-have is clearly missed (a real answer: capped at 49). Any pair
+--     with 3 or more known factors always gets a score.
+--  2b. Older flatmates with only a roommate_profiles row (shown in the
+--     flatmate list) got no score at all, so their deck card had no %
+--     badge. flatmate_fit now accepts the same people the list shows, and
+--     their roommate_profiles answers fill what the new tables lack.
 --  3. Areas: a person with no areas picked counted as an 80% area match
 --     (a missing answer counted as a match). No areas on either side is
 --     now "unknown" and left out of the score. Cities are compared with
@@ -109,7 +114,7 @@ as $f$
 $f$;
 revoke all on function private.today_ist() from public, anon, authenticated;
 
--- A direction needs this many factors both people answered to show a %.
+-- A pair needs this many known factors (both directions together) to show a %.
 create or replace function private.mate_min_answered()
 returns integer
 language sql
@@ -127,6 +132,7 @@ declare
   la public.role_tenant_lifestyle; lb public.role_tenant_lifestyle;
   ia public.account_identity; ib public.account_identity;
   wa public.role_tenant_flatmate_wants;
+  ra public.roommate_profiles; rb public.roommate_profiles;
   rk text[]; mu text[];
   age_b int; pets_b text;
   move_a date; move_b date; today date := private.today_ist();
@@ -144,6 +150,59 @@ begin
   select * into ia from public.account_identity where user_id = a;
   select * into ib from public.account_identity where user_id = b;
   select * into wa from public.role_tenant_flatmate_wants where user_id = a;
+  select * into ra from public.roommate_profiles where user_id = a;
+  select * into rb from public.roommate_profiles where user_id = b;
+  -- Older flatmates have only a roommate_profiles row (the flatmate list
+  -- shows them too). Their answers there fill what the new tables lack,
+  -- and only values the new tables accept are used.
+  if ta.user_id is null and ra.user_id is not null then
+    ta.user_id := a; ta.search_city := nullif(btrim(ra.city), '');
+    ta.preferred_localities := ra.localities; ta.budget_min_inr := ra.budget_min_inr;
+    ta.budget_max_inr := ra.budget_max_inr; ta.move_in_date := ra.move_in_date;
+  end if;
+  if tb.user_id is null and rb.user_id is not null then
+    tb.user_id := b; tb.search_city := nullif(btrim(rb.city), '');
+    tb.preferred_localities := rb.localities; tb.budget_min_inr := rb.budget_min_inr;
+    tb.budget_max_inr := rb.budget_max_inr; tb.move_in_date := rb.move_in_date;
+    tb.pets := case rb.pets when 'has' then 'other' when 'none' then 'none' end;
+  end if;
+  if la.user_id is null and ra.user_id is not null then
+    la.user_id := ra.user_id;
+    la.food := case when ra.food in ('veg','eggetarian','non_veg') then ra.food end;
+    la.smoking := case ra.smoking when 'never' then 'no' when 'sometimes' then 'occasional'
+                                  when 'regularly' then 'yes' end;
+    la.sleep_schedule := case ra.sleep when 'early' then 'early_riser' when 'night' then 'night_owl'
+                                       when 'flexible' then 'flexible' end;
+    la.cleanliness := case when ra.cleanliness between 1 and 5 then ra.cleanliness end;
+    la.guests := case ra.guests when 'rare' then 'rarely' when 'sometimes' then 'occasionally'
+                                when 'often' then 'frequently' end;
+    la.work_from_home := case ra.wfh when 'office' then 'never' when 'hybrid' then 'hybrid'
+                                     when 'home' then 'always' end;
+    -- roommate_profiles.social is the quiet / balanced / social home question
+    la.noise_level := case when ra.social in ('quiet','balanced','social') then ra.social end;
+  end if;
+  if lb.user_id is null and rb.user_id is not null then
+    lb.user_id := rb.user_id;
+    lb.food := case when rb.food in ('veg','eggetarian','non_veg') then rb.food end;
+    lb.smoking := case rb.smoking when 'never' then 'no' when 'sometimes' then 'occasional'
+                                  when 'regularly' then 'yes' end;
+    lb.sleep_schedule := case rb.sleep when 'early' then 'early_riser' when 'night' then 'night_owl'
+                                       when 'flexible' then 'flexible' end;
+    lb.cleanliness := case when rb.cleanliness between 1 and 5 then rb.cleanliness end;
+    lb.guests := case rb.guests when 'rare' then 'rarely' when 'sometimes' then 'occasionally'
+                                when 'often' then 'frequently' end;
+    lb.work_from_home := case rb.wfh when 'office' then 'never' when 'hybrid' then 'hybrid'
+                                     when 'home' then 'always' end;
+    -- roommate_profiles.social is the quiet / balanced / social home question
+    lb.noise_level := case when rb.social in ('quiet','balanced','social') then rb.social end;
+  end if;
+  if ia.gender is null and ra.gender in ('woman','man') then ia.gender := ra.gender; end if;
+  if ib.gender is null and rb.gender in ('woman','man') then ib.gender := rb.gender; end if;
+  if cardinality(coalesce(ia.languages, '{}')) = 0 and ra.user_id is not null then ia.languages := ra.languages; end if;
+  if cardinality(coalesce(ib.languages, '{}')) = 0 and rb.user_id is not null then ib.languages := rb.languages; end if;
+  if wa.user_id is null and ra.gender_preference in ('women','men','same') then
+    wa.gender := ra.gender_preference;
+  end if;
   select coalesce(m.ranked, '{}'), coalesce(m.must_have, '{}') into rk, mu
     from public.match_preferences m where m.user_id = a and m.side = 'flatmate';
   rk := coalesce(rk, array['budget','location','move_in','flatmate_gender','food',
@@ -178,7 +237,8 @@ begin
   end if;
 
   age_b := case when ib.date_of_birth is not null
-                then extract(year from age(today, ib.date_of_birth))::int end;
+                then extract(year from age(today, ib.date_of_birth))::int
+                else rb.age::int end;
   pets_b := case when tb.pets in ('dog','cat','other') then 'has'
                  when tb.pets = 'none' then 'none' end;
   -- A move-in date already passed means "now".
@@ -296,11 +356,7 @@ begin
            from jsonb_array_elements(fx) e);
   res := private.fit_result(fx);
   answered := (select count(*)::int from jsonb_array_elements(fx) e where e->>'credit' is not null);
-  -- Too little to go on: no %. A clear must-have miss is still shown.
-  if answered < private.mate_min_answered()
-     and not coalesce((res->>'misses_must')::boolean, false) then
-    res := res || jsonb_build_object('score', null, 'band', 'unknown', 'estimated', true);
-  end if;
+  -- The minimum-data rule is applied per pair in flatmate_fit.
   return res || jsonb_build_object('answered', answered);
 end;
 $f$;
@@ -321,17 +377,26 @@ declare
   city_me text; city_other text;
 begin
   if me is null then return; end if;
-  select private.city_key(coalesce(nullif(btrim(t.search_city), ''), nullif(btrim(ai.current_city), '')))
+  select private.city_key(coalesce(nullif(btrim(t.search_city), ''), nullif(btrim(ai.current_city), ''), nullif(btrim(rp.city), '')))
     into city_me
     from (select me as u) x
     left join public.role_tenant t on t.user_id = x.u
-    left join public.account_identity ai on ai.user_id = x.u;
+    left join public.account_identity ai on ai.user_id = x.u
+    left join public.roommate_profiles rp on rp.user_id = x.u;
   foreach other in array coalesce(p_user_ids, '{}') loop
     continue when other is null or other = me;
     -- only people who chose to be found as a flatmate, never a blocked pair
-    continue when not exists (select 1 from public.role_tenant t
-                               where t.user_id = other
-                                 and coalesce(t.discoverable_as_flatmate, t.open_to_flatmates, false));
+    -- (the same people the flatmate list shows: a role_tenant opt-in, or
+    -- an older roommate_profiles opt-in; a roommate_profiles opt-out wins)
+    continue when not (
+      exists (select 1 from public.role_tenant t
+               where t.user_id = other
+                 and coalesce(t.discoverable_as_flatmate, t.open_to_flatmates, false))
+      or exists (select 1 from public.roommate_profiles rp
+                  where rp.user_id = other and rp.discoverable is true and rp.open_to_flatmates is true));
+    continue when exists (select 1 from public.roommate_profiles rp
+                           where rp.user_id = other
+                             and (rp.discoverable is not true or rp.open_to_flatmates is not true));
     continue when exists (select 1 from public.blocks bl
                            where (bl.blocker_id = me and bl.blocked_user_id = other)
                               or (bl.blocker_id = other and bl.blocked_user_id = me));
@@ -339,6 +404,15 @@ begin
     theirs := private.mate_direction(other, me);
     s1 := (mine->>'score')::int;
     s2 := (theirs->>'score')::int;
+    -- Minimum data: the pair needs at least 3 factors known across both
+    -- directions. Fewer is "Not enough answers", unless a must-have is
+    -- clearly missed (a real answer, capped at 49).
+    if coalesce((mine->>'answered')::int, 0) + coalesce((theirs->>'answered')::int, 0)
+         < private.mate_min_answered()
+       and not coalesce((mine->>'misses_must')::boolean, false)
+       and not coalesce((theirs->>'misses_must')::boolean, false) then
+      s1 := null; s2 := null;
+    end if;
     -- Geometric mean: the same both ways, and one bad side pulls it down.
     m := case when s1 is null then s2 when s2 is null then s1
               else round(sqrt(s1::numeric * s2))::int end;
@@ -351,11 +425,12 @@ begin
     estimated   := coalesce((mine->>'estimated')::boolean, true)
                 or coalesce((theirs->>'estimated')::boolean, true)
                 or s1 is null or s2 is null;
-    select private.city_key(coalesce(nullif(btrim(t.search_city), ''), nullif(btrim(ai.current_city), '')))
+    select private.city_key(coalesce(nullif(btrim(t.search_city), ''), nullif(btrim(ai.current_city), ''), nullif(btrim(rp.city), '')))
       into city_other
       from (select other as u) x
       left join public.role_tenant t on t.user_id = x.u
-      left join public.account_identity ai on ai.user_id = x.u;
+      left join public.account_identity ai on ai.user_id = x.u
+      left join public.roommate_profiles rp on rp.user_id = x.u;
     -- Another city: nothing comparable, 0% (13 Dec rule). Unknown city:
     -- the factors decide.
     if city_me is not null and city_other is not null and city_me <> city_other then
