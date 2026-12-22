@@ -4,12 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
-import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/homi_house/homi_house_models.dart';
 import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
+import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// "Rohan invited you to Kothrud flat": one card per waiting Homi House
@@ -115,86 +114,132 @@ class _HomiInvitesCardState extends ConsumerState<HomiInvitesCard> {
           for (final invite in invites)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: DecoratedBox(
-                key: Key('homi-invite-${invite.id}'),
-                decoration: kitCardDecoration(),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          PersonPhoto(
-                            name: invite.fromName,
-                            photoRef: invite.fromAvatarPath,
-                            diameter: 44,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: invite.fromName,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const TextSpan(
-                                    text: ' invited you to live at ',
-                                  ),
-                                  TextSpan(
-                                    text: invite.house.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  if (invite.room != null)
-                                    TextSpan(text: ', ${invite.room}'),
-                                ],
-                              ),
-                              style: const TextStyle(
-                                color: HomiziColors.ink,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                        ],
+              child: _invite(invite),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _HomiInvitesCardState {
+  /// `.inv`: who asked, the house, an arrow to see it, then the answer.
+  Widget _invite(HomiIncomingInvite invite) {
+    final h = invite.house;
+    final open = h.bedsOpen;
+    final line = [
+      [h.layoutLabel, ?h.locality].join(' in '),
+      if (open > 0) '$open bed${open == 1 ? '' : 's'} open',
+    ].join(' · ');
+    return Container(
+      key: Key('homi-invite-${invite.id}'),
+      padding: const EdgeInsets.fromLTRB(8, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEFE8E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const HzArt('who_friends', size: 60),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'NEW INVITE',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.05,
+                        color: Color(0xFFB3330F),
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          TextButton(
-                            key: Key('homi-invite-see-${invite.id}'),
-                            onPressed: () => _see(invite),
-                            child: const Text('See house'),
-                          ),
-                          const Spacer(),
-                          OutlinedButton(
-                            key: Key('homi-invite-decline-${invite.id}'),
-                            onPressed: _busy != null
-                                ? null
-                                : () => unawaited(_answer(invite, false)),
-                            child: const Text('Decline'),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            key: Key('homi-invite-accept-${invite.id}'),
-                            onPressed: _busy != null
-                                ? null
-                                : () => unawaited(_answer(invite, true)),
-                            child: Text(
-                              _busy == invite.id ? 'Joining…' : 'Accept',
-                            ),
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${invite.fromName} invited you to ${h.name}'
+                      '${invite.room == null ? '' : ', ${invite.room}'}',
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 14,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.ink,
                       ),
-                    ],
+                    ),
+                    Text(
+                      line,
+                      style: const TextStyle(fontSize: 12, color: Hz.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Semantics(
+                button: true,
+                label: 'See house',
+                child: GestureDetector(
+                  key: Key('homi-invite-see-${invite.id}'),
+                  onTap: () => _see(invite),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFF1EB),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: Hz.accent,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const SizedBox(width: 6),
+              Expanded(
+                child: OutlinedButton(
+                  key: Key('homi-invite-decline-${invite.id}'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Hz.ink,
+                    side: const BorderSide(color: Color(0xFFE2D6CC), width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: _busy != null
+                      ? null
+                      : () => unawaited(_answer(invite, false)),
+                  child: const Text('Decline'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  key: Key('homi-invite-accept-${invite.id}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Hz.accent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: _busy != null
+                      ? null
+                      : () => unawaited(_answer(invite, true)),
+                  child: Text(_busy == invite.id ? 'Joining…' : 'Accept'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
