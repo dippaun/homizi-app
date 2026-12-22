@@ -256,6 +256,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                             _myHead(facts),
                             for (final child in <Widget>[
                               _myStats(facts),
+                              _whoAsked(),
+                              _howYouLive(facts),
                               _strength(facts),
                               _myMenu(facts),
                               // Only seekers show up in people decks.
@@ -1178,6 +1180,212 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           ),
         );
       },
+    );
+  }
+
+  /// "Who asked about you", as the canvas: your real request and view
+  /// counts, opening the list of who asked. Hidden until the counts load.
+  Widget _whoAsked() {
+    return FutureBuilder<ProfileActivity>(
+      future: _activityFuture(),
+      builder: (context, snapshot) {
+        final a = snapshot.data;
+        if (a == null) {
+          return const SizedBox.shrink();
+        }
+        final line = [
+          if (a.viewedAvailable)
+            '${a.viewedCount} ${a.viewedCount == 1 ? 'view' : 'views'}',
+          a.requestCount == 0
+              ? 'No requests yet'
+              : '${a.requestCount} ${a.requestCount == 1 ? 'request' : 'requests'}',
+        ].join(' · ');
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('profile-who-asked'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => context.push(RoutePaths.profileInquiries),
+              child: Ink(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFF3E4D9)),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFF3EA), Colors.white],
+                    stops: [0, 0.7],
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const HzArt('visit_common', size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            homiziText(context, 'Who asked about you'),
+                            style: Hz.display.copyWith(fontSize: 14.5),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF1E9E55),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  homiziText(context, line),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Hz.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (a.requestCount > 0)
+                      Container(
+                        key: const Key('profile-who-asked-count'),
+                        constraints: const BoxConstraints(minWidth: 24),
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Hz.accent,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${a.requestCount}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    else
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Hz.muted,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// "How you live", as the canvas: your saved habits as pictures with a
+  /// short answer under each. Only habits that have a picture show here.
+  Widget _howYouLive(_ProfileFacts facts) {
+    final rows = [
+      for (final (label, value) in facts.habitRows)
+        if (choicePhotoAsset(value, group: label) case final asset?)
+          (value, asset),
+    ];
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      key: const Key('profile-how-you-live'),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: Hz.card(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    homiziText(context, 'How you live'),
+                    style: Hz.display.copyWith(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  key: const Key('profile-how-you-live-edit'),
+                  onTap: () => setState(() => _edit = true),
+                  child: Text(
+                    homiziText(context, 'Edit'),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (value, asset) in rows)
+                    SizedBox(
+                      width: 62,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Center(
+                              child: Image.asset(
+                                asset,
+                                width: 38,
+                                height: 36,
+                                fit: BoxFit.contain,
+                                excludeFromSemantics: true,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: Hz.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
