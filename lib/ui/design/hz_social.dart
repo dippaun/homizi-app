@@ -405,7 +405,6 @@ class HzEmptyLine extends StatelessWidget {
     );
   }
 }
-<<<<<<< HEAD
 
 /// `.chip`: a 36px pill, ink when chosen.
 class HzChip extends StatelessWidget {
@@ -807,5 +806,3 @@ class HzFitPill extends StatelessWidget {
     );
   }
 }
-=======
->>>>>>> origin/main
