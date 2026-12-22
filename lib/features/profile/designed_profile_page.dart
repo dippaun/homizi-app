@@ -257,33 +257,31 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                           children: [
                             // Your own hero runs edge to edge, as the canvas.
                             if (!widget.visitor) _myHead(facts),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
+                            for (final child in <Widget>[
+                              if (widget.visitor)
+                                _head(facts)
+                              else ...[
+                                _myStats(facts),
+                                _strength(facts),
+                                _myMenu(facts),
+                              ],
+                              // Only seekers show up in people decks.
+                              if (!widget.visitor &&
+                                  (facts.role.wire == 'tenant' ||
+                                      facts.role.wire.isEmpty))
+                                const ProfileQualityCard(),
+                              if (!widget.visitor) _tabs(),
+                              if (!widget.visitor && _edit)
+                                ..._editBody(facts)
+                              else
+                                ..._viewBody(facts),
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: child,
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (widget.visitor)
-                                    _head(facts)
-                                  else ...[
-                                    _myStats(facts),
-                                    _strength(facts),
-                                    _myMenu(facts),
-                                  ],
-                                  // Only seekers show up in people decks.
-                                  if (!widget.visitor &&
-                                      (facts.role.wire == 'tenant' ||
-                                          facts.role.wire.isEmpty))
-                                    const ProfileQualityCard(),
-                                  if (!widget.visitor) _tabs(),
-                                  if (!widget.visitor && _edit)
-                                    ..._editBody(facts)
-                                  else
-                                    ..._viewBody(facts),
-                                ],
-                              ),
-                            ),
                           ],
                         ),
                       ),
