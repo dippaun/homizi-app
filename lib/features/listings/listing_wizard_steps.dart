@@ -690,7 +690,7 @@ class _NearbyRowState extends State<_NearbyRow> {
                 ),
                 alignment: Alignment.center,
                 child: NearbyArt.kinds.contains(place.kind)
-                    ? NearbyArt(kind: place.kind, size: 40)
+                    ? NearbyArt(kind: place.kind)
                     : Icon(nearbyKindIcon(place.kind), color: color, size: 22),
               ),
               const SizedBox(width: 12),

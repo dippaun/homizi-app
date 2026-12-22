@@ -1197,7 +1197,7 @@ class _ListingNearbyMiniState extends ConsumerState<ListingNearbyMini> {
                               child: HzPlaceTile(
                                 key: Key('listing-place-${row.kind}'),
                                 art: NearbyArt.kinds.contains(row.kind)
-                                    ? NearbyArt(kind: row.kind, size: 40)
+                                    ? NearbyArt(kind: row.kind)
                                     : Icon(
                                         _nearbyIcon(row.kind),
                                         size: 26,

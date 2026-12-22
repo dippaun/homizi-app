@@ -285,7 +285,7 @@ class HzMoneyField extends StatelessWidget {
                 style: Hz.display.copyWith(fontSize: 19, color: Hz.muted),
               ),
             ),
-            prefixIconConstraints: const BoxConstraints(minWidth: 0),
+            prefixIconConstraints: const BoxConstraints(),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
