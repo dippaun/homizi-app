@@ -15,9 +15,17 @@ import 'package:homizi/ui/kit/homizi_page_dots.dart';
 /// round the card to the score, then up to four things it was matched on
 /// fill their rings. A "Not a fit" line names the first miss.
 class WhyItFitsCard extends ConsumerWidget {
-  const WhyItFitsCard({required this.listingId, super.key});
+  const WhyItFitsCard({
+    required this.listingId,
+    this.commuteMinutes,
+    super.key,
+  });
 
   final String listingId;
+
+  /// The drive the "Commute to your office" card measured. When set, the
+  /// commute tile shows this same number, so the page never says two times.
+  final int? commuteMinutes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,7 +127,11 @@ class WhyItFitsCard extends ConsumerWidget {
                       childAspectRatio: 2.15,
                       children: [
                         for (var i = 0; i < shown.length; i++)
-                          _FactorTile(factor: shown[i], order: i),
+                          _FactorTile(
+                            factor: shown[i],
+                            order: i,
+                            commuteMinutes: commuteMinutes,
+                          ),
                       ],
                     ),
                   ],
@@ -138,10 +150,17 @@ class WhyItFitsCard extends ConsumerWidget {
 }
 
 class _FactorTile extends StatelessWidget {
-  const _FactorTile({required this.factor, required this.order});
+  const _FactorTile({
+    required this.factor,
+    required this.order,
+    this.commuteMinutes,
+  });
 
   final FitFactor factor;
   final int order;
+  final int? commuteMinutes;
+
+  String get _theirs => fitTileValue(factor, commuteMinutes: commuteMinutes);
 
   double get _value {
     final credit = factor.credit;
@@ -168,7 +187,21 @@ class _FactorTile extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (context, value, _) => CustomPaint(
               painter: _RingPainter(value),
-              child: const SizedBox.square(dimension: 42),
+              child: SizedBox.square(
+                dimension: 42,
+                child: Center(
+                  child: Text(
+                    '${(_value * 100).round()}%',
+                    key: Key('why-it-fits-ring-${factor.key}'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: HomiziColors.ink,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -177,19 +210,31 @@ class _FactorTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  homiziText(context, factor.label),
-                  maxLines: 1,
+                Row(
+                  children: [
+                    Icon(
+                      factorIcon(factor.key),
+                      size: 13,
+                      color: HomiziColors.brandRedOrange,
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        homiziText(context, factor.label),
+                        maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: HomiziColors.ink,
-                  ),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: HomiziColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                if (factor.theirs.trim().isNotEmpty)
+                if (_theirs.trim().isNotEmpty)
                   Text(
-                    homiziText(context, factor.theirs),
+                    homiziText(context, _theirs),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -274,4 +319,14 @@ class _NotAFit extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The line under a "Why it fits you" tile. The commute tile uses the
+/// minutes the office commute card measured, when it has them, so both
+/// cards on the page show one commute.
+String fitTileValue(FitFactor factor, {int? commuteMinutes}) {
+  if (factor.key == 'commute' && commuteMinutes != null && commuteMinutes > 0) {
+    return '$commuteMinutes min';
+  }
+  return factor.theirs;
 }
