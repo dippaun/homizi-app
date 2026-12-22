@@ -115,10 +115,7 @@ class HzHeadline extends StatelessWidget {
           TextSpan(text: lead.isEmpty ? '' : '$lead '),
           TextSpan(
             text: homiziText(context, italic),
-            style: Hz.serif.copyWith(
-              fontSize: size * 1.04,
-              color: italicColor,
-            ),
+            style: Hz.serif.copyWith(fontSize: size * 1.04, color: italicColor),
           ),
           if (tail.isNotEmpty) TextSpan(text: tail),
         ],

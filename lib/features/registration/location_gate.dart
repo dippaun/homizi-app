@@ -306,9 +306,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
               ),
             ),
           ),
-          const Positioned.fill(
-            child: ColoredBox(color: Color(0x14172033)),
-          ),
+          const Positioned.fill(child: ColoredBox(color: Color(0x14172033))),
           SafeArea(
             bottom: false,
             child: Padding(
