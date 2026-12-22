@@ -105,7 +105,7 @@ Future<void> _pumpHome(
   }
 }
 
-/// The old hub header: a dark box with "Hi, <name>" and three stat tiles.
+/// The old hub header: a dark box with "Hi, name" and three stat tiles.
 void _expectNoOldHeader() {
   expect(find.byKey(const Key('home-host-header')), findsNothing);
   expect(find.byKey(const Key('home-host-role')), findsNothing);
