@@ -222,7 +222,9 @@ void _priorityQuestionTests() {
       findsOneWidget,
     );
     expect(find.text('Do you want a match % on every card?'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('registration-priorities-yes')));
+    await tester.ensureVisible(
+      find.byKey(const Key('registration-priorities-yes')),
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('registration-priorities-yes')));
     await tester.pump();
