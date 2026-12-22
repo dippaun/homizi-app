@@ -60,8 +60,13 @@ void main() {
   ) async {
     await _pump(tester);
     expect(find.byKey(const Key('requirement-setup-intro')), findsOneWidget);
+    // One page: the brief and its actions show together, with no steps.
+    expect(find.byKey(const Key('requirement-page')), findsOneWidget);
+    expect(find.byKey(const Key('requirement-publish')), findsOneWidget);
+    expect(find.byKey(const Key('requirement-continue')), findsNothing);
     // Preferences, how you live, and the contact question: no work or about.
-    expect(find.text('Step 1 of 10'), findsOneWidget);
+    expect(find.byKey(const Key('requirement-work')), findsNothing);
+    expect(find.byKey(const Key('requirement-about')), findsNothing);
 
     await tester.tap(find.byKey(const Key('requirement-setup-skip')));
     await tester.pumpAndSettle();
