@@ -1281,10 +1281,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         ),
                       )
                     else
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Hz.muted,
-                      ),
+                      const Icon(Icons.chevron_right_rounded, color: Hz.muted),
                   ],
                 ),
               ),
