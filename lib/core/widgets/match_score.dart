@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/matching/match_bands.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 
 /// Green at 70% or more, amber from 40% to 69%, red below 40%.
 ({Color background, Color foreground, Color bar}) matchTone(int percent) {
@@ -158,8 +157,9 @@ IconData iconForMatchLabel(String label) {
   return Icons.auto_awesome_outlined;
 }
 
-/// Match percent drawn as a ring that sweeps in, then rests.
-class AnimatedMatchRing extends StatefulWidget {
+/// Match percent drawn as a borderless circle that fills with moving water,
+/// coloured by the score (see [HomiziWaterScore]).
+class AnimatedMatchRing extends StatelessWidget {
   const AnimatedMatchRing({
     required this.percent,
     this.size = 72,
@@ -176,107 +176,13 @@ class AnimatedMatchRing extends StatefulWidget {
   final String? label;
 
   @override
-  State<AnimatedMatchRing> createState() => _AnimatedMatchRingState();
-}
-
-class _AnimatedMatchRingState extends State<AnimatedMatchRing>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _sweep;
-
-  @override
-  void initState() {
-    super.initState();
-    _sweep = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _sweep.forward();
-  }
-
-  @override
-  void didUpdateWidget(AnimatedMatchRing oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.percent != widget.percent) {
-      _sweep.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _sweep.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final tone = matchTone(widget.percent ?? 0);
-    return AnimatedBuilder(
-      animation: _sweep,
-      builder: (context, _) {
-        final t = reduce ? 1.0 : Curves.easeOutCubic.transform(_sweep.value);
-        final value = widget.percent;
-        final shown = value == null ? null : (value * t).round();
-        return SizedBox(
-          width: widget.size,
-          height: widget.size,
-          child: CustomPaint(
-            painter: _MatchRingPainter(
-              fraction: value == null ? 0 : (value.clamp(0, 100) / 100) * t,
-              color: value == null ? HomiziColors.muted : tone.bar,
-            ),
-            child: Center(
-              child: Text(
-                widget.label ?? (shown == null ? '—' : '$shown%'),
-                key: widget.labelKey,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontFamily: 'PlusJakartaSans',
-                  color: value == null ? HomiziColors.muted : tone.bar,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+    return HomiziWaterScore(
+      percent: percent,
+      size: size,
+      label: label,
+      labelKey: labelKey,
     );
-  }
-}
-
-class _MatchRingPainter extends CustomPainter {
-  _MatchRingPainter({required this.fraction, required this.color});
-
-  final double fraction;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.1;
-    final rect = (Offset.zero & size).deflate(stroke);
-    final track = Paint()
-      ..color = HomiziColors.line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, 0, math.pi * 2, false, track);
-    if (fraction <= 0) {
-      return;
-    }
-    final paint = Paint()
-      ..shader = SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: math.pi * 1.5,
-        colors: [color.withValues(alpha: 0.45), color],
-      ).createShader(rect)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * fraction, false, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MatchRingPainter oldDelegate) {
-    return oldDelegate.fraction != fraction || oldDelegate.color != color;
   }
 }
 

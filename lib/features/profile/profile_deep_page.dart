@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_view_role.dart';
@@ -550,17 +551,7 @@ class ProfileDeepPage extends StatelessWidget {
       key: const Key('profile-role-completion'),
       child: Row(
         children: [
-          SizedBox(
-            width: 64,
-            height: 64,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                HandoffRing(progress: value / 100, size: 64),
-                Text('$value%', style: handoffTitle.copyWith(fontSize: 16)),
-              ],
-            ),
-          ),
+          HomiziWaterScore(percent: value, size: 64),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
