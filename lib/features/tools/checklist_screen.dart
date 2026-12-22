@@ -11,6 +11,8 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/tools/domain/tool_records.dart';
 import 'package:homizi/features/tools/tools_gateway.dart';
 import 'package:homizi/features/tools/tools_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -209,22 +211,79 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
               )
               .length;
     final total = open?.items.length ?? 0;
-    return HandoffScaffold(
-      bar: HandoffBar(
-        title: homiziText(context, 'Move-in checklist'),
-        leading: const HomiziBackButton(),
-        trailing: total == 0
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  '$done of $total',
-                  style: handoffLabel.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-      ),
+    return HzPage(
+      plain: 'Move-in',
+      italic: 'checklist',
+      onBack: () => HomiziBackButton.leave(context),
       body: HandoffPage(
         children: [
+          if (total > 0)
+            Container(
+              key: const Key('checklist-progress'),
+              padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: const Color(0xFFF5DDD0)),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFF1EB), Color(0xFFFFF8F4)],
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, 'DAY ONE'),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            color: Hz.accent,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '$done',
+                                style: Hz.display.copyWith(fontSize: 22),
+                              ),
+                              TextSpan(
+                                text:
+                                    ' ${homiziText(context, 'of')} $total ${homiziText(context, 'done')}',
+                              ),
+                            ],
+                          ),
+                          style: Hz.display.copyWith(fontSize: 16),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            for (var i = 0; i < total.clamp(0, 12); i++)
+                              Expanded(
+                                child: Container(
+                                  height: 6,
+                                  margin: const EdgeInsets.only(right: 4),
+                                  decoration: BoxDecoration(
+                                    color: i < done * 12 / total.clamp(12, 999)
+                                        ? Hz.orange
+                                        : const Color(0xFFF0E6DE),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const HzArt('step_rules', size: 70),
+                ],
+              ),
+            ),
           Text(
             homiziText(
               context,

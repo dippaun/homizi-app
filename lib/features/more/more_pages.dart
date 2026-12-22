@@ -13,6 +13,9 @@ import 'package:homizi/features/more/more_requests.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 class ServiceInfoScreen extends ConsumerStatefulWidget {
@@ -210,77 +213,244 @@ class _Confirm extends StatelessWidget {
   }
 }
 
-class MyServicesScreen extends ConsumerWidget {
+class MyServicesScreen extends ConsumerStatefulWidget {
   const MyServicesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyServicesScreen> createState() => _MyServicesScreenState();
+}
+
+class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
+  var _filter = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final local = ref.watch(moreRequestProvider);
     final remote = ref.watch(_myLeadsProvider);
-    return Scaffold(
-      key: const Key('my-services-screen'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'My Services')),
-      ),
-      body: remote.when(
-        loading: () => const LoadingState(message: 'Loading your requests…'),
-        error: (error, stack) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            SizedBox(
-              height: 280,
-              child: ErrorState(
-                title: 'Could not load partner requests',
-                message:
-                    'Requests saved on this device are still listed below.',
-                onRetry: () => ref.invalidate(_myLeadsProvider),
+    final leads = remote.asData?.value ?? const <ServiceLead>[];
+    final empty =
+        !remote.isLoading && !remote.hasError && leads.isEmpty && local.isEmpty;
+    return HzPage(
+      scaffoldKey: const Key('my-services-screen'),
+      plain: 'My',
+      italic: 'services',
+      subtitle: empty ? '' : 'Requests you have sent',
+      onBack: () => HomiziBackButton.leave(context),
+      body: remote.isLoading
+          ? const LoadingState(message: 'Loading your requests…')
+          : empty
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+              child: HzEmptyPage(
+                art: 'am_maid',
+                badge: 'Requests show here',
+                title: 'No service requests',
+                italic: 'yet',
+                body:
+                    'Painting, cleaning, and the other services you ask for show up here.',
+                steps: const [
+                  ('am_maid', 'Pick a service', 'Cleaning, repairs'),
+                  ('visit_common', 'Pick a time', 'That suits you'),
+                  ('scene_verified', 'Get it done', 'Verified partners'),
+                ],
+                cta: 'Book a service',
+                onCta: () => context.push(RoutePaths.services),
+              ),
+            )
+          : _list(local, leads, failed: remote.hasError),
+    );
+  }
+
+  Widget _list(
+    List<MoreRequest> local,
+    List<ServiceLead> leads, {
+    required bool failed,
+  }) {
+    final active = leads.where((l) => l.status != 'closed').length;
+    final done = leads.length - active;
+    final shown = [
+      for (final lead in leads)
+        if (_filter == 0 ||
+            (_filter == 1 && lead.status != 'closed') ||
+            (_filter == 2 && lead.status == 'closed'))
+          lead,
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+      children: [
+        if (failed) ...[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Hz.dangerWash,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      homiziText(
+                        context,
+                        'Could not load partner requests. Requests saved on this device are still listed below.',
+                      ),
+                      style: const TextStyle(fontSize: 13, color: Hz.ink),
+                    ),
+                  ),
+                  TextButton(
+                    key: const Key('retry-button'),
+                    onPressed: () => ref.invalidate(_myLeadsProvider),
+                    child: Text(
+                      homiziText(context, 'Retry'),
+                      style: const TextStyle(
+                        color: Hz.danger,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            for (final row in local)
-              ListTile(
-                key: Key('my-service-${row.id}'),
-                title: Text(homiziText(context, moreRequestLabel(row.kind))),
-                subtitle: Text('${row.locality}, ${row.city}'),
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (leads.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFF5DDD0)),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF1EB), Color(0xFFFFF8F4)],
               ),
-            if (local.isEmpty)
-              const EmptyState(
-                title: 'No on-device requests',
-                message: 'Nothing saved on this device yet.',
-              ),
-          ],
-        ),
-        data: (leads) {
-          if (leads.isEmpty && local.isEmpty) {
-            return EmptyState(
-              title: 'No requests yet',
-              message:
-                  'Painting, cleaning, and the other services you ask for show up here.',
-              actionLabel: 'Browse services',
-              onAction: () => context.go(RoutePaths.more),
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              for (final row in local)
-                ListTile(
-                  key: Key('my-service-${row.id}'),
-                  title: Text(homiziText(context, moreRequestLabel(row.kind))),
-                  subtitle: Text('${row.locality}, ${row.city}'),
-                ),
-              for (final lead in leads)
-                ListTile(
-                  title: Text(homiziText(context, lead.kind.label)),
-                  subtitle: Text(
-                    '${lead.fromLocality}, ${lead.city} · ${lead.statusLabel}',
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'LIVE STATUS'),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.9,
+                          color: Hz.accent,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          _Count(value: active, label: 'Active'),
+                          const SizedBox(width: 22),
+                          _Count(value: done, label: 'Done'),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
+                const HzArt('scene_verified', size: 80),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          HzSegments(
+            labels: const ['All', 'Active', 'Done'],
+            counts: [leads.length, active, done],
+            selected: _filter,
+            onSelected: (index) => setState(() => _filter = index),
+            keyPrefix: 'my-services-filter',
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (shown.isNotEmpty || local.isNotEmpty)
+          HzCardList(
+            children: [
+              for (final lead in shown)
+                HzRow(
+                  art: _serviceArt(lead.kind),
+                  title: lead.kind.label,
+                  subtitle: [
+                    if (lead.toLocality != null &&
+                        lead.toLocality!.trim().isNotEmpty)
+                      '${lead.fromLocality} → ${lead.toLocality}'
+                    else
+                      lead.fromLocality,
+                    lead.city,
+                  ].join(', '),
+                  trailing: _StatusPill(
+                    label: lead.statusLabel,
+                    done: lead.status == 'closed',
+                  ),
+                ),
+              if (_filter == 0)
+                for (final row in local)
+                  HzRow(
+                    rowKey: Key('my-service-${row.id}'),
+                    art: 'am_maid',
+                    title: moreRequestLabel(row.kind),
+                    subtitle: '${row.locality}, ${row.city}',
+                  ),
             ],
-          );
-        },
+          ),
+      ],
+    );
+  }
+}
+
+String _serviceArt(ServiceKind kind) => switch (kind) {
+  ServiceKind.packersMovers => 'bhk_2',
+  ServiceKind.cleaning => 'am_maid',
+  ServiceKind.painting => 'home_master_room',
+  ServiceKind.acRepair => 'am_ac',
+  ServiceKind.plumbing => 'am_geyser',
+  ServiceKind.electrician => 'am_power',
+  ServiceKind.carpentry => 'am_biometric',
+};
+
+class _Count extends StatelessWidget {
+  const _Count({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$value', style: Hz.display.copyWith(fontSize: 24)),
+        Text(
+          homiziText(context, label),
+          style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.done});
+
+  final String label;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: done ? const Color(0xFFF1ECE8) : const Color(0xFFE6F4EA),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        homiziText(context, label),
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: done ? Hz.muted : const Color(0xFF14632F),
+        ),
       ),
     );
   }

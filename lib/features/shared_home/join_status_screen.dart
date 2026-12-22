@@ -9,13 +9,13 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Rent split prefilled with the housemates and the home.
@@ -104,36 +104,66 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           _back();
         }
       },
-      child: HandoffScaffold(
-        scaffoldKey: const Key('join-status-screen'),
-        bar: HandoffBar(
-          title: homiziText(context, title),
-          leading: HomiziBackButton(onPressed: _back),
-        ),
-        body: request == null
-            ? EmptyState(
-                title: 'Request not found',
-                message: 'It may have been sent from another device.',
-                actionLabel: 'See shared homes',
-                onAction: () =>
-                    context.pushReplacement(SharedHomePaths.results()),
-              )
-            : ListView(
-                key: const Key('join-status-list'),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-                children: switch (request.status) {
-                  JoinStatus.pending => _sent(request, home),
-                  JoinStatus.accepted =>
-                    _showHome
-                        ? _yourHome(request, home)
-                        : _accepted(request, home),
-                  JoinStatus.movedIn => _movedIn(request, home),
-                  JoinStatus.declined ||
-                  JoinStatus.withdrawn => _closed(request),
-                },
+      child: Scaffold(
+        key: const Key('join-status-screen'),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HzTitleBar(
+                plain: _head(title).$1,
+                italic: _head(title).$2,
+                subtitle: home == null ? '' : home.place,
+                onBack: _back,
               ),
+              Expanded(
+                child: request == null
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        child: HzEmptyPage(
+                          art: 'glass_room',
+                          badge: 'Rooms in your city',
+                          title: 'Request not',
+                          italic: 'found',
+                          body: 'It may have been sent from another device.',
+                          steps: const [],
+                          cta: 'See shared homes',
+                          onCta: () => context.pushReplacement(
+                            SharedHomePaths.results(),
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        key: const Key('join-status-list'),
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+                        children: switch (request.status) {
+                          JoinStatus.pending => _sent(request, home),
+                          JoinStatus.accepted =>
+                            _showHome
+                                ? _yourHome(request, home)
+                                : _accepted(request, home),
+                          JoinStatus.movedIn => _movedIn(request, home),
+                          JoinStatus.declined ||
+                          JoinStatus.withdrawn => _closed(request),
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  /// "Your request" → ("Your", "request"): the last word goes italic.
+  (String, String) _head(String title) {
+    final cut = title.lastIndexOf(' ');
+    if (cut < 0) {
+      return ('', title);
+    }
+    return (title.substring(0, cut), title.substring(cut + 1));
   }
 
   Widget _noteText() => _note == null
