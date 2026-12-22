@@ -1101,12 +1101,15 @@ final searchDeckHomesProvider = Provider<List<RankedHome>>((ref) {
   if (rows.isEmpty) {
     return byFit;
   }
-  return applyDeckOrder(byFit, (home) => home.listing.id, {
-    for (final row in rows.values) row.id: row.rankKey,
-  }, hidden: {
-    for (final row in rows.values)
-      if (!row.visible) row.id,
-  });
+  return applyDeckOrder(
+    byFit,
+    (home) => home.listing.id,
+    {for (final row in rows.values) row.id: row.rankKey},
+    hidden: {
+      for (final row in rows.values)
+        if (!row.visible) row.id,
+    },
+  );
 });
 
 class _SearchMatchesScreenState extends ConsumerState<SearchMatchesScreen> {
