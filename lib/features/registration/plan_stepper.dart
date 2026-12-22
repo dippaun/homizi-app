@@ -2266,10 +2266,57 @@ class _PlanStepperState extends State<PlanStepper> {
     return located.isEmpty ? '' : catalogCityName(located);
   }
 
+  /// The person's own name, lower case, in every form this sign-up knows.
+  /// An area list never takes it as a place (a browser autofill or a typed
+  /// name left in the search box used to add "Fresh Flatmate" as an area).
+  Set<String> _ownNames() {
+    final names = <String>{};
+    void add(Object? raw) {
+      final text = '${raw ?? ''}'.trim().toLowerCase();
+      if (text.length >= 2) {
+        names.add(text);
+      }
+    }
+
+    final plan = _plan;
+    if (plan != null) {
+      for (final key in const ['public_name', 'full_name', 'display_name']) {
+        final field = plan.fieldByKey(key);
+        if (field != null) {
+          add(_shown(field));
+        }
+      }
+      final first = plan.fieldByKey('first_name');
+      final last = plan.fieldByKey('last_name');
+      if (first != null) {
+        add(_shown(first));
+        if (last != null) {
+          add('${_shown(first) ?? ''} ${_shown(last) ?? ''}');
+        }
+      }
+    }
+    try {
+      add(
+        ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(ownPublicNameProvider).asData?.value,
+      );
+    } on Object {
+      // No provider scope (a bare widget test).
+    }
+    return names;
+  }
+
   Widget _places(RegistrationField field) {
     final shown = _shown(field);
+    final own = field.input == 'locality_multi' ? _ownNames() : <String>{};
     final selected = shown is List
-        ? [for (final item in shown) item.toString()]
+        ? [
+            for (final item in shown)
+              if (!own.contains(item.toString().trim().toLowerCase()))
+                item.toString(),
+          ]
         : <String>[];
     final controller = _controller('${field.key}-query', '');
     final areas = field.input == 'locality_multi';
@@ -2378,7 +2425,7 @@ class _PlanStepperState extends State<PlanStepper> {
               final name = areas
                   ? pickedLocalityName(place, city)
                   : place.label;
-              if (name.isEmpty) {
+              if (name.isEmpty || own.contains(name.trim().toLowerCase())) {
                 controller.clear();
                 return;
               }

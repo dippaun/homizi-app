@@ -53,6 +53,16 @@ class _RegistrationFinishScreenState
   // role picker shows instead of resuming straight into the questions.
   var _backFromPlan = false;
 
+  /// Gives up on resuming straight into the questions when they never
+  /// opened, so a reload on a tab never leaves an endless spinner.
+  Timer? _resumeGuard;
+
+  @override
+  void dispose() {
+    _resumeGuard?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -105,7 +115,11 @@ class _RegistrationFinishScreenState
     final stored = rolesForGoals(_roles);
     final message = validateWizardRoles(stored);
     if (message != null) {
-      setState(() => _error = message);
+      setState(() {
+        _error = message;
+        // Show the role page instead of the resume spinner.
+        _backFromPlan = true;
+      });
       return;
     }
     setState(() {
@@ -209,6 +223,20 @@ class _RegistrationFinishScreenState
             return;
           }
           unawaited(_continueRoles());
+        });
+        // The questions open on top of this page. If they have not opened
+        // after a while (a bounced push or a failed save), show the role
+        // page instead of spinning forever.
+        _resumeGuard = Timer(const Duration(seconds: 6), () {
+          if (!mounted || _done || _backFromPlan) {
+            return;
+          }
+          if (ModalRoute.of(context)?.isCurrent ?? true) {
+            setState(() {
+              _busy = false;
+              _backFromPlan = true;
+            });
+          }
         });
       }
       return const Scaffold(

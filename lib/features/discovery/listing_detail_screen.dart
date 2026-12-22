@@ -581,7 +581,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (!ownListing) ...[
-                          WhyItFitsCard(listingId: listing.id),
+                          WhyItFitsCard(
+                            listingId: listing.id,
+                            commuteMinutes: _commuteMinutes,
+                          ),
                           const SizedBox(height: 14),
                         ],
                         const HzSectionTitle(title: 'Where it is'),
@@ -590,6 +593,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           listing: listing,
                           point: areaPoint,
                           onCommute: _onCommute,
+                          // Commute to your office is the tenant's own
+                          // fit; the owner of the home never sees it.
+                          showCommute: !ownListing,
                         ),
                         const SizedBox(height: 8),
                         Text(
