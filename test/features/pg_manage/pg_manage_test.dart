@@ -73,6 +73,9 @@ void main() {
   testWidgets('the owner adds a room and moves someone into a bed', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final gateway = LocalPgManageGateway();
     await tester.pumpWidget(
       ProviderScope(
