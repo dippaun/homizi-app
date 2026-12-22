@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/auth/login_skyline.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
 
 List<NavigationDestination> _dests() => const [
@@ -289,30 +288,10 @@ void main() {
     expect(item.bottom, closeTo(844, 0.5));
   });
 
-  testWidgets('paints the sign-in skyline under the tabs', (tester) async {
+  testWidgets('is the plain canvas bar, with no skyline art', (tester) async {
     await _pump(tester, selected: 0, onSelect: (_) {});
-    final skyline = find.byKey(const Key('nav-skyline'));
-    expect(skyline, findsOneWidget);
-    final opacity = tester.widget<Opacity>(skyline);
-    expect(opacity.opacity, lessThanOrEqualTo(0.45));
-    expect(opacity.opacity, greaterThan(0));
-    expect(
-      find.ancestor(of: skyline, matching: find.byType(IgnorePointer)),
-      findsWidgets,
-    );
-    final paint = tester.widget<CustomPaint>(
-      find.descendant(of: skyline, matching: find.byType(CustomPaint)),
-    );
-    expect(paint.painter, isA<CitySkylinePainter>());
-    expect((paint.painter! as CitySkylinePainter).reveal, 1);
-
-    final scrim = tester.widget<DecoratedBox>(
-      find.byKey(const Key('nav-skyline-scrim')),
-    );
-    final gradient =
-        (scrim.decoration as BoxDecoration).gradient! as LinearGradient;
-    expect(gradient.colors.first.a, greaterThanOrEqualTo(0.7));
-
+    expect(find.byKey(const Key('nav-skyline')), findsNothing);
+    expect(find.byKey(const Key('nav-skyline-scrim')), findsNothing);
     final label = tester.widget<Text>(find.text('Home').first);
     expect(label.style?.color, HomiziColors.logoOrange);
   });
