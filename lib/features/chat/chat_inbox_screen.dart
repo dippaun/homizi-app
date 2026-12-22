@@ -7,7 +7,6 @@ import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
@@ -17,6 +16,7 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
+import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/poster_badge.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
@@ -24,9 +24,10 @@ import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
-import 'package:homizi/ui/kit/homizi_animation.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Conversations for the signed-in person, or the on-device demo when there
@@ -152,6 +153,9 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
 
   var _filter = 0;
 
+  /// The search field opens from the round search button in the header.
+  var _searchOpen = false;
+
   List<ConversationPreview> get _visible {
     final query = _search.text.trim().toLowerCase();
     return [
@@ -173,111 +177,108 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     });
     final now = DateTime.now();
     final visible = _visible;
+    final host = _hostInbox;
+    final counts = _counts(visible);
+    final labels = host
+        ? ['All', 'Unread · ${counts[1]}', 'Read · ${counts[2]}']
+        : ['All', 'Homes · ${counts[1]}', 'Flatmates · ${counts[2]}'];
     return MinTouchScope(
-      child: HandoffScaffold(
-        scaffoldKey: const Key('chat-inbox-screen'),
-        body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          switchInCurve: const Cubic(0.2, 0.8, 0.2, 1),
-          child: _loading
-              ? const RowListSkeleton(key: ValueKey('chat-loading'))
-              : Column(
-                  key: const ValueKey('chat-ready'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!widget.embedded) _header(context),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: _SearchPill(controller: _search),
-                    ),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: LiveNotice(
-                          message: homiziText(context, _error!),
+      child: Scaffold(
+        key: const Key('chat-inbox-screen'),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: const Cubic(0.2, 0.8, 0.2, 1),
+            child: _loading
+                ? const RowListSkeleton(key: ValueKey('chat-loading'))
+                : Column(
+                    key: const ValueKey('chat-ready'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!widget.embedded) _header(context),
+                      if (_searchOpen || _search.text.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                          child: _SearchPill(controller: _search),
                         ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _FilterChips(
-                          labels: _hostInbox
-                              ? const ['All', 'Unread', 'Read']
-                              : const ['All', 'Flatmates', 'Owners'],
-                          selected: _filter,
-                          counts: _counts(visible),
-                          onSelected: (value) =>
-                              setState(() => _filter = value),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        switchInCurve: const Cubic(0.2, 0.8, 0.2, 1),
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween(
-                              begin: const Offset(0, 0.02),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                          child: LiveNotice(
+                            message: homiziText(context, _error!),
                           ),
                         ),
-                        child: KeyedSubtree(
-                          key: ValueKey('chat-filter-view-$_filter'),
-                          child: _sections(context, visible, now),
+                      SizedBox(
+                        height: 58,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                          children: [
+                            for (var i = 0; i < labels.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: HzChip(
+                                  chipKey: Key('chat-filter-$i'),
+                                  label: labels[i],
+                                  selected: _filter == i,
+                                  onTap: () => setState(() => _filter = i),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: const Cubic(0.2, 0.8, 0.2, 1),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, 0.02),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: KeyedSubtree(
+                            key: ValueKey('chat-filter-view-$_filter'),
+                            child: _sections(context, visible, now),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
 
   Widget _header(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, top + 14, 12, 4),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Row(
         children: [
           Expanded(
             child: Text(
               homiziText(context, 'Chats'),
-              style: handoffTitle.copyWith(
-                fontSize: 32,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.1,
-              ),
+              style: Hz.display.copyWith(fontSize: 28),
             ),
           ),
-          Semantics(
-            button: true,
-            label: homiziText(context, 'Notifications'),
-            child: PressScale(
-              child: Material(
-                color: HomiziColors.field,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  key: const Key('chat-inbox-bell'),
-                  customBorder: const CircleBorder(),
-                  onTap: () => context.push(RoutePaths.notifications),
-                  child: const SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(
-                      Icons.notifications_none_rounded,
-                      size: 21,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          HzIconButton(
+            buttonKey: const Key('chat-inbox-search-toggle'),
+            icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+            label: 'Search chats',
+            onPressed: () => setState(() {
+              _searchOpen = !_searchOpen;
+              if (!_searchOpen) {
+                _search.clear();
+              }
+            }),
           ),
         ],
       ),
@@ -299,7 +300,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
       return [visible.length, unread, visible.length - unread];
     }
     final mates = visible.where(_roommateChat).length;
-    return [visible.length, mates, visible.length - mates];
+    return [visible.length, visible.length - mates, mates];
   }
 
   Widget _sections(
@@ -331,15 +332,18 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             _ => visible,
           }
         : switch (_filter) {
-            1 => roommates,
-            2 => flats,
-            _ => [...roommates, ...flats],
+            1 => flats,
+            2 => roommates,
+            _ => [
+              ...flats,
+              ...roommates,
+            ]..sort((a, b) => b.lastAt.compareTo(a.lastAt)),
           };
     final empty = host
         ? 'Tenants who message you about a listing show up here.'
         : switch (_filter) {
-            1 => 'Message someone from their profile to start one.',
-            2 => 'Message an owner, broker or PG from their listing.',
+            1 => 'Message an owner, broker or PG from their listing.',
+            2 => 'Message someone from their profile to start one.',
             _ =>
               'Message an owner from a listing, or a flatmate from their profile.',
           };
@@ -351,7 +355,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     ];
     return ListView(
       key: const Key('chat-inbox-list'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
       children: [
         if (rows.isEmpty)
           FadeUp(
@@ -369,40 +373,16 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             FadeUp(child: _waitingRow(context, waiting)),
           FadeUp(
             child: Column(
-              children: [for (final row in rows) _thread(context, row, now)],
+              children: [
+                for (final row in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _thread(context, row, now),
+                  ),
+              ],
             ),
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1),
-                child: Icon(
-                  Icons.lock_outline_rounded,
-                  size: 15,
-                  color: HomiziColors.muted,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  homiziText(
-                    context,
-                    'Phone numbers are hidden in chat until you both choose to share.',
-                  ),
-                  style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontSize: 12.5,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -438,82 +418,39 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
   Widget _waitingRow(BuildContext context, List<ConversationPreview> waiting) {
     return Padding(
       key: const Key('chat-waiting-matches'),
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+      padding: const EdgeInsets.fromLTRB(4, 4, 0, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            homiziText(context, 'MATCHES WAITING FOR YOU'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 11.5,
-              letterSpacing: 0.9,
-              color: HomiziColors.muted,
-            ),
+            homiziText(context, 'Matches waiting for you').toUpperCase(),
+            style: Hz.label,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 92,
-            child: ListView.separated(
+            height: 88,
+            child: ListView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
-              itemCount: waiting.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, i) {
-                final row = waiting[i];
-                final name = containsContactText(row.name) ? 'Match' : row.name;
-                final first = name.trim().split(RegExp(r'\s+')).first;
-                return GestureDetector(
-                  key: Key('chat-waiting-${row.matchId}'),
-                  onTap: () => _open(row, name, row.listingTitle),
-                  child: SizedBox(
-                    width: 64,
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(2.5),
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [
-                                HomiziColors.brandOrange,
-                                HomiziColors.logoOrange,
-                                HomiziColors.brandRedOrange,
-                              ],
-                            ),
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: HomiziColors.soft,
-                            ),
-                            child: HostAvatar(
-                              name: name,
-                              photoRef: row.avatarUrl,
-                              radius: 27,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          homiziText(context, first),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                            color: HomiziColors.ink,
-                          ),
-                        ),
-                      ],
-                    ),
+              children: [
+                for (final row in waiting)
+                  Builder(
+                    builder: (context) {
+                      final name = containsContactText(row.name)
+                          ? 'Match'
+                          : row.name;
+                      final first = name.trim().split(RegExp(r'\s+')).first;
+                      return HzStory(
+                        key: Key('chat-waiting-${row.matchId}'),
+                        photo: row.avatarUrl ?? '',
+                        label: homiziText(context, first),
+                        onTap: () => _open(row, name, row.listingTitle),
+                      );
+                    },
                   ),
-                );
-              },
+              ],
             ),
           ),
-          const Divider(height: 18, color: HomiziColors.line),
         ],
       ),
     );
@@ -536,57 +473,98 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     String? title,
   ) {
     final mate = _roommateChat(row);
-    final score = mate && row.otherUserId != null
+    final listingId = (row.listingId ?? '').trim();
+    final fit = mate && row.otherUserId != null
         ? watchFlatmateFit(ref, row.otherUserId!)
+        : listingId.isNotEmpty
+        ? watchListingFit(ref, listingId)
         : null;
-    final tag =
-        title ??
-        (mate
-            ? (score != null && score.hasScore && (score.score ?? 0) > 0
-                  ? 'Flatmate · ${score.percentLabel} match'
-                  : 'Flatmate')
-            : null);
+    final scored = fit != null && fit.hasScore && (fit.score ?? 0) > 0;
+    final reasons = [
+      if (fit != null)
+        for (final factor in fit.factors)
+          if (factor.state == 'full' && factor.label.trim().isNotEmpty)
+            factor.label.trim(),
+    ].take(2).toList();
+    final tag = title ?? (mate ? 'Flatmate' : null);
+    final home = listingId.isEmpty
+        ? null
+        : ref.watch(discoveryProvider).byId(listingId);
+    final picture = home == null || home.photoAssets.isEmpty
+        ? null
+        : home.photoAssets.first;
+    final unread = row.unread > 0;
+    Widget photo() {
+      if (picture != null && picture.startsWith('http')) {
+        return Image.network(
+          picture,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _threadArt(mate),
+        );
+      }
+      if (picture != null && picture.startsWith('assets/')) {
+        return Image.asset(
+          picture,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _threadArt(mate),
+        );
+      }
+      return _threadArt(mate);
+    }
+
     return Material(
-      color: HomiziColors.clear,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFFEDE7E1)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         key: Key('chat-thread-${row.matchId}'),
-        onTap: () {
-          _open(row, name, title);
-        },
+        onTap: () => _open(row, name, title),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+          padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  HostAvatar(name: name, photoRef: row.avatarUrl, radius: 26),
-                  if (!mate && (row.listingId ?? '').isNotEmpty)
-                    Positioned(
-                      right: -4,
-                      bottom: -4,
-                      child: Container(
-                        key: Key('chat-home-badge-${row.matchId}'),
-                        width: 24,
-                        height: 24,
+              SizedBox(
+                width: 92,
+                height: 92,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: HomiziColors.logoOrange,
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(
-                            color: HomiziColors.soft,
-                            width: 2,
-                          ),
+                          color: const Color(0xFFFFEDE4),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(
-                          Icons.home_rounded,
-                          size: 13,
-                          color: HomiziColors.white,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: photo(),
                         ),
                       ),
                     ),
-                ],
+                    Positioned(
+                      left: -4,
+                      bottom: -4,
+                      child: Container(
+                        key: !mate && listingId.isNotEmpty
+                            ? Key('chat-home-badge-${row.matchId}')
+                            : null,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                        ),
+                        padding: const EdgeInsets.all(2),
+                        child: HostAvatar(
+                          name: name,
+                          photoRef: row.avatarUrl,
+                          radius: 15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -600,11 +578,12 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                             homiziText(context, name),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: handoffBody.copyWith(
-                              fontWeight: row.unread > 0
+                            style: TextStyle(
+                              fontWeight: unread
                                   ? FontWeight.w800
                                   : FontWeight.w700,
-                              fontSize: 15.5,
+                              fontSize: 15,
+                              color: Hz.ink,
                             ),
                           ),
                         ),
@@ -613,6 +592,17 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                           const SizedBox(width: 6),
                           PosterKindBadge(kind: row.posterKind!),
                         ],
+                        const Spacer(),
+                        Text(
+                          formatChatListTime(row.lastAt, now),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: unread ? Hz.accent : Hz.muted,
+                            fontWeight: unread
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                          ),
+                        ),
                       ],
                     ),
                     if (tag != null)
@@ -623,49 +613,56 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
-                          color: HomiziColors.brandRedOrange,
+                          color: Color(0xFFCC3015),
                         ),
                       ),
-                    Text(
-                      homiziText(context, row.lastMessage),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: handoffLabel.copyWith(
-                        color: row.unread > 0
-                            ? HomiziColors.ink
-                            : HomiziColors.muted,
-                        fontWeight: row.unread > 0
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                    if (scored || reasons.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          if (scored)
+                            HzFitPill(
+                              label:
+                                  '${mate ? 'Preferences' : 'Priorities'} '
+                                  '${fit.percentLabel}',
+                              art: mate ? 'home_flatmate' : 'step_rules',
+                              strong: true,
+                            ),
+                          for (final reason in reasons.take(scored ? 1 : 2))
+                            HzFitPill(label: reason),
+                        ],
                       ),
+                    ],
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            homiziText(context, row.lastMessage),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: unread ? Hz.ink : Hz.muted,
+                              fontWeight: unread
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (unread) ...[
+                          const SizedBox(width: 8),
+                          _UnreadBadge(
+                            count: row.unread,
+                            badgeKey: Key('chat-unread-${row.matchId}'),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatChatListTime(row.lastAt, now),
-                    style: handoffLabel.copyWith(
-                      fontSize: 11.5,
-                      color: row.unread > 0
-                          ? HomiziColors.primary
-                          : HomiziColors.muted,
-                      fontWeight: row.unread > 0
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  if (row.unread > 0) ...[
-                    const SizedBox(height: 6),
-                    _UnreadBadge(
-                      count: row.unread,
-                      badgeKey: Key('chat-unread-${row.matchId}'),
-                    ),
-                  ],
-                ],
               ),
             ],
           ),
@@ -674,6 +671,9 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     );
   }
 }
+
+Widget _threadArt(bool mate) =>
+    Center(child: HzArt(mate ? 'glass_flatmates' : 'glass_2bhk', size: 84));
 
 /// A person saved as "Owner" would read "Owner Owner" with the badge beside
 /// the name. The badge is left out when it only repeats the name.
@@ -706,7 +706,7 @@ class _UnreadBadge extends StatelessWidget {
     return DecoratedBox(
       key: badgeKey,
       decoration: BoxDecoration(
-        color: HomiziColors.primary,
+        color: Hz.orange,
         borderRadius: BorderRadius.circular(10),
       ),
       child: ConstrainedBox(
@@ -730,94 +730,6 @@ class _UnreadBadge extends StatelessWidget {
   }
 }
 
-class _FilterChips extends StatelessWidget {
-  const _FilterChips({
-    required this.labels,
-    required this.selected,
-    required this.counts,
-    required this.onSelected,
-  });
-
-  final List<String> labels;
-  final int selected;
-  final List<int> counts;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (var i = 0; i < labels.length; i++)
-          PressScale(
-            child: GestureDetector(
-              key: Key('chat-filter-$i'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: const Cubic(0.2, 0.8, 0.2, 1),
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                decoration: BoxDecoration(
-                  color: i == selected
-                      ? HomiziColors.primary
-                      : HomiziColors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: i == selected
-                        ? HomiziColors.primary
-                        : const Color(0x1A172033),
-                  ),
-                  boxShadow: i == selected
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x73D63E12),
-                            blurRadius: 14,
-                            offset: Offset(0, 6),
-                            spreadRadius: -4,
-                          ),
-                        ]
-                      : const [],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      homiziText(context, labels[i]),
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: i == selected
-                            ? HomiziColors.onPrimary
-                            : HomiziColors.ink,
-                      ),
-                    ),
-                    if (i < counts.length && counts[i] > 0) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        '${counts[i]}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: i == selected
-                              ? HomiziColors.onPrimary
-                              : HomiziColors.muted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Grey rounded search field from the E3 design, without a white band.
 class _SearchPill extends StatelessWidget {
   const _SearchPill({required this.controller});
 
@@ -887,74 +799,63 @@ class _EmptyChats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = searching
-        ? 'Nothing found'
-        : host
-        ? (filter == 1 ? 'Nothing unread' : 'No tenant chats yet')
-        : switch (filter) {
-            1 => 'No flatmate chats yet',
-            2 => 'No owner chats yet',
-            _ => 'No chats yet',
-          };
-    return DecoratedBox(
-      decoration: kitCardDecoration(),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-        child: Column(
-          children: [
-            if (!searching)
-              const HomiziAnimation(
-                HomiziAnim.emptyChats,
-                repeat: true,
-                width: 150,
-                height: 150,
-              ),
-            Text(
-              homiziText(context, title),
-              textAlign: TextAlign.center,
-              style: handoffSectionTitle.copyWith(fontSize: 19),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              homiziText(context, message),
-              textAlign: TextAlign.center,
-              style: handoffLabel.copyWith(fontSize: 13.5, height: 1.5),
-            ),
-            if (!searching && host) ...[
-              const SizedBox(height: 18),
-              PrimaryButton(
-                key: const Key('chat-empty-listings'),
-                label: homiziText(context, 'Open my listings'),
-                onPressed: () => context.go(RoutePaths.ownerDashboard),
-              ),
-            ],
-            if (!searching && !host) ...[
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  if (filter != 1 && !flatmateOnly)
-                    Expanded(
-                      child: PrimaryButton(
-                        key: const Key('chat-empty-homes'),
-                        label: homiziText(context, 'Find homes'),
-                        onPressed: () => context.go(RoutePaths.explore),
-                      ),
-                    ),
-                  if (filter == 0 && !flatmateOnly) const SizedBox(width: 10),
-                  if (filter != 2)
-                    Expanded(
-                      child: SecondaryButton(
-                        key: const Key('chat-empty-flatmates'),
-                        label: homiziText(context, 'Find flatmates'),
-                        onPressed: () => context.go(RoutePaths.roommate),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ],
+    if (searching) {
+      return HzEmptyLine(message, art: 'scene_chat');
+    }
+    if (host) {
+      return HzEmptyPage(
+        art: 'scene_chat',
+        badge: 'Chats show here',
+        title: filter == 1 ? 'Nothing unread' : 'No tenant chats',
+        italic: 'yet',
+        body: message,
+        steps: const [],
+        cta: 'Open my listings',
+        ctaKey: const Key('chat-empty-listings'),
+        onCta: () => context.go(RoutePaths.ownerDashboard),
+        footnote: 'Chats are only with verified people',
+      );
+    }
+    final flatmates = filter == 2 || flatmateOnly;
+    return HzEmptyPage(
+      art: 'scene_chat',
+      badge: 'Chats show here',
+      title: switch (filter) {
+        1 => 'No owner chats',
+        2 => 'No flatmate chats',
+        _ => 'No chats',
+      },
+      italic: 'yet',
+      body:
+          'When you like a home or a flatmate and they reply, your chat '
+          'starts here. Your number stays private.',
+      steps: [
+        (
+          flatmates ? 'glass_flatmates' : 'glass_2bhk',
+          flatmates ? 'Like a flatmate' : 'Like a home',
+          flatmates ? 'Or a home' : 'Or a flatmate',
         ),
-      ),
+        ('scene_verified', 'They reply', 'Verified people'),
+        ('scene_chat', 'Chat here', 'Number private'),
+      ],
+      cta: flatmates ? 'Find flatmates' : 'Find homes',
+      ctaKey: Key(flatmates ? 'chat-empty-flatmates' : 'chat-empty-homes'),
+      onCta: () =>
+          context.go(flatmates ? RoutePaths.roommate : RoutePaths.explore),
+      secondary: flatmates || filter == 1
+          ? null
+          : TextButton(
+              key: const Key('chat-empty-flatmates'),
+              onPressed: () => context.go(RoutePaths.roommate),
+              child: Text(
+                homiziText(context, 'Find flatmates instead'),
+                style: const TextStyle(
+                  color: Hz.accent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+      footnote: 'Chats are only with verified people',
     );
   }
 }
