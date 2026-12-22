@@ -137,6 +137,7 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
           days: _days,
           window: window,
           chip: listing?.chip,
+          change: viewsChangePercent(views, data.previousViews(_days)),
         ),
         const SizedBox(height: 14),
         if (quiet)
@@ -162,6 +163,13 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
         else ...[
           _Funnel(data: data, views: views),
           const SizedBox(height: 14),
+          if (data.interestsFor(_days).any((count) => count > 0)) ...[
+            _InterestsCard(
+              counts: data.interestsFor(_days),
+              days: trailingDays(data.days, _days),
+            ),
+            const SizedBox(height: 14),
+          ],
           Container(
             padding: const EdgeInsets.all(14),
             decoration: Hz.card(),
@@ -208,6 +216,15 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
   }
 }
 
+/// Change against the window before, in whole percent. Null when the
+/// earlier window is unknown or had no views, so nothing is made up.
+int? viewsChangePercent(int views, int? previous) {
+  if (previous == null || previous <= 0) {
+    return null;
+  }
+  return ((views - previous) * 100 / previous).round();
+}
+
 String _weekday(DateTime day) {
   const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return letters[day.weekday - 1];
@@ -220,12 +237,16 @@ class _ViewsCard extends StatelessWidget {
     required this.days,
     required this.window,
     required this.chip,
+    this.change,
   });
 
   final int views;
   final int days;
   final List<DayCount> window;
   final String? chip;
+
+  /// Percent change against the window before. Null hides the line.
+  final int? change;
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +327,17 @@ class _ViewsCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (change != null)
+                      Text(
+                        '${change! >= 0 ? '▲' : '▼'} ${change!.abs()}% '
+                        '${homiziText(context, days == 7 ? 'vs last week' : 'vs the 30 days before')}',
+                        key: const Key('listing-stats-change'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -447,6 +479,76 @@ class _CountTile extends StatelessWidget {
           Text(
             homiziText(context, label),
             style: const TextStyle(fontSize: 13, color: Hz.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Interests by day: one small bar a day, from the server's daily rows.
+class _InterestsCard extends StatelessWidget {
+  const _InterestsCard({required this.counts, required this.days});
+
+  final List<int> counts;
+  final List<DayCount> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final peak = counts.fold<int>(0, (max, n) => n > max ? n : max);
+    final total = counts.fold<int>(0, (sum, n) => sum + n);
+    return Container(
+      key: const Key('listing-stats-interests'),
+      padding: const EdgeInsets.all(14),
+      decoration: Hz.card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${homiziText(context, 'Interests by day')} · $total',
+            style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 70,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < counts.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: counts.length > 10 ? 1 : 4,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Container(
+                            height: peak == 0 ? 2 : 2 + 44 * counts[i] / peak,
+                            decoration: BoxDecoration(
+                              color: counts[i] > 0 ? Hz.accent : Hz.line,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(6),
+                              ),
+                            ),
+                          ),
+                          if (counts.length <= 10 && i < days.length) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              _weekday(days[i].day),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

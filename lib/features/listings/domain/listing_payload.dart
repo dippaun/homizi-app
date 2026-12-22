@@ -381,6 +381,9 @@ List<Map<String, dynamic>> wizardFeatureRows({
   add('wizard:parking', draft.parkingKind);
   add('wizard:age', draft.propertyAgeText);
   add('wizard:wc', draft.wcType);
+  if (draft.bathrooms != null) {
+    add('wizard:baths', '${draft.bathrooms}');
+  }
   add('wizard:water', draft.waterSupply);
   add('wizard:hours', draft.waterHours);
   addBool('wizard:pets', draft.petsChoice);
@@ -718,6 +721,7 @@ extension on ListingDraft {
       parkingKind: read('wizard:parking') ?? parkingKind,
       propertyAgeText: read('wizard:age') ?? propertyAgeText,
       wcType: read('wizard:wc') ?? wcType,
+      bathroomsText: read('wizard:baths') ?? bathroomsText,
       waterSupply: read('wizard:water') ?? waterSupply,
       waterHours: read('wizard:hours') ?? waterHours,
       petsChoice: readBool('wizard:pets') ?? petsChoice,

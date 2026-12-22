@@ -12,6 +12,9 @@ class ListingPg {
     this.gender = '',
     this.curfew = '',
     this.rules = '',
+    this.visitors = '',
+    this.rooms,
+    this.bedsPerRoom,
   });
 
   /// Monthly rent per bed. Null when that sharing is not offered.
@@ -26,6 +29,27 @@ class ListingPg {
   final String gender;
   final String curfew;
   final String rules;
+
+  /// `not_allowed`, `common_area`, or `allowed`. Empty when not said.
+  final String visitors;
+
+  /// Rooms in the PG and beds in each. Null when the owner did not say.
+  final int? rooms;
+  final int? bedsPerRoom;
+
+  /// Rooms times beds per room. Null unless both were given.
+  int? get beds {
+    final r = rooms;
+    final b = bedsPerRoom;
+    return r != null && b != null ? r * b : null;
+  }
+
+  String get visitorsLabel => switch (visitors) {
+    'not_allowed' => 'No visitors',
+    'common_area' => 'Visitors in the common area',
+    'allowed' => 'Visitors allowed',
+    _ => '',
+  };
 
   int? get lowest {
     final prices = [single, double, triple].whereType<int>().toList()..sort();
@@ -50,7 +74,10 @@ class ListingPg {
       meals == null &&
       gender.isEmpty &&
       curfew.isEmpty &&
-      rules.isEmpty;
+      rules.isEmpty &&
+      visitors.isEmpty &&
+      rooms == null &&
+      bedsPerRoom == null;
 }
 
 /// Reads the `wizard:pg` JSON. Returns null for blank or broken JSON.
@@ -76,6 +103,13 @@ ListingPg? parseListingPg(String? raw) {
   }
 
   String text0(Object? value) => value is String ? value.trim() : '';
+  int? count(Object? value, int max) {
+    final parsed = value is num
+        ? value.toInt()
+        : int.tryParse('${value ?? ''}');
+    return parsed != null && parsed > 0 && parsed <= max ? parsed : null;
+  }
+
   final meals = decoded['meals'];
   final pg = ListingPg(
     single: price(decoded['single']),
@@ -87,6 +121,9 @@ ListingPg? parseListingPg(String? raw) {
     gender: text0(decoded['gender']),
     curfew: text0(decoded['curfew']),
     rules: text0(decoded['rules']),
+    visitors: text0(decoded['visitors']),
+    rooms: count(decoded['rooms'], 500),
+    bedsPerRoom: count(decoded['beds_per_room'], 12),
   );
   return pg.isEmpty ? null : pg;
 }
@@ -180,6 +217,7 @@ class Listing {
     this.approxLongitude,
     this.listingVerified = false,
     this.bathroom = '',
+    this.bathrooms,
     this.leaseMonths,
     this.nearbyPlaces = const [],
     this.pg,
@@ -261,6 +299,9 @@ class Listing {
 
   /// attached, private, or shared. Empty means the host has not said.
   final String bathroom;
+
+  /// How many bathrooms the host said the home has. Null when not said.
+  final int? bathrooms;
 
   /// Minimum lease in months. Null means the host has not said.
   final int? leaseMonths;
@@ -396,6 +437,7 @@ class Listing {
       approxLongitude: approxLongitude,
       listingVerified: listingVerified,
       bathroom: bathroom,
+      bathrooms: bathrooms,
       leaseMonths: leaseMonths,
       nearbyPlaces: nearbyPlaces,
       pg: pg,
@@ -428,6 +470,28 @@ class Listing {
       'approxLongitude': ?approxLongitude,
     };
   }
+}
+
+/// "Posted 2 days ago" from the publish time. Empty when it is not known.
+String listingPostedLabel(DateTime? at, DateTime now) {
+  if (at == null) {
+    return '';
+  }
+  final days = now.difference(at.toLocal()).inDays;
+  if (days <= 0) {
+    return 'Posted today';
+  }
+  if (days == 1) {
+    return 'Posted yesterday';
+  }
+  if (days < 30) {
+    return 'Posted $days days ago';
+  }
+  final months = days ~/ 30;
+  if (months < 12) {
+    return months == 1 ? 'Posted a month ago' : 'Posted $months months ago';
+  }
+  return 'Posted over a year ago';
 }
 
 const preferredTenantKeys = <String>['family', 'bachelors', 'female', 'any'];

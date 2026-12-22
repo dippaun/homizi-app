@@ -796,8 +796,12 @@ class LivingStep extends StatelessWidget {
     required this.onAmenity,
     this.showAmenities = true,
     this.furnishingPicked = true,
+    this.onBathrooms,
     super.key,
   });
+
+  /// Saves the bathroom count (`1` to `4`). Null hides the question.
+  final ValueChanged<String>? onBathrooms;
 
   /// False until the poster taps a furnishing, so no chip looks answered.
   final bool furnishingPicked;
@@ -880,6 +884,32 @@ class LivingStep extends StatelessWidget {
             ),
           ),
         ),
+        if (onBathrooms != null) ...[
+          const SizedBox(height: 12),
+          wizardAnchor(
+            context,
+            'bathrooms',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const HzFormLabel('Bathrooms'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final count in const ['1', '2', '3', '4'])
+                      HzChip(
+                        chipKey: Key('listing-bathrooms-$count'),
+                        label: count == '4' ? '4+' : count,
+                        selected: draft.bathroomsText.trim() == count,
+                        onTap: () => onBathrooms!(count),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         wizardAnchor(
           context,

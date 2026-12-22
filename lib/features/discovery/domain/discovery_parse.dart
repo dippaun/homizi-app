@@ -295,6 +295,7 @@ Listing listingFromPropertyRow(
     pg: parseListingPg(_featureValue(features, 'wizard:pg')),
     // The wizard's washroom answer (separate or shared) fills Baths.
     bathroom: _featureValue(features, 'wizard:wc') ?? '',
+    bathrooms: listingBathroomCount(_featureValue(features, 'wizard:baths')),
   );
 }
 
@@ -391,6 +392,12 @@ Map<String, dynamic>? _map(Object? raw) {
 }
 
 String? _string(Object? value) => value is String ? value : null;
+
+/// The wizard's `wizard:baths` answer. Null when blank or not 0 to 20.
+int? listingBathroomCount(String? raw) {
+  final value = int.tryParse((raw ?? '').trim());
+  return value != null && value >= 0 && value <= 20 ? value : null;
+}
 
 String? _featureValue(List<Map<String, dynamic>> features, String key) {
   for (final row in features) {
