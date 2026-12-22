@@ -399,10 +399,7 @@ class _EmptyTitle extends StatelessWidget {
       TextSpan(
         children: [
           TextSpan(text: match.group(1)),
-          TextSpan(
-            text: match.group(2),
-            style: _serifWord,
-          ),
+          TextSpan(text: match.group(2), style: _serifWord),
           TextSpan(text: match.group(3)),
         ],
       ),
