@@ -11,6 +11,7 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/chat/chat_fit.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/discovery/contact_gate_panel.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
@@ -23,8 +24,7 @@ import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/discovery/listing_match_providers.dart';
 import 'package:homizi/features/discovery/match_breakdown_sheet.dart';
 import 'package:homizi/features/discovery/own_contact_share.dart';
-import 'package:homizi/features/fit/fit_providers.dart';
-import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/matches/mutual_matches.dart';
@@ -58,7 +58,11 @@ class MatchesScreen extends ConsumerWidget {
         config.demoSkipLogin &&
         ref.watch(currentRoleProvider) == HomiziRole.roommate;
     final signedIn = ref.watch(signedInProvider);
-    final scoreListing = signedIn ? ref.watch(listingScorerProvider) : null;
+    // The on-device scorer is only for demo homes. Signed-in live matches
+    // show the server fit (flat_fit / flatmate_fit), the same as the chat.
+    final scoreListing = signedIn && demoMode
+        ? ref.watch(listingScorerProvider)
+        : null;
     final roomieLiked = ref.watch(roomieProvider).interested;
     final matches = flatmate && discovery.matches.isEmpty && roomieLiked.isEmpty
         ? [
@@ -239,6 +243,7 @@ class MatchesScreen extends ConsumerWidget {
                               fresh: fresh,
                               listings: discovery.listings,
                               scoreListing: scoreListing,
+                              demo: demoMode,
                               onDeviceOnly: onDeviceOnly,
                               onChat: chat,
                             ),
@@ -265,6 +270,7 @@ class _MatchesList extends ConsumerStatefulWidget {
     required this.fresh,
     required this.listings,
     required this.scoreListing,
+    required this.demo,
     required this.onDeviceOnly,
     required this.onChat,
   });
@@ -273,6 +279,9 @@ class _MatchesList extends ConsumerStatefulWidget {
   final List<MatchSummary> fresh;
   final List<Listing> listings;
   final ListingMatch Function(Listing)? scoreListing;
+
+  /// Demo homes may fill a match's picture; never on a live account.
+  final bool demo;
   final bool onDeviceOnly;
   final ValueChanged<MatchSummary> onChat;
 
@@ -341,7 +350,7 @@ class _MatchesListState extends ConsumerState<_MatchesList> {
                 final match = widget.fresh[index];
                 return _NewMatchCard(
                   match: match,
-                  listing: _listingFor(match, widget.listings),
+                  listing: _listingFor(match, widget.listings, demo: widget.demo),
                   onHello: () => widget.onChat(match),
                 );
               },
@@ -369,7 +378,7 @@ class _MatchesListState extends ConsumerState<_MatchesList> {
             onToggle: () => setState(
               () => _open = open == shown[i].matchId ? '' : shown[i].matchId,
             ),
-            listing: _listingFor(shown[i], widget.listings),
+            listing: _listingFor(shown[i], widget.listings, demo: widget.demo),
             scoreListing: widget.scoreListing,
             onDeviceOnly: widget.onDeviceOnly,
             onChat: () => widget.onChat(shown[i]),
@@ -477,13 +486,13 @@ class _Segments extends StatelessWidget {
   }
 }
 
+/// The same server fit as this match's chat row and thread header.
 int? _fitPercent(WidgetRef ref, MatchSummary match) {
-  final listingId = (match.listingId ?? '').trim();
-  final fit = listingId.isNotEmpty
-      ? watchListingFit(ref, listingId)
-      : match.otherUserId.isNotEmpty
-      ? watchFlatmateFit(ref, match.otherUserId)
-      : null;
+  final fit = watchChatFit(
+    ref,
+    otherUserId: match.otherUserId,
+    listingId: match.listingId,
+  );
   if (fit == null || !fit.hasScore) {
     return null;
   }
@@ -881,10 +890,12 @@ class _MatchCard extends ConsumerWidget {
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            if ((match.listingId ?? '').isNotEmpty)
-                              ListingFitBadge(listingId: match.listingId!)
-                            else if (match.otherUserId.isNotEmpty)
-                              FlatmateFitBadge(userId: match.otherUserId),
+                            if (match.otherUserId.isNotEmpty ||
+                                (match.listingId ?? '').isNotEmpty)
+                              ChatFitBadge(
+                                otherUserId: match.otherUserId,
+                                listingId: match.listingId,
+                              ),
                             if (scored != null) ...[
                               const SizedBox(width: 8),
                               _MatchScoreButton(
@@ -923,7 +934,11 @@ class _MatchCard extends ConsumerWidget {
   }
 }
 
-Listing? _listingFor(MatchSummary match, List<Listing> listings) {
+Listing? _listingFor(
+  MatchSummary match,
+  List<Listing> listings, {
+  required bool demo,
+}) {
   final id = match.listingId;
   if (id != null) {
     for (final listing in listings) {
@@ -931,6 +946,9 @@ Listing? _listingFor(MatchSummary match, List<Listing> listings) {
         return listing;
       }
     }
+  }
+  if (!demo) {
+    return null;
   }
   for (final listing in DemoCatalog.listings) {
     if (listing.id == match.listingId ||
