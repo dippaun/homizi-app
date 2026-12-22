@@ -34,6 +34,7 @@ import 'package:homizi/features/profile_create/verification_gate.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/also_search_flats.dart';
+import 'package:homizi/features/roommates/habit_compare.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -1910,6 +1911,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         for (final row in habits.rows)
           if (!pictured.contains(row)) row,
     ];
+    // "Same as you" / "You: x" under each habit, from both people's saved
+    // answers (flatmate_habit_compare). Hidden until both answered.
+    final compare = habits == null
+        ? const <String, HabitCompare>{}
+        : ref
+                  .watch(flatmateHabitCompareProvider(widget.userId ?? ''))
+                  .asData
+                  ?.value ??
+              const <String, HabitCompare>{};
     final prompts = [
       for (final prompt in facts.media.prompts)
         if (prompt.answer.trim().isNotEmpty) prompt,
@@ -1988,7 +1998,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     crossAxisSpacing: 8,
                     mainAxisExtent: 100,
                   ),
-                  children: [for (final row in pictured) _LivesTile(row: row)],
+                  children: [
+                    for (final row in pictured)
+                      _LivesTile(row: row, note: _sameAsYou(row, compare)),
+                  ],
                 ),
               if (plainHabits.isNotEmpty)
                 _factRowsCard(plainHabits, top: pictured.isEmpty ? 0 : 10),
@@ -2049,6 +2062,24 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         for (final home in facts.listings) _home(home),
       ],
     ];
+  }
+
+  /// The orange line under a habit picture: "Same as you", the viewer's
+  /// own answer, or null to keep the habit's name.
+  String? _sameAsYou(_FactRow row, Map<String, HabitCompare> compare) {
+    final key = habitCompareKeys[row.label];
+    final hit = key == null ? null : compare[key];
+    if (hit == null) {
+      return null;
+    }
+    if (hit.same) {
+      return 'Same as you';
+    }
+    final clean = int.tryParse(hit.mine);
+    final mine = key == 'cleanliness' && clean != null
+        ? '$clean of 5'
+        : _sentence(hit.mine);
+    return mine.isEmpty ? null : 'You: $mine';
   }
 
   Widget _visitorHeading(String text) {
@@ -4812,15 +4843,21 @@ class _HeroPhotosState extends State<_HeroPhotos> {
 
 /// One habit in "How they live": its picture, the answer, what it is about.
 class _LivesTile extends StatelessWidget {
-  const _LivesTile({required this.row});
+  const _LivesTile({required this.row, this.note});
 
   final _FactRow row;
+
+  /// "Same as you" or "You: …" from both people's answers. Null shows the
+  /// habit's name instead.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final asset = _habitPicture(row);
     return Semantics(
-      label: '${row.label}: ${row.value}',
+      label: note == null
+          ? '${row.label}: ${row.value}'
+          : '${row.label}: ${row.value}. $note',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
@@ -4851,7 +4888,7 @@ class _LivesTile extends StatelessWidget {
               ),
             ),
             Text(
-              row.label,
+              note ?? row.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

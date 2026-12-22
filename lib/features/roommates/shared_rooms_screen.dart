@@ -145,13 +145,15 @@ class _HomesList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A fit is only checked against a need the seeker saved; before that
+    // every home is listed together, in server-score order.
     final fits = [
       for (final row in ranked)
-        if (row.fit.fits) row,
+        if (!need.saved || row.fit.fits) row,
     ];
     final others = [
       for (final row in ranked)
-        if (!row.fit.fits) row,
+        if (need.saved && !row.fit.fits) row,
     ];
     final people = need.people == 1 ? '1 person' : '${need.people} people';
     void changeSearch() => context.pushReplacement(
@@ -176,14 +178,23 @@ class _HomesList extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Until the seeker saves what they need, the
+                      // starting values are not theirs: ask instead.
                       Text(
-                        '${homiziText(context, people)} · ${homiziText(context, need.occupancy.label)}',
+                        need.saved
+                            ? '${homiziText(context, people)} · ${homiziText(context, need.occupancy.label)}'
+                            : homiziText(context, 'Tell us what you need'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Hz.display.copyWith(fontSize: 14.5),
                       ),
                       Text(
-                        '${budgetLine(need)} · ${need.locality}',
+                        need.saved
+                            ? '${budgetLine(need)} · ${need.locality}'
+                            : homiziText(
+                                context,
+                                'Room, budget, area and move-in',
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12.5, color: Hz.muted),
@@ -206,7 +217,7 @@ class _HomesList extends ConsumerWidget {
             ),
           ),
         ),
-        if (fits.isNotEmpty) ...[
+        if (need.saved && fits.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text.rich(
             TextSpan(
@@ -267,7 +278,7 @@ class _HomesList extends ConsumerWidget {
                         Text(
                           homiziText(
                             context,
-                            'Sample homes are still shown below.',
+                            'Check your connection and retry.',
                           ),
                           style: const TextStyle(
                             fontSize: 12.5,

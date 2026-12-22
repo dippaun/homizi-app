@@ -107,6 +107,9 @@ class HomiHouse {
     this.listed = true,
     this.memberIds = const [],
     this.invites = const [],
+    this.rentDueDay,
+    this.rentRemind = false,
+    this.houseRules = const [],
   });
 
   factory HomiHouse.fromJson(Map<String, dynamic> json) => HomiHouse(
@@ -138,6 +141,15 @@ class HomiHouse {
       for (final i in (json['invites'] as List? ?? const []))
         if (i is Map) HomiInvite.fromJson(Map<String, dynamic>.from(i)),
     ],
+    // Empty until the house's maker saves them (20261223020000).
+    rentDueDay: json['rent_due_day'] is num
+        ? (json['rent_due_day'] as num).round()
+        : null,
+    rentRemind: json['rent_remind'] == true,
+    houseRules: [
+      for (final rule in (json['house_rules'] as List? ?? const []))
+        if ('$rule'.trim().isNotEmpty) '$rule'.trim(),
+    ],
   );
 
   final String id;
@@ -156,6 +168,15 @@ class HomiHouse {
 
   /// Pending invites (members only): who was asked for which bed.
   final List<HomiInvite> invites;
+
+  /// Day of the month rent is due (1 to 28). Null when not set.
+  final int? rentDueDay;
+
+  /// Remind everyone two days before [rentDueDay].
+  final bool rentRemind;
+
+  /// House rules the maker saved. Everyone in the house sees them.
+  final List<String> houseRules;
 
   HomiInvite? inviteFor(String bedId) {
     for (final i in invites) {
@@ -280,3 +301,36 @@ String homiLayoutLabel(String layout) => switch (layout) {
 
 int _int(Object? value, [int fallback = 0]) =>
     value is num ? value.round() : int.tryParse('$value') ?? fallback;
+
+/// One message in a Homi House chat.
+class HomiHouseMessage {
+  const HomiHouseMessage({
+    required this.id,
+    required this.senderId,
+    required this.name,
+    required this.body,
+    required this.sentAt,
+    this.avatarPath,
+  });
+
+  factory HomiHouseMessage.fromJson(Map<String, dynamic> json) =>
+      HomiHouseMessage(
+        id: json['id']?.toString() ?? '',
+        senderId: json['sender_user_id']?.toString() ?? '',
+        name: json['name']?.toString() ?? '',
+        body: json['body']?.toString() ?? '',
+        sentAt:
+            DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0),
+        avatarPath: (json['avatar_path']?.toString() ?? '').isEmpty
+            ? null
+            : json['avatar_path'].toString(),
+      );
+
+  final String id;
+  final String senderId;
+  final String name;
+  final String body;
+  final DateTime sentAt;
+  final String? avatarPath;
+}
