@@ -37,7 +37,9 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch4.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1059,11 +1061,44 @@ class _PlanStepperState extends State<PlanStepper> {
     );
   }
 
+  /// Canvas pictures for a short choice whose every answer has one, such
+  /// as room type, bathroom or furnishing. Null keeps the tile grid.
+  List<String>? _optionPhotos(RegistrationField field) {
+    if (field.options.length < 2 || field.options.length > 6) {
+      return null;
+    }
+    final photos = <String>[];
+    for (final option in field.options) {
+      final photo = choicePhotoAsset(option.label, group: field.label);
+      if (photo == null) {
+        return null;
+      }
+      photos.add(photo);
+    }
+    return photos;
+  }
+
   Widget _select(RegistrationField field) {
     final shown = _shown(field)?.toString();
     final selected = field.options.any((option) => option.value == shown)
         ? shown
         : null;
+    final photos = _optionPhotos(field);
+    if (photos != null) {
+      return HzArtChoices(
+        title: field.label,
+        options: [
+          for (var i = 0; i < field.options.length; i++)
+            HzArtOption(
+              key: Key('plan-option-${field.key}-${field.options[i].value}'),
+              asset: photos[i],
+              label: field.options[i].label,
+              selected: field.options[i].value == selected,
+              onTap: () => _edit(field, field.options[i].value),
+            ),
+        ],
+      );
+    }
     return KitChoiceField<String>(
       label: field.label,
       selected: selected,
@@ -1084,6 +1119,29 @@ class _PlanStepperState extends State<PlanStepper> {
     final selected = shown is List
         ? {for (final item in shown) item.toString()}
         : <String>{};
+    final photos = _optionPhotos(field);
+    if (photos != null) {
+      return HzArtChoices(
+        title: field.label,
+        options: [
+          for (var i = 0; i < field.options.length; i++)
+            HzArtOption(
+              key: Key('plan-option-${field.key}-${field.options[i].value}'),
+              asset: photos[i],
+              label: field.options[i].label,
+              selected: selected.contains(field.options[i].value),
+              onTap: () {
+                final value = field.options[i].value;
+                final next = {...selected};
+                if (!next.remove(value)) {
+                  next.add(value);
+                }
+                _edit(field, next.toList());
+              },
+            ),
+        ],
+      );
+    }
     return KitMultiChoice(
       label: field.label,
       selected: selected,

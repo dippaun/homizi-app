@@ -338,3 +338,156 @@ class HzStatusPill extends StatelessWidget {
     );
   }
 }
+
+/// One picture answer in [HzArtChoices].
+class HzArtOption {
+  const HzArtOption({
+    required this.asset,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.key,
+  });
+
+  /// Full asset path.
+  final String asset;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Key? key;
+}
+
+/// `.q` + `.tiles`: a question with unboxed pictures in a row. The chosen
+/// picture lifts and glows, its name turns orange and a short bar shows.
+class HzArtChoices extends StatelessWidget {
+  const HzArtChoices({required this.title, required this.options, super.key});
+
+  final String title;
+  final List<HzArtOption> options;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = options.length == 2 || options.length == 4 ? 2 : 3;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          homiziText(context, title),
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            color: Hz.ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = (box.maxWidth - (columns - 1) * 8) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final option in options)
+                  SizedBox(
+                    width: width,
+                    child: Semantics(
+                      button: true,
+                      selected: option.selected,
+                      child: InkWell(
+                        key: option.key,
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: option.onTap,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                          child: Column(
+                            children: [
+                              HzGlowArtBox(
+                                asset: option.asset,
+                                selected: option.selected,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                homiziText(context, option.label),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: option.selected
+                                      ? const Color(0xFFCC3015)
+                                      : Hz.ink,
+                                  fontSize: 12.5,
+                                  fontWeight: option.selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: 22,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: option.selected
+                                      ? Hz.orange
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// A 56px-tall picture that lifts and glows orange when chosen.
+class HzGlowArtBox extends StatelessWidget {
+  const HzGlowArtBox({required this.asset, required this.selected, super.key});
+
+  final String asset;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOutBack,
+      scale: selected ? 1.1 : 1,
+      child: AnimatedSlide(
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutBack,
+        offset: Offset(0, selected ? -0.09 : 0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x40F75620),
+                      blurRadius: 22,
+                      offset: Offset(0, 10),
+                      spreadRadius: -8,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: Image.asset(
+            asset,
+            height: 56,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox(height: 56),
+          ),
+        ),
+      ),
+    );
+  }
+}
