@@ -81,8 +81,8 @@ class ShellDestination {
             path.startsWith('${RoutePaths.brokerLeads}/'),
       'My PG' => path == RoutePaths.postPg || path == RoutePaths.pgSeekers,
       'Enquiries' => path == RoutePaths.pgEnquiries,
-      'Chat' || 'Chats' => isChatPath(path),
-      'Likes' => path == RoutePaths.likes,
+      // Likes opens from the chats section, so Chats stays lit there.
+      'Chat' || 'Chats' => isChatSectionPath(path),
       'Profile' =>
         path == RoutePaths.profile ||
             path == RoutePaths.profileMe ||
@@ -213,28 +213,6 @@ const tenantFlatmateDestinations = <ShellDestination>[
     selectedIcon: Icons.person,
     path: RoutePaths.profile,
     signedOutPath: RoutePaths.more,
-  ),
-];
-
-/// Seekers on the chats section: the inbox, a chat, or Likes.
-const chatSectionDestinations = <ShellDestination>[
-  ShellDestination(
-    label: 'Home',
-    icon: Icons.home_outlined,
-    selectedIcon: Icons.home,
-    path: RoutePaths.home,
-  ),
-  ShellDestination(
-    label: 'Chats',
-    icon: Icons.chat_bubble_outline,
-    selectedIcon: Icons.chat_bubble,
-    path: RoutePaths.chats,
-  ),
-  ShellDestination(
-    label: 'Likes',
-    icon: Icons.favorite_border,
-    selectedIcon: Icons.favorite,
-    path: RoutePaths.likes,
   ),
 ];
 
@@ -411,9 +389,9 @@ const guestDestinations = <ShellDestination>[
 /// The bar for a signed-in or signed-out person.
 ///
 /// [flatmate] is a flatmate-only search. [tenantFlatmate] (or [flatsAlso]) is
-/// someone who searches homes and flatmates both. [chatSection] is true on the chats
-/// pages and Likes: seekers get Home, Chats and Likes there, and every other
-/// role keeps its own bar.
+/// someone who searches homes and flatmates both. The bar is the same on
+/// every page, the chats pages and Likes included (QA bug 11: a separate
+/// Home, Chats, Likes bar there dropped Search and Profile).
 List<ShellDestination> destinationsFor(
   HomiziRole? role, {
   required bool signedIn,
@@ -421,7 +399,6 @@ List<ShellDestination> destinationsFor(
   bool flatmate = false,
   bool tenantFlatmate = false,
   bool flatsAlso = false,
-  bool chatSection = false,
 }) {
   if (!signedIn) {
     return guestDestinations;
@@ -429,14 +406,6 @@ List<ShellDestination> destinationsFor(
   // A flatmate who also searches flats (flatsAlso) has the same bar as a
   // tenant who also looks for a flatmate.
   final both = tenantFlatmate || flatsAlso;
-  final seeker =
-      flatmate ||
-      role == HomiziRole.tenant ||
-      role == null ||
-      (role == HomiziRole.roommate && both);
-  if (seeker && chatSection) {
-    return chatSectionDestinations;
-  }
   if (flatmate) {
     return flatmateDestinations;
   }

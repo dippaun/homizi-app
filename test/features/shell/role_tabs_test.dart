@@ -77,13 +77,6 @@ void main() {
         'Priorities',
         'Profile',
       ]);
-      final chats = destinationsFor(
-        HomiziRole.roommate,
-        signedIn: true,
-        flatsAlso: true,
-        chatSection: true,
-      );
-      expect(_labels(chats), ['Home', 'Chats', 'Likes']);
     });
 
     test('4. owner', () {
@@ -118,61 +111,28 @@ void main() {
       expect(pgOwnerDestinations[2].path, '/post-property/pg/enquiries');
     });
 
-    test('the chats bar is Home, Chats, Likes for bars 1 to 3', () {
-      final chats = ['Home', 'Chats', 'Likes'];
-      for (final bar in [
-        destinationsFor(HomiziRole.tenant, signedIn: true, chatSection: true),
-        destinationsFor(
-          HomiziRole.tenant,
-          signedIn: true,
-          flatmate: true,
-          chatSection: true,
-        ),
-        destinationsFor(
-          HomiziRole.tenant,
-          signedIn: true,
-          tenantFlatmate: true,
-          chatSection: true,
-        ),
-      ]) {
-        expect(_labels(bar), chats);
+    test('the bar does not change on chat pages or Likes', () {
+      // QA bug 11: the chats section used to swap in Home, Chats, Likes.
+      final tenant = destinationsFor(
+        HomiziRole.tenant,
+        signedIn: true,
+        showPriorities: false,
+      );
+      expect(_labels(tenant), ['Home', 'Search', 'Chats', 'Profile']);
+      for (final path in ['/home', '/explore', '/chats', '/chats/x', '/likes']) {
+        expect(tenant[selectedNavIndex(tenant, path)].label, isNot('Likes'));
       }
-    });
-
-    test('owners and brokers keep their bar on chat pages', () {
-      expect(
-        _labels(
-          destinationsFor(HomiziRole.host, signedIn: true, chatSection: true),
-        ),
-        ['Home', 'My Listings', 'Matches', 'Chats', 'Profile'],
-      );
-      expect(
-        _labels(
-          destinationsFor(HomiziRole.broker, signedIn: true, chatSection: true),
-        ),
-        ['Home', 'Listings', 'Leads', 'Chats', 'Profile'],
-      );
-    });
-
-    test('the signed-out bar is unchanged', () {
-      expect(
-        _labels(destinationsFor(null, signedIn: false, chatSection: true)),
-        ['Home', 'Homes', 'Chat', 'Profile'],
-      );
     });
   });
 
   group('selection', () {
-    test('a chat page selects Chats and Likes selects Likes', () {
+    test('a chat page and Likes select Chats', () {
       final tenant = destinationsFor(HomiziRole.tenant, signedIn: true);
       expect(tenant[selectedNavIndex(tenant, '/chats/with/x')].label, 'Chats');
-      final chats = destinationsFor(
-        HomiziRole.tenant,
-        signedIn: true,
-        chatSection: true,
-      );
-      expect(chats[selectedNavIndex(chats, '/likes')].label, 'Likes');
-      expect(chats[selectedNavIndex(chats, '/chats')].label, 'Chats');
+      expect(tenant[selectedNavIndex(tenant, '/likes')].label, 'Chats');
+      expect(tenant[selectedNavIndex(tenant, '/chats')].label, 'Chats');
+      expect(tenant[selectedNavIndex(tenant, '/home')].label, 'Home');
+      expect(tenant[selectedNavIndex(tenant, '/explore')].label, 'Search');
     });
 
     test('top matches selects Matches for an owner', () {

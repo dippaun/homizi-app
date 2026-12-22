@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
@@ -123,7 +124,9 @@ class ProfileMediaStore {
     if (client == null || path.trim().isEmpty) {
       return null;
     }
-    return client.storage.from('profile-photos').getPublicUrl(path);
+    return storageImageUrl(
+      client.storage.from('profile-photos').getPublicUrl(path),
+    );
   }
 
   Future<ProfileMedia> load({String? userId}) async {

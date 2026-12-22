@@ -56,14 +56,14 @@ Future<void> _openThread(WidgetTester tester, String wire) async {
 }
 
 void main() {
-  testWidgets('a seeker on a chat thread sees Home, Chats, Likes', (
+  testWidgets('a seeker on a chat thread keeps the four-tab bar', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await _openThread(tester, 'tenant');
 
-    expect(_barLabels(tester), ['Home', 'Chats', 'Likes']);
+    expect(_barLabels(tester), ['Home', 'Search', 'Chats', 'Profile']);
     // One Back button on the page.
     expect(find.byType(BackButton), findsOneWidget);
 
@@ -87,7 +87,7 @@ void main() {
       lessThanOrEqualTo(keyboardTop),
     );
 
-    // Home leaves the chats section and restores the full tenant bar.
+    // Home leaves the chats section with the same tenant bar.
     tester.view.resetViewInsets();
     await _settle(tester);
     await tester.tap(
@@ -100,7 +100,7 @@ void main() {
     expect(_barLabels(tester), ['Home', 'Search', 'Chats', 'Profile']);
   });
 
-  testWidgets('a seeker on a /chats/<id> thread sees Home, Chats, Likes', (
+  testWidgets('a seeker on a /chats/<id> thread keeps the four-tab bar', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -116,7 +116,7 @@ void main() {
     // push completes only when the page is popped.
     unawaited(GoRouter.of(context).push('/chats/match-1?name=Rohan'));
     await _settle(tester);
-    expect(_barLabels(tester), ['Home', 'Chats', 'Likes']);
+    expect(_barLabels(tester), ['Home', 'Search', 'Chats', 'Profile']);
   });
 
   testWidgets('an owner on a chat thread keeps no bar', (tester) async {

@@ -67,12 +67,12 @@ class ListingPhoto extends StatelessWidget {
       return _standIn();
     }
     if (kind == PhotoKind.network) {
-      final shown = listingThumbnailUrl(path);
-      // One cache dimension. Width and height together force the decoded
-      // bitmap into that box and stretch a face into a thin band.
+      // The plain object URL (see storageImageUrl). One cache dimension:
+      // width and height together force the decoded bitmap into that box
+      // and stretch a face into a thin band.
       final cacheWidth = listingPhotoCacheWidth(context);
       return Image.network(
-        shown,
+        storageImageUrl(path),
         fit: BoxFit.cover,
         alignment: alignment,
         width: double.infinity,
@@ -80,22 +80,7 @@ class ListingPhoto extends StatelessWidget {
         cacheWidth: cacheWidth,
         gaplessPlayback: true,
         frameBuilder: _frame,
-        errorBuilder: (context, error, stackTrace) {
-          if (shown == path) {
-            return _standIn();
-          }
-          return Image.network(
-            path,
-            fit: BoxFit.cover,
-            alignment: alignment,
-            width: double.infinity,
-            height: double.infinity,
-            cacheWidth: cacheWidth,
-            gaplessPlayback: true,
-            frameBuilder: _frame,
-            errorBuilder: (context, error, stackTrace) => _standIn(),
-          );
-        },
+        errorBuilder: (context, error, stackTrace) => _standIn(),
       );
     }
     if (kind == PhotoKind.dataUrl) {
@@ -298,7 +283,7 @@ ImageProvider<Object> listingPhotoImage(String ref, {required int cacheWidth}) {
   if (photoKind(displayed) == PhotoKind.asset) {
     return ResizeImage.resizeIfNeeded(cacheWidth, null, AssetImage(displayed));
   }
-  final shown = listingThumbnailUrl(displayed);
+  final shown = storageImageUrl(displayed);
   return ResizeImage.resizeIfNeeded(cacheWidth, null, NetworkImage(shown));
 }
 
@@ -743,9 +728,7 @@ class PersonPhoto extends StatelessWidget {
       provider = ResizeImage(MemoryImage(raw), width: cacheWidth);
     } else {
       provider = ResizeImage(
-        NetworkImage(
-          path.contains('/avatars/') ? path : listingThumbnailUrl(path),
-        ),
+        NetworkImage(storageImageUrl(path)),
         width: cacheWidth,
       );
     }
