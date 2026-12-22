@@ -15,6 +15,7 @@ import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/core/widgets/water_score.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/account/auth_contact.dart';
 import 'package:homizi/features/account/delete_account_flow.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
@@ -1149,6 +1150,14 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// Four picture tiles with your real counts. Each opens its list.
   Widget _myStats(_ProfileFacts facts) {
     final seeker = facts.role.wire == 'tenant' || facts.role.wire.isEmpty;
+    // Liked homes come from the same live likes graph as the Likes page's
+    // Liked list, so the tile and that list never disagree. The older
+    // profile_activity saved_count (interests 'save' rows) is only the
+    // fallback before the graph loads.
+    final graph = ref.watch(socialGraphProvider).asData?.value;
+    final likedHomes = graph != null && graph.live
+        ? graph.outgoingHomes(ref.watch(feedCityProvider)).length
+        : null;
     return FutureBuilder<(ProfileActivity, ProfileTileLines?)>(
       future: _tilesFuture(),
       builder: (context, snapshot) {
@@ -1162,7 +1171,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             _StatTile(
               'likes',
               'home_flat',
-              a.savedCount,
+              likedHomes ?? a.savedCount,
               'Liked homes',
               RoutePaths.likes,
               replies <= 0
