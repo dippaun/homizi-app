@@ -167,13 +167,14 @@ void main() {
     );
   });
 
-  testWidgets('a signed-in tenant bar keeps Search and Priorities', (
+  testWidgets('a signed-in tenant bar keeps Search, not Priorities', (
     tester,
   ) async {
     await _pump(tester, _Ready.new);
     expect(_nav('Chats'), findsOneWidget);
     expect(_nav('Search'), findsOneWidget);
-    expect(_nav('Priorities'), findsOneWidget);
+    // The canvas bar has four tabs; Priorities opens from Profile.
+    expect(_nav('Priorities'), findsNothing);
     expect(
       tester
           .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))

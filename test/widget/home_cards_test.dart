@@ -152,7 +152,7 @@ void main() {
     expect(bar.selectedIndex, 1);
     expect(
       [for (final destination in bar.destinations) destination.label],
-      ['Home', 'Search', 'Chats', 'Priorities', 'Profile'],
+      ['Home', 'Search', 'Chats', 'Profile'],
     );
     expect(find.text('Payments'), findsNothing);
 
