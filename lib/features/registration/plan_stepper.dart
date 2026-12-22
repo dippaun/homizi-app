@@ -1324,7 +1324,9 @@ class _PlanStepperState extends State<PlanStepper> {
                           Text(
                             homiziText(
                               context,
-                              has ? 'Change photo' : 'Tap to add your real photo',
+                              has
+                                  ? 'Change photo'
+                                  : 'Tap to add your real photo',
                             ),
                             style: const TextStyle(
                               color: Hz.muted,

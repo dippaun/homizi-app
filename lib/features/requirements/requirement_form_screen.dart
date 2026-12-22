@@ -762,7 +762,9 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
   /// The live brief sentence from what is filled in so far.
   String _briefLine(BuildContext context) {
     String t(String text) => homiziText(context, text);
-    final rooms = [for (final room in _rooms) t(requirementRoomTypeLabel(room))];
+    final rooms = [
+      for (final room in _rooms) t(requirementRoomTypeLabel(room)),
+    ];
     final what = rooms.isEmpty ? t('a home') : rooms.take(2).join(', ');
     final where = _localities.isNotEmpty
         ? (_localities.length <= 2
