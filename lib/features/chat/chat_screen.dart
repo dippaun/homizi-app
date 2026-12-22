@@ -10,7 +10,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
@@ -24,8 +23,10 @@ import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
-import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/features/trust/user_badges.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_chat.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -375,35 +376,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final safeTitle = title != null && !containsContactText(title)
         ? title
         : null;
-    return FadeUp(
-      child: MinTouchScope(
-        child: HandoffScaffold(
-          bar: HandoffBar(
-            title: homiziText(context, name),
-            leading: const HomiziBackButton(),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+    final verified = _trust.anyIdentity;
+    return MinTouchScope(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        bottomNavigationBar: _loading
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: HzComposer(
+                  controller: _body,
+                  onChanged: (_) => _signalTyping(),
+                  hint: 'Message ${name.split(' ').first}',
+                  onSend: _busy ? null : () => unawaited(_send()),
+                ),
+              ),
+        body: Column(
+          children: [
+            HzChatHeader(
+              name: name,
+              avatar: _avatarUrl,
+              verified: verified,
+              line: _otherTyping
+                  ? 'typing…'
+                  : verified
+                  ? 'Verified'
+                  : (safeTitle == null ? '' : 'About a home'),
+              profileKey: const Key('chat-open-profile'),
+              onBack: () => HomiziBackButton.leave(context),
+              onProfile: () =>
+                  openChatProfile(context, otherUserId: _otherUserId),
+              actions: [
                 if (_otherUserId != null && isUuid(_otherUserId!))
                   FlatmateFitBadge(
                     userId: _otherUserId!,
                     badgeKey: const Key('chat-match-badge'),
                   ),
-                InkWell(
-                  key: const Key('chat-open-profile'),
-                  onTap: () =>
-                      openChatProfile(context, otherUserId: _otherUserId),
-                  customBorder: const CircleBorder(),
-                  child: HostAvatar(
-                    name: name,
-                    photoRef: _avatarUrl,
-                    radius: 18,
-                  ),
-                ),
                 if (_otherUserId != null && _otherUserId!.isNotEmpty)
                   IconButton(
                     key: const Key('report-match'),
-                    tooltip: homiziText(context, 'Report'),
+                    tooltip: homiziText(context, 'Report or block'),
                     onPressed: () => context.push(
                       RoutePaths.reportLocation(
                         targetType: 'user',
@@ -411,175 +425,83 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         blockedUserId: _otherUserId,
                       ),
                     ),
-                    icon: const Icon(
-                      Icons.flag_outlined,
-                      color: HomiziColors.error,
-                    ),
+                    icon: const Icon(Icons.more_horiz_rounded, color: Hz.ink),
                   ),
               ],
             ),
-          ),
-          bottom: _loading
-              ? null
-              : HandoffBottomBar(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const Key('chat-body'),
-                          controller: _body,
-                          onChanged: (_) => _signalTyping(),
-                          keyboardType: TextInputType.text,
-                          style: handoffBody,
-                          decoration: InputDecoration(
-                            hintText: homiziText(context, 'Write a message…'),
-                            hintStyle: handoffLabel.copyWith(fontSize: 15),
-                            filled: true,
-                            fillColor: HomiziColors.field,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+            Expanded(
+              child: _loading
+                  ? const LoadingState(message: 'Opening the conversation…')
+                  : ListView(
+                      key: const Key('chat-log'),
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      children: [
+                        if (safeTitle != null) ...[
+                          HzListingStrip(
+                            title: safeTitle,
+                            line: homiziText(
+                              context,
+                              connected
+                                  ? 'Number stays private until you both share'
+                                  : 'On this device until you sign in',
                             ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide.none,
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(
-                                color: HomiziColors.accent,
-                                width: 1.5,
-                              ),
-                            ),
+                            onTap: null,
                           ),
-                          minLines: 1,
-                          maxLines: 4,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        key: const Key('chat-send'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: HomiziColors.logoOrange,
-                          foregroundColor: HomiziColors.onPrimary,
-                          disabledBackgroundColor: HomiziColors.accentDisabled,
-                          disabledForegroundColor: HomiziColors.ink,
-                          minimumSize: const Size(48, 48),
-                          shape: const CircleBorder(),
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: _busy ? null : () => unawaited(_send()),
-                        child: const Icon(Icons.send_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                ),
-          body: _loading
-              ? const LoadingState(message: 'Opening the conversation…')
-              : Column(
-                  children: [
-                    if (safeTitle != null)
-                      Material(
-                        color: HomiziColors.white,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              const IconTile(
-                                icon: Icons.home_outlined,
-                                meaning: IconTileMeaning.home,
-                                label: 'Listing',
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  homiziText(context, safeTitle),
-                                  style: handoffBody.copyWith(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (_trust.anyIdentity)
-                                HandoffPill(
-                                  label: homiziText(context, 'Verified'),
-                                  icon: Icons.verified_user_outlined,
-                                  tone: HandoffTone.success,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: IdentityBadgeRow(badges: _trust),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: HandoffBanner(
-                        text: homiziText(
-                          context,
-                          connected
-                              ? 'Messages stay on the match and arrive as they are sent. Phone numbers and email addresses are refused. A visit time is not a street address.'
-                              : 'This chat stays on the device until you sign in. You can send, and the other person replies here. Phone numbers and email addresses are still refused.',
-                        ),
-                        tone: HandoffTone.roommate,
-                        icon: Icons.lock_outline,
-                      ),
-                    ),
-                    if (_note == ThreadCopy.contactRejected)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: _ContactWarning(
-                          message: homiziText(context, _note!),
-                        ),
-                      )
-                    else if (_note != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: LiveNotice(
-                          key: const Key('chat-note'),
-                          message: homiziText(context, _note!),
-                        ),
-                      ),
-                    Expanded(
-                      child: ListView(
-                        key: const Key('chat-log'),
-                        controller: _scroll,
-                        padding: const EdgeInsets.all(14),
-                        children: [
-                          _VisitPanel(
-                            visits: _thread.visits,
-                            counterpart: name,
-                            busy: _busy,
-                            onRequest: _requestVisit,
-                            onRespond: _respond,
-                            onPropose: _propose,
-                          ),
-                          const SizedBox(height: 10),
-                          if (_thread.messages.isEmpty)
-                            Text(
+                          const SizedBox(height: 12),
+                        ] else
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
                               homiziText(
                                 context,
-                                'No messages yet. Say hello without a phone number or an email address.',
+                                connected
+                                    ? 'Phone numbers and emails stay private in chat.'
+                                    : 'This chat stays on the device until you sign in.',
                               ),
-                              style: handoffLabel,
-                            )
-                          else
-                            ..._bubbles(context),
-                        ],
-                      ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ),
+                        if (_note == ThreadCopy.contactRejected)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _ContactWarning(
+                              message: homiziText(context, _note!),
+                            ),
+                          )
+                        else if (_note != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: LiveNotice(
+                              key: const Key('chat-note'),
+                              message: homiziText(context, _note!),
+                            ),
+                          ),
+                        _VisitPanel(
+                          visits: _thread.visits,
+                          counterpart: name,
+                          busy: _busy,
+                          onRequest: _requestVisit,
+                          onRespond: _respond,
+                          onPropose: _propose,
+                        ),
+                        const SizedBox(height: 10),
+                        if (_thread.messages.isEmpty)
+                          HzEmptyLine(
+                            'No messages yet. Say hello without a phone '
+                            'number or an email address.',
+                            art: 'scene_chat',
+                          )
+                        else
+                          ..._bubbles(context),
+                      ],
                     ),
-                  ],
-                ),
+            ),
+          ],
         ),
       ),
     );
@@ -598,20 +520,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final label = formatChatDay(message.createdAt, now);
       if (label != day) {
         day = label;
-        children.add(
-          Padding(
-            key: Key('chat-date-$label'),
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Center(
-              child: Text(
-                homiziText(context, label),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: HomiziColors.muted),
-              ),
-            ),
-          ),
-        );
+        children.add(HzDayLabel(label, key: Key('chat-date-$label')));
       }
       final read = chatMessageWasRead(
         createdAt: message.createdAt,
@@ -620,39 +529,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         readAt: message.readAt,
       );
       children.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Column(
-            crossAxisAlignment: message.mine
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            children: [
-              HandoffBubble(
-                key: Key('chat-message-${message.id}'),
-                text: homiziText(context, message.body),
-                mine: message.mine,
-              ),
-              const SizedBox(height: 2),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    formatChatClock(message.createdAt),
-                    style: handoffLabel.copyWith(fontSize: 11),
-                  ),
-                  if (message.mine) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      read ? Icons.done_all : Icons.done,
-                      key: Key('chat-tick-${message.id}'),
-                      size: 14,
-                      color: read ? HomiziColors.accent : HomiziColors.muted,
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
+        HzChatBubble(
+          text: homiziText(context, message.body),
+          mine: message.mine,
+          time: formatChatClock(message.createdAt),
+          read: read,
+          textKey: Key('chat-message-${message.id}'),
+          tickKey: message.mine ? Key('chat-tick-${message.id}') : null,
         ),
       );
     }
