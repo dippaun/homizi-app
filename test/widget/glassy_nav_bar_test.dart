@@ -253,7 +253,7 @@ void main() {
       idle.style?.color,
       GlassyNavigationBar.idleColor,
     );
-    expect(idle.style?.fontWeight, FontWeight.w500);
+    expect(idle.style?.fontWeight, FontWeight.w600);
 
     final activeIcon = IconTheme.of(tester.element(find.byIcon(Icons.home)));
     final idleIcon = IconTheme.of(tester.element(find.byIcon(Icons.search)));
