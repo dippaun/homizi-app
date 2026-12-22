@@ -5,25 +5,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/homi_house/homi_house_models.dart';
-import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
-/// Home for a person who looks for a flatmate only. Built like the tenant
-/// Home, with roommate things only: their Homi House (or create / join),
-/// homes in their city with an open bed, and roommates for them. No flats.
+const _red = Color(0xFFB3330F);
+
+/// Home for a person who looks for a flatmate only, drawn as the canvas
+/// Landing: their HOMI house (or the empty "No HOMI house yet" page),
+/// invites, open houses in their city and roommates for them. No flats.
 class RoommateHome extends ConsumerWidget {
   const RoommateHome({super.key, this.onNotifications});
 
@@ -33,71 +39,138 @@ class RoommateHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final finder = ref.watch(finderProvider);
     final city = finder.city.trim();
-    final mine = ref.watch(myHomiHouseProvider);
+    final house = ref.watch(myHomiHouseProvider).asData?.value;
+    final me = ref.watch(sessionProvider.select((s) => s.userId));
     final open = ref.watch(openHomiHousesProvider(city)).asData?.value ?? [];
     final people = finder.suggestions.take(8).toList();
     final scores = watchFlatmateScores(ref, [for (final p in people) p.id]);
     return ListView(
       key: const Key('roommate-home'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
       children: [
-        KitGreeting(onNotifications: onNotifications),
-        const SizedBox(height: 18),
-        const Text(
-          'Build your HOMI house',
-          key: Key('roommate-home-title'),
-          style: TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 28,
-            height: 1.15,
-            fontWeight: FontWeight.w800,
-            color: HomiziColors.ink,
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Team up with flatmates first, then find the home together.',
-          style: TextStyle(color: HomiziColors.muted, fontSize: 14),
-        ),
-        const SizedBox(height: 18),
-        _MyHouseCard(house: mine.asData?.value),
-        const SizedBox(height: 16),
-        const HomiInvitesCard(padding: EdgeInsets.only(bottom: 8)),
-        const SizedBox(height: 16),
-        _Head(
-          title: 'HOMI houses looking for you',
-          subtitle: city.isEmpty ? 'Open beds' : 'Open beds in $city',
-        ),
-        const SizedBox(height: 10),
-        if (open.isEmpty)
-          const _Note(
-            text:
-                'No Homi Houses with an open bed here yet. Roommates who list their flat show up here.',
-          )
-        else
-          SizedBox(
-            height: 300,
-            child: ListView.separated(
-              key: const Key('roommate-home-open-beds'),
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: open.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, i) =>
-                  SizedBox(width: 270, child: _OpenHouseCard(house: open[i])),
+        if (house != null) ...[
+          _TopBar(onNotifications: onNotifications),
+          const SizedBox(height: 20),
+          Text(
+            homiziText(context, kitGreeting(DateTime.now())),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF7A8396),
             ),
           ),
-        const SizedBox(height: 24),
+          const SizedBox(height: 4),
+          Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Build your '),
+                TextSpan(
+                  text: 'HOMI',
+                  style: Hz.serif.copyWith(fontSize: 33, height: 1),
+                ),
+                const TextSpan(text: ' house'),
+              ],
+            ),
+            key: const Key('roommate-home-title'),
+            style: Hz.display.copyWith(
+              fontSize: 30,
+              height: 1.1,
+              letterSpacing: -0.75,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Team up with flatmates first, then find the home together.',
+            style: TextStyle(color: Hz.muted, fontSize: 14.5, height: 1.45),
+          ),
+          const SizedBox(height: 20),
+          _HouseCard(house: house, me: me),
+          const SizedBox(height: 14),
+          const HomiInvitesCard(),
+        ] else ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Build your HOMI house',
+                  key: const Key('roommate-home-title'),
+                  style: Hz.display.copyWith(fontSize: 21, height: 1.2),
+                ),
+              ),
+              if (onNotifications != null) _Bell(onPressed: onNotifications!),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const HomiInvitesCard(padding: EdgeInsets.only(bottom: 4)),
+          HzEmptyPage(
+            art: 'hero_flatmates_roof',
+            badge: 'Team up, then find a home',
+            title: 'No HOMI house',
+            italic: 'yet',
+            body:
+                'Start a house with friends, or join one with a code. '
+                'Invites from other flatmates show up here too.',
+            steps: const [
+              ('glass_flatmates', 'Start a house', 'Pick the size'),
+              ('scene_chat', 'Invite people', 'Share a code'),
+              ('step_rules', 'Join a house', 'With a code'),
+            ],
+            cta: 'Start a HOMI house',
+            ctaKey: const Key('roommate-home-create-house'),
+            onCta: () => unawaited(context.push(HomiHouseRoutes.create)),
+            secondary: TextButton(
+              key: const Key('roommate-home-join-house'),
+              style: TextButton.styleFrom(
+                foregroundColor: Hz.ink,
+                minimumSize: const Size.fromHeight(44),
+                textStyle: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: () => unawaited(context.push(HomiHouseRoutes.join)),
+              child: const Text('Join with a code'),
+            ),
+            footnote: 'Rent is split fairly once everyone joins',
+          ),
+        ],
+        _Head(
+          title: 'Houses looking for you',
+          onSeeAll: () => unawaited(context.push(RoutePaths.flatmateRooms)),
+        ),
+        if (open.isEmpty)
+          HzNote(
+            city.isEmpty
+                ? 'No HOMI houses with an open bed yet. Roommates who list '
+                      'their flat show up here.'
+                : 'No HOMI houses with an open bed in $city yet. Roommates '
+                      'who list their flat show up here.',
+            art: 'home_flatmate',
+          )
+        else
+          Column(
+            key: const Key('roommate-home-open-beds'),
+            children: [
+              for (var i = 0; i < open.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _HouseRow(
+                    house: open[i],
+                    art: i.isEven ? 'home_flatmate' : _layoutArt(open[i]),
+                  ),
+                ),
+            ],
+          ),
         _Head(
           title: 'Roommates for you',
-          subtitle: city.isEmpty ? null : 'People looking in $city',
           onSeeAll: () => context.go(RoutePaths.roommate),
         ),
-        const SizedBox(height: 10),
         if (people.isEmpty)
-          const _Note(
-            text:
-                'New roommate posts in your city show up here. Turn on "Find me as a flatmate" in Profile so others find you too.',
+          const HzNote(
+            'New roommate posts in your city show up here. Turn on "Find me '
+            'as a flatmate" in Profile so others find you too.',
+            art: 'glass_flatmates',
           )
         else
           SizedBox(
@@ -117,357 +190,489 @@ class RoommateHome extends ConsumerWidget {
               ),
             ),
           ),
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          key: const Key('roommate-home-deck'),
-          onPressed: () => context.go(RoutePaths.roommate),
-          icon: const Icon(Icons.style_outlined),
-          label: const Text('Swipe through roommates'),
+      ],
+    );
+  }
+}
+
+/// The flat picture for a house's size: bhk_1 to bhk_4.
+String _layoutArt(HomiHouse h) {
+  final n = int.tryParse(RegExp(r'\d').stringMatch(h.layout) ?? '');
+  if (n == null || n < 1) {
+    return 'bhk_3';
+  }
+  return 'bhk_${math.min(n, 4)}';
+}
+
+/// Logo, HOMIZI, the bell and your photo.
+class _TopBar extends ConsumerWidget {
+  const _TopBar({this.onNotifications});
+
+  final VoidCallback? onNotifications;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final name = currentUserName(ref, session.contact);
+    final portrait = ref.watch(currentUserPhotoProvider).asData?.value;
+    return Row(
+      children: [
+        const HomiziLogo(size: 30),
+        const SizedBox(width: 10),
+        const Text(
+          'HOMIZI',
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            letterSpacing: 2.9,
+            color: Hz.ink,
+          ),
+        ),
+        const Spacer(),
+        if (onNotifications != null) _Bell(onPressed: onNotifications!),
+        const SizedBox(width: 6),
+        Semantics(
+          button: true,
+          label: homiziText(context, 'Your profile'),
+          child: GestureDetector(
+            onTap: () => context.go(RoutePaths.profile),
+            child: PersonPhoto(
+              name: name,
+              bytes: portrait?.bytes,
+              photoRef: displayAvatarRef(portrait?.url),
+              diameter: 40,
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-class _MyHouseCard extends StatelessWidget {
-  const _MyHouseCard({required this.house});
+class _Bell extends StatelessWidget {
+  const _Bell({required this.onPressed});
 
-  final HomiHouse? house;
+  final VoidCallback onPressed;
 
-  static const _label = TextStyle(
-    fontWeight: FontWeight.w700,
-    fontSize: 10.5,
-    letterSpacing: 0.9,
-    color: Color(0xFFFFB79C),
-  );
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: const Key('home-notifications'),
+      tooltip: homiziText(context, 'Notifications'),
+      onPressed: onPressed,
+      icon: const Icon(Icons.notifications_none_rounded, color: Hz.ink),
+    );
+  }
+}
+
+/// `.hh`: your HOMI house, a tile per bed, how full it is, Invite and Open.
+class _HouseCard extends StatelessWidget {
+  const _HouseCard({required this.house, required this.me});
+
+  final HomiHouse house;
+  final String? me;
 
   @override
   Widget build(BuildContext context) {
     final h = house;
+    final total = h.bedsTotal;
+    final filled = total - h.bedsOpen;
+    final bedrooms = h.rooms.where((r) => r.takesBeds).length;
+    final unit = bedrooms == total ? 'rooms' : 'beds';
+    final meta = <(String, String)>[
+      if (h.rentPerBedInr != null)
+        ('fee_fixed', '${formatInr(h.rentPerBedInr!)} each'),
+      (
+        'home_flat',
+        [
+          h.layoutLabel,
+          h.locality ?? h.city,
+        ].where((s) => s.isNotEmpty).join(' · '),
+      ),
+    ];
     return Container(
       key: const Key('roommate-home-my-house'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: HomiziColors.ink,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: const Color(0xFFF3E4D9)),
+        gradient: const LinearGradient(
+          begin: Alignment(-0.35, -1),
+          end: Alignment(0.35, 1),
+          colors: [Color(0xFFFFF6EF), Colors.white],
+          stops: [0, 0.6],
+        ),
         boxShadow: const [
           BoxShadow(
-            color: HomiziColors.shadowStrong,
-            blurRadius: 24,
-            offset: Offset(0, 10),
+            color: Color(0x14D63E12),
+            blurRadius: 40,
+            offset: Offset(0, 18),
           ),
         ],
       ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topRight,
-            radius: 1.1,
-            colors: [Color(0x6BF75620), Color(0x00F75620)],
-            stops: [0, 0.6],
+      child: Stack(
+        children: [
+          Positioned(
+            right: -18,
+            top: -8,
+            child: HzArt(_layoutArt(h), size: 150),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: h == null ? _empty(context) : _house(context, h),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'YOUR HOMI HOUSE',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.26,
+                    color: _red,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (total > 0)
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$filled',
+                          style: Hz.display.copyWith(fontSize: 15),
+                        ),
+                        TextSpan(text: '/$total $unit filled'),
+                      ],
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Hz.muted,
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 120),
+                  child: Text(
+                    h.name,
+                    style: Hz.display.copyWith(fontSize: 22, height: 1.15),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  children: [
+                    for (final m in meta)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          HzArt(m.$1, size: 22),
+                          const SizedBox(width: 5),
+                          Text(
+                            m.$2,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4A5262),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+                if (h.beds.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  _Beds(house: h, me: me),
+                  const SizedBox(height: 14),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: SizedBox(
+                      height: 5,
+                      child: Stack(
+                        children: [
+                          const Positioned.fill(
+                            child: ColoredBox(color: Color(0xFFF3E9E2)),
+                          ),
+                          FractionallySizedBox(
+                            widthFactor: total == 0 ? 0 : filled / total,
+                            heightFactor: 1,
+                            child: const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [Hz.orange, Hz.accent],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 13,
+                      child: _CardButton(
+                        key: const Key('roommate-home-invite'),
+                        label: 'Invite a friend',
+                        filled: true,
+                        onTap: () {
+                          final code = h.joinCode;
+                          if (code == null) {
+                            unawaited(context.push(HomiHouseRoutes.mine));
+                            return;
+                          }
+                          unawaited(
+                            Clipboard.setData(ClipboardData(text: code)),
+                          );
+                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Code $code copied. Share it with your '
+                                'flatmates.',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 10,
+                      child: _CardButton(
+                        key: const Key('roommate-home-open-house'),
+                        label: 'Open house',
+                        onTap: () =>
+                            unawaited(context.push(HomiHouseRoutes.mine)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
 
-  Widget _empty(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text('YOUR VIRTUAL HOMI HOUSE', style: _label),
-        const SizedBox(height: 8),
-        const Text(
-          'Start your HOMI house',
-          style: TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            height: 1.2,
-            color: HomiziColors.white,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Make your flat\'s plan and share a code. Each face sits on their bed, so a new flatmate sees exactly where they would stay.',
-          style: TextStyle(
-            color: Color(0xC7FFFFFF),
-            fontSize: 13,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Row(
-          children: [
-            _Seat(label: 'You', open: true),
-            SizedBox(width: 10),
-            _Seat(label: 'Open room', open: true),
-            SizedBox(width: 10),
-            _Seat(label: 'Open room', open: true),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: _PanelButton(
-                key: const Key('roommate-home-create-house'),
-                label: 'Create house',
-                icon: Icons.add_home_outlined,
-                filled: true,
-                onTap: () => context.push(HomiHouseRoutes.create),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _PanelButton(
-                key: const Key('roommate-home-join-house'),
-                label: 'Join with code',
-                icon: Icons.vpn_key_outlined,
-                onTap: () => context.push(HomiHouseRoutes.join),
-              ),
-            ),
-          ],
-        ),
-      ],
+/// `.hh-rooms`: three tiles a row, one per bed. A taken bed shows the
+/// face on it; an open one asks for a flatmate.
+class _Beds extends StatelessWidget {
+  const _Beds({required this.house, required this.me});
+
+  final HomiHouse house;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = <Widget>[];
+    for (final room in house.rooms) {
+      for (var i = 0; i < room.beds.length; i++) {
+        final who = room.beds[i].occupant;
+        final place = room.beds.length > 1
+            ? '${room.label} · bed ${i + 1}'
+            : room.label;
+        tiles.add(
+          who == null
+              ? _BedTile(
+                  title: 'Open room',
+                  line: 'Find a flatmate',
+                  onTap: () => context.go(RoutePaths.roommate),
+                )
+              : _BedTile(
+                  title: who.userId == me ? 'You' : who.firstName,
+                  line: place,
+                  person: who,
+                ),
+        );
+      }
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = (box.maxWidth - 16) / 3;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [for (final t in tiles) SizedBox(width: w, child: t)],
+        );
+      },
     );
   }
+}
 
-  Widget _house(BuildContext context, HomiHouse h) {
-    final faces = h.occupants.take(4).toList();
-    final open = math.min(h.bedsOpen, 4 - faces.length);
-    final filled = h.bedsTotal - h.bedsOpen;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+class _BedTile extends StatelessWidget {
+  const _BedTile({
+    required this.title,
+    required this.line,
+    this.person,
+    this.onTap,
+  });
+
+  final String title;
+  final String line;
+  final HomiOccupant? person;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = person == null;
+    const room = SizedBox(
+      height: 62,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: HzArt('home_room', size: 58),
+      ),
+    );
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: open ? const Color(0xFFFFFBF8) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: open ? const Color(0xFFF2B79F) : const Color(0xFFF0E6DE),
+          ),
+        ),
+        child: Column(
           children: [
-            const Expanded(
-              child: Text('YOUR VIRTUAL HOMI HOUSE', style: _label),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0x24FFFFFF),
-                borderRadius: BorderRadius.circular(999),
+            if (open)
+              const Opacity(
+                opacity: 0.35,
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.matrix([
+                    0.2126, 0.7152, 0.0722, 0, 0, //
+                    0.2126, 0.7152, 0.0722, 0, 0, //
+                    0.2126, 0.7152, 0.0722, 0, 0, //
+                    0, 0, 0, 1, 0,
+                  ]),
+                  child: room,
+                ),
+              )
+            else
+              room,
+            Transform.translate(
+              offset: const Offset(0, -16),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  gradient: open
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFE04A1A),
+                            Hz.accent,
+                            Color(0xFFA82F0C),
+                          ],
+                        )
+                      : null,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x26172033),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: open
+                    ? const Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      )
+                    : PersonPhoto(
+                        name: person!.name,
+                        photoRef: person!.avatarPath,
+                        diameter: 32,
+                      ),
               ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -11),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                child: Text(
-                  '$filled of ${h.bedsTotal} filled',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11.5,
-                    color: HomiziColors.white,
-                  ),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: open ? _red : Hz.ink,
+                      ),
+                    ),
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF7A8396),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          h.name,
-          style: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            height: 1.2,
-            color: HomiziColors.white,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          [
-            h.layoutLabel,
-            if (h.locality != null) h.locality!,
-            if (h.rentPerBedInr != null) '${formatInr(h.rentPerBedInr!)} each',
-          ].join(' · '),
-          style: const TextStyle(color: Color(0xC7FFFFFF), fontSize: 13),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final f in faces)
-              _Seat(label: f.firstName, name: f.name, photo: f.avatarPath),
-            for (var i = 0; i < open; i++)
-              const _Seat(label: 'Open room', open: true),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: _PanelButton(
-                key: const Key('roommate-home-invite'),
-                label: 'Invite',
-                icon: Icons.person_add_alt_1_outlined,
-                filled: true,
-                onTap: () {
-                  final code = h.joinCode;
-                  if (code == null) {
-                    context.push(HomiHouseRoutes.mine);
-                    return;
-                  }
-                  unawaited(Clipboard.setData(ClipboardData(text: code)));
-                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Code $code copied. Share it with your flatmates.',
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _PanelButton(
-                key: const Key('roommate-home-open-house'),
-                label: 'Open house',
-                icon: Icons.home_outlined,
-                onTap: () => context.push(HomiHouseRoutes.mine),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A face on a bed in the HOMI house panel, or a dashed open room.
-class _Seat extends StatelessWidget {
-  const _Seat({required this.label, this.name, this.photo, this.open = false});
-
-  final String label;
-  final String? name;
-  final String? photo;
-  final bool open;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 64,
-      child: Column(
-        children: [
-          if (open)
-            CustomPaint(
-              painter: _DashedCircle(),
-              child: const SizedBox(
-                width: 52,
-                height: 52,
-                child: Icon(Icons.add, color: HomiziColors.white, size: 20),
-              ),
-            )
-          else
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: HomiziColors.white, width: 2),
-              ),
-              child: PersonPhoto(
-                name: name ?? label,
-                photoRef: photo,
-                diameter: 48,
-              ),
-            ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: HomiziColors.white,
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _DashedCircle extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0x8CFFFFFF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final r = size.shortestSide / 2 - 1;
-    final c = size.center(Offset.zero);
-    const dashes = 18;
-    for (var i = 0; i < dashes; i++) {
-      final a = i * 2 * math.pi / dashes;
-      canvas.drawArc(
-        Rect.fromCircle(center: c, radius: r),
-        a,
-        math.pi / dashes,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _PanelButton extends StatelessWidget {
-  const _PanelButton({
+class _CardButton extends StatelessWidget {
+  const _CardButton({
     required this.label,
-    required this.icon,
     required this.onTap,
     this.filled = false,
     super.key,
   });
 
   final String label;
-  final IconData icon;
   final VoidCallback onTap;
   final bool filled;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? HomiziColors.primary : const Color(0x1FFFFFFF),
+      color: filled ? Hz.accent : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: filled
             ? BorderSide.none
-            : const BorderSide(color: Color(0x4DFFFFFF), width: 1.5),
+            : const BorderSide(color: Color(0xFFE2D6CC), width: 1.5),
       ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(
           height: 46,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 17, color: HomiziColors.white),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14.5,
-                    color: HomiziColors.white,
-                  ),
-                ),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w700,
+                fontSize: 14.5,
+                color: filled ? Colors.white : Hz.ink,
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -475,104 +680,116 @@ class _PanelButton extends StatelessWidget {
   }
 }
 
-class _OpenHouseCard extends StatelessWidget {
-  const _OpenHouseCard({required this.house});
+/// `.hc`: an open house nearby, its faces and how many beds are open.
+class _HouseRow extends StatelessWidget {
+  const _HouseRow({required this.house, required this.art});
 
   final HomiHouse house;
+  final String art;
 
   @override
   Widget build(BuildContext context) {
-    final faces = house.occupants.take(4).toList();
+    final faces = house.occupants.take(3).toList();
+    final empty = math.min(house.bedsOpen, 3 - faces.length);
+    final n = house.bedsOpen;
     return Material(
-      color: HomiziColors.clear,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFEFE8E2)),
+      ),
       child: InkWell(
         key: Key('roommate-home-house-${house.id}'),
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => context.push(HomiHouseRoutes.view(house.id)),
-        child: Ink(
-          decoration: kitCardDecoration(),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => unawaited(context.push(HomiHouseRoutes.view(house.id))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+          child: Row(
             children: [
-              HomiHousePlan(house: house, compact: true),
-              const SizedBox(height: 4),
-              Text(
-                house.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  color: HomiziColors.ink,
-                ),
+              SizedBox(
+                width: 76,
+                height: 64,
+                child: Center(child: HzArt(art, size: 64)),
               ),
-              Text(
-                [
-                  house.layoutLabel,
-                  if (house.locality != null) house.locality!,
-                  if (house.rentPerBedInr != null)
-                    '${formatInr(house.rentPerBedInr!)}/bed',
-                ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: HomiziColors.muted,
-                  fontSize: 12.5,
-                ),
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  SizedBox(
-                    width: 22.0 * faces.length + 8,
-                    height: 30,
-                    child: Stack(
-                      children: [
-                        for (var i = 0; i < faces.length; i++)
-                          Positioned(
-                            left: 22.0 * i,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: HomiziColors.white,
-                                  width: 2,
-                                ),
-                              ),
-                              child: PersonPhoto(
-                                name: faces[i].name,
-                                photoRef: faces[i].avatarPath,
-                                diameter: 26,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: HomiziColors.accentWash,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      house.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: Hz.ink,
                       ),
-                      child: Text(
-                        '${house.bedsOpen} open bed${house.bedsOpen == 1 ? '' : 's'}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          color: HomiziColors.ink,
+                    ),
+                    Text(
+                      [
+                        house.layoutLabel,
+                        if (house.locality != null) house.locality!,
+                        if (house.rentPerBedInr != null)
+                          '${formatInr(house.rentPerBedInr!)} each',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Hz.muted),
+                    ),
+                    if (faces.isNotEmpty || empty > 0) ...[
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 24,
+                        child: Stack(
+                          children: [
+                            for (var i = 0; i < faces.length + empty; i++)
+                              Positioned(
+                                left: 18.0 * i,
+                                child: i < faces.length
+                                    ? Container(
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: PersonPhoto(
+                                          name: faces[i].name,
+                                          photoRef: faces[i].avatarPath,
+                                          diameter: 20,
+                                        ),
+                                      )
+                                    : Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: const Color(0xFFFFFBF8),
+                                          border: Border.all(
+                                            color: const Color(0xFFD8C9BE),
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$n bed${n == 1 ? '' : 's'} open',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _red,
+                ),
               ),
             ],
           ),
@@ -597,7 +814,7 @@ class _PersonCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: () => context.push('/roommate/person/${person.id}'),
         child: Ink(
-          decoration: kitCardDecoration(radius: 20),
+          decoration: Hz.card(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -680,63 +897,36 @@ class _CardPhoto extends StatelessWidget {
 }
 
 class _Head extends StatelessWidget {
-  const _Head({required this.title, this.subtitle, this.onSeeAll});
+  const _Head({required this.title, this.onSeeAll});
 
   final String title;
-  final String? subtitle;
   final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: HomiziColors.ink,
+    return Padding(
+      padding: const EdgeInsets.only(top: 26, bottom: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: Hz.display.copyWith(fontSize: 19, letterSpacing: -0.3),
+            ),
+          ),
+          if (onSeeAll != null)
+            GestureDetector(
+              onTap: onSeeAll,
+              child: const Text(
+                'See all',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: Hz.accent,
                 ),
               ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: HomiziColors.muted,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (onSeeAll != null)
-          TextButton(onPressed: onSeeAll, child: const Text('See all')),
-      ],
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: kitCardDecoration(radius: 18),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          text,
-          style: const TextStyle(color: HomiziColors.muted, height: 1.35),
-        ),
+            ),
+        ],
       ),
     );
   }
