@@ -119,9 +119,7 @@ class _SharedRoomsScreenState extends ConsumerState<SharedRoomsScreen> {
                     ],
                   ),
                 ),
-              Expanded(
-                child: roomie && _tab == 1 ? const _NewRoomies() : list,
-              ),
+              Expanded(child: roomie && _tab == 1 ? const _NewRoomies() : list),
             ],
           ),
         ),
