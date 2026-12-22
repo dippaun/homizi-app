@@ -1608,7 +1608,24 @@ class PhotosStep extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          HzPhotoProgress(
+            done: [
+              for (final room in photoSequence)
+                if (draft.photos.any(
+                  (photo) => photo.hasImage && photo.label == room,
+                ))
+                  room,
+            ].length,
+            total: photoSequence.length,
+            note: isPgDraft(draft)
+                ? 'Room and WC needed, in this order. Tap a room to add or '
+                      'change it.'
+                : 'At least 3 needed, in this order. Tap a room to add or '
+                      'change it.',
+          ),
+          const SizedBox(height: 12),
           Text(
+            style: const TextStyle(color: Hz.muted, fontSize: 13, height: 1.4),
             homiziText(
               context,
               isPgDraft(draft)
