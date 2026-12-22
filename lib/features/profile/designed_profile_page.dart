@@ -383,12 +383,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
               ),
             ),
           ),
-          Positioned(
-            top: top + 10,
-            left: 20,
-            right: 20,
-            child: _bar(facts),
-          ),
+          Positioned(top: top + 10, left: 20, right: 20, child: _bar(facts)),
           Positioned(
             left: 20,
             right: 20,
@@ -1665,11 +1660,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final sections = [...facts.sections];
     final habitsAt = sections.indexWhere((s) => s.title == 'Habits');
     final habits = habitsAt < 0 ? null : sections.removeAt(habitsAt);
-    final looking = sections
-        .where((s) => s.title == 'Looking for')
-        .firstOrNull;
+    final looking = sections.where((s) => s.title == 'Looking for').firstOrNull;
     final savedBudget =
-        looking?.rows.where((row) => row.label == 'Budget').firstOrNull?.value ??
+        looking?.rows
+            .where((row) => row.label == 'Budget')
+            .firstOrNull
+            ?.value ??
         '';
     final budget = savedBudget.isNotEmpty ? savedBudget : facts.budget;
     final move = facts.moveIn.startsWith('Move-in ')
@@ -1796,9 +1792,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         ),
       if (fit != null) _fits(facts, fit, first),
       if (prompts.isNotEmpty) ...[
-        _visitorHeading(
-          first.isEmpty ? 'In their words' : 'In $first’s words',
-        ),
+        _visitorHeading(first.isEmpty ? 'In their words' : 'In $first’s words'),
         for (var i = 0; i < prompts.length; i++)
           _VisitorPrompt(
             key: Key('profile-pair-$i'),
@@ -2028,7 +2022,10 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         ),
                         if (fit.forHome.isNotEmpty)
                           Text(
-                            homiziText(context, 'For your home: ${fit.forHome}'),
+                            homiziText(
+                              context,
+                              'For your home: ${fit.forHome}',
+                            ),
                             key: const Key('profile-fit-for-home'),
                             style: const TextStyle(
                               color: Hz.muted,
@@ -4729,8 +4726,16 @@ class _FitTick extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, Color fg, Color bg) = switch (state) {
-      'full' => (Icons.check_rounded, const Color(0xFF1F8A4C), const Color(0xFFE5F5EC)),
-      'partial' => (Icons.check_rounded, const Color(0xFFB7791F), const Color(0xFFFFF4DE)),
+      'full' => (
+        Icons.check_rounded,
+        const Color(0xFF1F8A4C),
+        const Color(0xFFE5F5EC),
+      ),
+      'partial' => (
+        Icons.check_rounded,
+        const Color(0xFFB7791F),
+        const Color(0xFFFFF4DE),
+      ),
       'miss' => (Icons.close_rounded, Hz.danger, Hz.dangerWash),
       _ => (Icons.remove_rounded, Hz.muted, const Color(0xFFF1EEEA)),
     };
@@ -4767,7 +4772,10 @@ class _LikeButton extends StatelessWidget {
         child: Container(
           height: 54,
           decoration: liked
-              ? const BoxDecoration(color: Color(0xFFFFF1EB), borderRadius: radius)
+              ? const BoxDecoration(
+                  color: Color(0xFFFFF1EB),
+                  borderRadius: radius,
+                )
               : const BoxDecoration(
                   borderRadius: radius,
                   gradient: LinearGradient(
