@@ -17,6 +17,25 @@ values
    'Baner flat', 'Baner', 'Pune', 'apartment', 'furnished', 21000,
    'published', 'locality_only');
 
+-- Homes for the saved search check below, added before anyone signs in
+-- (the publish guard runs for signed-in roles).
+insert into public.properties (id, host_user_id, title, locality, city, property_type,
+                               furnishing, rent_inr, status, address_visibility,
+                               published_at, published_until)
+values
+  ('65656565-6565-4565-8565-656565656511', tests.get_supabase_uid('s65_host'),
+   'Viman flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
+   'published', 'locality_only', now(), null),
+  ('65656565-6565-4565-8565-656565656512', tests.get_supabase_uid('s65_host'),
+   'Viman old flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
+   'published', 'locality_only', now(), now() - interval '1 hour'),
+  ('65656565-6565-4565-8565-656565656513', tests.get_supabase_uid('s65_tenant'),
+   'My own Viman flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
+   'published', 'locality_only', now(), null);
+insert into public.saved_searches (id, user_id, label, city, locality, filters, last_checked_at)
+values ('65656565-6565-4565-8565-656565656521', tests.get_supabase_uid('s65_tenant'),
+        'Viman Nagar', 'Pune', 'Viman Nagar', '{}'::jsonb, now() - interval '1 day');
+
 select has_column('public', 'listing_views', 'last_viewed_at', 'listing_views has last_viewed_at');
 select has_column('public', 'listing_views', 'view_count', 'listing_views has view_count');
 
@@ -69,23 +88,6 @@ select is(
 reset role;
 
 -- Saved search "new homes": own and expired homes do not count.
-insert into public.properties (id, host_user_id, title, locality, city, property_type,
-                               furnishing, rent_inr, status, address_visibility,
-                               published_at, published_until)
-values
-  ('65656565-6565-4565-8565-656565656511', tests.get_supabase_uid('s65_host'),
-   'Viman flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
-   'published', 'locality_only', now(), null),
-  ('65656565-6565-4565-8565-656565656512', tests.get_supabase_uid('s65_host'),
-   'Viman old flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
-   'published', 'locality_only', now(), now() - interval '1 hour'),
-  ('65656565-6565-4565-8565-656565656513', tests.get_supabase_uid('s65_tenant'),
-   'My own Viman flat', 'Viman Nagar', 'Pune', 'apartment', 'furnished', 20000,
-   'published', 'locality_only', now(), null);
-insert into public.saved_searches (id, user_id, label, city, locality, filters, last_checked_at)
-values ('65656565-6565-4565-8565-656565656521', tests.get_supabase_uid('s65_tenant'),
-        'Viman Nagar', 'Pune', 'Viman Nagar', '{}'::jsonb, now() - interval '1 day');
-
 select tests.authenticate_as('s65_tenant');
 set local role authenticated;
 select is(
