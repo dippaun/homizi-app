@@ -23,6 +23,7 @@ import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/discovery_providers.dart';
 import 'package:homizi/features/discovery/domain/contact_gate.dart';
 import 'package:homizi/features/discovery/domain/discovery_parse.dart';
+import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/listing_badges.dart';
 import 'package:homizi/features/discovery/listing_detail_gallery.dart';
@@ -44,6 +45,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch5.dart';
+import 'package:homizi/ui/design/hz_final_listbar.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -232,9 +234,18 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     messenger.showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _like(Listing listing) async {
+  /// The heart, and Book a visit before a match: sends the same like
+  /// ("I'm interested") to the server as the swipe deck.
+  Future<void> _like(
+    Listing listing, {
+    String note = 'Interest sent. The owner sees you in Interested tenants.',
+  }) async {
     if (!contactActionsOpen(ref)) {
-      await guardVerifiedAction(context, ref, action: () => _like(listing));
+      await guardVerifiedAction(
+        context,
+        ref,
+        action: () => _like(listing, note: note),
+      );
       return;
     }
     final notice = await ref.read(discoveryProvider.notifier).like(listing.id);
@@ -257,11 +268,48 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
     unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
     // Stay on the home so the person sees the confirmation.
-    setState(
-      () => _note = 'Interest sent. The owner sees you in Interested tenants.',
-    );
+    setState(() => _note = note);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(homiziText(context, 'Interest sent'))),
+    );
+  }
+
+  /// Book a visit: with a match it opens the visit booking. Before a
+  /// match it sends the interest first; the owner has to accept.
+  Future<void> _bookVisit(Listing listing, MatchSummary? match) async {
+    if (match != null) {
+      await requestVisitFromMatch(
+        context,
+        ref,
+        matchId: match.matchId,
+        name: match.otherDisplayName,
+        title: listing.title,
+        otherUserId: listing.hostUserId,
+        avatar: listing.hostAvatarUrl,
+      );
+      return;
+    }
+    if (ref.read(discoveryProvider).likedIds.contains(listing.id)) {
+      setState(() => _note = _bookNote);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(homiziText(context, _bookNote))),
+      );
+      return;
+    }
+    await _like(listing, note: _bookNote);
+  }
+
+  void _message(Listing listing, MatchSummary? match) {
+    unawaited(
+      openProfileChat(
+        context,
+        ref,
+        otherUserId: listing.hostUserId,
+        name: match?.otherDisplayName ?? listing.hostDisplayName,
+        avatarUrl: listing.hostAvatarUrl,
+        listingId: listing.id,
+        listingTitle: listing.title,
+      ),
     );
   }
 
@@ -358,21 +406,17 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final cost = publishedHome?.cost ?? rentingCostForListing(listing);
     final selfId = ref.watch(sessionProvider).userId ?? '';
     final ownListing = selfId.isNotEmpty && listing.hostUserId == selfId;
-    // The owner's own home has no Skip, Save or I'm Interested.
+    final liked = discovery.likedIds.contains(listing.id);
+    // The owner's own home has no heart, Message or Book a visit.
     final actionBar = ownListing
         ? null
-        : ListingActionBar(
-            interestSent: discovery.likedIds.contains(listing.id),
-            saved: saved,
+        : HzListingBar(
             busy: discovery.busy,
             note: _note,
-            onSkip: () => unawaited(_skip(listing)),
-            onSave: () => unawaited(_toggleSave(listing.id)),
-            onInterested: () => unawaited(_like(listing)),
-            price: formatInr(listing.rentInr),
-            deposit: listing.depositInr > 0
-                ? 'Deposit ${formatInr(listing.depositInr)}'
-                : null,
+            messageKey: Key('open-chat-${match?.matchId ?? listing.id}'),
+            bookKey: const Key('interested-button'),
+            onMessage: () => _message(listing, match),
+            onBook: () => unawaited(_bookVisit(listing, match)),
           );
     return Scaffold(
       backgroundColor: Colors.white,
@@ -386,11 +430,21 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   assets: listing.photoAssets,
                   labels: labels,
                   heroTag: listing.heroTag,
-                  verified: badges.verifiedListing,
+                  price: listing.rentInr > 0
+                      ? formatInr(listing.rentInr)
+                      : null,
+                  liked: liked,
+                  showHeart: !ownListing,
+                  onHeart: discovery.busy
+                      ? null
+                      : () => unawaited(_like(listing)),
                   saved: saved,
-                  onSave: discovery.busy
+                  onSave: ownListing || discovery.busy
                       ? null
                       : () => unawaited(_toggleSave(listing.id)),
+                  onSkip: ownListing || discovery.busy
+                      ? null
+                      : () => unawaited(_skip(listing)),
                   onShare: () => _share(listing),
                   onReport: () => context.push(
                     RoutePaths.reportLocation(
@@ -732,35 +786,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           landmark: _address.landmark,
                           gate: gate,
                           matchId: match?.matchId,
-                          awaitingMatch:
-                              match == null &&
-                              discovery.likedIds.contains(listing.id),
-                          onRequestVisit: match == null || ownListing
-                              ? null
-                              : () => unawaited(
-                                  requestVisitFromMatch(
-                                    context,
-                                    ref,
-                                    matchId: match.matchId,
-                                    name: match.otherDisplayName,
-                                    title: listing.title,
-                                    otherUserId: listing.hostUserId,
-                                    avatar: listing.hostAvatarUrl,
-                                  ),
-                                ),
-                          onMessage: () => unawaited(
-                            openProfileChat(
-                              context,
-                              ref,
-                              otherUserId: listing.hostUserId,
-                              name:
-                                  match?.otherDisplayName ??
-                                  listing.hostDisplayName,
-                              avatarUrl: listing.hostAvatarUrl,
-                              listingId: listing.id,
-                              listingTitle: listing.title,
-                            ),
-                          ),
                         ),
                         if (match != null)
                           OwnContactShare(
@@ -788,6 +813,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     );
   }
 }
+
+const _bookNote = 'Interest sent, you can book once the owner accepts.';
 
 bool _summaryIsBoilerplate(String summary) {
   final text = summary.trim().toLowerCase();
