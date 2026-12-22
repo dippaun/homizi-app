@@ -1,4 +1,5 @@
 import 'package:homizi/core/ids/uuid_id.dart';
+import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/supabase/missing_relation.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/host_fit_rpc.dart';
@@ -7,6 +8,7 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
 import 'package:homizi/features/seekers/host_match_deck.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/features/seekers/host_seeker_score.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -70,14 +72,25 @@ HostProperty hostPropertyForOwnerListing(OwnerListing home) {
   );
 }
 
-SeekerPublicProfile seekerProfileFromLive(HostLiveSeeker seeker) {
-  final raw = seeker.occupation.trim();
+/// [card] (from `host_seeker_cards`) adds the shown age, the photo URL, the
+/// ID badge and the food, smoking and pets answers. Without it the card
+/// shows only what `host_live_seekers` sent.
+SeekerPublicProfile seekerProfileFromLive(
+  HostLiveSeeker seeker, {
+  HostSeekerCard? card,
+}) {
+  final raw = seeker.occupation.trim().isNotEmpty
+      ? seeker.occupation.trim()
+      : (card?.occupation ?? '').trim();
   final profession = switch (raw) {
     'working_professional' || 'working' => 'working',
     'student' => 'student',
     _ => '',
   };
-  final moveIn = seeker.preferences.moveIn;
+  final moveIn = seeker.preferences.moveIn ?? card?.moveIn;
+  final photo = (card?.photoUrl ?? '').isNotEmpty
+      ? card!.photoUrl
+      : displayAvatarRef(seeker.photoRef) ?? '';
   return SeekerPublicProfile(
     id: seeker.userId,
     userId: seeker.userId,
@@ -93,9 +106,15 @@ SeekerPublicProfile seekerProfileFromLive(HostLiveSeeker seeker) {
     about: '',
     profession: profession,
     occupation: raw,
-    photoAsset: (seeker.photoRef ?? '').trim(),
+    photoAsset: photo,
     moveIn: moveIn,
     moveInLabel: moveIn == null ? '' : _day(moveIn),
+    age: card?.age,
+    verified: card?.verified ?? false,
+    lifestyleKnown: card?.lifestyleKnown ?? false,
+    wantsNonVeg: card?.wantsNonVeg ?? false,
+    smokes: card?.smokes ?? false,
+    hasPets: card?.hasPets ?? false,
   );
 }
 
@@ -170,9 +189,13 @@ Future<LiveHostSeekers> loadLiveHostSeekers({
       }
     }
   }
+  final cards = await loadHostSeekerCards(client, ids);
   return LiveHostSeekers(
     properties: properties,
-    seekers: [for (final seeker in live) seekerProfileFromLive(seeker)],
+    seekers: [
+      for (final seeker in live)
+        seekerProfileFromLive(seeker, card: cards[seeker.userId]),
+    ],
     fits: fits,
   );
 }

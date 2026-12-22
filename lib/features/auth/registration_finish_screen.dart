@@ -16,6 +16,7 @@ import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+import 'package:homizi/features/seekers/host_seeker_demand_provider.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -397,7 +398,36 @@ class _RegistrationFinishScreenState
       if (areas.isEmpty && _place.isNotEmpty) _place,
     ];
     final budget = _budgetLine(draft.budgetMin, draft.budgetMax);
+    // Real counts from the server (host_seeker_demand); none in demo mode or
+    // before the function exists, then the plain line shows.
+    final demand = kind == _DoneKind.broker ||
+            kind == _DoneKind.pg ||
+            kind == _DoneKind.owner
+        ? ref.watch(hostSeekerDemandProvider).asData?.value
+        : null;
+    final seekers = demand?.seekers ?? 0;
+    final pgSeekers = demand?.pgSeekers ?? 0;
     final (pill, emphasis, rest, body) = switch (kind) {
+      _DoneKind.broker when seekers > 0 => (
+        'Broker profile live',
+        seekers == 1 ? '1 tenant' : '$seekers tenants',
+        seekers == 1
+            ? ' needs a home in your areas.'
+            : ' need a home in your areas.',
+        'Briefs from people who opted in. Their numbers stay hidden until they reply to you.',
+      ),
+      _DoneKind.pg when pgSeekers > 0 => (
+        'PG profile live',
+        pgSeekers == 1 ? '1 seeker' : '$pgSeekers seekers',
+        pgSeekers == 1 ? ' is looking for a PG.' : ' are looking for a PG.',
+        'Students and working people looking for a bed in $place.',
+      ),
+      _DoneKind.owner when seekers > 0 => (
+        'Home ready to list',
+        seekers == 1 ? '1 verified tenant' : '$seekers verified tenants',
+        seekers == 1 ? ' is looking in $place.' : ' are looking in $place.',
+        'List a home in $place whenever you are ready.',
+      ),
       _DoneKind.broker => (
         'Broker profile live',
         'Tenant briefs',

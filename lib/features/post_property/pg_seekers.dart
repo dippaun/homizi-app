@@ -6,8 +6,11 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
+import 'package:homizi/features/fit/host_fit_rpc.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
@@ -23,6 +26,9 @@ class PgSeeker {
     required this.city,
     required this.looking,
     required this.budget,
+    this.photo = '',
+    this.age,
+    this.score,
   });
 
   final String userId;
@@ -30,6 +36,61 @@ class PgSeeker {
   final String city;
   final String looking;
   final String budget;
+
+  /// Public photo URL from `host_seeker_cards`; empty shows the initial.
+  final String photo;
+
+  /// Shown only when the seeker shows their age on their profile.
+  final int? age;
+
+  /// The seeker's own fit for the PG owner's best home
+  /// (`seeker_fit_reasons_for_host`). Null when there is no real score.
+  final int? score;
+
+  PgSeeker withCard({String photo = '', int? age, int? score}) => PgSeeker(
+    userId: userId,
+    name: name,
+    city: city,
+    looking: looking,
+    budget: budget,
+    photo: photo,
+    age: age,
+    score: score,
+  );
+}
+
+/// Adds the photo and shown age ([cards]) and the server fit score
+/// ([scores], keyed by user id) to each seeker; best fit first, then the
+/// rest in their order.
+List<PgSeeker> withPgSeekerCards(
+  List<PgSeeker> seekers, {
+  Map<String, HostSeekerCard> cards = const {},
+  Map<String, int> scores = const {},
+}) {
+  final out = [
+    for (final seeker in seekers)
+      seeker.withCard(
+        photo: cards[seeker.userId]?.photoUrl ?? '',
+        age: cards[seeker.userId]?.age,
+        score: scores[seeker.userId],
+      ),
+  ];
+  final indexed = [for (var i = 0; i < out.length; i++) (i, out[i])];
+  indexed.sort((a, b) {
+    final left = a.$2.score;
+    final right = b.$2.score;
+    if (left != null && right != null && left != right) {
+      return right.compareTo(left);
+    }
+    if (left == null && right != null) {
+      return 1;
+    }
+    if (left != null && right == null) {
+      return -1;
+    }
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final item in indexed) item.$2];
 }
 
 bool requirementWantsPg(Map<String, dynamic> row) {
@@ -95,7 +156,20 @@ final pgSeekersProvider = FutureProvider<List<PgSeeker>>((ref) async {
     debugPrint('host_live_seekers: $error');
     return const [];
   }
-  return pgSeekersFromHostRows(rows, self: self);
+  final seekers = pgSeekersFromHostRows(rows, self: self);
+  if (seekers.isEmpty) {
+    return seekers;
+  }
+  final client = Supabase.instance.client;
+  final ids = [for (final seeker in seekers) seeker.userId];
+  final cards = await loadHostSeekerCards(client, ids);
+  var scores = const <String, int>{};
+  try {
+    scores = hostFitScores(await seekerFitRows(client, ids));
+  } on Object catch (error) {
+    debugPrint('seeker_fit_reasons_for_host: $error');
+  }
+  return withPgSeekerCards(seekers, cards: cards, scores: scores);
 });
 
 /// PG seekers from `host_live_seekers` rows: only people whose search
@@ -239,7 +313,7 @@ class _SeekerCard extends ConsumerWidget {
       decoration: Hz.card(),
       child: Row(
         children: [
-          HzRing(photo: '', name: seeker.name, size: 52),
+          HzRing(photo: seeker.photo, name: seeker.name, size: 52),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -250,6 +324,11 @@ class _SeekerCard extends ConsumerWidget {
                   key: Key('pg-seeker-${seeker.userId}'),
                   style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
                 ),
+                if (seeker.age != null)
+                  Text(
+                    homiziText(context, '${seeker.age} years'),
+                    style: const TextStyle(fontSize: 12, color: Hz.muted),
+                  ),
                 Text(
                   [
                     seeker.looking,
@@ -263,6 +342,14 @@ class _SeekerCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
+          if (seeker.score != null) ...[
+            HomiziWaterScore(
+              key: Key('pg-seeker-fit-${seeker.userId}'),
+              percent: seeker.score,
+              size: 44,
+            ),
+            const SizedBox(width: 8),
+          ],
           HzCardButton(
             buttonKey: Key('pg-seeker-message-${seeker.userId}'),
             primary: true,

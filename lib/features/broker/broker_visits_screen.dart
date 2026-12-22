@@ -16,6 +16,7 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -97,6 +98,7 @@ class BrokerVisitsScreen extends ConsumerStatefulWidget {
 
 class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
   List<_VisitRow> _leads = const [];
+  Map<String, HostLeadExtra> _extras = const {};
   var _loading = true;
   String? _error;
 
@@ -130,6 +132,15 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
         _leads = rows;
         _loading = false;
       });
+      final client = supabaseClientOrNull();
+      if (client != null && rows.isNotEmpty && !demoModeOn(ref)) {
+        final extras = await loadHostLeadExtras(client, [
+          for (final row in rows) row.leadId,
+        ]);
+        if (mounted && extras.isNotEmpty) {
+          setState(() => _extras = extras);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -167,6 +178,7 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
                 place: row.place,
                 detail: row.detail,
                 status: row.status,
+                when: _extras[row.leadId]?.visitAt,
               ),
             ),
           if (!_loading && _leads.isEmpty)
@@ -208,6 +220,7 @@ class BrokerVisitScreen extends ConsumerStatefulWidget {
 
 class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
   _VisitRow? _row;
+  HostLeadExtra? _extra;
   var _loading = true;
   var _busy = false;
   String? _error;
@@ -243,6 +256,14 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
         _loading = false;
         _error = found == null ? 'This visit is not on your desk.' : null;
       });
+      final client = supabaseClientOrNull();
+      final leadId = found?.leadId;
+      if (leadId != null && client != null && !demoModeOn(ref)) {
+        final extra = (await loadHostLeadExtras(client, [leadId]))[leadId];
+        if (mounted && extra != null) {
+          setState(() => _extra = extra);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -393,6 +414,7 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
           place: row.place,
           detail: row.detail,
           status: row.status,
+          when: _extra?.visitAt,
         ),
         HzBrokerHead('At the home', note: _locality(row.place)),
         const HzBrokerNote(
@@ -468,12 +490,16 @@ class _VisitSummary extends StatelessWidget {
     required this.place,
     required this.detail,
     required this.status,
+    this.when,
   });
 
   final String seeker;
   final String place;
   final String detail;
   final String status;
+
+  /// The asked-for time (`host_lead_extras`). Null hides it.
+  final DateTime? when;
 
   @override
   Widget build(BuildContext context) {
@@ -577,7 +603,15 @@ class _VisitSummary extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        homiziText(context, 'Asked to visit on HOMIZI'),
+                        when == null
+                            ? homiziText(context, 'Asked to visit on HOMIZI')
+                            : homiziText(
+                                context,
+                                'Asked for ${leadVisitTimeLabel(when!)}',
+                              ),
+                        key: when == null
+                            ? null
+                            : const Key('broker-visit-time'),
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xD9FFFFFF),
