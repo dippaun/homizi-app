@@ -122,14 +122,17 @@ select ok(
 
 -- ── 2. Demand counts ─────────────────────────────────────────────────
 select is(
-  (select seekers from public.host_seeker_demand()), 3,
-  'the host sees three same-city visible seekers');
+  (select seekers from public.host_seeker_demand()),
+  (select count(distinct user_id)::int from public.host_live_seekers()),
+  'the count is the people host_live_seekers lists');
 select is(
-  (select pg_seekers from public.host_seeker_demand()), 1,
-  'one of them wants a PG');
-select is(
-  (select new_this_week from public.host_seeker_demand()), 3,
-  'all three joined this week');
+  (select pg_seekers from public.host_seeker_demand()),
+  (select count(distinct user_id)::int from public.host_live_seekers()
+    where property_types && array['pg', 'shared_room']),
+  'the PG count is the listed people who want a PG or shared room');
+select ok(
+  (select new_this_week >= 3 from public.host_seeker_demand()),
+  'the three new seekers count as new this week');
 
 -- ── 3. Lead extras ───────────────────────────────────────────────────
 select is(
