@@ -66,12 +66,14 @@ insert into public.matches (id, participant_a, participant_b)
 values ('64646464-6464-4646-8646-646464646411',
         least(tests.get_supabase_uid('s64_host'), tests.get_supabase_uid('s64_seek')),
         greatest(tests.get_supabase_uid('s64_host'), tests.get_supabase_uid('s64_seek')));
-insert into public.conversations (id, match_id)
-values ('64646464-6464-4646-8646-646464646421', '64646464-6464-4646-8646-646464646411');
+-- A match opens its conversation; make sure there is one.
+insert into public.conversations (match_id)
+values ('64646464-6464-4646-8646-646464646411')
+on conflict (match_id) do nothing;
 insert into public.messages (conversation_id, sender_id, body, created_at) values
-  ('64646464-6464-4646-8646-646464646421', tests.get_supabase_uid('s64_seek'),
+  ((select c.id from public.conversations c where c.match_id = '64646464-6464-4646-8646-646464646411'), tests.get_supabase_uid('s64_seek'),
    'Is there space for a scooter?', now() - interval '2 hours'),
-  ('64646464-6464-4646-8646-646464646421', tests.get_supabase_uid('s64_host'),
+  ((select c.id from public.conversations c where c.match_id = '64646464-6464-4646-8646-646464646411'), tests.get_supabase_uid('s64_host'),
    'Yes, one spot.', now() - interval '1 hour');
 insert into public.visit_requests (match_id, requester_id, proposed_slots, property_id)
 values ('64646464-6464-4646-8646-646464646411', tests.get_supabase_uid('s64_seek'),
@@ -157,7 +159,7 @@ select is(
 -- A hidden message is not shown; the one before it is.
 select tests.clear_authentication();
 insert into public.messages (conversation_id, sender_id, body, status)
-values ('64646464-6464-4646-8646-646464646421', tests.get_supabase_uid('s64_seek'),
+values ((select c.id from public.conversations c where c.match_id = '64646464-6464-4646-8646-646464646411'), tests.get_supabase_uid('s64_seek'),
         'Removed by moderation', 'hidden');
 select tests.authenticate_as('s64_host');
 select is(

@@ -214,11 +214,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
 }
 
 class _DemandBanner extends StatelessWidget {
-  const _DemandBanner({
-    required this.place,
-    required this.onTap,
-    this.count,
-  });
+  const _DemandBanner({required this.place, required this.onTap, this.count});
 
   final String place;
   final VoidCallback onTap;

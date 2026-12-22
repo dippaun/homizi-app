@@ -400,7 +400,8 @@ class _RegistrationFinishScreenState
     final budget = _budgetLine(draft.budgetMin, draft.budgetMax);
     // Real counts from the server (host_seeker_demand); none in demo mode or
     // before the function exists, then the plain line shows.
-    final demand = kind == _DoneKind.broker ||
+    final demand =
+        kind == _DoneKind.broker ||
             kind == _DoneKind.pg ||
             kind == _DoneKind.owner
         ? ref.watch(hostSeekerDemandProvider).asData?.value

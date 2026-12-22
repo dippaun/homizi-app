@@ -195,9 +195,10 @@ HostLeadExtra? hostLeadExtraFromRow(Map<String, dynamic> row) {
     return null;
   }
   final slots = <DateTime>[
-    for (final item in row['visit_slots'] is List
-        ? row['visit_slots'] as List
-        : const <dynamic>[])
+    for (final item
+        in row['visit_slots'] is List
+            ? row['visit_slots'] as List
+            : const <dynamic>[])
       ?DateTime.tryParse('$item')?.toLocal(),
   ]..sort();
   final age = row['age'];
