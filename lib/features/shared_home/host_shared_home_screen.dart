@@ -247,7 +247,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
             buttonKey: const Key('host-save'),
             label: 'Publish room',
             busy: _busy,
-            showArrow: false,
             onPressed: _busy ? null : () => _save(rows),
           )
         else
