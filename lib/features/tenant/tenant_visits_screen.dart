@@ -153,6 +153,17 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
         upcoming.add(index);
       }
     }
+    // Soonest visit time first; visits without a saved time keep their order.
+    int byTime(int a, int b) {
+      final first = visits[a].at;
+      final second = visits[b].at;
+      if (first == null || second == null) {
+        return first == null ? (second == null ? a - b : 1) : -1;
+      }
+      return first.compareTo(second);
+    }
+
+    upcoming.sort(byTime);
     final shown = _tab == 0 ? upcoming : past;
     final next = upcoming.isEmpty ? null : visits[upcoming.first];
     return Scaffold(
@@ -166,7 +177,7 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
             HzTitleBar(
               plain: 'My',
               italic: 'visits',
-              subtitle: next == null ? '' : 'Next one ${_visitDay(next.onIso)}',
+              subtitle: next == null ? '' : 'Next one ${_visitWhen(next)}',
               onBack: () => HomiziBackButton.leave(context),
               trailing: visits.isEmpty
                   ? null
@@ -298,7 +309,7 @@ class _VisitCard extends ConsumerWidget {
     final photo = home == null || home.photoAssets.isEmpty
         ? ''
         : home.photoAssets.first;
-    final (month, day) = _monthDay(visit.onIso);
+    final (month, day) = _monthDay(visit.dayIso);
     final step = done
         ? 4
         : agreed
@@ -378,7 +389,7 @@ class _VisitCard extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        _visitDay(visit.onIso),
+                        _visitWhen(visit),
                         style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
                     ],
@@ -459,7 +470,7 @@ class _VisitCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _visitDay(visit.onIso),
+                  _visitWhen(visit),
                   style: const TextStyle(fontSize: 13, color: Hz.muted),
                 ),
                 const SizedBox(height: 12),
@@ -618,6 +629,10 @@ bool _isPast(ActivityVisit visit) {
       visit.status == 'declined') {
     return true;
   }
+  final when = visit.at;
+  if (when != null) {
+    return when.isBefore(DateTime.now());
+  }
   final parts = visit.onIso.split('-');
   if (parts.length != 3) {
     return false;
@@ -664,6 +679,21 @@ String _titleCase(String status) {
     return trimmed;
   }
   return '${trimmed[0].toUpperCase()}${trimmed.substring(1).toLowerCase()}';
+}
+
+/// "4 Jan 2027 · 11 AM" from the saved visit time, else the request day.
+String _visitWhen(ActivityVisit visit) {
+  final day = _visitDay(visit.dayIso);
+  final at = visit.at;
+  if (at == null) {
+    return day;
+  }
+  final local = at.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minutes = local.minute == 0
+      ? ''
+      : ':${local.minute.toString().padLeft(2, '0')}';
+  return '$day · $hour$minutes ${local.hour < 12 ? 'AM' : 'PM'}';
 }
 
 String _visitDay(String iso) {

@@ -48,14 +48,17 @@ final accountPremiumProvider = FutureProvider<({String? plan, String status})?>(
       }
       final row = await client
           .from('premium_status')
-          .select('plan, status')
+          .select('plan, status, ends_at')
           .eq('user_id', userId)
           .maybeSingle();
       if (row == null) {
         return null;
       }
       final plan = row['plan']?.toString();
-      final status = row['status']?.toString() ?? '';
+      final ends = DateTime.tryParse('${row['ends_at']}');
+      // A plan past its end date is not on this account any more.
+      final expired = ends != null && ends.isBefore(DateTime.now());
+      final status = expired ? 'inactive' : (row['status']?.toString() ?? '');
       if (status != 'active' && status != 'inactive') {
         return null;
       }
@@ -77,12 +80,23 @@ class PremiumStatusNotifier extends AsyncNotifier<PremiumStatus> {
   Future<PremiumStatus> build() async {
     // A different signed-in account has its own Premium status.
     ref.watch(sessionProvider.select((session) => session.userId));
+    PremiumStatus service;
     try {
-      return await ref.watch(premiumServiceProvider).currentStatus();
+      service = await ref.watch(premiumServiceProvider).currentStatus();
     } on PremiumFailure {
       // A paywall that cannot reach RevenueCat still opens as not subscribed.
-      return PremiumStatus.free;
+      service = PremiumStatus.free;
     }
+    if (service.isActive) {
+      return service;
+    }
+    // The store may be unreachable or not set up in this build: the
+    // account's premium_status row is the server's own record of the plan.
+    final config = ref.watch(appConfigProvider);
+    if (!config.connectsToSupabase || ref.watch(forceDemoModeProvider)) {
+      return service;
+    }
+    return await accountPremiumStatus(Supabase.instance.client) ?? service;
   }
 
   Future<PremiumStatus> purchase(PremiumPlan plan) async {
@@ -96,4 +110,46 @@ class PremiumStatusNotifier extends AsyncNotifier<PremiumStatus> {
     state = AsyncData(next);
     return next;
   }
+}
+
+/// The active plan saved in premium_status for the signed-in account, with
+/// its end date. Null when there is no active, unexpired row or the table
+/// is not there yet: the app then shows no plan, never a guessed one.
+Future<PremiumStatus?> accountPremiumStatus(SupabaseClient client) async {
+  try {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
+      return null;
+    }
+    final row = await client
+        .from('premium_status')
+        .select('plan, status, ends_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+    return premiumStatusFromRow(row, DateTime.now());
+  } on Object {
+    return null;
+  }
+}
+
+/// [row] from premium_status as a [PremiumStatus], or null when inactive,
+/// without a plan, or past its end date.
+PremiumStatus? premiumStatusFromRow(Map<String, dynamic>? row, DateTime now) {
+  if (row == null || row['status'] != 'active') {
+    return null;
+  }
+  final period = switch (row['plan']) {
+    'monthly' => PremiumPeriod.monthly,
+    'annual' => PremiumPeriod.annual,
+    _ => null,
+  };
+  if (period == null) {
+    return null;
+  }
+  final ends = row['ends_at'];
+  final endsAt = ends is String ? DateTime.tryParse(ends) : null;
+  if (endsAt != null && endsAt.isBefore(now)) {
+    return null;
+  }
+  return PremiumStatus(period: period, expiresAt: endsAt?.toLocal());
 }

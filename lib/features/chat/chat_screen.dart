@@ -20,7 +20,7 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/demo/demo_success.dart';
-import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/features/fit/seeker_host_fit.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/features/trust/user_badges.dart';
@@ -410,8 +410,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   openChatProfile(context, otherUserId: _otherUserId),
               actions: [
                 if (_otherUserId != null && isUuid(_otherUserId!))
-                  FlatmateFitBadge(
-                    userId: _otherUserId!,
+                  // The same server fit as the inbox row and direct chats.
+                  ChatFitBadge(
+                    otherUserId: _otherUserId!,
                     badgeKey: const Key('chat-match-badge'),
                   ),
                 if (_otherUserId != null && _otherUserId!.isNotEmpty)
