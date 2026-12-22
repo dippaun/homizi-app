@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_from_location.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch2.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 
 /// Sign-up starts here for every role: the device location is read once to
 /// find the person's city. It cannot be skipped: a refused location can
@@ -162,126 +164,175 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
         ? 'Save city'
         : retry
         ? 'Try again'
-        : 'Allow location';
-    return HandoffScaffold(
-      scaffoldKey: const Key('signup-location'),
-      bar: HandoffBar(
-        title: homiziText(context, 'Your location'),
-        subtitle: homiziText(context, 'Before your questions'),
-        onBack: _busy ? null : widget.onBack,
-        backKey: const Key('location-back'),
+        : 'Use my location';
+    final sheet = Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F172033),
+            blurRadius: 30,
+            offset: Offset(0, -6),
+          ),
+        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
-          Row(
-            children: [
-              HomiziAnimation(
-                HomiziAnim.locationPermission,
-                repeat: true,
-                width: 72,
-                height: 72,
-                fallback: IconTile(
-                  icon: Icons.place_outlined,
-                  meaning: IconTileMeaning.location,
-                  label: homiziText(context, 'Your location'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2DCD0),
+                  borderRadius: BorderRadius.circular(9),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  homiziText(context, 'Share your location'),
-                  key: const Key('location-title'),
-                  style: handoffHeadline,
+            ),
+            const SizedBox(height: 18),
+            const Center(child: HzArt('step_areas', size: 140)),
+            const SizedBox(height: 14),
+            const KeyedSubtree(
+              key: Key('location-title'),
+              child: HzHeadline(
+                plain: 'Show homes',
+                italic: 'near you',
+                tail: '?',
+                size: 22,
+                center: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              homiziText(
+                context,
+                'We read your location once to find your city, so homes and '
+                'people near you come first. Only the city name is saved.',
+              ),
+              key: const Key('location-why'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                height: 1.45,
+                color: Hz.muted,
+              ),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 14),
+              Text(
+                homiziText(context, _message!),
+                key: const Key('location-message'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  height: 1.4,
+                  color: Hz.danger,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            homiziText(
-              context,
-              'HOMIZI reads your location once to find your city, so homes '
-              'and people near you come first. Only the city name is saved. '
-              'Your exact location is not stored.',
+            if (_typeIt) ...[
+              const SizedBox(height: 16),
+              PlaceAutocompleteField(
+                fieldKey: const Key('location-city-input'),
+                labelText: homiziText(context, 'Your city'),
+                controller: _typed,
+                stackedLabel: true,
+                pickOnly: true,
+                allowTyped: true,
+                textCapitalization: TextCapitalization.words,
+                includedPrimaryTypes: const ['(cities)'],
+                nearbyLocalities: catalogCitySuggestions(),
+                prefixIcon: const Icon(Icons.location_city_outlined),
+                onChanged: (_) {
+                  if (_message != null) {
+                    setState(() => _message = null);
+                  }
+                },
+                onSelected: (place) {
+                  _typed.text = catalogCityName(pickedCityName(place));
+                  if (_message != null) {
+                    setState(() => _message = null);
+                  }
+                },
+              ),
+            ],
+            const SizedBox(height: 22),
+            HzSignupButton(
+              buttonKey: const Key('location-allow'),
+              label: label,
+              busy: _busy,
+              onPressed: () => unawaited(_typeIt ? _saveTyped() : _allow()),
             ),
-            key: const Key('location-why'),
-            style: handoffLabel.copyWith(fontSize: 14, height: 1.45),
-          ),
-          if (_message != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              homiziText(context, _message!),
-              key: const Key('location-message'),
-              style: const TextStyle(color: HomiziColors.error, height: 1.4),
-            ),
-          ],
-          if (_typeIt) ...[
-            const SizedBox(height: 16),
-            PlaceAutocompleteField(
-              fieldKey: const Key('location-city-input'),
-              labelText: homiziText(context, 'Your city'),
-              controller: _typed,
-              stackedLabel: true,
-              pickOnly: true,
-              allowTyped: true,
-              textCapitalization: TextCapitalization.words,
-              includedPrimaryTypes: const ['(cities)'],
-              nearbyLocalities: catalogCitySuggestions(),
-              prefixIcon: const Icon(Icons.location_city_outlined),
-              onChanged: (_) {
-                if (_message != null) {
-                  setState(() => _message = null);
-                }
-              },
-              onSelected: (place) {
-                _typed.text = catalogCityName(pickedCityName(place));
-                if (_message != null) {
-                  setState(() => _message = null);
-                }
-              },
-            ),
-          ],
-          // A refused location must not end sign-up: the city is still
-          // required, but the person can type it instead.
-          if (retry && !_busy) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('location-type-city'),
+            // The city is still required, but the person can type it
+            // instead of sharing the location.
+            if (!_typeIt && !_busy) ...[
+              const SizedBox(height: 8),
+              HzTextButton(
+                buttonKey: const Key('location-type-city'),
+                label: 'Pick my city instead',
                 onPressed: () => setState(() {
                   _typeIt = true;
                   _message = null;
                 }),
-                child: Text(homiziText(context, 'Type my city instead')),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
-      bottom: HandoffBottomBar(
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton(
-            key: const Key('location-allow'),
-            style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.accent,
-              foregroundColor: HomiziColors.onPrimary,
-              disabledBackgroundColor: HomiziColors.accent.withValues(
-                alpha: 0.5,
-              ),
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
+    );
+    return Scaffold(
+      key: const Key('signup-location'),
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: Image.asset(
+                'assets/images/real/exterior.webp',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) =>
+                    const ColoredBox(color: Color(0xFFF6F2EE)),
               ),
             ),
-            onPressed: _busy
-                ? null
-                : () => unawaited(_typeIt ? _saveTyped() : _allow()),
-            child: Text(homiziText(context, label)),
           ),
-        ),
+          const Positioned.fill(child: ColoredBox(color: Color(0x14172033))),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: KeyedSubtree(
+                key: const Key('location-back'),
+                child: HzBackButton(
+                  onPressed: () {
+                    if (!_busy) {
+                      widget.onBack();
+                    }
+                  },
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+              ),
+              child: sheet,
+            ),
+          ),
+        ],
       ),
     );
   }

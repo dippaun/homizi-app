@@ -37,7 +37,9 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch4.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:homizi/ui/motion/motion.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1059,11 +1061,44 @@ class _PlanStepperState extends State<PlanStepper> {
     );
   }
 
+  /// Canvas pictures for a short choice whose every answer has one, such
+  /// as room type, bathroom or furnishing. Null keeps the tile grid.
+  List<String>? _optionPhotos(RegistrationField field) {
+    if (field.options.length < 2 || field.options.length > 12) {
+      return null;
+    }
+    final photos = <String>[];
+    for (final option in field.options) {
+      final photo = choicePhotoAsset(option.label, group: field.label);
+      if (photo == null) {
+        return null;
+      }
+      photos.add(photo);
+    }
+    return photos;
+  }
+
   Widget _select(RegistrationField field) {
     final shown = _shown(field)?.toString();
     final selected = field.options.any((option) => option.value == shown)
         ? shown
         : null;
+    final photos = _optionPhotos(field);
+    if (photos != null) {
+      return HzArtChoices(
+        title: field.label,
+        options: [
+          for (var i = 0; i < field.options.length; i++)
+            HzArtOption(
+              key: Key('plan-option-${field.key}-${field.options[i].value}'),
+              asset: photos[i],
+              label: field.options[i].label,
+              selected: field.options[i].value == selected,
+              onTap: () => _edit(field, field.options[i].value),
+            ),
+        ],
+      );
+    }
     return KitChoiceField<String>(
       label: field.label,
       selected: selected,
@@ -1084,6 +1119,29 @@ class _PlanStepperState extends State<PlanStepper> {
     final selected = shown is List
         ? {for (final item in shown) item.toString()}
         : <String>{};
+    final photos = _optionPhotos(field);
+    if (photos != null) {
+      return HzArtChoices(
+        title: field.label,
+        options: [
+          for (var i = 0; i < field.options.length; i++)
+            HzArtOption(
+              key: Key('plan-option-${field.key}-${field.options[i].value}'),
+              asset: photos[i],
+              label: field.options[i].label,
+              selected: selected.contains(field.options[i].value),
+              onTap: () {
+                final value = field.options[i].value;
+                final next = {...selected};
+                if (!next.remove(value)) {
+                  next.add(value);
+                }
+                _edit(field, next.toList());
+              },
+            ),
+        ],
+      );
+    }
     return KitMultiChoice(
       label: field.label,
       selected: selected,
@@ -1203,86 +1261,190 @@ class _PlanStepperState extends State<PlanStepper> {
       key: Key('plan-photo-${field.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(homiziText(context, field.label), style: kitFieldLabelStyle),
+        Text(
+          homiziText(context, field.label),
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            color: Hz.ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         if ((field.help ?? '').isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               homiziText(context, field.help!),
-              style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+              style: const TextStyle(color: Hz.muted, height: 1.35),
             ),
           ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            SizedBox(
-              width: 88,
-              height: 88,
-              child: busy
-                  ? const Center(child: CircularProgressIndicator())
-                  : _photoBytes != null
-                  ? PersonPhoto(name: 'You', bytes: _photoBytes, diameter: 88)
-                  : HostAvatar(
-                      name: 'You',
-                      photoRef: has ? displayAvatarRef(shown) : null,
-                      radius: 44,
-                    ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (!kIsWeb)
-                    OutlinedButton.icon(
-                      key: Key('plan-photo-camera-${field.key}'),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(
-                              _pickPhoto(field, ImageSource.camera),
+        // The canvas main-photo card: the whole card opens the gallery.
+        DecoratedBox(
+          decoration: Hz.card(),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key('plan-photo-choose-${field.key}'),
+              onTap: busy
+                  ? null
+                  : () => unawaited(_pickPhoto(field, ImageSource.gallery)),
+              child: SizedBox(
+                height: 230,
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 150,
+                            height: 150,
+                            child: busy
+                                ? const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : _photoBytes != null
+                                ? PersonPhoto(
+                                    name: 'You',
+                                    bytes: _photoBytes,
+                                    diameter: 150,
+                                  )
+                                : has
+                                ? HostAvatar(
+                                    name: 'You',
+                                    photoRef: displayAvatarRef(shown),
+                                    radius: 75,
+                                  )
+                                : const HzArt('step_photo', size: 150),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            homiziText(
+                              context,
+                              has
+                                  ? 'Change photo'
+                                  : 'Tap to add your real photo',
                             ),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: Text(homiziText(context, 'Camera')),
-                    ),
-                  OutlinedButton.icon(
-                    key: Key('plan-photo-choose-${field.key}'),
-                    onPressed: busy
-                        ? null
-                        : () =>
-                              unawaited(_pickPhoto(field, ImageSource.gallery)),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(
-                      homiziText(
-                        context,
-                        has
-                            ? 'Change photo'
-                            : kIsWeb
-                            ? 'Choose photo'
-                            : 'Gallery',
+                            style: const TextStyle(
+                              color: Hz.muted,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  if (_offersTestPhoto())
-                    OutlinedButton.icon(
-                      key: Key('plan-photo-test-${field.key}'),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(_useTestPhoto(field)),
-                      icon: const Icon(Icons.science_outlined),
-                      label: Text(homiziText(context, 'Use test photo')),
+                    Positioned(
+                      left: 14,
+                      top: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x14172033), blurRadius: 8),
+                          ],
+                        ),
+                        child: Text(
+                          homiziText(context, 'Main photo'),
+                          style: const TextStyle(
+                            color: Hz.ink,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
-                ],
+                    if (!kIsWeb)
+                      Positioned(
+                        right: 12,
+                        top: 12,
+                        child: Semantics(
+                          button: true,
+                          label: homiziText(context, 'Camera'),
+                          child: GestureDetector(
+                            key: Key('plan-photo-camera-${field.key}'),
+                            onTap: busy
+                                ? null
+                                : () => unawaited(
+                                    _pickPhoto(field, ImageSource.camera),
+                                  ),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: const BoxDecoration(
+                                color: Hz.accent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.photo_camera_outlined,
+                                color: Colors.white,
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            for (final line in const [
+              'Face clearly visible',
+              'Just you, no group',
+              'Taken this year',
+            ])
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 15,
+                    color: Color(0xFF1E6B3A),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    homiziText(context, line),
+                    style: const TextStyle(
+                      color: Hz.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
+        if (_offersTestPhoto())
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TextButton.icon(
+              key: Key('plan-photo-test-${field.key}'),
+              onPressed: busy ? null : () => unawaited(_useTestPhoto(field)),
+              icon: const Icon(Icons.science_outlined, size: 18),
+              label: Text(homiziText(context, 'Use test photo')),
+            ),
+          ),
         // The photo is optional: Skip moves on without one.
         if (!has && !field.required && !widget.standaloneEdit)
           TextButton(
             key: Key('plan-photo-skip-${field.key}'),
             style: TextButton.styleFrom(
-              foregroundColor: HomiziColors.inkSoft,
+              foregroundColor: Hz.muted,
               padding: EdgeInsets.zero,
               minimumSize: const Size(0, 40),
             ),

@@ -47,7 +47,7 @@ class _FilledDraft extends ListingDraftController {
 }
 
 void main() {
-  testWidgets('for owners explains the three steps and zero brokerage', (
+  testWidgets('for owners explains verified tenants and free listing', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -70,10 +70,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('List your home free'), findsOneWidget);
-    expect(find.text('Match with verified tenants'), findsOneWidget);
-    expect(find.text('Meet and finalise'), findsOneWidget);
-    expect(find.textContaining('Zero brokerage'), findsOneWidget);
+    expect(find.text('Every tenant is verified'), findsOneWidget);
+    expect(find.text('Your number stays private'), findsOneWidget);
+    expect(find.text('Tenants matched by Fit'), findsOneWidget);
+    expect(find.text('No brokerage from you'), findsOneWidget);
     expect(find.textContaining('NoBroker'), findsNothing);
     expect(find.byKey(const Key('for-owners-start')), findsOneWidget);
   });
