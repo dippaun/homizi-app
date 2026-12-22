@@ -369,18 +369,9 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
                 footnote: _previewFootnote(),
               ),
             ),
-            _section(
-              'Name',
-              _field('pg-add-name', _name, 'PG name'),
-            ),
-            _section(
-              'Area',
-              _field('pg-add-area', _area, 'Area or locality'),
-            ),
-            _section(
-              'City',
-              _field('pg-add-city', _city, 'City'),
-            ),
+            _section('Name', _field('pg-add-name', _name, 'PG name')),
+            _section('Area', _field('pg-add-area', _area, 'Area or locality')),
+            _section('City', _field('pg-add-city', _city, 'City')),
             _section(
               'Address',
               _field(
