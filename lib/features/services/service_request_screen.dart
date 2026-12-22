@@ -346,7 +346,11 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = homiziText(context, kind.label);
     final words = kind == ServiceKind.packersMovers
-        ? ('${homiziText(context, 'Packers')} ', '&', ' ${homiziText(context, 'Movers')}')
+        ? (
+            '${homiziText(context, 'Packers')} ',
+            '&',
+            ' ${homiziText(context, 'Movers')}',
+          )
         : (label, '', '');
     const display = TextStyle(
       fontFamily: 'PlusJakartaSans',
