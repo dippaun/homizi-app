@@ -1064,7 +1064,7 @@ class _PlanStepperState extends State<PlanStepper> {
   /// Canvas pictures for a short choice whose every answer has one, such
   /// as room type, bathroom or furnishing. Null keeps the tile grid.
   List<String>? _optionPhotos(RegistrationField field) {
-    if (field.options.length < 2 || field.options.length > 6) {
+    if (field.options.length < 2 || field.options.length > 12) {
       return null;
     }
     final photos = <String>[];
