@@ -270,7 +270,9 @@ class _PostChannelOtpState extends ConsumerState<PostChannelOtp> {
           title: 'Email',
           value: contact.email.trim(),
           done: contact.emailVerified,
-          label: contact.emailVerified ? 'Email code sent' : 'Send code to email',
+          label: contact.emailVerified
+              ? 'Email code sent'
+              : 'Send code to email',
           onTap: () => unawaited(_send(false)),
         ),
         if (_note != null) ...[
