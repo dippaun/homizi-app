@@ -169,7 +169,11 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                             steps: const [
                               ('visit_yes', 'Set times', "When you're free"),
                               ('live_any', 'Tenant asks', 'Pick or change'),
-                              ('scene_verified', 'Meet them', 'Verified tenants'),
+                              (
+                                'scene_verified',
+                                'Meet them',
+                                'Verified tenants',
+                              ),
                             ],
                             cta: 'Back to leads',
                             footnote:

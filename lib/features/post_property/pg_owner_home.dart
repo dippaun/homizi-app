@@ -236,7 +236,10 @@ class _PgOccupancyCard extends ConsumerWidget {
                               context,
                               '${occupancy.occupied} of ${occupancy.beds} beds filled',
                             ),
-                      style: Hz.display.copyWith(fontSize: 18, letterSpacing: 0),
+                      style: Hz.display.copyWith(
+                        fontSize: 18,
+                        letterSpacing: 0,
+                      ),
                     ),
                     if (place.isNotEmpty && place != ',')
                       Text(
@@ -247,7 +250,9 @@ class _PgOccupancyCard extends ConsumerWidget {
                       Text(
                         homiziText(
                           context,
-                          rooms.length == 1 ? '1 room' : '${rooms.length} rooms',
+                          rooms.length == 1
+                              ? '1 room'
+                              : '${rooms.length} rooms',
                         ),
                         style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
@@ -351,7 +356,11 @@ class _ManageRooms extends StatelessWidget {
                 onTap: open,
               ),
               HzDeskStop(art: 'fee_fixed', label: 'Update rent', onTap: open),
-              HzDeskStop(art: 'share_single', label: 'Allocate bed', onTap: open),
+              HzDeskStop(
+                art: 'share_single',
+                label: 'Allocate bed',
+                onTap: open,
+              ),
               HzDeskStop(art: 'visit_no', label: 'Vacate bed', onTap: open),
             ],
           ),

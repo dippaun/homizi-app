@@ -886,7 +886,10 @@ class _HostJoinRequestsScreenState
                       row.mode == JoinMode.group
                           ? '${row.firstName} + ${row.people - 1}'
                           : row.firstName,
-                      style: Hz.display.copyWith(fontSize: 16.5, letterSpacing: 0),
+                      style: Hz.display.copyWith(
+                        fontSize: 16.5,
+                        letterSpacing: 0,
+                      ),
                     ),
                     Text(
                       homiziText(
