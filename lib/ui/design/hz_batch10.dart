@@ -489,3 +489,74 @@ class HzBrokerDetail extends StatelessWidget {
     );
   }
 }
+
+/// `.btn`: a 54px button, the orange gradient when [primary], else white
+/// with a thin line. No arrow, so two fit side by side.
+class HzBrokerButton extends StatelessWidget {
+  const HzBrokerButton({
+    required this.label,
+    required this.onPressed,
+    this.primary = true,
+    this.danger = false,
+    this.buttonKey,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool primary;
+  final bool danger;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(16));
+    final color = primary
+        ? Colors.white
+        : danger
+        ? const Color(0xFFB3330F)
+        : Hz.ink;
+    return Semantics(
+      button: true,
+      child: Opacity(
+        opacity: onPressed == null ? 0.5 : 1,
+        child: GestureDetector(
+          key: buttonKey,
+          onTap: onPressed,
+          child: Container(
+            height: 54,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: primary
+                ? hzBrokerHot(radius: 16).copyWith(
+                    borderRadius: radius,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x42D63E12),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  )
+                : BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: radius,
+                    border: Border.all(color: Hz.line, width: 1.5),
+                  ),
+            child: Text(
+              homiziText(context, label),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
