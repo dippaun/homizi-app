@@ -782,20 +782,23 @@ class LivingStep extends StatelessWidget {
           'furnishing',
           const _ChoiceLabel(icon: Icons.chair_outlined, label: 'Furnishing'),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final item in const [
-              ('furnished', 'Furnished'),
-              ('semi_furnished', 'Semi-furnished'),
-              ('unfurnished', 'Non-furnished'),
+              ('furnished', 'Furnished', 'furnished'),
+              ('semi_furnished', 'Semi', 'semi_furnished'),
+              ('unfurnished', 'Empty', 'unfurnished'),
             ])
-              FilterChip(
-                key: Key('listing-furnishing-${item.$1}'),
-                label: Text(homiziText(context, item.$2)),
-                selected: furnishingPicked && draft.furnishing == item.$1,
-                onSelected: (_) => onFurnishing(item.$1),
+              Expanded(
+                child: HzPictureChoice(
+                  key: Key('listing-furnishing-${item.$1}'),
+                  art: item.$3,
+                  title: item.$2,
+                  artSize: 52,
+                  selected: furnishingPicked && draft.furnishing == item.$1,
+                  onTap: () => onFurnishing(item.$1),
+                ),
               ),
           ],
         ),
@@ -810,20 +813,23 @@ class LivingStep extends StatelessWidget {
                 icon: Icons.local_parking_outlined,
                 label: 'Parking',
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final item in const [
-                    ('car', 'Car'),
-                    ('bike', 'Bike'),
-                    ('none', 'No parking'),
+                    ('car', 'Car', 'park_car'),
+                    ('bike', 'Bike', 'park_bike'),
+                    ('none', 'No parking', 'park_none'),
                   ])
-                    FilterChip(
-                      key: Key('listing-parking-${item.$1}'),
-                      label: Text(homiziText(context, item.$2)),
-                      selected: draft.parkingKind == item.$1,
-                      onSelected: (_) => onParking(item.$1),
+                    Expanded(
+                      child: HzPictureChoice(
+                        key: Key('listing-parking-${item.$1}'),
+                        art: item.$3,
+                        title: item.$2,
+                        artSize: 52,
+                        selected: draft.parkingKind == item.$1,
+                        onTap: () => onParking(item.$1),
+                      ),
                     ),
                 ],
               ),
@@ -903,40 +909,18 @@ class LivingStep extends StatelessWidget {
               label: 'In-flat amenities',
             ),
           ),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 3.3,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 8,
+          Wrap(
+            runSpacing: 10,
             children: [
               for (final key in inFlatAmenityKeys)
-                Row(
-                  key: Key('listing-amenity-$key'),
-                  children: [
-                    Checkbox(
-                      value: draft.inFlatAmenities.contains(key),
-                      onChanged: (selected) =>
-                          onAmenity(key, selected ?? false),
-                    ),
-                    Icon(
-                      _amenityIcon(key),
-                      size: 18,
-                      color: HomiziColors.logoOrange,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, _amenityTitle(key)),
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          color: HomiziColors.ink,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
+                FractionallySizedBox(
+                  widthFactor: 0.25,
+                  child: _AmenityPick(
+                    key: Key('listing-amenity-$key'),
+                    amenity: key,
+                    selected: draft.inFlatAmenities.contains(key),
+                    onChanged: (selected) => onAmenity(key, selected),
+                  ),
                 ),
             ],
           ),
@@ -1779,35 +1763,99 @@ class _ChoiceLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: HomiziColors.logoOrange, size: 20),
-          const SizedBox(width: 8),
-          Text(
-            homiziText(context, label),
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: Text(
+        homiziText(context, label),
+        style: Hz.display.copyWith(fontSize: 17),
       ),
     );
   }
 }
 
-IconData _amenityIcon(String key) => switch (key) {
-  'wifi' => Icons.wifi,
-  'fridge' => Icons.kitchen_outlined,
-  'ac' => Icons.ac_unit,
-  'fans' => Icons.air,
-  'washing_machine' => Icons.local_laundry_service_outlined,
-  'tv' => Icons.tv_outlined,
-  'gas_pipeline' => Icons.local_fire_department_outlined,
-  _ => Icons.check_box_outline_blank,
+String _amenityArt(String key) => switch (key) {
+  'wifi' => 'am_wifi',
+  'fridge' => 'am_fridge',
+  'ac' => 'am_ac',
+  'fans' => 'am_fan',
+  'washing_machine' => 'am_washing',
+  'tv' => 'am_tv',
+  'gas_pipeline' => 'am_gas',
+  _ => 'am_wifi',
 };
+
+/// WizardDetails amenity: the picture with an orange tick when picked and
+/// the name in orange.
+class _AmenityPick extends StatelessWidget {
+  const _AmenityPick({
+    required this.amenity,
+    required this.selected,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String amenity;
+  final bool selected;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: selected,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => onChanged(!selected),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          child: Column(
+            children: [
+              SizedBox(
+                width: 56,
+                height: 50,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Center(child: HzArt(_amenityArt(amenity), size: 46)),
+                    if (selected)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: const BoxDecoration(
+                            color: Hz.orange,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, _amenityTitle(amenity)),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? Hz.accent : Hz.ink,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 String _amenityTitle(String key) => switch (key) {
   'wifi' => 'WiFi',
