@@ -178,7 +178,8 @@ List<Widget> _timeline(
         last: i == indexed.length - 1,
         time: view == null
             ? null
-            : view.at != null && viewedGroup(view.when, now) == ViewedGroup.today
+            : view.at != null &&
+                  viewedGroup(view.when, now) == ViewedGroup.today
             ? clockLabel(view.at!)
             : dayLabel(view.when, now),
         views: view?.views,
