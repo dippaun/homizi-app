@@ -9,6 +9,7 @@ import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_auth.dart';
 import 'package:homizi/features/broker/broker_profile.dart';
 import 'package:homizi/features/broker/broker_providers.dart';
@@ -393,7 +394,7 @@ class _BrokerRegistrationScreenState
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
       child: Row(
         children: [
-          HzBackButton(
+          HomiziBackButton(
             key: const Key('broker-profile-back'),
             onPressed: () => unawaited(_back()),
           ),
