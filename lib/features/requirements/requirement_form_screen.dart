@@ -989,7 +989,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               ),
               HzReqPill(
                 key: const Key('requirement-move-in'),
-                label: custom ? formatHomiziDay(move!) : 'Pick a date',
+                label: custom ? formatHomiziDay(move) : 'Pick a date',
                 selected: custom,
                 onTap: () => unawaited(_pickDate()),
               ),
