@@ -1535,10 +1535,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                 saveKey: const Key('post-save-draft'),
                 step: _stage,
                 total: _postStageLabels.length,
-                label: _postStageLabels[_stage.clamp(
-                  0,
-                  _postStageLabels.length - 1,
-                )],
+                label:
+                    _postStageLabels[_stage.clamp(
+                      0,
+                      _postStageLabels.length - 1,
+                    )],
                 stepKeyPrefix: 'post-step-',
               ),
             ),
@@ -1581,20 +1582,20 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                               child: StepHeader(
-                                    step: _step + 1,
-                                    total: listingWizardSteps.length,
-                                    title: widget.spec
-                                        ? listingFlowTitles[_step]
-                                        : listingWizardSteps[_step],
-                                    subtitle: widget.spec
-                                        ? listingFlowSubtitles[_step]
-                                        : null,
-                                    progressColor: widget.spec
-                                        ? HomiziColors.logoOrange
-                                        : HomiziColors.accent,
-                                    fractionKey: const Key('flow-step-pill'),
-                                  ),
-                          ),
+                                step: _step + 1,
+                                total: listingWizardSteps.length,
+                                title: widget.spec
+                                    ? listingFlowTitles[_step]
+                                    : listingWizardSteps[_step],
+                                subtitle: widget.spec
+                                    ? listingFlowSubtitles[_step]
+                                    : null,
+                                progressColor: widget.spec
+                                    ? HomiziColors.logoOrange
+                                    : HomiziColors.accent,
+                                fractionKey: const Key('flow-step-pill'),
+                              ),
+                            ),
                           if (widget.spec && !widget.postFlow)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -1677,7 +1678,10 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                         draft.listingIntent.isNotEmpty)) ...[
                                   const SizedBox(height: 8),
                                   Text(
-                                    homiziText(context, 'What are you listing?'),
+                                    homiziText(
+                                      context,
+                                      'What are you listing?',
+                                    ),
                                     style: Hz.display.copyWith(fontSize: 27),
                                   ),
                                   const SizedBox(height: 8),

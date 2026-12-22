@@ -92,9 +92,7 @@ class HzWizardHeader extends StatelessWidget {
                 if (i > 0) const SizedBox(width: 6),
                 Expanded(
                   child: Container(
-                    key: stepKeyPrefix == null
-                        ? null
-                        : Key('$stepKeyPrefix$i'),
+                    key: stepKeyPrefix == null ? null : Key('$stepKeyPrefix$i'),
                     height: 4,
                     decoration: BoxDecoration(
                       color: i <= step ? Hz.orange : const Color(0xFFE9E4DE),
