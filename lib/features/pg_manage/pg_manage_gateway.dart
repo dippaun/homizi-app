@@ -250,9 +250,13 @@ class SupabasePgManageGateway implements PgManageGateway {
   });
 
   @override
-  Future<void> setIssueStatus(String issueId, String status) => _guard(() async {
-    await _client.from('pg_issues').update({'status': status}).eq('id', issueId);
-  });
+  Future<void> setIssueStatus(String issueId, String status) =>
+      _guard(() async {
+        await _client
+            .from('pg_issues')
+            .update({'status': status})
+            .eq('id', issueId);
+      });
 }
 
 /// Rooms kept on this device, for builds without the database.

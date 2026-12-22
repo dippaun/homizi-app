@@ -201,10 +201,7 @@ class _PgManageScreenState extends ConsumerState<PgManageScreen> {
                       'No rooms yet. Add each room with how many share it and the rent for one bed.',
                 ),
               for (final room in rooms) ...[
-                _RoomCard(
-                  room: room,
-                  onBed: (bed) => _openBed(room, bed),
-                ),
+                _RoomCard(room: room, onBed: (bed) => _openBed(room, bed)),
                 const SizedBox(height: 10),
               ],
               HandoffCta(

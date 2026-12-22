@@ -10,7 +10,12 @@ void main() {
   test('beds are named A, B, C and occupancy is counted', () async {
     expect(pgBedLabels(3), ['A', 'B', 'C']);
     final gateway = LocalPgManageGateway();
-    await gateway.addRoom('pg1', label: 'Room 101', sharing: 2, rentPerBedInr: 9000);
+    await gateway.addRoom(
+      'pg1',
+      label: 'Room 101',
+      sharing: 2,
+      rentPerBedInr: 9000,
+    );
     final rooms = await gateway.rooms('pg1');
     await gateway.allocate(
       rooms.single.beds.first.id,
@@ -27,7 +32,12 @@ void main() {
 
   test('a bed holds one resident, and rent is marked paid per month', () async {
     final gateway = LocalPgManageGateway();
-    await gateway.addRoom('pg1', label: 'Room 1', sharing: 1, rentPerBedInr: 12000);
+    await gateway.addRoom(
+      'pg1',
+      label: 'Room 1',
+      sharing: 1,
+      rentPerBedInr: 12000,
+    );
     final bed = (await gateway.rooms('pg1')).single.beds.single;
     await gateway.allocate(
       bed.id,
