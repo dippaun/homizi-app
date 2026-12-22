@@ -22,6 +22,7 @@ import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/features/shared_home/tenant_home_intake.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -197,13 +198,12 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
         bottomNavigationBar: footer,
       );
     }
-    return HandoffScaffold(
+    return HzPage(
       scaffoldKey: const Key('host-shared-screen'),
-      bar: HandoffBar(
-        title: homiziText(context, 'Find a flatmate for your room'),
-        leading: const HomiziBackButton(),
-      ),
-      bottom: footer,
+      plain: 'Find a flatmate for your',
+      italic: 'room',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: bottom,
       body: body,
     );
   }

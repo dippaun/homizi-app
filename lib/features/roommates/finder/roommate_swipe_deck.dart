@@ -8,13 +8,13 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/activity/activity_chip.dart';
 import 'package:homizi/features/fit/match_badge.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/finder/roommate_deck_card.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 /// Full-screen roommate deck: right is interested, left is skip. Both are
 /// saved on the account.
@@ -261,32 +261,64 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
     // A guest sees no posts because they are signed out, not because the
     // city has none.
     if (!ref.watch(signedInProvider)) {
-      return EmptyState(
+      return _emptyPage(
         key: const Key('roommate-guest-empty'),
-        title: 'Sign in to see roommates',
-        message:
+        title: 'Sign in to see',
+        italic: 'roommates',
+        body:
             'Roommate posts and their match scores show once you sign in. Contact stays hidden until you both like each other.',
-        actionLabel: 'Sign in',
-        onAction: () => context.push(
+        cta: 'Sign in',
+        onCta: () => context.push(
           signInGateLogin(returnTo: RoutePaths.roommate, signup: false),
         ),
-        pictureOnly: true,
       );
     }
     if (widget.noPeople) {
-      return const EmptyState(
-        title: 'No roommate posts in your city yet',
-        message:
-            'New posts from people in your city show up here. Share your room or turn on "Find me as a flatmate" in Profile so others can find you.',
-        pictureOnly: true,
+      return _emptyPage(
+        title: 'No flatmates here',
+        italic: 'yet',
+        body:
+            'No one in your city fits your flatmate preferences yet. Finish your profile so the right people find you first.',
+        steps: const [
+          ('step_photo', 'Add photos', 'Get seen more'),
+          ('paid_tenant', 'Check budget', 'Room and rent'),
+          ('step_rules', 'Your habits', 'Better matches'),
+        ],
+        cta: 'Finish my profile',
+        onCta: () => context.push(RoutePaths.profile),
       );
     }
-    return EmptyState(
-      title: 'You are caught up',
-      message: 'Likes wait for a mutual match. Contact stays hidden.',
-      actionLabel: 'Review again',
-      onAction: widget.onReview,
-      pictureOnly: true,
+    return _emptyPage(
+      title: 'You are caught',
+      italic: 'up',
+      body: 'Likes wait for a mutual match. Contact stays hidden.',
+      cta: 'Review again',
+      onCta: widget.onReview,
+    );
+  }
+
+  Widget _emptyPage({
+    required String title,
+    required String italic,
+    required String body,
+    required String cta,
+    required VoidCallback onCta,
+    List<(String, String, String)> steps = const [],
+    Key? key,
+  }) {
+    return SingleChildScrollView(
+      key: key,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      child: HzEmptyPage(
+        art: 'glass_flatmates',
+        badge: 'Same city only',
+        title: title,
+        italic: italic,
+        body: body,
+        steps: steps,
+        cta: cta,
+        onCta: onCta,
+      ),
     );
   }
 
@@ -307,11 +339,12 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
       clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
+        // The next person waits behind, tilted, as on the canvas deck.
         if (widget.people.length > 1)
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 18, 14, 24),
-            child: Transform.scale(
-              scale: 0.95,
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+            child: Transform.rotate(
+              angle: -0.044,
               child: IgnorePointer(
                 child: RoommateDeckCard(
                   person: widget.people[1],
