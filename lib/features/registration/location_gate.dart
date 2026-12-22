@@ -164,7 +164,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
         ? 'Save city'
         : retry
         ? 'Try again'
-        : 'Allow location';
+        : 'Use my location';
     return Scaffold(
       key: const Key('signup-location'),
       backgroundColor: Colors.white,
@@ -308,7 +308,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
                         _message = null;
                       }),
                       child: Text(
-                        homiziText(context, "I'll pick my city myself"),
+                        homiziText(context, 'Pick my city instead'),
                       ),
                     ),
                 ],

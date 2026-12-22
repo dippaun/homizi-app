@@ -17,9 +17,11 @@ import 'package:homizi/features/discovery/data/locality_seed.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch2.dart';
+import 'package:homizi/ui/design/hz_desk.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
-import 'package:homizi/ui/kit/kit.dart';
 
 class BrokerRegistrationScreen extends ConsumerStatefulWidget {
   const BrokerRegistrationScreen({super.key});
@@ -219,11 +221,10 @@ class _BrokerRegistrationScreenState
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                 children: [
-                  Text(
-                    homiziText(context, 'About you'),
-                    style: Hz.display.copyWith(fontSize: 19),
+                  const HzSectionHead(
+                    'About you',
+                    note: 'Shown on your profile',
                   ),
-                  const SizedBox(height: 4),
                   Text(
                     homiziText(
                       context,
@@ -231,51 +232,55 @@ class _BrokerRegistrationScreenState
                     ),
                     style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  const HzFormLabel('Your name', small: true),
                   TextField(
                     key: const Key('broker-name'),
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Your name'),
-                    ),
+                    decoration: _field(context, 'broker_individual'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
+                  const HzFormLabel('Agency name', small: true),
                   TextField(
                     key: const Key('broker-agency'),
                     controller: _agency,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Agency name'),
-                    ),
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _field(context, 'broker_agency'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
+                  const HzFormLabel('RERA registration number', small: true),
                   TextField(
                     key: const Key('broker-rera'),
                     controller: _rera,
-                    decoration: InputDecoration(
-                      labelText: homiziText(
-                        context,
-                        'RERA registration number',
-                      ),
-                      helperText: homiziText(
-                        context,
-                        'Optional. Enter it as shown on your RERA certificate.',
-                      ),
+                    decoration: _field(
+                      context,
+                      'scene_verified',
+                      helper:
+                          'Optional. Enter it as shown on your RERA certificate.',
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    homiziText(context, 'Cities you cover'),
-                    style: Hz.display.copyWith(fontSize: 19),
+                  const SizedBox(height: 14),
+                  const HzFormLabel('Mobile number', small: true),
+                  TextField(
+                    key: const Key('broker-phone'),
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: _field(
+                      context,
+                      'scene_chat',
+                      helper: '10-digit Indian mobile',
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  OptionGrid(
+                  const HzSectionHead('Cities you cover', note: 'Tap to add'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       for (final city in exploreCities)
-                        OptionTile(
-                          key: Key('broker-city-$city'),
-                          label: homiziText(context, city),
-                          icon: RealLifeIcons.locality,
+                        HzChip(
+                          chipKey: Key('broker-city-$city'),
+                          label: city,
                           selected: _cities.contains(city),
                           onTap: () => setState(() {
                             _clearErrors();
@@ -289,6 +294,7 @@ class _BrokerRegistrationScreenState
                     ],
                   ),
                   const SizedBox(height: 16),
+                  const HzFormLabel('Search a locality', small: true),
                   PlaceAutocompleteField(
                     fieldKey: const Key('broker-locality'),
                     controller: _locality,
@@ -302,6 +308,10 @@ class _BrokerRegistrationScreenState
                       _cities.isEmpty ? '' : _cities.first,
                     ),
                     commitLabel: false,
+                    prefixIcon: const Icon(
+                      Icons.location_on_outlined,
+                      color: Hz.accent,
+                    ),
                     onSelected: (place) {
                       final city = _cities.isEmpty ? '' : _cities.first;
                       final name = pickedLocalityName(place, city);
@@ -316,69 +326,86 @@ class _BrokerRegistrationScreenState
                       });
                     },
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final name in _localities)
-                        InputChip(
-                          label: Text(homiziText(context, name)),
-                          onDeleted: () => setState(() {
-                            _clearErrors();
-                            _localities.remove(name);
-                          }),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('broker-phone'),
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      labelText: homiziText(context, 'Mobile number'),
-                      helperText: homiziText(context, '10-digit Indian mobile'),
+                  if (_localities.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final name in _localities)
+                          InputChip(
+                            label: Text(homiziText(context, name)),
+                            labelStyle: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Hz.ink,
+                            ),
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(color: Hz.line),
+                            shape: const StadiumBorder(),
+                            onDeleted: () => setState(() {
+                              _clearErrors();
+                              _localities.remove(name);
+                            }),
+                          ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                  ],
+                  const HzSectionHead('Experience', note: 'Years'),
                   Text(
                     homiziText(context, 'Years of experience: $_years'),
                     key: const Key('broker-years-label'),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Hz.ink,
+                    ),
                   ),
-                  Slider(
-                    key: const Key('broker-years'),
-                    value: _years.toDouble(),
-                    max: 40,
-                    divisions: 40,
-                    label: '$_years',
-                    onChanged: (value) => setState(() {
-                      _clearErrors();
-                      _years = value.round();
-                    }),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: Hz.accent,
+                      inactiveTrackColor: const Color(0xFFF0E6DF),
+                      thumbColor: Hz.accent,
+                      overlayColor: const Color(0x1FD63E12),
+                      valueIndicatorColor: Hz.ink,
+                    ),
+                    child: Slider(
+                      key: const Key('broker-years'),
+                      value: _years.toDouble(),
+                      max: 40,
+                      divisions: 40,
+                      label: '$_years',
+                      onChanged: (value) => setState(() {
+                        _clearErrors();
+                        _years = value.round();
+                      }),
+                    ),
                   ),
                   for (final error in _errors)
-                    Text(
-                      homiziText(context, error),
-                      key: Key('broker-error-$error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        homiziText(context, error),
+                        key: Key('broker-error-$error'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Hz.danger,
+                        ),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  HzCta(
+                  const SizedBox(height: 12),
+                  HzSignupButton(
                     buttonKey: const Key('broker-save'),
-                    label: _busy ? 'Saving…' : 'Save',
-                    onPressed: () {
-                      if (!_busy) {
-                        unawaited(_save());
-                      }
-                    },
+                    label: 'Create profile',
+                    busy: _busy,
+                    onPressed: () => unawaited(_save()),
                   ),
                   if (signedOut)
-                    TextButton(
-                      key: const Key('broker-create-profile'),
+                    HzTextButton(
+                      buttonKey: const Key('broker-create-profile'),
+                      label: 'Sign in to create it',
                       onPressed: () => _open(brokerProfileSignInLocation()),
-                      child: Text(homiziText(context, 'Create profile')),
                     ),
                 ],
               ),
@@ -386,6 +413,19 @@ class _BrokerRegistrationScreenState
           ],
         ),
       ),
+    );
+  }
+
+  /// The canvas field: white box, thin line and a small picture inside.
+  InputDecoration _field(BuildContext context, String art, {String? helper}) {
+    return hzFieldDecoration(context).copyWith(
+      prefixIcon: Padding(
+        padding: const EdgeInsets.only(left: 10, right: 8),
+        child: HzArt(art, size: 32),
+      ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 32),
+      helperText: helper == null ? null : homiziText(context, helper),
+      helperStyle: const TextStyle(fontSize: 12, color: Hz.muted),
     );
   }
 
@@ -411,7 +451,7 @@ class _BrokerRegistrationScreenState
                         style: Hz.serifName.copyWith(fontSize: 26),
                       ),
                       TextSpan(
-                        text: homiziText(context, 'registration'),
+                        text: homiziText(context, 'profile'),
                         style: Hz.serif.copyWith(fontSize: 26),
                       ),
                     ],

@@ -4,8 +4,11 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/match_score.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/matching/match_engine.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch6.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 Future<void> showMatchBreakdown(
@@ -65,7 +68,6 @@ class MatchBreakdownSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final tone = matchTone(match.score);
     final computedAt = match.computedAt;
     final freshness = computedAt == null
@@ -75,75 +77,82 @@ class MatchBreakdownSheet extends StatelessWidget {
       child: ListView(
         key: const Key('match-breakdown'),
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(
-              children: [
-                AnimatedMatchRing(percent: match.score, size: 84),
-                const SizedBox(width: 14),
-                Expanded(
+          Row(
+            children: [
+              HomiziWaterScore(percent: match.score, size: 62),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, 'Why this match'),
+                      key: const Key('why-match-title'),
+                      style: Hz.display.copyWith(fontSize: 20),
+                    ),
+                    Text(
+                      homiziText(
+                        context,
+                        'Based on the answers you gave at sign-up',
+                      ),
+                      style: const TextStyle(fontSize: 13, color: Hz.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tone.background,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
                   child: Text(
-                    homiziText(context, 'Why this match'),
-                    key: const Key('why-match-title'),
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontFamily: 'PlusJakartaSans',
-                      color: HomiziColors.ink,
+                    homiziText(context, match.label),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: tone.foreground,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: tone.background,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Text(
-                      homiziText(context, match.label),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: tone.foreground,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+              ),
+              if (freshness != null)
+                Text(
+                  homiziText(context, freshness),
+                  key: const Key('match-updated'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Hz.muted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (freshness != null)
-                  Text(
-                    homiziText(context, freshness),
-                    key: const Key('match-updated'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: HomiziColors.inkSoft,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
           if (match.missesMustHave)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.only(top: 10),
               child: Text(
                 homiziText(
                   context,
                   'A must-have miss keeps this home out of the top band.',
                 ),
                 key: const Key('match-must-have-cap'),
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: const TextStyle(
+                  fontSize: 13,
                   color: HomiziColors.error,
                   fontWeight: FontWeight.w700,
                 ),
@@ -151,26 +160,39 @@ class MatchBreakdownSheet extends StatelessWidget {
             ),
           if (match.prompts.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.only(top: 10),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+                child: GestureDetector(
                   key: const Key('match-gap-personalize'),
-                  onPressed: onPersonalize,
-                  icon: const Icon(
-                    Icons.add_circle_outline,
-                    color: HomiziColors.brandDeepRed,
-                  ),
-                  label: Text(
-                    homiziText(context, 'Add your missing preferences'),
-                    style: const TextStyle(
-                      color: HomiziColors.brandDeepRed,
-                      fontWeight: FontWeight.w800,
+                  onTap: onPersonalize,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(6, 4, 14, 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1EB),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: const Color(0xFFF2B79F)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const HzArt('step_rules', size: 28),
+                        const SizedBox(width: 6),
+                        Text(
+                          homiziText(context, 'Add your missing preferences'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFFB3330F),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
+          const SizedBox(height: 14),
           for (final factor in match.factors)
             _FactorRow(
               factor: factor,
@@ -179,60 +201,47 @@ class MatchBreakdownSheet extends StatelessWidget {
                   : () => onFillGap!(factor.focus!),
             ),
           if (match.preferencesUsed.isNotEmpty) ...[
-            const Divider(height: 24),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: Text(
-                homiziText(context, 'Preferences used'),
-                key: const Key('match-preferences-title'),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+            const SizedBox(height: 18),
+            Text(
+              homiziText(context, 'Preferences used'),
+              key: const Key('match-preferences-title'),
+              style: Hz.display.copyWith(fontSize: 15),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final line in match.preferencesUsed)
-                    Chip(
-                      avatar: Icon(
-                        iconForMatchLabel(line),
-                        size: 16,
-                        color: HomiziColors.logoOrange,
-                      ),
-                      label: Text(
-                        homiziText(context, line),
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontWeight: FontWeight.w700,
-                          color: HomiziColors.ink,
-                        ),
-                      ),
-                      backgroundColor: HomiziColors.accentWash,
-                      side: const BorderSide(color: HomiziColors.clear),
-                    ),
-                ],
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('match-edit-preferences'),
-                onPressed: onEditPreferences,
-                child: Text(
-                  homiziText(context, 'Edit preferences'),
-                  style: const TextStyle(
-                    color: HomiziColors.brandDeepRed,
-                    fontWeight: FontWeight.w800,
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final line in match.preferencesUsed)
+                  HzArtPill(
+                    label: homiziText(context, line),
+                    art: hzFactorArt(line),
                   ),
-                ),
-              ),
+              ],
             ),
           ],
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              if (match.preferencesUsed.isNotEmpty) ...[
+                Expanded(
+                  child: HzSecondaryButton(
+                    buttonKey: const Key('match-edit-preferences'),
+                    label: 'Edit preferences',
+                    onPressed: () => onEditPreferences?.call(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: HzSecondaryButton(
+                  buttonKey: const Key('match-got-it'),
+                  label: 'Got it',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -247,7 +256,6 @@ class _FactorRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final mark = factor.mark;
     final (icon, color) = switch (mark) {
       MatchMark.full => (Icons.check, HomiziColors.success),
@@ -265,57 +273,60 @@ class _FactorRow extends StatelessWidget {
         : !scored
         ? (factor.points > 0 ? 1.0 : 0.0)
         : factor.points / max;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: Material(
-        color: mark == MatchMark.gap
-            ? HomiziColors.accentWash
-            : HomiziColors.soft,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          key: Key('match-row-${_slug(factor.label)}'),
-          onTap: onFill,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                Icon(iconForMatchLabel(factor.label), color: color),
-                const SizedBox(width: 8),
-                Icon(icon, color: color, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        homiziText(context, factor.label),
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          color: HomiziColors.ink,
-                          fontWeight: FontWeight.w800,
+    return Material(
+      color: mark == MatchMark.gap ? Hz.wash : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: Key('match-row-${_slug(factor.label)}'),
+        onTap: onFill,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Color(0xFFF0EBE6))),
+          ),
+          child: Row(
+            children: [
+              HzArt(hzFactorArt(factor.label), size: 46),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            homiziText(context, factor.label),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              color: Hz.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
-                      Text(
-                        homiziText(context, factor.detail),
-                        style: const TextStyle(color: HomiziColors.inkSoft),
-                      ),
-                      const SizedBox(height: 6),
-                      AnimatedMatchBar(fraction: fraction, color: color),
-                    ],
-                  ),
+                        Icon(icon, color: color, size: 15),
+                        const SizedBox(width: 4),
+                        Text(
+                          points,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      homiziText(context, factor.detail),
+                      style: const TextStyle(fontSize: 12, color: Hz.muted),
+                    ),
+                    const SizedBox(height: 6),
+                    AnimatedMatchBar(fraction: fraction, color: color),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  points,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontFamily: 'PlusJakartaSans',
-                    color: color,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
