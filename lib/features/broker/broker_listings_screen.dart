@@ -353,10 +353,7 @@ class _ListingLeads extends ConsumerWidget {
                                 ? 'Asked for a visit'
                                 : 'Interested',
                           ),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Hz.muted,
-                          ),
+                          style: const TextStyle(fontSize: 12, color: Hz.muted),
                         ),
                       ],
                     ),
@@ -559,10 +556,7 @@ class _ListingSummary extends StatelessWidget {
                               listing.city.trim(),
                           ].join(' · '),
                         ),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Hz.muted,
-                        ),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
                     ),
                   ],
@@ -594,10 +588,7 @@ class _ListingSummary extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              homiziText(
-                                context,
-                                'Listed by you as a broker',
-                              ),
+                              homiziText(context, 'Listed by you as a broker'),
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 color: Color(0xFF7A8396),

@@ -312,9 +312,7 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
         HzBrokerHead('About this lead', note: ago),
         HzBrokerNote(
           art: lead.kind == 'visit' ? 'visit_yes' : 'scene_chat',
-          title: lead.kind == 'visit'
-              ? 'Asked for a visit'
-              : 'Showed interest',
+          title: lead.kind == 'visit' ? 'Asked for a visit' : 'Showed interest',
           line: 'Sent through HOMIZI',
         ),
         Padding(
@@ -347,9 +345,8 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
               line: row.listingTitle,
               onTap: lead.propertyId.trim().isEmpty
                   ? null
-                  : () => context.push(
-                      RoutePaths.brokerListing(lead.propertyId),
-                    ),
+                  : () =>
+                        context.push(RoutePaths.brokerListing(lead.propertyId)),
             ),
             HzBrokerStep(
               tapKey: const Key('broker-lead-reply'),

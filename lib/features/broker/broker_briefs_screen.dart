@@ -632,10 +632,7 @@ class _Fact extends StatelessWidget {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        HzArt(art),
-        text,
-      ],
+      children: [HzArt(art), text],
     );
   }
 }

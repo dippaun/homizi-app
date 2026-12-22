@@ -222,7 +222,10 @@ class HzBrokerStep extends StatelessWidget {
                 homiziText(context, line),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF7A8396)),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF7A8396),
+                ),
               ),
             ],
           ),
