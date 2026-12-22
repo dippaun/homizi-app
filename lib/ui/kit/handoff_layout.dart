@@ -775,11 +775,7 @@ const handoffCtaGradient = BoxDecoration(
     stops: [0, 0.45, 1],
   ),
   boxShadow: [
-    BoxShadow(
-      color: Color(0x47D63E12),
-      blurRadius: 18,
-      offset: Offset(0, 8),
-    ),
+    BoxShadow(color: Color(0x47D63E12), blurRadius: 18, offset: Offset(0, 8)),
   ],
 );
 
