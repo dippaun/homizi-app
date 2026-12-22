@@ -15,6 +15,7 @@ import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/interest/tenant_card.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
+import 'package:homizi/features/owner/owner_home_hero.dart';
 import 'package:homizi/features/owner/owner_leads_sheet.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
@@ -94,6 +95,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
+                    OwnerHomeHero(listings: rows),
                     if (rows.isNotEmpty) ...[
                       Row(
                         children: [
