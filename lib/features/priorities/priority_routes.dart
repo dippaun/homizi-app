@@ -182,11 +182,7 @@ class _Saved extends StatelessWidget {
               'Every home and flatmate now shows a match % from your $count priorities.',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.45,
-              color: Hz.muted,
-            ),
+            style: const TextStyle(fontSize: 15, height: 1.45, color: Hz.muted),
           ),
         const SizedBox(height: 6),
         Text(

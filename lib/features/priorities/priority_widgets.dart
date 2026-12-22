@@ -99,10 +99,7 @@ class PriorityRankRow extends StatelessWidget {
                       Text(
                         homiziText(context, value),
                         key: Key('priority-value-$wire'),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Hz.muted,
-                        ),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
                       if (note != null)
                         Text(
