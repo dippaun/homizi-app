@@ -176,6 +176,9 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
       subtitle: 'For HRA',
       onBack: () => HomiziBackButton.leave(context),
       body: ListView(
+        // Build the whole form so every field exists before it is scrolled
+        // to.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
         children: [
           Row(
