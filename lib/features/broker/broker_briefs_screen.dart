@@ -197,8 +197,12 @@ class _BriefCard extends StatelessWidget {
       ...seeker.localities.where((item) => item.trim().isNotEmpty),
       if (seeker.city.trim().isNotEmpty) seeker.city.trim(),
     ].join(' · ');
-    final budget = seeker.budgetMinInr > 0 || seeker.budgetMaxInr > 0
+    final budget = seeker.budgetMinInr > 0 && seeker.budgetMaxInr > 0
         ? '${formatInr(seeker.budgetMinInr)}–${formatInr(seeker.budgetMaxInr)}'
+        : seeker.budgetMaxInr > 0
+        ? 'Up to ${formatInr(seeker.budgetMaxInr)}'
+        : seeker.budgetMinInr > 0
+        ? 'From ${formatInr(seeker.budgetMinInr)}'
         : '';
     return BrokerTapCard(
       cardKey: Key('broker-brief-card-${seeker.requirementId}'),
@@ -208,14 +212,20 @@ class _BriefCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              HzRing(photo: '', name: seeker.displayName, size: 50),
+              HzRing(
+                photo: seeker.photoUrl,
+                name: seeker.displayName,
+                size: 50,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      seeker.displayName,
+                      seeker.age == null
+                          ? seeker.displayName
+                          : '${seeker.displayName}, ${seeker.age}',
                       style: Hz.display.copyWith(
                         fontSize: 16,
                         letterSpacing: 0,

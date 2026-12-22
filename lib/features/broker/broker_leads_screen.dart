@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/broker/broker_page.dart';
@@ -16,6 +17,7 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
@@ -37,6 +39,7 @@ class BrokerLeadsScreen extends ConsumerStatefulWidget {
 
 class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
   List<_LeadRow> _rows = const [];
+  Map<String, HostLeadExtra> _extras = const {};
   var _loading = true;
   String? _error;
 
@@ -69,6 +72,15 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
         _rows = rows;
         _loading = false;
       });
+      final client = supabaseClientOrNull();
+      if (client != null && rows.isNotEmpty && !demoModeOn(ref)) {
+        final extras = await loadHostLeadExtras(client, [
+          for (final row in rows) row.lead.id,
+        ]);
+        if (mounted && extras.isNotEmpty) {
+          setState(() => _extras = extras);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -134,7 +146,10 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
                             onTap: () => context.push(
                               RoutePaths.brokerLead(row.lead.id),
                             ),
-                            child: _LeadSummary(row: row),
+                            child: _LeadSummary(
+                              row: row,
+                              extra: _extras[row.lead.id],
+                            ),
                           ),
                         if (_rows.isNotEmpty)
                           HzCardButton(
@@ -164,6 +179,7 @@ class BrokerLeadScreen extends ConsumerStatefulWidget {
 
 class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
   _LeadRow? _row;
+  HostLeadExtra? _extra;
   var _loading = true;
   var _busy = false;
   String? _error;
@@ -199,6 +215,14 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
         _loading = false;
         _error = found == null ? 'This lead is not on your listing.' : null;
       });
+      final client = supabaseClientOrNull();
+      final leadId = found?.lead.id;
+      if (leadId != null && client != null && !demoModeOn(ref)) {
+        final extra = (await loadHostLeadExtras(client, [leadId]))[leadId];
+        if (mounted && extra != null) {
+          setState(() => _extra = extra);
+        }
+      }
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -308,7 +332,26 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
             )
           : null,
       children: [
-        _LeadSummary(row: row),
+        _LeadSummary(row: row, extra: _extra),
+        if ((_extra?.message ?? '').isNotEmpty) ...[
+          HzBrokerHead(
+            'Their message',
+            note: _extra!.messageAt == null ? '' : _ago(_extra!.messageAt!),
+          ),
+          HzBrokerNote(
+            key: const Key('broker-lead-message'),
+            art: 'scene_chat',
+            title: '“${_extra!.message}”',
+            line: 'Sent through HOMIZI chat',
+          ),
+        ],
+        if (_extra?.visitAt != null)
+          HzBrokerNote(
+            key: const Key('broker-lead-visit-time'),
+            art: 'visit_yes',
+            title: 'Visit · ${leadVisitTimeLabel(_extra!.visitAt!)}',
+            line: 'The time they asked for',
+          ),
         HzBrokerHead('About this lead', note: ago),
         HzBrokerNote(
           art: lead.kind == 'visit' ? 'visit_yes' : 'scene_chat',
@@ -372,9 +415,12 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
 /// `.lp`: the orange lead card with two pictures, the person, their fit
 /// and the lead's kind and status.
 class _LeadSummary extends ConsumerWidget {
-  const _LeadSummary({required this.row});
+  const _LeadSummary({required this.row, this.extra});
 
   final _LeadRow row;
+
+  /// Photo and shown age (`host_lead_extras`). Null before they load.
+  final HostLeadExtra? extra;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -405,10 +451,15 @@ class _LeadSummary extends ConsumerWidget {
             width: double.infinity,
             child: Column(
               children: [
-                HzBrokerFace(name: lead.nameLabel),
+                if ((extra?.photoUrl ?? '').isNotEmpty)
+                  HzRing(photo: extra!.photoUrl, name: lead.nameLabel, size: 84)
+                else
+                  HzBrokerFace(name: lead.nameLabel),
                 const SizedBox(height: 10),
                 Text(
-                  homiziText(context, lead.nameLabel),
+                  extra?.age == null
+                      ? homiziText(context, lead.nameLabel)
+                      : '${homiziText(context, lead.nameLabel)}, ${extra!.age}',
                   textAlign: TextAlign.center,
                   style: Hz.display.copyWith(
                     fontSize: 20,

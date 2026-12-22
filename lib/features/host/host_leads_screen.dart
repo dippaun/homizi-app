@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/fit/host_fit_reasons.dart';
@@ -12,6 +13,7 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -60,6 +62,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
   String? _error;
   String? _busyId;
   var _tab = 0;
+  Map<String, HostLeadExtra> _extras = const {};
 
   @override
   void initState() {
@@ -81,6 +84,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
         _rows = rows;
         _loading = false;
       });
+      unawaited(_loadExtras(rows));
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
@@ -90,6 +94,23 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
         _error = error.message;
       });
     }
+  }
+
+  /// The person's last message, visit time, photo and shown age
+  /// (`host_lead_extras`). Missing on the database: the tiles stay as they
+  /// were.
+  Future<void> _loadExtras(List<HostLeadRow> rows) async {
+    final client = supabaseClientOrNull();
+    if (client == null || rows.isEmpty || demoModeOn(ref)) {
+      return;
+    }
+    final extras = await loadHostLeadExtras(client, [
+      for (final row in rows) row.lead.id,
+    ]);
+    if (!mounted || extras.isEmpty) {
+      return;
+    }
+    setState(() => _extras = extras);
   }
 
   Future<void> _setStatus(OwnerLead lead, String status) async {
@@ -293,6 +314,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                             const SizedBox(height: 14),
                             _LeadTile(
                               row: row,
+                              extra: _extras[row.lead.id],
                               busy: _busyId == row.lead.id,
                               onStatus: (status) =>
                                   unawaited(_setStatus(row.lead, status)),
@@ -407,9 +429,13 @@ class _LeadTile extends StatelessWidget {
     required this.busy,
     required this.onStatus,
     required this.onReply,
+    this.extra,
   });
 
   final HostLeadRow row;
+
+  /// Last message, visit time, photo and age. Null before they load.
+  final HostLeadExtra? extra;
   final bool busy;
   final ValueChanged<String> onStatus;
 
@@ -430,14 +456,22 @@ class _LeadTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              HzArt(lead.kind == 'visit' ? 'visit_yes' : 'live_any', size: 56),
+              if ((extra?.photoUrl ?? '').isNotEmpty)
+                HzRing(photo: extra!.photoUrl, name: lead.nameLabel, size: 56)
+              else
+                HzArt(
+                  lead.kind == 'visit' ? 'visit_yes' : 'live_any',
+                  size: 56,
+                ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      homiziText(context, lead.nameLabel),
+                      extra?.age == null
+                          ? homiziText(context, lead.nameLabel)
+                          : '${homiziText(context, lead.nameLabel)}, ${extra!.age}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Hz.display.copyWith(
@@ -451,6 +485,37 @@ class _LeadTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                     ),
+                    if ((extra?.message ?? '').isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '“${extra!.message}”',
+                          key: Key('host-lead-${lead.id}-message'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: Hz.ink,
+                          ),
+                        ),
+                      ),
+                    if (extra?.visitAt != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          homiziText(
+                            context,
+                            'Visit · ${leadVisitTimeLabel(extra!.visitAt!)}',
+                          ),
+                          key: Key('host-lead-${lead.id}-visit-time'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Hz.accent,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 2),
                     Text(
                       homiziText(context, ownerLeadResponseLabel(lead)),

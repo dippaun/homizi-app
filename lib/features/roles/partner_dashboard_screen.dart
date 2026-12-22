@@ -5,6 +5,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
+import 'package:homizi/features/seekers/host_seeker_demand_provider.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
@@ -18,6 +19,8 @@ class PartnerDashboardScreen extends ConsumerWidget {
     final place = city.isEmpty ? 'the cities you serve' : city;
     final listings = ref.watch(ownerListingsProvider).asData?.value;
     final live = listings?.where((row) => row.chip == 'live').length;
+    // Real counts (host_seeker_demand); null hides the number.
+    final demand = ref.watch(hostSeekerDemandProvider).asData?.value;
     void listProperty() => context.push('${RoutePaths.postOwner}?broker=1');
     return Scaffold(
       key: const Key('partner-dashboard'),
@@ -86,6 +89,7 @@ class PartnerDashboardScreen extends ConsumerWidget {
                 else
                   _DemandBanner(
                     place: place,
+                    count: demand?.seekers,
                     onTap: () => context.go(RoutePaths.seekers),
                   ),
                 const SizedBox(height: 22),
@@ -125,6 +129,9 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: _WorkTile(
+                        tileKey: const Key('broker-tile-seeker-briefs'),
+                        value: demand == null ? null : '${demand.seekers}',
+                        unit: 'open',
                         title: 'Seeker briefs',
                         detail: 'Answer to win a deal',
                         art: 'step_areas',
@@ -207,10 +214,13 @@ class PartnerDashboardScreen extends ConsumerWidget {
 }
 
 class _DemandBanner extends StatelessWidget {
-  const _DemandBanner({required this.place, required this.onTap});
+  const _DemandBanner({required this.place, required this.onTap, this.count});
 
   final String place;
   final VoidCallback onTap;
+
+  /// Seekers the partner can answer, from the server. Null hides it.
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -254,10 +264,23 @@ class _DemandBanner extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
+                      if (count != null && count! > 0)
+                        Text(
+                          '$count',
+                          key: const Key('partner-demand-count'),
+                          style: Hz.display.copyWith(
+                            fontSize: 34,
+                            color: Colors.white,
+                          ),
+                        ),
                       Text(
                         homiziText(
                           context,
-                          'Tenant and flatmate briefs you can answer in $place.',
+                          count != null && count! > 0
+                              ? (count == 1
+                                    ? 'seeker brief you can answer in $place.'
+                                    : 'seeker briefs you can answer in $place.')
+                              : 'Tenant and flatmate briefs you can answer in $place.',
                         ),
                         style: const TextStyle(
                           fontSize: 16,

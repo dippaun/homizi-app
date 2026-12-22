@@ -13,6 +13,8 @@ class SeekerMatch {
     required this.matchPercent,
     this.listingTitle = '',
     this.userId = '',
+    this.photoUrl = '',
+    this.age,
   });
 
   final String requirementId;
@@ -35,6 +37,38 @@ class SeekerMatch {
   /// send it: then there is no one to message.
   final String userId;
 
+  /// Public photo URL from `host_seeker_cards`. Empty shows the initial.
+  final String photoUrl;
+
+  /// Shown only when the seeker shows their age on their profile.
+  final int? age;
+
+  /// The same seeker with the photo, shown age and public name from
+  /// `host_seeker_cards`. A name already on the brief is kept.
+  SeekerMatch withCard({String photoUrl = '', int? age, String name = ''}) {
+    return SeekerMatch(
+      requirementId: requirementId,
+      displayName:
+          (displayName.trim().isEmpty || displayName == 'Seeker') &&
+              name.trim().isNotEmpty
+          ? name.trim()
+          : displayName,
+      city: city,
+      localities: localities,
+      budgetMinInr: budgetMinInr,
+      budgetMaxInr: budgetMaxInr,
+      roomType: roomType,
+      seekerKind: seekerKind,
+      aboutMe: aboutMe,
+      profession: profession,
+      matchPercent: matchPercent,
+      listingTitle: listingTitle,
+      userId: userId,
+      photoUrl: photoUrl,
+      age: age,
+    );
+  }
+
   /// The same seeker with [matchPercent] replaced (null for no score).
   SeekerMatch withMatchPercent(int? percent) {
     return SeekerMatch(
@@ -51,6 +85,8 @@ class SeekerMatch {
       matchPercent: percent,
       listingTitle: listingTitle,
       userId: userId,
+      photoUrl: photoUrl,
+      age: age,
     );
   }
 }
