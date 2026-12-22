@@ -251,7 +251,7 @@ void main() {
     final idle = tester.widget<Text>(find.text('Explore').first);
     expect(
       idle.style?.color,
-      HomiziColors.ink.withValues(alpha: GlassyNavigationBar.inactiveOpacity),
+      GlassyNavigationBar.idleColor,
     );
     expect(idle.style?.fontWeight, FontWeight.w500);
 
@@ -262,7 +262,7 @@ void main() {
     expect(idleIcon.size, activeIcon.size);
     expect(
       idleIcon.color,
-      HomiziColors.ink.withValues(alpha: GlassyNavigationBar.inactiveOpacity),
+      GlassyNavigationBar.idleColor,
     );
 
     final item = tester.getRect(find.byKey(const Key('glassy-nav-item-0')));
