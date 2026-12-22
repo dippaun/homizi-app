@@ -38,7 +38,11 @@ class SignInPhoneArt extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFF26A38), Color(0xFFE04A1A), Color(0xFFC23A10)],
+                colors: [
+                  Color(0xFFF26A38),
+                  Color(0xFFE04A1A),
+                  Color(0xFFC23A10),
+                ],
               ),
             ),
             child: Padding(
@@ -74,7 +78,14 @@ class SignInPhoneArt extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          for (final digit in const ['4', '8', '2', '1', '9', '3'])
+                          for (final digit in const [
+                            '4',
+                            '8',
+                            '2',
+                            '1',
+                            '9',
+                            '3',
+                          ])
                             Container(
                               width: 14,
                               height: 18,

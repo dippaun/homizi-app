@@ -795,9 +795,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                                 () => _stagingOpen = true,
                                               )
                                             : null,
-                                        child: _AuthTitle(
-                                          creating: creating,
-                                        ),
+                                        child: _AuthTitle(creating: creating),
                                       ),
                                     if (!_codeSent) ...[
                                       const SizedBox(height: 6),
