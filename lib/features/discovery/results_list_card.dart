@@ -69,9 +69,7 @@ String _metaLine(Listing l) {
   if (l.areaSqft != null && l.areaSqft! > 0) {
     parts.add('${formatIndianDigits(l.areaSqft!)} sq ft');
   }
-  parts.addAll(
-    kitListingFacts(l).where((f) => !f.endsWith(' bed')).take(2),
-  );
+  parts.addAll(kitListingFacts(l).where((f) => !f.endsWith(' bed')).take(2));
   return parts.join(' · ');
 }
 

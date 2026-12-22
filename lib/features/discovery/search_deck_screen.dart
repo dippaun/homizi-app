@@ -346,9 +346,10 @@ class _ResultsHeader extends ConsumerWidget {
                     ),
                     if (chips.isNotEmpty)
                       Text(
-                        chips.take(3).map((c) => homiziText(context, c)).join(
-                          ' · ',
-                        ),
+                        chips
+                            .take(3)
+                            .map((c) => homiziText(context, c))
+                            .join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
