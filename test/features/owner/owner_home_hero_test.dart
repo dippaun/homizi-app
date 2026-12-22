@@ -51,6 +51,7 @@ void main() {
     final line = tester.widget<Text>(
       find.byKey(const Key('owner-home-hero-line')),
     );
-    expect(line.data, contains('2 BHK, Kharadi · Live'));
+    expect(line.data, contains('2 BHK, Kharadi · ₹26,000'));
+    expect(find.text('YOUR LISTING · LIVE'), findsOneWidget);
   });
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/features/broker/broker_listings_screen.dart';
-import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/owner/owner_listings_screen.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/seekers/seekers_screen.dart';
 
@@ -22,6 +22,6 @@ class BrokerListingsGate extends ConsumerWidget {
     if (ref.watch(currentRoleProvider) == HomiziRole.broker) {
       return const BrokerListingsScreen();
     }
-    return const OwnerDashboardScreen();
+    return const OwnerListingsScreen();
   }
 }
