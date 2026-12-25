@@ -19,9 +19,16 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      - name: Temporary formatting diff
+        run: |
+          dart format . > /dev/null
+          echo DIFFSTART; git diff; echo DIFFEND
+          git checkout -- .
       - run: dart format --set-exit-if-changed .
       - run: flutter analyze
+        if: ${{ !cancelled() }}
       - run: flutter test
+        if: ${{ !cancelled() }}
       - run: dart run tool/secret_scan.dart
       - run: dart run tool/dependency_scan.dart
 
