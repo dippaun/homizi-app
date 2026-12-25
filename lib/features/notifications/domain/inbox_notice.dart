@@ -42,6 +42,19 @@ class InboxNotice {
   final DateTime? readAt;
 
   bool get unread => readAt == null;
+
+  /// The same notice, read at [at].
+  InboxNotice readNow(DateTime at) {
+    return InboxNotice(
+      id: id,
+      type: type,
+      createdAt: createdAt,
+      matchId: matchId,
+      propertyId: propertyId,
+      savedSearchId: savedSearchId,
+      readAt: at,
+    );
+  }
 }
 
 class InboxSnapshot {

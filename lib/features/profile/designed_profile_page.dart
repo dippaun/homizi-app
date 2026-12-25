@@ -43,7 +43,9 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart' show handoffMotionOff;
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Why to finish the profile, in the words of the people who read it:
@@ -289,8 +291,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 390),
             child: _loading || facts == null
-                ? const Center(child: CircularProgressIndicator())
-                : Column(
+                ? const ProfileSkeleton()
+                : HomiziReveal(child: Column(
                     children: [
                       Expanded(
                         child: ListView(
@@ -324,7 +326,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         ),
                       ),
                     ],
-                  ),
+                  )),
           ),
         ),
       ),
@@ -340,8 +342,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       key: const Key('profile-visitor'),
       backgroundColor: Colors.white,
       body: _loading || facts == null
-          ? const SafeArea(child: Center(child: CircularProgressIndicator()))
-          : Center(
+          ? const SafeArea(child: ProfileSkeleton())
+          : HomiziReveal(child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 390),
                 child: Column(
@@ -365,7 +367,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                   ],
                 ),
               ),
-            ),
+            )),
     );
   }
 
@@ -982,7 +984,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                                         ),
                                       ),
                                     )
-                                  : Image.network(photo, fit: BoxFit.cover),
+                                  : Image.network(photo, fit: BoxFit.cover, frameBuilder: homiziPhotoFade),
                             ),
                           ),
                         ],
@@ -3168,7 +3170,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Image.network(
-        store?.urlFor(tile.path) ?? '',
+        store?.urlFor(tile.path) ?? '', frameBuilder: homiziPhotoFade,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) =>
             const ColoredBox(color: HomiziColors.line),

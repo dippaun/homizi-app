@@ -81,7 +81,7 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
             ),
             Expanded(
               child: stats.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const StatsSkeleton(),
                 error: (error, stack) => Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(

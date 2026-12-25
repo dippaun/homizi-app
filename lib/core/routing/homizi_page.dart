@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 
-/// Pushed page that keeps the screen underneath visible for 320ms.
+/// Pushed page. The screen underneath stays visible while the new one slides
+/// in (320 ms), then stops painting and pauses its animations, so a deep
+/// stack of pages does not slow the one on top.
 CustomTransitionPage<void> homiziTransitionPage(
   GoRouterState state,
   Widget child, {
@@ -10,7 +12,6 @@ CustomTransitionPage<void> homiziTransitionPage(
 }) {
   return CustomTransitionPage<void>(
     key: key ?? state.pageKey,
-    opaque: false,
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 320),
     child: child,

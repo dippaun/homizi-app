@@ -216,10 +216,7 @@ class _ProfileInquiriesScreenState
 
   Iterable<Widget> _requestRows(List<ActivityRequest> requests) sync* {
     if (_loading) {
-      yield const Padding(
-        padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      yield const RowListSkeleton(count: 4, padding: EdgeInsets.zero);
       return;
     }
     if (_error != null) {

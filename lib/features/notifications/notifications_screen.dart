@@ -153,7 +153,33 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     _channel = channel;
   }
 
-  Future<void> _apply(Future<InboxSnapshot> Function() action) async {
+  /// Notices swiped away or marked read whose save is still on its way.
+  final _leaving = <String>{};
+  final _reading = <String>{};
+
+  /// The inbox as the person sees it: a swipe or a tap shows at once.
+  List<InboxNotice> get _items {
+    final now = DateTime.now();
+    return [
+      for (final notice in _inbox.items)
+        if (!_leaving.contains(notice.id))
+          if (notice.unread && _reading.contains(notice.id))
+            notice.readNow(now)
+          else
+            notice,
+    ];
+  }
+
+  /// Shows the change at once, then saves it. A failed save puts it back.
+  Future<void> _apply(
+    Future<InboxSnapshot> Function() action, {
+    Set<String> leaving = const {},
+    Set<String> reading = const {},
+  }) async {
+    setState(() {
+      _leaving.addAll(leaving);
+      _reading.addAll(reading);
+    });
     try {
       final inbox = await action();
       if (!mounted) {
@@ -168,23 +194,31 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         return;
       }
       setState(() => _error = error.message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _leaving.removeAll(leaving);
+          _reading.removeAll(reading);
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final items = _items;
     final live = [
       for (final item in _live)
         if (!_hiddenLive.contains(item.id))
           if (_filter == NoticeCategory.all) item,
     ];
     final notices = [
-      for (final notice in _inbox.items)
+      for (final notice in items)
         if (_filter == NoticeCategory.all ||
             categoryForType(notice.type) == _filter)
           notice,
     ];
-    final unread = _inbox.items.any((item) => item.unread);
+    final unread = items.any((item) => item.unread);
     final empty = live.isEmpty && notices.isEmpty;
     final now = DateTime.now();
     bool isToday(DateTime time) {
@@ -239,7 +273,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           _apply(
                             () => ref
                                 .read(notificationGatewayProvider)
-                                .markAllRead(),
+                                .markAllRead(), reading: {for (final item in items) item.id},
                           ),
                         ),
                         child: Text(
@@ -306,10 +340,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       ],
                       const SizedBox(height: 8),
                       if (_loading)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 80),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
+                        const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
                       else if (empty && _error == null)
                         Padding(
                           key: const Key('inbox-empty'),
@@ -348,7 +379,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                   _apply(
                                     () => ref
                                         .read(notificationGatewayProvider)
-                                        .dismiss(notice.id),
+                                        .dismiss(notice.id), leaving: {notice.id},
                                   ),
                                 ),
                                 background: Container(
@@ -366,7 +397,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                     _apply(
                                       () => ref
                                           .read(notificationGatewayProvider)
-                                          .markRead(notice.id),
+                                          .markRead(notice.id), reading: {notice.id},
                                     ),
                                   ),
                                 ),
@@ -381,7 +412,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                     _apply(
                                       () => ref
                                           .read(notificationGatewayProvider)
-                                          .dismiss(notice.id),
+                                          .dismiss(notice.id), leaving: {notice.id},
                                     ),
                                   ),
                                   background: Container(
@@ -399,7 +430,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                       _apply(
                                         () => ref
                                             .read(notificationGatewayProvider)
-                                            .markRead(notice.id),
+                                            .markRead(notice.id), reading: {notice.id},
                                       ),
                                     ),
                                   ),

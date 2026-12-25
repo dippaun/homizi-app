@@ -85,8 +85,8 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
+                  ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
+                  : HomiziReveal(child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                       children: [
                         if (areas.isNotEmpty) ...[
@@ -173,7 +173,7 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
                           ),
                         ],
                       ],
-                    ),
+                    )),
             ),
           ],
         ),
@@ -336,7 +336,7 @@ class _BrokerBriefScreenState extends ConsumerState<BrokerBriefScreen> {
       return const Scaffold(
         key: Key('broker-brief-screen'),
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: ProfileSkeleton()),
       );
     }
     final header = HzBrokerTop(

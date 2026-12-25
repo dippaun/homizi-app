@@ -189,7 +189,7 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const LoadingState(message: 'Opening visits…')
+                  ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
                   : _error != null
                   ? ErrorState(
                       key: const Key('tenant-visits-retry'),
@@ -338,7 +338,7 @@ class _VisitCard extends ConsumerWidget {
       final Widget child;
       if (photo.startsWith('http')) {
         child = Image.network(
-          photo,
+          photo, frameBuilder: homiziPhotoFade,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => const Center(child: HzArt('glass_2bhk')),
         );

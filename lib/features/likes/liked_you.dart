@@ -8,6 +8,7 @@ import 'package:homizi/features/fit/host_fit_reasons.dart';
 import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One person who liked you and is still waiting for your answer.
@@ -162,7 +163,9 @@ class LikedYouPane extends ConsumerStatefulWidget {
 class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
   final _answered = <String>{};
 
+  /// The row leaves at once. A like that did not save puts it back.
   Future<void> _likeBack(LikedYou person) async {
+    setState(() => _answered.add(person.userId));
     final error = await ref
         .read(socialGraphProvider.notifier)
         .likePerson(person.userId);
@@ -170,8 +173,9 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
       return;
     }
     if (error == null) {
-      setState(() => _answered.add(person.userId));
       ref.invalidate(likedYouProvider);
+    } else {
+      setState(() => _answered.remove(person.userId));
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -192,7 +196,7 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
     return people.when(
       loading: () => widget.embedded
           ? const SizedBox.shrink()
-          : const Center(child: CircularProgressIndicator()),
+          : const RowListSkeleton(),
       error: (_, _) => const SizedBox.shrink(),
       data: (rows) {
         final open = [

@@ -28,6 +28,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Conversations for the signed-in person, or the on-device demo when there
@@ -498,7 +499,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     Widget photo() {
       if (picture != null && picture.startsWith('http')) {
         return Image.network(
-          picture,
+          picture, frameBuilder: homiziPhotoFade,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => _threadArt(mate),
         );

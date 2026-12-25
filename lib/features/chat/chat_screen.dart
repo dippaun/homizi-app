@@ -10,7 +10,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/supabase/supabase_ready.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
@@ -432,8 +431,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const LoadingState(message: 'Opening the conversation…')
-                  : ListView(
+                  ? const ChatSkeleton()
+                  : HomiziReveal(child: ListView(
                       key: const Key('chat-log'),
                       controller: _scroll,
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -498,7 +497,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         else
                           ..._bubbles(context),
                       ],
-                    ),
+                    )),
             ),
           ],
         ),

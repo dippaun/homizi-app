@@ -15,6 +15,7 @@ import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_image_source.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 /// Photo the tab avatar is painting right now.
 class CurrentUserPortrait {
@@ -247,7 +248,7 @@ class _FilledHeaderPhoto extends StatelessWidget {
               );
       } else if (url.startsWith('http')) {
         image = Image.network(
-          storageImageUrl(url),
+          storageImageUrl(url), frameBuilder: homiziPhotoFade,
           width: side,
           height: side,
           fit: BoxFit.cover,

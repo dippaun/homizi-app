@@ -8,7 +8,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
@@ -424,8 +423,8 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const LoadingState(message: 'Opening the conversation…')
-                  : Column(
+                  ? const ChatSkeleton()
+                  : HomiziReveal(child: Column(
                       children: [
                         if ((widget.listingId ?? '').trim().isNotEmpty &&
                             safeTitle != null &&
@@ -557,7 +556,7 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                             ),
                           ),
                       ],
-                    ),
+                    )),
             ),
           ],
         ),

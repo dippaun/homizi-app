@@ -290,10 +290,7 @@ class PgSeekerHome extends ConsumerWidget {
         ),
         const SizedBox(height: 14),
         seekers.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const RowListSkeleton(count: 5, padding: EdgeInsets.zero),
           error: (error, stack) => const HzEmptyLine(
             'Check the connection and open this page again.',
             key: Key('pg-seeker-empty'),

@@ -24,6 +24,7 @@ import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 const _red = Color(0xFFB3330F);
 
@@ -895,7 +896,7 @@ class _CardPhoto extends StatelessWidget {
     }
     final width = (150 * MediaQuery.devicePixelRatioOf(context)).round();
     return Image.network(
-      url,
+      url, frameBuilder: homiziPhotoFade,
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
       cacheWidth: width,

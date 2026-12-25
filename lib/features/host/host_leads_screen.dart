@@ -113,6 +113,17 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     setState(() => _extras = extras);
   }
 
+  void _show(OwnerLead lead) {
+    _rows = [
+      for (final row in _rows)
+        if (row.lead.id == lead.id)
+          HostLeadRow(lead: lead, place: row.place)
+        else
+          row,
+    ];
+  }
+
+  /// The new status shows at once. A save that fails puts the old one back.
   Future<void> _setStatus(OwnerLead lead, String status) async {
     if (_busyId != null || lead.status == status) {
       return;
@@ -125,7 +136,10 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
       );
       return;
     }
-    setState(() => _busyId = lead.id);
+    setState(() {
+      _busyId = lead.id;
+      _show(lead.copyWith(status: status));
+    });
     try {
       final updated = await ref
           .read(ownerGatewayProvider)
@@ -133,19 +147,12 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _rows = [
-          for (final row in _rows)
-            if (row.lead.id == updated.id)
-              HostLeadRow(lead: updated, place: row.place)
-            else
-              row,
-        ];
-      });
+      setState(() => _show(updated));
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
       }
+      setState(() => _show(lead));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(homiziText(context, error.message))),
       );
@@ -260,8 +267,8 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
+                  ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
+                  : HomiziReveal(child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                       children: [
                         if (_rows.isNotEmpty) _LeadsSummary(count: thisWeek),
@@ -328,7 +335,7 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                           ),
                         ],
                       ],
-                    ),
+                    )),
             ),
           ],
         ),

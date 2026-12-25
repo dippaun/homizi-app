@@ -44,6 +44,8 @@ void main() {
 
     expect(find.byKey(const Key('direct-chat-page')), findsNothing);
     expect(find.text('Could not save.'), findsOneWidget);
+    // The lead went to Replied at once; the failure put it back in New.
+    expect(find.byKey(const Key('host-lead-lead-1-replied')), findsOneWidget);
   });
 }
 

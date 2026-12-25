@@ -222,10 +222,7 @@ class _PgManageScreenState extends ConsumerState<PgManageScreen> {
                           title: 'Rooms did not load',
                         )
                       else if (rooms == null)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
+                        const RowListSkeleton(padding: EdgeInsets.zero)
                       else ...[
                         _Summary(occupancy: PgOccupancy.of(rooms)),
                         const SizedBox(height: 20),

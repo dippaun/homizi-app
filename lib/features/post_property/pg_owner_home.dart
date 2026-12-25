@@ -14,6 +14,7 @@ import 'package:homizi/features/pg_manage/pg_plan.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// The PG rows of the owner's own listings, drafts included. Only when no
 /// row carries a type at all (the server sent none) are all rows kept, since a
@@ -112,10 +113,7 @@ class PgOwnerHome extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               listings.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+                loading: () => const ListingListSkeleton(count: 2, padding: EdgeInsets.zero),
                 error: (error, stack) => Column(
                   key: const Key('pg-owner-error'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,

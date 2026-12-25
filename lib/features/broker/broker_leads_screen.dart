@@ -22,6 +22,8 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class _LeadRow {
   const _LeadRow({required this.lead, required this.listingTitle});
@@ -111,8 +113,8 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
+                  ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
+                  : HomiziReveal(child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                       children: [
                         if (_error != null)
@@ -159,7 +161,7 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
                                 context.go(RoutePaths.brokerListings),
                           ),
                       ],
-                    ),
+                    )),
             ),
           ],
         ),
@@ -275,7 +277,7 @@ class _BrokerLeadScreenState extends ConsumerState<BrokerLeadScreen> {
       return const Scaffold(
         key: Key('broker-lead-screen'),
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: ProfileSkeleton()),
       );
     }
     final row = _row;

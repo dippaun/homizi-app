@@ -430,7 +430,7 @@ Widget? _thumb(Listing listing) {
   final ref = listing.photoAssets.first;
   final child = switch (photoKind(ref)) {
     PhotoKind.asset => Image.asset(ref, fit: BoxFit.cover),
-    PhotoKind.network => Image.network(ref, fit: BoxFit.cover),
+    PhotoKind.network => Image.network(ref, fit: BoxFit.cover, frameBuilder: homiziPhotoFade),
     PhotoKind.dataUrl => () {
       final bytes = dataUrlBytes(ref);
       if (bytes == null) {
