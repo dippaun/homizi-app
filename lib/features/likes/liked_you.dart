@@ -194,9 +194,8 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
     final people = ref.watch(likedYouAllProvider);
     final now = DateTime.now();
     return people.when(
-      loading: () => widget.embedded
-          ? const SizedBox.shrink()
-          : const RowListSkeleton(),
+      loading: () =>
+          widget.embedded ? const SizedBox.shrink() : const RowListSkeleton(),
       error: (_, _) => const SizedBox.shrink(),
       data: (rows) {
         final open = [

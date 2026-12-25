@@ -525,7 +525,8 @@ class HzPhotoSlot extends StatelessWidget {
                   )
                 : url != null
                 ? Image.network(
-                    url, frameBuilder: homiziPhotoFade,
+                    url,
+                    frameBuilder: homiziPhotoFade,
                     width: double.infinity,
                     height: 88,
                     fit: BoxFit.cover,

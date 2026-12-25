@@ -132,7 +132,8 @@ class HzListingStrip extends StatelessWidget {
     Widget picture() {
       if (photo.startsWith('http')) {
         return Image.network(
-          photo, frameBuilder: homiziPhotoFade,
+          photo,
+          frameBuilder: homiziPhotoFade,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => const HzArt('glass_2bhk', size: 48),
         );

@@ -273,7 +273,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           _apply(
                             () => ref
                                 .read(notificationGatewayProvider)
-                                .markAllRead(), reading: {for (final item in items) item.id},
+                                .markAllRead(),
+                            reading: {for (final item in items) item.id},
                           ),
                         ),
                         child: Text(
@@ -340,7 +341,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       ],
                       const SizedBox(height: 8),
                       if (_loading)
-                        const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
+                        const RowListSkeleton(
+                          padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                        )
                       else if (empty && _error == null)
                         Padding(
                           key: const Key('inbox-empty'),
@@ -379,7 +382,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                   _apply(
                                     () => ref
                                         .read(notificationGatewayProvider)
-                                        .dismiss(notice.id), leaving: {notice.id},
+                                        .dismiss(notice.id),
+                                    leaving: {notice.id},
                                   ),
                                 ),
                                 background: Container(
@@ -397,7 +401,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                     _apply(
                                       () => ref
                                           .read(notificationGatewayProvider)
-                                          .markRead(notice.id), reading: {notice.id},
+                                          .markRead(notice.id),
+                                      reading: {notice.id},
                                     ),
                                   ),
                                 ),
@@ -412,7 +417,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                     _apply(
                                       () => ref
                                           .read(notificationGatewayProvider)
-                                          .dismiss(notice.id), leaving: {notice.id},
+                                          .dismiss(notice.id),
+                                      leaving: {notice.id},
                                     ),
                                   ),
                                   background: Container(
@@ -430,7 +436,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                       _apply(
                                         () => ref
                                             .read(notificationGatewayProvider)
-                                            .markRead(notice.id), reading: {notice.id},
+                                            .markRead(notice.id),
+                                        reading: {notice.id},
                                       ),
                                     ),
                                   ),

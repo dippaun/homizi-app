@@ -64,7 +64,9 @@ class HzRing extends StatelessWidget {
 
     if (value.startsWith('http')) {
       return Image.network(
-        value, frameBuilder: homiziPhotoFade, cacheWidth: homiziPhotoCacheWidth(context, size),
+        value,
+        frameBuilder: homiziPhotoFade,
+        cacheWidth: homiziPhotoCacheWidth(context, size),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => letter(),
       );

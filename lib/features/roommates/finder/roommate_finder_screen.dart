@@ -388,7 +388,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     }
     final ranked = _engineGenderDeck(snapshot);
     if (ranked == null) {
-      return const KeyedSubtree(key: Key('roommate-deck-ordering'), child: DeckSkeleton());
+      return const KeyedSubtree(
+        key: Key('roommate-deck-ordering'),
+        child: DeckSkeleton(),
+      );
     }
     final deck = ranked;
     final optedOut = _signedIn && _seeker == false;

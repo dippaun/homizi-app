@@ -54,7 +54,9 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
             ),
             Expanded(
               child: listings.when(
-                loading: () => const ListingListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0)),
+                loading: () => const ListingListSkeleton(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                ),
                 error: (error, _) => ListView(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
                   children: [

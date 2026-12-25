@@ -432,72 +432,74 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             Expanded(
               child: _loading
                   ? const ChatSkeleton()
-                  : HomiziReveal(child: ListView(
-                      key: const Key('chat-log'),
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      children: [
-                        if (safeTitle != null) ...[
-                          HzListingStrip(
-                            title: safeTitle,
-                            line: homiziText(context, 'About this home'),
-                            onTap: null,
+                  : HomiziReveal(
+                      child: ListView(
+                        key: const Key('chat-log'),
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        children: [
+                          if (safeTitle != null) ...[
+                            HzListingStrip(
+                              title: safeTitle,
+                              line: homiziText(context, 'About this home'),
+                              onTap: null,
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              homiziText(
+                                context,
+                                connected
+                                    ? 'Messages arrive as they are sent. '
+                                          'Phone numbers and emails stay private.'
+                                    : 'This chat stays on the device until you '
+                                          'sign in. Phone numbers and emails are '
+                                          'still refused.',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ),
+                          if (_note == ThreadCopy.contactRejected)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _ContactWarning(
+                                message: homiziText(context, _note!),
+                              ),
+                            )
+                          else if (_note != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: LiveNotice(
+                                key: const Key('chat-note'),
+                                message: homiziText(context, _note!),
+                              ),
+                            ),
+                          _VisitPanel(
+                            visits: _thread.visits,
+                            counterpart: name,
+                            busy: _busy,
+                            onRequest: _requestVisit,
+                            onRespond: _respond,
+                            onPropose: _propose,
                           ),
                           const SizedBox(height: 10),
+                          if (_thread.messages.isEmpty)
+                            const HzEmptyLine(
+                              'No messages yet. Say hello without a phone '
+                              'number or an email address.',
+                              art: 'scene_chat',
+                            )
+                          else
+                            ..._bubbles(context),
                         ],
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Text(
-                            homiziText(
-                              context,
-                              connected
-                                  ? 'Messages arrive as they are sent. '
-                                        'Phone numbers and emails stay private.'
-                                  : 'This chat stays on the device until you '
-                                        'sign in. Phone numbers and emails are '
-                                        'still refused.',
-                            ),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Hz.muted,
-                            ),
-                          ),
-                        ),
-                        if (_note == ThreadCopy.contactRejected)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _ContactWarning(
-                              message: homiziText(context, _note!),
-                            ),
-                          )
-                        else if (_note != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: LiveNotice(
-                              key: const Key('chat-note'),
-                              message: homiziText(context, _note!),
-                            ),
-                          ),
-                        _VisitPanel(
-                          visits: _thread.visits,
-                          counterpart: name,
-                          busy: _busy,
-                          onRequest: _requestVisit,
-                          onRespond: _respond,
-                          onPropose: _propose,
-                        ),
-                        const SizedBox(height: 10),
-                        if (_thread.messages.isEmpty)
-                          const HzEmptyLine(
-                            'No messages yet. Say hello without a phone '
-                            'number or an email address.',
-                            art: 'scene_chat',
-                          )
-                        else
-                          ..._bubbles(context),
-                      ],
-                    )),
+                      ),
+                    ),
             ),
           ],
         ),

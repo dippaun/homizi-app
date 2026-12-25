@@ -552,7 +552,8 @@ class _NewMatchCard extends ConsumerWidget {
         children: [
           if (photo.startsWith('http'))
             Image.network(
-              photo, frameBuilder: homiziPhotoFade,
+              photo,
+              frameBuilder: homiziPhotoFade,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             )
@@ -734,7 +735,8 @@ class _MatchCard extends ConsumerWidget {
                       height: 52,
                       child: photo.startsWith('http')
                           ? Image.network(
-                              photo, frameBuilder: homiziPhotoFade,
+                              photo,
+                              frameBuilder: homiziPhotoFade,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => HzRing(
                                 photo: '',

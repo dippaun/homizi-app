@@ -163,61 +163,66 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
-                  : HomiziReveal(child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-                      children: [
-                        if (_error != null) ...[
-                          const SizedBox(height: 16),
-                          HzEmptyLine(
-                            _error!,
-                            art: 'visit_yes',
-                            title: 'Visits did not load',
-                          ),
-                          const SizedBox(height: 12),
-                          HzCta(
-                            label: 'Try again',
-                            onPressed: () => unawaited(_load()),
-                          ),
-                        ] else if (_rows.isEmpty)
-                          HzEmptyPage(
-                            key: const Key('host-visits-empty'),
-                            art: 'visit_yes',
-                            badge: 'Requests show here',
-                            title: 'No visit requests',
-                            italic: 'yet',
-                            body:
-                                'Tenants who want to see your home ask for a time here. You confirm or suggest another time.',
-                            steps: const [
-                              ('visit_yes', 'Set times', "When you're free"),
-                              ('live_any', 'Tenant asks', 'Pick or change'),
-                              (
-                                'scene_verified',
-                                'Meet them',
-                                'Verified tenants',
-                              ),
-                            ],
-                            cta: 'Back to leads',
-                            footnote: "You'll get a reminder before each visit",
-                            onCta: () => context.push(RoutePaths.hostLeads),
-                          )
-                        else
-                          for (final row in _rows) ...[
-                            _VisitCard(
-                              row: row,
-                              extra: _extras[row.lead.id],
-                              busy: _busyId != null,
-                              onChat: () => unawaited(_openChat(row)),
-                              onReply: () => unawaited(_reply(row.lead)),
+                  ? const RowListSkeleton(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    )
+                  : HomiziReveal(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        children: [
+                          if (_error != null) ...[
+                            const SizedBox(height: 16),
+                            HzEmptyLine(
+                              _error!,
+                              art: 'visit_yes',
+                              title: 'Visits did not load',
                             ),
-                            const SizedBox(height: 14),
-                          ],
-                        const SizedBox(height: 6),
-                        const HzNote(
-                          'Agree a visit in the app. The street address stays hidden until you accept.',
-                        ),
-                      ],
-                    )),
+                            const SizedBox(height: 12),
+                            HzCta(
+                              label: 'Try again',
+                              onPressed: () => unawaited(_load()),
+                            ),
+                          ] else if (_rows.isEmpty)
+                            HzEmptyPage(
+                              key: const Key('host-visits-empty'),
+                              art: 'visit_yes',
+                              badge: 'Requests show here',
+                              title: 'No visit requests',
+                              italic: 'yet',
+                              body:
+                                  'Tenants who want to see your home ask for a time here. You confirm or suggest another time.',
+                              steps: const [
+                                ('visit_yes', 'Set times', "When you're free"),
+                                ('live_any', 'Tenant asks', 'Pick or change'),
+                                (
+                                  'scene_verified',
+                                  'Meet them',
+                                  'Verified tenants',
+                                ),
+                              ],
+                              cta: 'Back to leads',
+                              footnote:
+                                  "You'll get a reminder before each visit",
+                              onCta: () => context.push(RoutePaths.hostLeads),
+                            )
+                          else
+                            for (final row in _rows) ...[
+                              _VisitCard(
+                                row: row,
+                                extra: _extras[row.lead.id],
+                                busy: _busyId != null,
+                                onChat: () => unawaited(_openChat(row)),
+                                onReply: () => unawaited(_reply(row.lead)),
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+                          const SizedBox(height: 6),
+                          const HzNote(
+                            'Agree a visit in the app. The street address stays hidden until you accept.',
+                          ),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),

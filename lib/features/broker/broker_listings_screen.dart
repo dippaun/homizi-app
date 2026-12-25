@@ -55,7 +55,9 @@ class BrokerListingsScreen extends ConsumerWidget {
             ),
             Expanded(
               child: listings.when(
-                loading: () => const ListingListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0)),
+                loading: () => const ListingListSkeleton(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                ),
                 error: (error, stack) => _Message(
                   text: error is OwnerFailure
                       ? error.message

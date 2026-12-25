@@ -499,7 +499,8 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     Widget photo() {
       if (picture != null && picture.startsWith('http')) {
         return Image.network(
-          picture, frameBuilder: homiziPhotoFade,
+          picture,
+          frameBuilder: homiziPhotoFade,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => _threadArt(mate),
         );

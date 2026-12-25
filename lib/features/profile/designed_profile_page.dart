@@ -292,41 +292,43 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             constraints: const BoxConstraints(maxWidth: 390),
             child: _loading || facts == null
                 ? const ProfileSkeleton()
-                : HomiziReveal(child: Column(
-                    children: [
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.only(bottom: 110),
-                          children: [
-                            // Your own hero runs edge to edge, as the canvas.
-                            _myHead(facts),
-                            for (final child in <Widget>[
-                              _myStats(facts),
-                              _whoAsked(),
-                              _howYouLive(facts),
-                              _strength(facts),
-                              _myMenu(facts),
-                              // Only seekers show up in people decks.
-                              if (facts.role.wire == 'tenant' ||
-                                  facts.role.wire.isEmpty)
-                                const ProfileQualityCard(),
-                              _tabs(),
-                              if (_edit)
-                                ..._editBody(facts)
-                              else
-                                ..._viewBody(facts),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                : HomiziReveal(
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.only(bottom: 110),
+                            children: [
+                              // Your own hero runs edge to edge, as the canvas.
+                              _myHead(facts),
+                              for (final child in <Widget>[
+                                _myStats(facts),
+                                _whoAsked(),
+                                _howYouLive(facts),
+                                _strength(facts),
+                                _myMenu(facts),
+                                // Only seekers show up in people decks.
+                                if (facts.role.wire == 'tenant' ||
+                                    facts.role.wire.isEmpty)
+                                  const ProfileQualityCard(),
+                                _tabs(),
+                                if (_edit)
+                                  ..._editBody(facts)
+                                else
+                                  ..._viewBody(facts),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: child,
                                 ),
-                                child: child,
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  )),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
@@ -343,31 +345,35 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       backgroundColor: Colors.white,
       body: _loading || facts == null
           ? const SafeArea(child: ProfileSkeleton())
-          : HomiziReveal(child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 390),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.only(bottom: 28),
-                        children: [
-                          _head(facts),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: _viewBody(facts),
+          : HomiziReveal(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 390),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 28),
+                          children: [
+                            _head(facts),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: _viewBody(facts),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    _visitorBar(facts),
-                  ],
+                      _visitorBar(facts),
+                    ],
+                  ),
                 ),
               ),
-            )),
+            ),
     );
   }
 
@@ -984,7 +990,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                                         ),
                                       ),
                                     )
-                                  : Image.network(photo, fit: BoxFit.cover, frameBuilder: homiziPhotoFade),
+                                  : Image.network(
+                                      photo,
+                                      fit: BoxFit.cover,
+                                      frameBuilder: homiziPhotoFade,
+                                    ),
                             ),
                           ),
                         ],
@@ -3170,7 +3180,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Image.network(
-        store?.urlFor(tile.path) ?? '', frameBuilder: homiziPhotoFade,
+        store?.urlFor(tile.path) ?? '',
+        frameBuilder: homiziPhotoFade,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) =>
             const ColoredBox(color: HomiziColors.line),

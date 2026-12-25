@@ -294,7 +294,9 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
               ),
               Expanded(
                 child: _loading
-                    ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
+                    ? const RowListSkeleton(
+                        padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                      )
                     : _error != null
                     ? ErrorState(
                         title: 'Seekers unavailable',

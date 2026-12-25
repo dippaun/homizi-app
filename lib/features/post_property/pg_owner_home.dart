@@ -113,7 +113,10 @@ class PgOwnerHome extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               listings.when(
-                loading: () => const ListingListSkeleton(count: 2, padding: EdgeInsets.zero),
+                loading: () => const ListingListSkeleton(
+                  count: 2,
+                  padding: EdgeInsets.zero,
+                ),
                 error: (error, stack) => Column(
                   key: const Key('pg-owner-error'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -896,7 +896,8 @@ class _CardPhoto extends StatelessWidget {
     }
     final width = (150 * MediaQuery.devicePixelRatioOf(context)).round();
     return Image.network(
-      url, frameBuilder: homiziPhotoFade,
+      url,
+      frameBuilder: homiziPhotoFade,
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
       cacheWidth: width,
