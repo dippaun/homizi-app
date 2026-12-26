@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-updk45]
     tags: ["v*"]
 
 jobs:
@@ -19,9 +19,14 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      - name: Formatting diff (temporary)
+        run: dart format . && git diff && git checkout .
       - run: dart format --set-exit-if-changed .
+        if: always()
       - run: flutter analyze
+        if: always()
       - run: flutter test
+        if: always()
       - run: dart run tool/secret_scan.dart
       - run: dart run tool/dependency_scan.dart
 
