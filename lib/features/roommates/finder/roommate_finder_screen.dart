@@ -32,6 +32,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class RoommateFinderScreen extends ConsumerStatefulWidget {
   const RoommateFinderScreen({super.key});
@@ -387,9 +388,9 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     }
     final ranked = _engineGenderDeck(snapshot);
     if (ranked == null) {
-      return const Center(
+      return const KeyedSubtree(
         key: Key('roommate-deck-ordering'),
-        child: CircularProgressIndicator(),
+        child: DeckSkeleton(),
       );
     }
     final deck = ranked;

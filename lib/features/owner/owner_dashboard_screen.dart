@@ -62,7 +62,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: listings.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const StatsSkeleton(),
           error: (error, stack) => _DashboardMessage(
             title: 'Listings did not load',
             body: error is OwnerFailure

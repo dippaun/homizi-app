@@ -20,6 +20,7 @@ import 'package:homizi/features/search_properties/search_rank.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Home type on the canvas Filters page and how it maps onto the saved
 /// search: a room, a whole flat, a house, or a shared room (PG).
@@ -174,7 +175,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
         return const Scaffold(
           key: Key('filters-loading'),
           backgroundColor: Colors.white,
-          body: Center(child: CircularProgressIndicator()),
+          body: SafeArea(child: FormSkeleton()),
         );
       }
     }

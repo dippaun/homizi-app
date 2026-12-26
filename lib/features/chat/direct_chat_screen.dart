@@ -8,7 +8,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/chat/chat_repository.dart';
 import 'package:homizi/features/chat/domain/chat_format.dart';
 import 'package:homizi/features/chat/domain/chat_rules.dart';
@@ -424,139 +423,143 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const LoadingState(message: 'Opening the conversation…')
-                  : Column(
-                      children: [
-                        if ((widget.listingId ?? '').trim().isNotEmpty &&
-                            safeTitle != null &&
-                            !widget.suggestGreeting)
+                  ? const ChatSkeleton()
+                  : HomiziReveal(
+                      child: Column(
+                        children: [
+                          if ((widget.listingId ?? '').trim().isNotEmpty &&
+                              safeTitle != null &&
+                              !widget.suggestGreeting)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: HzListingStrip(
+                                title: safeTitle,
+                                line: (widget.place ?? '').trim(),
+                                onTap: () => context.push(
+                                  RoutePaths.listing(widget.listingId!.trim()),
+                                ),
+                              ),
+                            ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                            child: HzListingStrip(
-                              title: safeTitle,
-                              line: (widget.place ?? '').trim(),
-                              onTap: () => context.push(
-                                RoutePaths.listing(widget.listingId!.trim()),
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                            child: Text(
+                              homiziText(
+                                context,
+                                'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Hz.muted,
                               ),
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                          child: Text(
-                            homiziText(
-                              context,
-                              'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.',
-                            ),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Hz.muted,
-                            ),
-                          ),
-                        ),
-                        if (_note == ThreadCopy.contactRejected)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                            child: _ContactWarning(
-                              message: homiziText(context, _note!),
-                            ),
-                          )
-                        else if (_note != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                            child: LiveNotice(
-                              key: const Key('chat-note'),
-                              message: homiziText(context, _note!),
-                            ),
-                          ),
-                        if (_conversationId == null && !_demoPerson)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                key: const Key('chat-retry'),
-                                onPressed: () => unawaited(_open()),
-                                icon: const Icon(Icons.refresh),
-                                label: Text(homiziText(context, 'Try again')),
+                          if (_note == ThreadCopy.contactRejected)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                              child: _ContactWarning(
+                                message: homiziText(context, _note!),
+                              ),
+                            )
+                          else if (_note != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                              child: LiveNotice(
+                                key: const Key('chat-note'),
+                                message: homiziText(context, _note!),
                               ),
                             ),
-                          ),
-                        Expanded(
-                          child: _messages.isEmpty
-                              ? _NoMessagesYet(
-                                  key: const Key('direct-chat-empty'),
-                                  otherName: name,
-                                )
-                              : ListView(
-                                  key: const Key('chat-log'),
-                                  controller: _scroll,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    12,
-                                    16,
-                                    12,
+                          if (_conversationId == null && !_demoPerson)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  key: const Key('chat-retry'),
+                                  onPressed: () => unawaited(_open()),
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(homiziText(context, 'Try again')),
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: _messages.isEmpty
+                                ? _NoMessagesYet(
+                                    key: const Key('direct-chat-empty'),
+                                    otherName: name,
+                                  )
+                                : ListView(
+                                    key: const Key('chat-log'),
+                                    controller: _scroll,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      12,
+                                    ),
+                                    children: _bubbles(context),
                                   ),
-                                  children: _bubbles(context),
-                                ),
-                        ),
-                        if (widget.offerVisits &&
-                            !_demoPerson &&
-                            (widget.listingId ?? '').trim().isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton.icon(
-                                key: const Key('offer-visit-times'),
-                                onPressed: _busy
-                                    ? null
-                                    : () => unawaited(_offerVisitTimes()),
-                                icon: const Icon(
-                                  Icons.event_available_outlined,
-                                ),
-                                label: Text(
-                                  homiziText(context, 'Offer visit times'),
+                          ),
+                          if (widget.offerVisits &&
+                              !_demoPerson &&
+                              (widget.listingId ?? '').trim().isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  key: const Key('offer-visit-times'),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => unawaited(_offerVisitTimes()),
+                                  icon: const Icon(
+                                    Icons.event_available_outlined,
+                                  ),
+                                  label: Text(
+                                    homiziText(context, 'Offer visit times'),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        if (visitMatchId != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton.icon(
-                                key: const Key('request-visit-direct'),
-                                onPressed: _busy
-                                    ? null
-                                    : () =>
-                                          unawaited(_askForVisit(visitMatchId)),
-                                icon: const Icon(
-                                  Icons.event_available_outlined,
-                                ),
-                                label: Text(
-                                  homiziText(context, 'Request a visit'),
+                          if (visitMatchId != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  key: const Key('request-visit-direct'),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => unawaited(
+                                          _askForVisit(visitMatchId),
+                                        ),
+                                  icon: const Icon(
+                                    Icons.event_available_outlined,
+                                  ),
+                                  label: Text(
+                                    homiziText(context, 'Request a visit'),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        if (widget.suggestGreeting &&
-                            (widget.listingId ?? '').trim().isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            child: HzListingStrip(
-                              stripKey: const Key('host-listing-card'),
-                              title: (widget.listingTitle ?? '').trim().isEmpty
-                                  ? 'Your property'
-                                  : widget.listingTitle!.trim(),
-                              line: (widget.place ?? '').trim(),
-                              onTap: () => context.push(
-                                RoutePaths.listing(widget.listingId!.trim()),
+                          if (widget.suggestGreeting &&
+                              (widget.listingId ?? '').trim().isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: HzListingStrip(
+                                stripKey: const Key('host-listing-card'),
+                                title:
+                                    (widget.listingTitle ?? '').trim().isEmpty
+                                    ? 'Your property'
+                                    : widget.listingTitle!.trim(),
+                                line: (widget.place ?? '').trim(),
+                                onTap: () => context.push(
+                                  RoutePaths.listing(widget.listingId!.trim()),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
           ],

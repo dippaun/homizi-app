@@ -16,6 +16,7 @@ export 'homizi_confirm_dialog.dart';
 export 'homizi_page_dots.dart';
 export 'homizi_pinned_bar.dart';
 export 'homizi_refresh_indicator.dart';
+export 'homizi_reveal.dart';
 export 'homizi_sheet.dart';
 export 'homizi_skeleton.dart';
 export 'icon_choice_chip.dart';

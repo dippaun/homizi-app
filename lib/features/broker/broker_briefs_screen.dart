@@ -85,94 +85,103 @@ class _BrokerBriefsScreenState extends ConsumerState<BrokerBriefsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-                      children: [
-                        if (areas.isNotEmpty) ...[
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final area in areas)
-                                HzFitPill(label: area, art: 'step_areas'),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        Text(
-                          homiziText(
-                            context,
-                            page?.basis ??
-                                'Briefs from people who opted in. Phone numbers stay hidden.',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: Hz.muted,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        if (_error != null)
-                          HzEmptyLine(
-                            _error!,
-                            key: const Key('broker-briefs-error'),
-                            art: 'live_any',
-                            title: 'Briefs did not load',
-                          )
-                        else if (page == null || page.seekers.isEmpty)
-                          HzEmptyPage(
-                            key: const Key('broker-briefs-empty'),
-                            art: 'live_any',
-                            badge: 'Seekers searching now',
-                            title: 'No briefs',
-                            italic: 'yet',
-                            body:
-                                'No discoverable briefs match your listings yet. Add homes in more areas to see more seekers.',
-                            steps: const [
-                              ('step_areas', 'Pick areas', 'Where you work'),
-                              ('home_flat', 'Add listings', 'Homes you manage'),
-                              ('live_any', 'Get briefs', 'Matched seekers'),
-                            ],
-                            cta: 'Manage listings',
-                            onCta: () => context.go(RoutePaths.brokerListings),
-                          ),
-                        for (final seeker
-                            in page?.seekers ?? const <SeekerMatch>[])
-                          _BriefCard(
-                            seeker: seeker,
-                            onOpen: () => context.push(
-                              RoutePaths.brokerBrief(seeker.requirementId),
+                  ? const RowListSkeleton(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    )
+                  : HomiziReveal(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        children: [
+                          if (areas.isNotEmpty) ...[
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final area in areas)
+                                  HzFitPill(label: area, art: 'step_areas'),
+                              ],
                             ),
-                            onMessage: seeker.userId.isEmpty
-                                ? null
-                                : () => unawaited(
-                                    openProfileChat(
-                                      context,
-                                      ref,
-                                      otherUserId: seeker.userId,
-                                      name: seeker.displayName,
-                                      listingTitle: 'Requirement brief',
-                                    ),
-                                  ),
+                            const SizedBox(height: 10),
+                          ],
+                          Text(
+                            homiziText(
+                              context,
+                              page?.basis ??
+                                  'Briefs from people who opted in. Phone numbers stay hidden.',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Hz.muted,
+                              height: 1.4,
+                            ),
                           ),
-                        const SizedBox(height: 4),
-                        const HzNote(
-                          'Tenant numbers stay hidden until they reply to you.',
-                        ),
-                        // The empty page already has its own Manage listings
-                        // button. One button only.
-                        if (_error != null ||
-                            (page != null && page.seekers.isNotEmpty)) ...[
                           const SizedBox(height: 12),
-                          HzCardButton(
-                            buttonKey: const Key('broker-briefs-listings'),
-                            label: 'Manage listings',
-                            onPressed: () =>
-                                context.go(RoutePaths.brokerListings),
+                          if (_error != null)
+                            HzEmptyLine(
+                              _error!,
+                              key: const Key('broker-briefs-error'),
+                              art: 'live_any',
+                              title: 'Briefs did not load',
+                            )
+                          else if (page == null || page.seekers.isEmpty)
+                            HzEmptyPage(
+                              key: const Key('broker-briefs-empty'),
+                              art: 'live_any',
+                              badge: 'Seekers searching now',
+                              title: 'No briefs',
+                              italic: 'yet',
+                              body:
+                                  'No discoverable briefs match your listings yet. Add homes in more areas to see more seekers.',
+                              steps: const [
+                                ('step_areas', 'Pick areas', 'Where you work'),
+                                (
+                                  'home_flat',
+                                  'Add listings',
+                                  'Homes you manage',
+                                ),
+                                ('live_any', 'Get briefs', 'Matched seekers'),
+                              ],
+                              cta: 'Manage listings',
+                              onCta: () =>
+                                  context.go(RoutePaths.brokerListings),
+                            ),
+                          for (final seeker
+                              in page?.seekers ?? const <SeekerMatch>[])
+                            _BriefCard(
+                              seeker: seeker,
+                              onOpen: () => context.push(
+                                RoutePaths.brokerBrief(seeker.requirementId),
+                              ),
+                              onMessage: seeker.userId.isEmpty
+                                  ? null
+                                  : () => unawaited(
+                                      openProfileChat(
+                                        context,
+                                        ref,
+                                        otherUserId: seeker.userId,
+                                        name: seeker.displayName,
+                                        listingTitle: 'Requirement brief',
+                                      ),
+                                    ),
+                            ),
+                          const SizedBox(height: 4),
+                          const HzNote(
+                            'Tenant numbers stay hidden until they reply to you.',
                           ),
+                          // The empty page already has its own Manage listings
+                          // button. One button only.
+                          if (_error != null ||
+                              (page != null && page.seekers.isNotEmpty)) ...[
+                            const SizedBox(height: 12),
+                            HzCardButton(
+                              buttonKey: const Key('broker-briefs-listings'),
+                              label: 'Manage listings',
+                              onPressed: () =>
+                                  context.go(RoutePaths.brokerListings),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
             ),
           ],
@@ -336,7 +345,7 @@ class _BrokerBriefScreenState extends ConsumerState<BrokerBriefScreen> {
       return const Scaffold(
         key: Key('broker-brief-screen'),
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: ProfileSkeleton()),
       );
     }
     final header = HzBrokerTop(

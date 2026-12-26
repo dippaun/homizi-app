@@ -9,6 +9,7 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_view_weeks.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// My listings on the canvas: views across homes, Live / Drafts / Past and
 /// one card per home with its actions.
@@ -53,7 +54,9 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
             ),
             Expanded(
               child: listings.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const ListingListSkeleton(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                ),
                 error: (error, _) => ListView(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
                   children: [

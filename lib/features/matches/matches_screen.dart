@@ -39,6 +39,7 @@ import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
 import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 class MatchesScreen extends ConsumerWidget {
   const MatchesScreen({super.key});
@@ -552,6 +553,7 @@ class _NewMatchCard extends ConsumerWidget {
           if (photo.startsWith('http'))
             Image.network(
               photo,
+              frameBuilder: homiziPhotoFade,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             )
@@ -734,6 +736,7 @@ class _MatchCard extends ConsumerWidget {
                       child: photo.startsWith('http')
                           ? Image.network(
                               photo,
+                              frameBuilder: homiziPhotoFade,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => HzRing(
                                 photo: '',

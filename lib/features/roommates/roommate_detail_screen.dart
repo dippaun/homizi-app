@@ -15,6 +15,7 @@ import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class RoommateDetailScreen extends ConsumerStatefulWidget {
   const RoommateDetailScreen({required this.seekerId, super.key});
@@ -187,7 +188,7 @@ class _RoommateDetailScreenState extends ConsumerState<RoommateDetailScreen> {
 
   Widget _body(RoommateSeeker? seeker) {
     if (_loading) {
-      return const LoadingState(message: 'Opening this profile…');
+      return const ProfileSkeleton();
     }
     if (_error != null || seeker == null) {
       return ErrorState(

@@ -43,7 +43,9 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart' show handoffMotionOff;
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Why to finish the profile, in the words of the people who read it:
@@ -289,41 +291,43 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 390),
             child: _loading || facts == null
-                ? const Center(child: CircularProgressIndicator())
-                : Column(
-                    children: [
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.only(bottom: 110),
-                          children: [
-                            // Your own hero runs edge to edge, as the canvas.
-                            _myHead(facts),
-                            for (final child in <Widget>[
-                              _myStats(facts),
-                              _whoAsked(),
-                              _howYouLive(facts),
-                              _strength(facts),
-                              _myMenu(facts),
-                              // Only seekers show up in people decks.
-                              if (facts.role.wire == 'tenant' ||
-                                  facts.role.wire.isEmpty)
-                                const ProfileQualityCard(),
-                              _tabs(),
-                              if (_edit)
-                                ..._editBody(facts)
-                              else
-                                ..._viewBody(facts),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                ? const ProfileSkeleton()
+                : HomiziReveal(
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.only(bottom: 110),
+                            children: [
+                              // Your own hero runs edge to edge, as the canvas.
+                              _myHead(facts),
+                              for (final child in <Widget>[
+                                _myStats(facts),
+                                _whoAsked(),
+                                _howYouLive(facts),
+                                _strength(facts),
+                                _myMenu(facts),
+                                // Only seekers show up in people decks.
+                                if (facts.role.wire == 'tenant' ||
+                                    facts.role.wire.isEmpty)
+                                  const ProfileQualityCard(),
+                                _tabs(),
+                                if (_edit)
+                                  ..._editBody(facts)
+                                else
+                                  ..._viewBody(facts),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: child,
                                 ),
-                                child: child,
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
           ),
         ),
@@ -340,29 +344,33 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       key: const Key('profile-visitor'),
       backgroundColor: Colors.white,
       body: _loading || facts == null
-          ? const SafeArea(child: Center(child: CircularProgressIndicator()))
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 390),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.only(bottom: 28),
-                        children: [
-                          _head(facts),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: _viewBody(facts),
+          ? const SafeArea(child: ProfileSkeleton())
+          : HomiziReveal(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 390),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 28),
+                          children: [
+                            _head(facts),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: _viewBody(facts),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    _visitorBar(facts),
-                  ],
+                      _visitorBar(facts),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -982,7 +990,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                                         ),
                                       ),
                                     )
-                                  : Image.network(photo, fit: BoxFit.cover),
+                                  : Image.network(
+                                      photo,
+                                      fit: BoxFit.cover,
+                                      frameBuilder: homiziPhotoFade,
+                                    ),
                             ),
                           ),
                         ],
@@ -3169,6 +3181,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       borderRadius: BorderRadius.circular(12),
       child: Image.network(
         store?.urlFor(tile.path) ?? '',
+        frameBuilder: homiziPhotoFade,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) =>
             const ColoredBox(color: HomiziColors.line),

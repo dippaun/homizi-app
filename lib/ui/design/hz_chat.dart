@@ -3,6 +3,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 /// The canvas chat header: a plain back chevron, the person's face, their
 /// name with a verified shield, a small line under it and actions.
@@ -132,6 +133,7 @@ class HzListingStrip extends StatelessWidget {
       if (photo.startsWith('http')) {
         return Image.network(
           photo,
+          frameBuilder: homiziPhotoFade,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => const HzArt('glass_2bhk', size: 48),
         );
