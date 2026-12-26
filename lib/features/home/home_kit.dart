@@ -575,8 +575,6 @@ class _CategoryTile extends StatelessWidget {
                     show: selected,
                     child: picture,
                   ),
-                        )
-                      : picture,
                 ),
               ),
               const SizedBox(height: 3),
