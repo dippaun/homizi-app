@@ -1,0 +1,62 @@
+# Deploy the interactive HOMIZI marketing website to GitHub Pages
+# at https://dippaun.github.io/homizi-app/website/ without touching
+# the Flutter app served at the root of gh-pages.
+name: Deploy Website (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install & Build Website
+        working-directory: website
+        env:
+          NEXT_PUBLIC_BASE_PATH: /homizi-app/website
+        run: |
+          npm ci
+          npm run build:pages
+
+      - name: Publish website/ into gh-pages without overwriting Flutter app
+        run: |
+          set -euo pipefail
+          git fetch origin gh-pages
+          git worktree add /tmp/gh-pages origin/gh-pages
+          rm -rf /tmp/gh-pages/website
+          mkdir -p /tmp/gh-pages/website
+          cp -r website/out/* /tmp/gh-pages/website/
+          touch /tmp/gh-pages/.nojekyll
+          cd /tmp/gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add website .nojekyll
+          if git diff --cached --quiet; then
+            echo "Website already up to date on gh-pages."
+            exit 0
+          fi
+          sha=$(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD)
+          git commit -m "Deploy website from main ${sha}"
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:gh-pages

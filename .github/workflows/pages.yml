@@ -59,6 +59,22 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build interactive marketing website into build/web/website
+        working-directory: website
+        env:
+          NEXT_PUBLIC_BASE_PATH: /homizi-app/website
+        run: |
+          npm ci
+          npm run build:pages
+          mkdir -p ../build/web/website
+          cp -r out/* ../build/web/website/
+
       - name: Publish gh-pages as one orphan commit
         id: publish
         run: |
