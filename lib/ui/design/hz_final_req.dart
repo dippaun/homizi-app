@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/picture_glow.dart';
 
 /// Canvas parts for the one-page home brief (Requirement.dc.html).
 
@@ -316,19 +317,8 @@ class HzReqTile extends StatelessWidget {
                     child: SizedBox(
                       height: 78,
                       width: double.infinity,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          boxShadow: selected
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x2EF75620),
-                                    blurRadius: 18,
-                                    offset: Offset(0, 8),
-                                    spreadRadius: -8,
-                                  ),
-                                ]
-                              : null,
-                        ),
+                      child: PictureGlow(
+                        show: selected,
                         child: Image.asset(
                           'assets/images/choice/$art.webp',
                           fit: BoxFit.contain,

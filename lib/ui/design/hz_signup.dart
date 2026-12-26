@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/picture_glow.dart';
 
 /// Sign-up parts of the Dec 2026 canvas: the gradient button with no arrow,
 /// the step bars, the outlined back button and the round role tick.
@@ -207,19 +208,8 @@ class HzGlowArt extends StatelessWidget {
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeOutBack,
         offset: Offset(0, selected ? -0.06 : 0),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            boxShadow: selected
-                ? const [
-                    BoxShadow(
-                      color: Color(0x40F75620),
-                      blurRadius: 26,
-                      offset: Offset(0, 10),
-                      spreadRadius: -8,
-                    ),
-                  ]
-                : const [],
-          ),
+        child: PictureGlow(
+          show: selected,
           child: Image.asset(
             asset,
             width: width,

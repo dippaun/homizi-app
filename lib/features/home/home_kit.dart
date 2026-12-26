@@ -26,6 +26,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/picture_glow.dart';
 
 /// What the category buttons on Home show only. [all] shows every home.
 enum KitHomeKind { all, rooms, flats, villas, pgs, flatmates }
@@ -541,7 +542,6 @@ class _CategoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final picture = Image.asset(
       'assets/images/category/${kind.name}.webp',
-      key: Key('home-kit-kind-image-${kind.name}'),
       width: 46,
       height: 42,
       fit: BoxFit.contain,
@@ -570,19 +570,11 @@ class _CategoryTile extends StatelessWidget {
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeOutBack,
                   scale: selected ? 1.1 : 1,
-                  child: selected
-                      ? DecoratedBox(
-                          decoration: const BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Color(0x40F75620),
-                                blurRadius: 18,
-                                spreadRadius: -4,
-                                offset: Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: picture,
+                  child: PictureGlow(
+                    key: Key('home-kit-kind-image-${kind.name}'),
+                    show: selected,
+                    child: picture,
+                  ),
                         )
                       : picture,
                 ),

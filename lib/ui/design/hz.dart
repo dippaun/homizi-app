@@ -65,7 +65,8 @@ abstract final class Hz {
   );
 }
 
-/// `.art`: a HOMIZI picture with its soft drop shadow and no box behind it.
+/// `.art`: a HOMIZI picture with nothing behind it. It has no box shadow: the
+/// pictures are see-through, so one shows as a grey square.
 class HzArt extends StatelessWidget {
   const HzArt(this.name, {this.size = 44, super.key});
 
@@ -78,23 +79,11 @@ class HzArt extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x14172033),
-              blurRadius: 10,
-              offset: Offset(0, 8),
-              spreadRadius: -6,
-            ),
-          ],
-        ),
-        child: Image.asset(
-          'assets/images/choice/$name.webp',
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        ),
+      child: Image.asset(
+        'assets/images/choice/$name.webp',
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
       ),
     );
   }

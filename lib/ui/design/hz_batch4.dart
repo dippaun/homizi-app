@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/picture_glow.dart';
 
 /// Form parts of the Dec 2026 canvas: `.fld` labels, `.inp` boxes, the
 /// `.hs` picture tiles and the `.hero2` peach summary panel.
@@ -466,19 +467,8 @@ class HzGlowArtBox extends StatelessWidget {
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeOutBack,
         offset: Offset(0, selected ? -0.09 : 0),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            boxShadow: selected
-                ? const [
-                    BoxShadow(
-                      color: Color(0x40F75620),
-                      blurRadius: 22,
-                      offset: Offset(0, 10),
-                      spreadRadius: -8,
-                    ),
-                  ]
-                : const [],
-          ),
+        child: PictureGlow(
+          show: selected,
           child: Image.asset(
             asset,
             height: 56,

@@ -25,6 +25,7 @@ export 'kit_field.dart';
 export 'option_tile.dart';
 export 'page_background.dart';
 export 'page_variant.dart';
+export 'picture_glow.dart';
 export 'range_slider_field.dart';
 export 'real_life_icons.dart';
 export 'step_header.dart';

@@ -21,6 +21,7 @@ import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/picture_glow.dart';
 
 /// Home type on the canvas Filters page and how it maps onto the saved
 /// search: a room, a whole flat, a house, or a shared room (PG).
@@ -452,19 +453,8 @@ class _ArtPick extends StatelessWidget {
                 AnimatedScale(
                   scale: selected ? 1.08 : 1,
                   duration: const Duration(milliseconds: 250),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      boxShadow: selected
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x33F75620),
-                                blurRadius: 18,
-                                spreadRadius: -2,
-                                offset: Offset(0, 8),
-                              ),
-                            ]
-                          : null,
-                    ),
+                  child: PictureGlow(
+                    show: selected,
                     child: HzArt(art, size: 46),
                   ),
                 ),
