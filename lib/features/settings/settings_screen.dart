@@ -19,10 +19,7 @@ import 'package:homizi/ui/kit/kit.dart';
 
 /// The app version shown under the logo, as pubspec.yaml. Builds can pass
 /// `--dart-define=APP_VERSION=x.y.z`.
-const appVersion = String.fromEnvironment(
-  'APP_VERSION',
-  defaultValue: '1.0.0',
-);
+const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
