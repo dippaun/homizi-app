@@ -86,6 +86,26 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
             onCta: () => context.go(RoutePaths.likes),
             footnote: "We'll show new homes here with your match %",
           )
+        : _swipe
+        ? HzEmptyPage(
+            key: const Key('search-deck-empty-city'),
+            art: 'glass_1bhk',
+            badge: '0 homes for these filters',
+            title: 'Nothing matches',
+            italic: 'these filters',
+            body:
+                'No home fits every filter you set right now. Loosen one or '
+                'two and swipe again.',
+            steps: const [
+              ('paid_tenant', 'Raise budget', 'Small steps help'),
+              ('step_areas', 'Add areas', 'Nearby localities'),
+              ('step_rules', 'Post a brief', 'Owners reach you'),
+            ],
+            cta: 'Edit filters',
+            ctaKey: const Key('search-empty-edit-filters'),
+            onCta: () => context.push(RoutePaths.searchStart),
+            footnote: 'Your filters are saved, so nothing is lost',
+          )
         : HzEmptyPage(
             key: const Key('search-deck-empty-city'),
             art: 'glass_room',
