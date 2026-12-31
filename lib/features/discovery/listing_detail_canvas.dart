@@ -126,10 +126,7 @@ class ListingCanvasMetaRow extends StatelessWidget {
     if (!verifiedOwner && line.isEmpty) {
       return const SizedBox.shrink();
     }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Row(
       children: [
         if (verifiedOwner)
           Container(
@@ -159,14 +156,19 @@ class ListingCanvasMetaRow extends StatelessWidget {
               ],
             ),
           ),
+        if (verifiedOwner && line.isNotEmpty) const SizedBox(width: 8),
         if (line.isNotEmpty)
-          Text(
-            line,
-            key: const Key('listing-posted-line'),
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Hz.muted,
+          Flexible(
+            child: Text(
+              line,
+              key: const Key('listing-posted-line'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Hz.muted,
+              ),
             ),
           ),
       ],
@@ -532,6 +534,10 @@ class ListingRulesGrid extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final width = (constraints.maxWidth - 16) / 3;
+            // "Tap to check" sits at the foot only when the fit scored one.
+            final height = rules.any((rule) => rule.state != null)
+                ? 158.0
+                : 132.0;
             return Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -539,7 +545,7 @@ class ListingRulesGrid extends StatelessWidget {
                 for (var i = 0; i < rules.length; i++)
                   SizedBox(
                     width: width,
-                    height: 158,
+                    height: height,
                     child: _RuleFlipCard(
                       key: Key('listing-rule-$i'),
                       rule: rules[i],
@@ -1064,7 +1070,8 @@ class ListingAiBrief extends StatelessWidget {
                 Expanded(
                   child: TextButton(
                     key: const Key('listing-ai-why'),
-                    onPressed: () => unawaited(showWhyThisMatch(context, result)),
+                    onPressed: () =>
+                        unawaited(showWhyThisMatch(context, result)),
                     style: TextButton.styleFrom(
                       foregroundColor: Hz.ink,
                       minimumSize: const Size.fromHeight(46),
