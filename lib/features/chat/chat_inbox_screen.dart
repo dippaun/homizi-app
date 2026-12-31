@@ -212,25 +212,25 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                           ),
                         ),
                       if (!bare)
-                      SizedBox(
-                        height: 58,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-                          children: [
-                            for (var i = 0; i < labels.length; i++)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: HzChip(
-                                  chipKey: Key('chat-filter-$i'),
-                                  label: labels[i],
-                                  selected: _filter == i,
-                                  onTap: () => setState(() => _filter = i),
+                        SizedBox(
+                          height: 58,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                            children: [
+                              for (var i = 0; i < labels.length; i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: HzChip(
+                                    chipKey: Key('chat-filter-$i'),
+                                    label: labels[i],
+                                    selected: _filter == i,
+                                    onTap: () => setState(() => _filter = i),
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       Expanded(
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
@@ -272,17 +272,17 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             ),
           ),
           if (!bare)
-          HzIconButton(
-            buttonKey: const Key('chat-inbox-search-toggle'),
-            icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
-            label: 'Search chats',
-            onPressed: () => setState(() {
-              _searchOpen = !_searchOpen;
-              if (!_searchOpen) {
-                _search.clear();
-              }
-            }),
-          ),
+            HzIconButton(
+              buttonKey: const Key('chat-inbox-search-toggle'),
+              icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+              label: 'Search chats',
+              onPressed: () => setState(() {
+                _searchOpen = !_searchOpen;
+                if (!_searchOpen) {
+                  _search.clear();
+                }
+              }),
+            ),
         ],
       ),
     );
