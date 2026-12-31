@@ -912,10 +912,26 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// pictures, your photo in a ring that fills as your profile does, your
   /// name in Fraunces, your details, and your roles as a switch.
   Widget _myHead(_ProfileFacts facts) {
-    // The role switch always shows on your own page, as the canvas.
-    final roleNames = facts.roleNames.isEmpty
-        ? [_roleName(facts.role.wire)]
-        : facts.roleNames;
+    // The canvas role switch: Tenant, Flatmate and Owner (or the PG owner
+    // or Broker role in Owner's place). Tapping another opens Switch role.
+    final wire = facts.role.wire;
+    final flatmate =
+        (wire == 'tenant' || wire.isEmpty) &&
+        ref.watch(sessionProvider.select((s) => s.homiziWire)) == 'roommate';
+    final roleNames = [
+      'Tenant',
+      'Flatmate',
+      switch (wire) {
+        'pg' => 'PG owner',
+        'broker' => 'Broker',
+        _ => 'Owner',
+      },
+    ];
+    final roleOn = flatmate
+        ? 1
+        : wire == 'owner' || wire == 'pg' || wire == 'broker'
+        ? 2
+        : 0;
     final photo = facts.avatarUrl.isNotEmpty
         ? facts.avatarUrl
         : facts.media.photos.isEmpty
@@ -1169,27 +1185,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     child: Row(
                       children: [
                         for (var i = 0; i < roleNames.length; i++)
-                          Expanded(child: _rolePill(roleNames[i], on: i == 0)),
-                        if (roleNames.length < 3)
                           Expanded(
-                            child: InkWell(
-                              key: const Key('profile-add-role'),
-                              borderRadius: BorderRadius.circular(11),
-                              onTap: () => unawaited(_switchRole()),
-                              child: const SizedBox(
-                                height: 38,
-                                child: Center(
-                                  child: Text(
-                                    '+ Add role',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Hz.muted,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            child: _rolePill(roleNames[i], on: i == roleOn),
                           ),
                       ],
                     ),

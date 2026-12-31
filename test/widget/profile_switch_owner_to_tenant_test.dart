@@ -72,7 +72,7 @@ void main() {
     expect(find.byKey(const Key('profile-me')), findsOneWidget);
 
     // The Switch role page opens from the role switch under the name.
-    final row = find.byKey(const Key('profile-add-role'));
+    final row = find.byKey(const Key('profile-role-tenant'));
     await tester.ensureVisible(row);
     await tester.pump();
     await tester.tap(row);
