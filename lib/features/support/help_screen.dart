@@ -192,7 +192,8 @@ class _GuidesState extends State<_Guides> {
                   _Faq(
                     question: entries[i].question,
                     answer: entries[i].answer,
-                    art: _questionArt[entries[i].question] ??
+                    art:
+                        _questionArt[entries[i].question] ??
                         _faqArt(entries[i].category),
                   ),
                 ],
