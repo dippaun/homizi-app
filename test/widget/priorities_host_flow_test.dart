@@ -121,7 +121,7 @@ void main() {
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
-  testWidgets('without saved priorities the top list asks for them', (
+  testWidgets('top matches is the canvas list, with no priorities banner', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -138,7 +138,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.byKey(const Key('seekers-set-priorities')), findsOneWidget);
+    expect(find.byKey(const Key('seekers-set-priorities')), findsNothing);
+    expect(find.byKey(const Key('seeker-tab-top')), findsNothing);
+    expect(find.byKey(const Key('seekers-bell')), findsNothing);
   });
 
   testWidgets(

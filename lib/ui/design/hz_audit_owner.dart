@@ -16,6 +16,7 @@ class HzOwnerTitle extends StatelessWidget {
     this.onBack,
     this.eyebrow = '',
     this.subtitle = '',
+    this.onSubtitle,
     this.trailing,
     super.key,
   });
@@ -24,6 +25,10 @@ class HzOwnerTitle extends StatelessWidget {
   final String italic;
   final String eyebrow;
   final String subtitle;
+
+  /// Makes the subtitle a small switch (a chevron follows it), such as
+  /// picking which home Top matches is for.
+  final VoidCallback? onSubtitle;
   final VoidCallback? onBack;
   final Widget? trailing;
 
@@ -71,12 +76,38 @@ class HzOwnerTitle extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (subtitle.isNotEmpty)
+                if (subtitle.isNotEmpty && onSubtitle == null)
                   Text(
                     homiziText(context, subtitle),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  )
+                else if (subtitle.isNotEmpty)
+                  GestureDetector(
+                    key: const Key('hz-owner-title-switch'),
+                    onTap: onSubtitle,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            homiziText(context, subtitle),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Hz.muted,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.expand_more_rounded,
+                          size: 16,
+                          color: Hz.muted,
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
