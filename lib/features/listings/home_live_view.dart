@@ -58,8 +58,7 @@ class HomeLiveView extends ConsumerWidget {
       if (draft.suitableFor.contains('family')) ('who_family', 'Are families'),
       if (draft.nonVegChoice == false) ('food_veg', 'Keep a veg kitchen'),
       if (draft.smokingChoice == false) ('smoke_no', "Don't smoke"),
-      if (rent != null && rent > 0)
-        ('db_bills', 'Can pay ${_shortInr(rent)}'),
+      if (rent != null && rent > 0) ('db_bills', 'Can pay ${_shortInr(rent)}'),
     ].take(3).toList();
   }
 
@@ -88,11 +87,7 @@ class HomeLiveView extends ConsumerWidget {
         ListView(
           padding: EdgeInsets.only(bottom: 150 + bottom),
           children: [
-            _Hero(
-              art: _art(draft.configuration),
-              live: live,
-              seekers: seekers,
-            ),
+            _Hero(art: _art(draft.configuration), live: live, seekers: seekers),
             const SizedBox(height: 22),
             Text.rich(
               TextSpan(
@@ -275,8 +270,7 @@ class HomeLiveView extends ConsumerWidget {
                         tileKey: const Key('home-live-stats'),
                         art: 'fee_percent',
                         label: 'Stats',
-                        onTap: () =>
-                            context.push(RoutePaths.listingStats(id)),
+                        onTap: () => context.push(RoutePaths.listingStats(id)),
                       ),
                     ),
                   ],

@@ -83,7 +83,9 @@ class _SeekerPreviewScreenState extends ConsumerState<SeekerPreviewScreen> {
             children: [
               Row(
                 children: [
-                  HzBackButton(onPressed: () => HomiziBackButton.leave(context)),
+                  HzBackButton(
+                    onPressed: () => HomiziBackButton.leave(context),
+                  ),
                   const Spacer(),
                   HzIconButton(
                     buttonKey: const Key('seeker-preview-heart'),
@@ -404,7 +406,8 @@ class _Hero extends StatelessWidget {
                             color: const Color(0xFFFFE6DA),
                           ),
                         ),
-                      if (profile.age != null) TextSpan(text: ', ${profile.age}'),
+                      if (profile.age != null)
+                        TextSpan(text: ', ${profile.age}'),
                     ],
                   ),
                   maxLines: 1,
@@ -617,7 +620,8 @@ class _BudgetBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final from = (low > 0 ? low : high) * 0.8;
     final to = high * 1.2;
-    double at(num value) => ((value - from) / (to - from)).clamp(0, 1).toDouble();
+    double at(num value) =>
+        ((value - from) / (to - from)).clamp(0, 1).toDouble();
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
@@ -637,10 +641,8 @@ class _BudgetBar extends StatelessWidget {
                   ),
                   Positioned(
                     left: width * at(low > 0 ? low : high),
-                    width: (width * (at(high) - at(low > 0 ? low : high))).clamp(
-                      0.0,
-                      width,
-                    ),
+                    width: (width * (at(high) - at(low > 0 ? low : high)))
+                        .clamp(0.0, width),
                     child: Container(
                       height: 8,
                       decoration: BoxDecoration(
@@ -650,7 +652,9 @@ class _BudgetBar extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    left: (width * at(rent) - 11).clamp(0.0, width - 22).toDouble(),
+                    left: (width * at(rent) - 11)
+                        .clamp(0.0, width - 22)
+                        .toDouble(),
                     child: Container(
                       width: 22,
                       height: 22,
@@ -790,7 +794,8 @@ class _Details extends StatelessWidget {
         ('Budget', profile.perPerson ? '$budget / person' : budget),
       if (where.trim().isNotEmpty) ('Areas', where),
       if (profile.moveInLabel.isNotEmpty) ('Moves in', profile.moveInLabel),
-      if (profile.lookingWith.isNotEmpty) ('Moving in with', profile.lookingWith),
+      if (profile.lookingWith.isNotEmpty)
+        ('Moving in with', profile.lookingWith),
       if (engineShowsDetail(EngineDetail.stayDuration) &&
           profile.stayLabel.isNotEmpty)
         ('Stays for', profile.stayLabel),

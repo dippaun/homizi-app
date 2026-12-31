@@ -238,105 +238,100 @@ class _Highlights extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: best == null
-                ? const SizedBox.shrink()
-                : InkWell(
-                    key: const Key('listing-stats-best'),
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => context.push(RoutePaths.hostTopMatches),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: Hz.card(radius: 18),
-                      child: Row(
+          if (best != null)
+            Expanded(
+              child: InkWell(
+                key: const Key('listing-stats-best'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => context.push(RoutePaths.hostTopMatches),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: Hz.card(radius: 18),
+                  child: Row(
+                    children: [
+                      HomiziWaterScore(percent: best, size: 52),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              homiziText(context, 'Best fit'),
+                              style: Hz.display.copyWith(
+                                fontSize: 14,
+                                letterSpacing: 0,
+                              ),
+                            ),
+                            Text(
+                              homiziText(context, 'top seeker'),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Hz.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (best != null && requests > 0) const SizedBox(width: 12),
+          if (requests > 0)
+            Expanded(
+              child: InkWell(
+                key: const Key('listing-stats-requests'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => context.push(RoutePaths.hostVisits),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: Hz.card(radius: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          HomiziWaterScore(percent: best, size: 52),
-                          const SizedBox(width: 10),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  homiziText(context, 'Best fit'),
-                                  style: Hz.display.copyWith(
-                                    fontSize: 14,
-                                    letterSpacing: 0,
-                                  ),
-                                ),
-                                Text(
-                                  homiziText(context, 'top seeker'),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Hz.muted,
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              '$requests',
+                              style: Hz.display.copyWith(fontSize: 24),
                             ),
                           ),
+                          const HzArt('visit_yes', size: 34),
                         ],
                       ),
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: requests == 0
-                ? const SizedBox.shrink()
-                : InkWell(
-                    key: const Key('listing-stats-requests'),
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => context.push(RoutePaths.hostVisits),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: Hz.card(radius: 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Text(
+                        homiziText(context, 'visit requests'),
+                        style: const TextStyle(fontSize: 12, color: Hz.muted),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '$requests',
-                                  style: Hz.display.copyWith(fontSize: 24),
-                                ),
-                              ),
-                              const HzArt('visit_yes', size: 34),
-                            ],
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE6A23C),
+                              shape: BoxShape.circle,
+                            ),
                           ),
+                          const SizedBox(width: 6),
                           Text(
-                            homiziText(context, 'visit requests'),
+                            homiziText(context, 'Reply today'),
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Hz.muted,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF9A6700),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFE6A23C),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                homiziText(context, 'Reply today'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF9A6700),
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ),
-          ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -737,25 +732,31 @@ class _ViewsCard extends StatelessWidget {
                             if (window.length <= 10 &&
                                 window[i].views == peak &&
                                 i == _peakIndex(window, peak))
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 6),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Text(
-                                  '${window[i].views} ${homiziText(context, 'views')}',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.visible,
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Hz.accent,
+                              SizedBox(
+                                height: 26,
+                                child: OverflowBox(
+                                  maxWidth: 90,
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      '${window[i].views} ${homiziText(context, 'views')}',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.visible,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Hz.accent,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
