@@ -223,11 +223,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.descendant(
-        of: find.byKey(const Key('receipt-note')),
-        matching: find.textContaining('Receipt saved'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(find.byKey(const Key('receipt-note'))).data,
+      contains('Receipt saved'),
     );
     expect(find.textContaining('ABCDE1234F'), findsNothing);
   });
