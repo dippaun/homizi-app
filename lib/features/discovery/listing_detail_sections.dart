@@ -1497,9 +1497,6 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
     duration: const Duration(milliseconds: 720),
   )..forward();
 
-  /// The must-have list under the count pill, closed as on the canvas.
-  var _open = false;
-
   @override
   void dispose() {
     _motion.dispose();
@@ -1569,54 +1566,18 @@ class _ListingWhyMatchState extends ConsumerState<ListingWhyMatch>
                           ],
                         ),
                       ),
-                      if (factors.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        // Canvas "4 of 5 ˅": the must-haves fully met,
-                        // opening the list of them.
-                        GestureDetector(
-                          key: const Key('why-match-count'),
-                          onTap: () => setState(() => _open = !_open),
-                          child: Container(
-                            height: 30,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: Hz.line),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${factors.where((f) => f.state == 'full').length}'
-                                  ' ${homiziText(context, 'of')} '
-                                  '${factors.length}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Hz.ink,
-                                  ),
-                                ),
-                                Icon(
-                                  _open
-                                      ? Icons.keyboard_arrow_up_rounded
-                                      : Icons.keyboard_arrow_down_rounded,
-                                  size: 18,
-                                  color: Hz.ink,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                      const SizedBox(width: 8),
+                      ListingFitBadge(
+                        listingId: widget.listing.id,
+                        compact: false,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Column(
                     key: const Key('why-match-icons'),
                     children: [
-                      if (_open)
-                        for (final factor in factors) FactorRow(factor: factor),
+                      for (final factor in factors) FactorRow(factor: factor),
                     ],
                   ),
                   const SizedBox(height: 10),
