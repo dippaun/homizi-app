@@ -1133,9 +1133,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               fresh: fresh,
               brokerMode: broker,
               pgMode: pg,
-              // A PG or broker listing is edited in the wizard it was posted in.
-              postFlow: id != null && (pg || broker),
-              showMarketing: fresh && id == null,
+              // Every listing is posted and edited in the canvas wizard.
+              postFlow: true,
+              showMarketing: false,
             ),
           );
         },

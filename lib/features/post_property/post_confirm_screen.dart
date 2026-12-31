@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
+import 'package:homizi/features/listings/home_live_view.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
@@ -14,7 +15,6 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch2.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
-import 'package:homizi/ui/kit/kit.dart';
 
 class OwnerPostOutcome {
   const OwnerPostOutcome({
@@ -105,176 +105,77 @@ class OwnerPostedScreen extends ConsumerWidget {
       );
     }
     final draft = outcome.draft;
-    final title = draft.title.trim().isEmpty
-        ? 'Your property'
-        : draft.title.trim();
-    final place = [
-      if (draft.locality.trim().isNotEmpty) draft.locality.trim(),
-      if (draft.city.trim().isNotEmpty) draft.city.trim(),
-    ].join(', ');
     final live = outcome.serverPublished == true;
     // A shared room is posted to find a roommate, not to register as owner.
     final sharer =
         draft.listingIntent == 'shared_space' ||
         draft.posterKind == 'room_sharer';
-    return HandoffScaffold(
-      scaffoldKey: const Key('post-owner-done'),
+    final rentNote = draftBecauseRentTooLow(outcome);
+    return Scaffold(
+      key: const Key('post-owner-done'),
       backgroundColor: HomiziColors.white,
-      bottom: HandoffBottomBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            HandoffCta(
-              buttonKey: const Key('post-go-dashboard'),
-              label: partner
-                  ? 'Open my desk'
-                  : draft.listingIntent == 'pg'
-                  ? 'My PG'
-                  : sharer
-                  ? 'See roommates'
-                  : 'Accurate matching',
-              onPressed: () {
-                if (partner) {
-                  context.go(RoutePaths.partnerHome);
-                  return;
-                }
-                if (draft.listingIntent == 'pg') {
-                  context.go(RoutePaths.postPg);
-                  return;
-                }
-                if (sharer) {
-                  context.go(RoutePaths.roommate);
-                  return;
-                }
-                context.push(
-                  '${RoutePaths.registerPlan}?role=owner&after=post',
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            HandoffSecondaryCta(
-              buttonKey: const Key('post-back-home'),
-              label: 'Back to Home',
-              onPressed: () {
-                ref.read(publishedNoticeProvider.notifier).mark();
-                context.go(RoutePaths.home);
-              },
-            ),
-          ],
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-        children: [
-          Center(
-            child: HandoffPop(
-              child: _PostedMark(title: title, live: live),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            homiziText(
-              context,
-              live ? 'Your listing is live' : 'Saved as a draft',
-            ),
-            textAlign: TextAlign.center,
-            style: handoffHeadline.copyWith(fontSize: 25),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, title),
-            textAlign: TextAlign.center,
-            style: handoffBody.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (draft.listingIntent == 'pg') ...[
-            const SizedBox(height: 8),
-            Text(
-              homiziText(context, 'Paying guest listing'),
-              key: const Key('post-pg-confirmed'),
-              textAlign: TextAlign.center,
-              style: handoffLabel.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-          if (place.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(place, textAlign: TextAlign.center, style: handoffLabel),
-          ],
-          if (draftBecauseRentTooLow(outcome)) ...[
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, rentTooLowDraftReason),
-              key: const Key('post-draft-rent-reason'),
-              textAlign: TextAlign.center,
-              style: handoffLabel.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: HomiziColors.logoOrange,
-              ),
-            ),
-            Center(
-              child: TextButton.icon(
-                key: const Key('post-draft-edit-rent'),
-                onPressed: () => context.push(editDraftLocation(draft)),
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: Text(homiziText(context, 'Edit rent')),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Text(
-            homiziText(
-              context,
-              live
-                  ? 'We\'re showing it to verified tenants. You\'ll get a notification for each interest.'
-                  : 'It is not live yet, so seekers cannot see it. Open it from your listings to finish what is missing.',
-            ),
-            textAlign: TextAlign.center,
-            style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PostedMark extends StatelessWidget {
-  const _PostedMark({required this.title, required this.live});
-
-  final String title;
-  final bool live;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 200,
-      height: 140,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: HomiziColors.successWash,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const HomiziAnimation(
-            HomiziAnim.successTick,
-            width: 64,
-            height: 64,
-            fallback: Icon(
-              Icons.check_circle,
-              size: 48,
-              color: HomiziColors.success,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (live) const HandoffPill(label: 'Live', tone: HandoffTone.success),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: handoffLabel,
-          ),
-        ],
+      body: HomeLiveView(
+        draft: draft,
+        live: live,
+        doneKey: const Key('post-go-dashboard'),
+        doneLabel: partner
+            ? 'Open my desk'
+            : draft.listingIntent == 'pg'
+            ? 'My PG'
+            : sharer
+            ? 'See roommates'
+            : 'Go to my home',
+        onDone: () {
+          if (partner) {
+            context.go(RoutePaths.partnerHome);
+            return;
+          }
+          if (draft.listingIntent == 'pg') {
+            context.go(RoutePaths.postPg);
+            return;
+          }
+          if (sharer) {
+            context.go(RoutePaths.roommate);
+            return;
+          }
+          ref.read(publishedNoticeProvider.notifier).mark();
+          context.go(RoutePaths.home);
+        },
+        extra: draft.listingIntent == 'pg' || rentNote
+            ? Column(
+                children: [
+                  if (draft.listingIntent == 'pg')
+                    Text(
+                      homiziText(context, 'Paying guest listing'),
+                      key: const Key('post-pg-confirmed'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.muted,
+                      ),
+                    ),
+                  if (rentNote) ...[
+                    Text(
+                      homiziText(context, rentTooLowDraftReason),
+                      key: const Key('post-draft-rent-reason'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: HomiziColors.logoOrange,
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const Key('post-draft-edit-rent'),
+                      onPressed: () => context.push(editDraftLocation(draft)),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(homiziText(context, 'Edit rent')),
+                    ),
+                  ],
+                ],
+              )
+            : null,
       ),
     );
   }
