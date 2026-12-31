@@ -118,9 +118,9 @@ void main() {
     expect(find.byKey(const Key('premium-plan-annual')), findsOneWidget);
     expect(find.text('₹99/month'), findsOneWidget);
     expect(find.text('₹799/year'), findsOneWidget);
-    expect(find.text('Best value · Save ₹389'), findsOneWidget);
-    expect(find.byKey(const Key('premium-sandbox-note')), findsOneWidget);
-    expect(find.text('Choose a plan'), findsOneWidget);
+    expect(find.text('Save ₹389'), findsOneWidget);
+    expect(find.byKey(const Key('premium-sandbox-note')), findsNothing);
+    expect(find.text('Continue'), findsOneWidget);
   });
 
   testWidgets('choosing monthly changes the button and buys that plan', (
@@ -130,7 +130,7 @@ void main() {
     await _pump(tester, service);
     await tester.tap(find.byKey(const Key('premium-plan-monthly')));
     await tester.pumpAndSettle();
-    expect(find.text('Get Premium · ₹99/month'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('premium-subscribe')));
     await tester.pumpAndSettle();

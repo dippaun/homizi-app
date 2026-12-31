@@ -13,6 +13,7 @@ import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_everyone2.dart';
 import 'package:homizi/ui/design/hz_roommate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -231,8 +232,8 @@ class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
         !remote.isLoading && !remote.hasError && leads.isEmpty && local.isEmpty;
     return HzPage(
       scaffoldKey: const Key('my-services-screen'),
-      plain: 'My',
-      italic: 'services',
+      plain: empty ? 'My services' : 'My',
+      italic: empty ? '' : 'services',
       subtitle: empty ? '' : 'Requests you have sent',
       onBack: () => HomiziBackButton.leave(context),
       body: remote.isLoading
@@ -246,7 +247,7 @@ class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
                 title: 'No service requests',
                 italic: 'yet',
                 body:
-                    'Painting, cleaning, and the other services you ask for show up here.',
+                    'Cleaning, shifting and repairs you book show up here with the status of each one.',
                 steps: const [
                   ('am_maid', 'Pick a service', 'Cleaning, repairs'),
                   ('visit_common', 'Pick a time', 'That suits you'),
@@ -254,6 +255,7 @@ class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
                 ],
                 cta: 'Book a service',
                 onCta: () => context.push(RoutePaths.services),
+                footnote: 'Verified partners only',
               ),
             )
           : _list(local, leads, failed: remote.hasError),
@@ -314,78 +316,59 @@ class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
           const SizedBox(height: 14),
         ],
         if (leads.isNotEmpty) ...[
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFF5DDD0)),
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFF1EB), Color(0xFFFFF8F4)],
-              ),
-            ),
+          E2Hero(
+            label: 'Live status',
+            art: 'scene_verified',
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        homiziText(context, 'LIVE STATUS'),
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.9,
-                          color: Hz.accent,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          _Count(value: active, label: 'Active'),
-                          const SizedBox(width: 22),
-                          _Count(value: done, label: 'Done'),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const HzArt('scene_verified', size: 80),
+                _Count(value: active, label: 'Active'),
+                const SizedBox(width: 22),
+                _Count(value: done, label: 'Done'),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          HzSegments(
-            labels: const ['All', 'Active', 'Done'],
-            counts: [leads.length, active, done],
-            selected: _filter,
-            onSelected: (index) => setState(() => _filter = index),
-            keyPrefix: 'my-services-filter',
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (index, label) in const [
+                (0, 'All'),
+                (1, 'Active'),
+                (2, 'Done'),
+              ])
+                E2Chip(
+                  chipKey: Key('my-services-filter-$index'),
+                  label: label,
+                  selected: _filter == index,
+                  onTap: () => setState(() => _filter = index),
+                ),
+            ],
           ),
           const SizedBox(height: 14),
         ],
         if (shown.isNotEmpty || local.isNotEmpty)
-          HzCardList(
+          E2Card(
             children: [
               for (final lead in shown)
-                HzRow(
+                E2Row(
                   art: _serviceArt(lead.kind),
                   title: lead.kind.label,
                   subtitle: [
                     if (lead.toLocality != null &&
                         lead.toLocality!.trim().isNotEmpty)
                       '${lead.fromLocality} → ${lead.toLocality}'
+                    else if (lead.homeSize != null &&
+                        lead.homeSize!.trim().isNotEmpty)
+                      lead.homeSize!
                     else
                       lead.fromLocality,
-                    lead.city,
-                  ].join(', '),
-                  trailing: _StatusPill(
-                    label: lead.statusLabel,
-                    done: lead.status == 'closed',
-                  ),
+                    _shortDay(lead.requestedOn),
+                  ].join(' · '),
+                  trailing: _StatusPill(status: lead.status),
                 ),
               if (_filter == 0)
                 for (final row in local)
-                  HzRow(
+                  E2Row(
                     rowKey: Key('my-service-${row.id}'),
                     art: 'am_maid',
                     title: moreRequestLabel(row.kind),
@@ -396,6 +379,24 @@ class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
       ],
     );
   }
+}
+
+String _shortDay(DateTime day) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${day.day} ${months[day.month - 1]}';
 }
 
 String _serviceArt(ServiceKind kind) => switch (kind) {
@@ -430,28 +431,29 @@ class _Count extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.done});
+  const _StatusPill({required this.status});
 
-  final String label;
-  final bool done;
+  final String status;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: done ? const Color(0xFFF1ECE8) : const Color(0xFFE6F4EA),
-        borderRadius: BorderRadius.circular(8),
+    return switch (status) {
+      'closed' => const E2Badge(
+        label: 'Done',
+        background: Color(0xFFF0EBE6),
+        color: Color(0xFF4A5262),
       ),
-      child: Text(
-        homiziText(context, label),
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          color: done ? Hz.muted : const Color(0xFF14632F),
-        ),
+      'contacted' => const E2Badge(
+        label: 'Contacted',
+        background: Color(0xFFE7F5EC),
+        color: Color(0xFF1E6B3A),
       ),
-    );
+      _ => const E2Badge(
+        label: 'Sent',
+        background: Color(0xFFE8EEF9),
+        color: Color(0xFF24408E),
+      ),
+    };
   }
 }
 

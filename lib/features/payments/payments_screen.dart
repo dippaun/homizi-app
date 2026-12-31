@@ -30,8 +30,7 @@ class PaymentsScreen extends ConsumerStatefulWidget {
 
 class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   final _amount = TextEditingController();
-  final _period = TextEditingController();
-  PaymentKind _kind = PaymentKind.rent;
+  static const _kind = PaymentKind.rent;
   String? _matchId;
   var _busy = false;
   String? _note;
@@ -46,7 +45,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   @override
   void dispose() {
     _amount.dispose();
-    _period.dispose();
     super.dispose();
   }
 
@@ -109,7 +107,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
             kind: _kind,
             amountInr: amount,
             counterpartyName: name ?? 'Match',
-            periodLabel: _period.text.trim(),
+            periodLabel: '',
           );
       if (!mounted) {
         return;
@@ -179,30 +177,36 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     }
   }
 
-  void _openReceipts() {
-    final router = GoRouter.of(context);
-    if (_hasPath(router, RoutePaths.tools)) {
-      context.push(RoutePaths.tools);
-      return;
-    }
-    final paid = _rows.where((row) => row.isPaid);
-    final latest = paid.isEmpty ? null : paid.first;
-    final detail = latest == null
-        ? 'Receipts are filled in under Tools once that section is available.'
-        : 'Copy this test payment into a receipt under Tools: ${latest.kind.label}, ${formatInr(latest.amountInr)}, ${latest.periodLabel ?? 'this period'}.';
-    showDialog<void>(
+  Future<void> _pickMatch(List<MatchSummary> matches, String selected) async {
+    final picked = await showModalBottomSheet<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(homiziText(context, 'Rent receipt')),
-        content: Text(homiziText(context, detail)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(homiziText(context, 'OK')),
-          ),
-        ],
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: [
+            for (final match in matches)
+              ListTile(
+                title: Text(match.otherDisplayName),
+                subtitle: Text(
+                  homiziText(context, match.listingTitle ?? 'Home'),
+                ),
+                trailing: match.matchId == selected
+                    ? const Icon(Icons.check_rounded, color: Hz.accent)
+                    : null,
+                onTap: () => Navigator.pop(context, match.matchId),
+              ),
+          ],
+        ),
       ),
     );
+    if (picked != null && mounted) {
+      setState(() => _matchId = picked);
+    }
   }
 
   @override
@@ -222,10 +226,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             HzTitleBar(
-              plain: '',
-              italic: 'Payments',
+              // The empty canvas has a plain title and no demo pill.
+              plain: matches.isEmpty ? 'Payments' : '',
+              italic: matches.isEmpty ? '' : 'Payments',
               onBack: () => HomiziBackButton.leave(context),
-              trailing: testMode
+              trailing: testMode && matches.isNotEmpty
                   ? Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -265,8 +270,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           italic: 'yet',
           body:
               'Token amounts and rent you pay through HOMIZI show up here '
-              'with a receipt for each. Pay rent after you match with an '
-              'owner.',
+              'with a receipt for each.',
           steps: const [
             ('glass_2bhk', 'Find a home', 'Matched to you'),
             ('visit_yes', 'Visit it', 'See in person'),
@@ -286,7 +290,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       (match) => match.matchId == selected,
       orElse: () => matches.first,
     );
-    final amount = int.tryParse(_amount.text.replaceAll(',', '').trim());
     final initials = chosen.otherDisplayName
         .trim()
         .split(RegExp(r'\s+'))
@@ -294,23 +297,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         .take(2)
         .map((part) => part.characters.first.toUpperCase())
         .join();
-    InputDecoration field(String label) => InputDecoration(
-      labelText: homiziText(context, label),
-      filled: true,
-      fillColor: const Color(0xFFF8F6F3),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFEDE7E1)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Hz.accent, width: 1.5),
-      ),
-    );
     return page([
       DecoratedBox(
         decoration: Hz.card(),
@@ -318,7 +304,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           child: Row(
             children: [
-              const HzArt('paid_tenant', size: 48),
+              const HzArt('fee_none', size: 48),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -355,43 +341,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           ),
         ),
       ),
-      if (testMode) ...[
-        const SizedBox(height: 12),
-        const HzNote(
-          'Test mode. No real money moves. Razorpay stays in test mode, '
-          'and demo mode simulates the result.',
-          art: 'paid_both',
-          key: Key('payments-test-banner'),
-        ),
-      ],
-      const SizedBox(height: 18),
-      Text(
-        homiziText(context, 'History'),
-        style: Hz.display.copyWith(fontSize: 18),
-      ),
-      const SizedBox(height: 10),
-      if (_rows.isEmpty)
-        Text(
-          homiziText(context, 'No test payments yet.'),
-          style: const TextStyle(fontSize: 13, color: Hz.muted),
-        )
-      else
-        DecoratedBox(
-          decoration: Hz.card(),
-          child: Column(
-            children: [
-              for (var i = 0; i < _rows.length; i++) ...[
-                if (i > 0)
-                  const Divider(
-                    height: 1,
-                    indent: 72,
-                    color: Color(0xFFF0EBE6),
-                  ),
-                _PaymentTile(row: _rows[i], onFinish: _finish),
-              ],
-            ],
-          ),
-        ),
       const SizedBox(height: 18),
       Text(
         homiziText(context, 'Rent'),
@@ -412,93 +361,94 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: const Color(0xFFE8EEF9),
-                  child: Text(
-                    initials.isEmpty ? '?' : initials,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF2B4C8C),
+            GestureDetector(
+              key: const Key('payment-match'),
+              behavior: HitTestBehavior.opaque,
+              onTap: matches.length < 2
+                  ? null
+                  : () => unawaited(_pickMatch(matches, selected)),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: const Color(0xFFE8EEF9),
+                    child: Text(
+                      initials.isEmpty ? '?' : initials,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF2B4C8C),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        homiziText(
-                          context,
-                          '${_kind.label} to ${chosen.otherDisplayName}',
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(
+                            context,
+                            '${_kind.label} to ${chosen.otherDisplayName}',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: Hz.ink,
+                          ),
                         ),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: Hz.ink,
+                        Text(
+                          homiziText(context, chosen.listingTitle ?? 'Home'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Hz.muted,
+                          ),
                         ),
-                      ),
-                      Text(
-                        homiziText(context, chosen.listingTitle ?? 'Home'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const HzArt('glass_2bhk', size: 60),
-              ],
+                  if (matches.length > 1)
+                    const Icon(
+                      Icons.unfold_more_rounded,
+                      size: 18,
+                      color: Hz.muted,
+                    ),
+                  const HzArt('bhk_2', size: 84),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
-            Text(
-              amount == null ? '₹ —' : formatInr(amount),
-              style: Hz.display.copyWith(fontSize: 30),
-            ),
-            const SizedBox(height: 12),
-            DropdownMenu<String>(
-              key: const Key('payment-match'),
-              expandedInsets: EdgeInsets.zero,
-              initialSelection: selected,
-              label: Text(homiziText(context, 'Choose a match')),
-              dropdownMenuEntries: [
-                for (final match in matches)
-                  DropdownMenuEntry(
-                    value: match.matchId,
-                    label:
-                        '${match.otherDisplayName} · ${match.listingTitle ?? 'Home'}',
-                  ),
-              ],
-              onSelected: (value) => setState(() => _matchId = value),
-            ),
-            const SizedBox(height: 12),
-            HzSegments(
-              labels: [for (final kind in PaymentKind.values) kind.label],
-              selected: PaymentKind.values.indexOf(_kind),
-              keyPrefix: 'payment-kind',
-              onSelected: (index) =>
-                  setState(() => _kind = PaymentKind.values[index]),
-            ),
-            const SizedBox(height: 12),
             TextField(
               key: const Key('payment-amount'),
               controller: _amount,
               keyboardType: TextInputType.number,
               onChanged: (_) => setState(() {}),
-              decoration: field('Amount (INR)'),
+              style: Hz.display.copyWith(fontSize: 30, height: 1.15),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+                prefixText: '₹',
+                prefixStyle: Hz.display.copyWith(fontSize: 30, height: 1.15),
+                hintText: '₹ ${homiziText(context, 'amount')}',
+                hintStyle: Hz.display.copyWith(
+                  fontSize: 30,
+                  height: 1.15,
+                  color: const Color(0xFFC9C2BB),
+                ),
+              ),
             ),
-            const SizedBox(height: 10),
-            TextField(controller: _period, decoration: field('Period')),
           ],
         ),
       ),
       const SizedBox(height: 14),
       HzCta(
         buttonKey: const Key('payment-start'),
-        label: _busy ? 'Opening Razorpay…' : 'Pay ${_kind.label.toLowerCase()}',
+        label: _busy ? 'Opening Razorpay…' : 'Pay rent',
         onPressed: _busy ? () {} : () => unawaited(_start()),
       ),
       if (_note != null) ...[
@@ -509,20 +459,30 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           style: const TextStyle(fontSize: 13, color: Hz.ink),
         ),
       ],
-      const SizedBox(height: 14),
-      const HzNote(
-        'Payments are processed by Razorpay. HOMIZI never stores your card '
-        'number.',
-      ),
-      const SizedBox(height: 6),
-      TextButton(
-        key: const Key('payment-receipt'),
-        onPressed: _openReceipts,
-        child: Text(
-          homiziText(context, 'Rent receipt'),
-          style: const TextStyle(color: Hz.accent, fontWeight: FontWeight.w700),
+      if (_rows.isNotEmpty) ...[
+        const SizedBox(height: 22),
+        Text(
+          homiziText(context, 'History'),
+          style: Hz.display.copyWith(fontSize: 18),
         ),
-      ),
+        const SizedBox(height: 10),
+        DecoratedBox(
+          decoration: Hz.card(),
+          child: Column(
+            children: [
+              for (var i = 0; i < _rows.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    indent: 72,
+                    color: Color(0xFFF0EBE6),
+                  ),
+                _PaymentTile(row: _rows[i], onFinish: _finish),
+              ],
+            ],
+          ),
+        ),
+      ],
     ]);
   }
 }
@@ -621,25 +581,4 @@ String _statusLabel(String status) {
     'refunded' => 'Refunded',
     _ => 'Pending',
   };
-}
-
-bool _hasPath(GoRouter router, String path) {
-  bool walk(RouteBase route) {
-    if (route is GoRoute && route.path == path) {
-      return true;
-    }
-    for (final child in route.routes) {
-      if (walk(child)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  for (final route in router.configuration.routes) {
-    if (walk(route)) {
-      return true;
-    }
-  }
-  return false;
 }

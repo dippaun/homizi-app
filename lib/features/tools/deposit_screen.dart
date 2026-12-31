@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/tools/domain/deposit_math.dart';
@@ -239,9 +237,9 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
     final adding = _adding || (_rows.isEmpty && _showForm);
     final showEmpty = _rows.isEmpty && !adding;
     return HzPage(
-      plain: 'Deposit',
-      italic: 'tracker',
-      subtitle: open == null || adding ? '' : open.propertyLabel,
+      // The empty canvas has a plain "Deposit tracker" title.
+      plain: showEmpty ? 'Deposit tracker' : 'Deposit',
+      italic: showEmpty ? '' : 'tracker',
       onBack: () => HomiziBackButton.leave(context),
       bottom: open == null || adding
           ? null
@@ -414,16 +412,10 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
             ),
         ],
       ),
-      const SizedBox(height: 10),
-      HzRowCard(
-        children: [
-          if (open.deductions.isEmpty)
-            const HzListRow(
-              art: 'home_master_room',
-              title: 'None yet',
-              subtitle: "You'll both see and approve any deduction here",
-            )
-          else
+      if (open.deductions.isNotEmpty) const SizedBox(height: 10),
+      if (open.deductions.isNotEmpty)
+        HzRowCard(
+          children: [
             for (final item in open.deductions)
               HzListRow(
                 art: 'home_master_room',
@@ -433,8 +425,8 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
                   style: Hz.display.copyWith(fontSize: 15),
                 ),
               ),
-        ],
-      ),
+          ],
+        ),
       if (_addingDeduction) ...[
         const SizedBox(height: 14),
         Container(
@@ -487,59 +479,6 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
               onChanged: reminded || _busy ? null : (_) => unawaited(_remind()),
             ),
           ),
-          HzListRow(
-            rowKey: const Key('deposit-checklist'),
-            art: 'step_photo',
-            title: 'Move-in photos',
-            subtitle: 'Your move-in photos protect your deposit.',
-            trailing: const Icon(
-              Icons.chevron_right_rounded,
-              color: Color(0xFF9AA1AD),
-            ),
-            onTap: () => context.push(RoutePaths.moveInChecklist),
-          ),
-        ],
-      ),
-      const SizedBox(height: 22),
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              homiziText(context, 'Your deposits'),
-              style: Hz.display.copyWith(fontSize: 18),
-            ),
-          ),
-          GestureDetector(
-            key: const Key('deposit-add-another'),
-            onTap: () => setState(() {
-              _adding = true;
-              _addingDeduction = false;
-            }),
-            child: Text(
-              homiziText(context, '+ Add another'),
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Hz.accent,
-              ),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 10),
-      HzRowCard(
-        children: [
-          for (final row in _rows)
-            HzListRow(
-              rowKey: Key('deposit-${row.id}'),
-              art: 'fee_one_month',
-              title: row.propertyLabel,
-              subtitle: 'Refund due ${formatInr(row.refundInr)}',
-              trailing: row.id == open.id
-                  ? const Icon(Icons.check_circle_rounded, color: Hz.accent)
-                  : null,
-              onTap: () => setState(() => _openId = row.id),
-            ),
         ],
       ),
     ];

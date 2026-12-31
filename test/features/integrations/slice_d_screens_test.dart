@@ -30,19 +30,27 @@ void main() {
     expect(find.byKey(const Key('osm-attribution')), findsOneWidget);
   });
 
-  testWidgets('pay rent shows the test-mode banner and a demo result', (
-    tester,
-  ) async {
+  testWidgets('pay rent shows the demo pill and a demo result', (tester) async {
     await pump(tester, const PaymentsScreen());
     await tester.pump();
-    expect(find.byKey(const Key('payments-test-banner')), findsOneWidget);
-    expect(find.textContaining('Test mode'), findsOneWidget);
+    expect(find.text('Demo only'), findsOneWidget);
     // The form starts empty now, so the person types the amount.
     await tester.enterText(find.byKey(const Key('payment-amount')), '22000');
     await tester.pump();
     await tester.tap(find.byKey(const Key('payment-start')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
+    final list = find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('payment-success')),
+      200,
+      scrollable: list,
+    );
     expect(find.byKey(const Key('payment-success')), findsOneWidget);
     await tester.tap(find.byKey(const Key('payment-success')));
     await tester.pump();
@@ -78,7 +86,7 @@ void main() {
     await tester.tap(find.byKey(const Key('service-submit')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
-    expect(find.text('Requested'), findsOneWidget);
+    expect(find.byKey(const Key('service-note')), findsOneWidget);
     expect(find.textContaining('not a confirmed booking'), findsWidgets);
   });
 }
