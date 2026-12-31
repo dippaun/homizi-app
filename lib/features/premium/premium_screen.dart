@@ -91,7 +91,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   Widget build(BuildContext context) {
     final status = ref.watch(premiumStatusProvider).value;
     final active = status?.isActive ?? false;
-    final mode = ref.watch(premiumServiceProvider).mode;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       key: const Key('premium-screen'),
@@ -118,41 +117,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       _BenefitRow(benefit: benefit),
                       const SizedBox(height: 10),
                     ],
-                    const SizedBox(height: 2),
-                    const _AccountPremiumLine(),
-                    if (mode.chargesNothing) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        key: const Key('premium-sandbox-note'),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Hz.wash,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.science_outlined,
-                              size: 20,
-                              color: Hz.ink,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                homiziText(
-                                  context,
-                                  'Test mode. No real money is charged.',
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Hz.ink,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 4),
                     const SizedBox(height: 14),
                     if (active)
                       _ActiveCard(status: status!)
@@ -215,10 +180,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottom),
                   child: HzSignupButton(
                     buttonKey: const Key('premium-subscribe'),
-                    label: _plan == null
-                        ? homiziText(context, 'Choose a plan')
-                        : '${homiziText(context, 'Get Premium')} · '
-                              '${_plan!.priceLabel}/${homiziText(context, _plan!.periodWord)}',
+                    label: homiziText(context, 'Continue'),
                     onPressed: _plan == null ? null : () => unawaited(_buy()),
                   ),
                 ),
@@ -330,17 +292,7 @@ class _BenefitRow extends StatelessWidget {
               children: [
                 Text(
                   homiziText(context, benefit.title),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: Hz.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  homiziText(context, benefit.detail),
-                  style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  style: Hz.display.copyWith(fontSize: 14.5),
                 ),
               ],
             ),
@@ -428,8 +380,7 @@ class _PlanCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       plan.isAnnual
-                          ? '${homiziText(context, 'Best value')} · '
-                                '${homiziText(context, 'Save')} ₹$saving'
+                          ? '${homiziText(context, 'Save')} ₹$saving'
                           : homiziText(context, 'Cancel anytime'),
                       style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                     ),
@@ -491,27 +442,6 @@ class _ActiveCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AccountPremiumLine extends ConsumerWidget {
-  const _AccountPremiumLine();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final row = ref.watch(accountPremiumProvider).asData?.value;
-    final plan = row?.plan ?? '';
-    final active = row != null && row.status == 'active' && plan.isNotEmpty;
-    return Text(
-      homiziText(
-        context,
-        active
-            ? 'Premium $plan is on this account.'
-            : 'No premium plan on this account.',
-      ),
-      key: const Key('premium-account-status'),
-      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
     );
   }
 }
