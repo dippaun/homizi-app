@@ -878,6 +878,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 4,
+            // Edge to edge, as the canvas track.
+            padding: EdgeInsets.zero,
             activeTrackColor: Hz.accent,
             inactiveTrackColor: const Color(0xFFF0E2DA),
             thumbColor: Colors.white,

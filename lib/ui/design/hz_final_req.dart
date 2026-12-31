@@ -248,7 +248,7 @@ class HzReqPill extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14.5),
           decoration: BoxDecoration(
             color: selected ? Hz.accent : Colors.white,
             borderRadius: BorderRadius.circular(99),
