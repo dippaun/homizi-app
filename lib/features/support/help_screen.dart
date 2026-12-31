@@ -117,6 +117,14 @@ const _commonQuestions = <String>[
   'How do I report someone?',
 ];
 
+/// The canvas pictures for the common questions.
+const _questionArt = <String, String>{
+  'Can I send my phone number in chat?': 'scene_chat',
+  'When can someone see my phone number?': 'who_couple',
+  'Is identity verification real?': 'scene_verified',
+  'How do I report someone?': 'step_rules',
+};
+
 class _GuidesState extends State<_Guides> {
   final _query = TextEditingController();
 
@@ -184,7 +192,8 @@ class _GuidesState extends State<_Guides> {
                   _Faq(
                     question: entries[i].question,
                     answer: entries[i].answer,
-                    art: _faqArt(entries[i].category),
+                    art: _questionArt[entries[i].question] ??
+                        _faqArt(entries[i].category),
                   ),
                 ],
               ],
