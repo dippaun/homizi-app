@@ -261,14 +261,14 @@ const brokerDestinations = <ShellDestination>[
   ),
   ShellDestination(
     label: 'Listings',
-    icon: Icons.home_work_outlined,
-    selectedIcon: Icons.home_work,
+    icon: Icons.format_list_bulleted,
+    selectedIcon: Icons.format_list_bulleted,
     path: RoutePaths.brokerListings,
   ),
   ShellDestination(
     label: 'Leads',
-    icon: Icons.inbox_outlined,
-    selectedIcon: Icons.inbox,
+    icon: Icons.work_outline,
+    selectedIcon: Icons.work,
     path: RoutePaths.brokerLeads,
   ),
   ShellDestination(
