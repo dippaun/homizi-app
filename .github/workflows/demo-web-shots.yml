@@ -21,10 +21,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: |
+          echo '{"APP_ENV":"dev","DEMO_LOGIN":"true"}' > /tmp/so.json
+          flutter build web --release --base-href /homizi-demo/so/ --dart-define-from-file=/tmp/so.json
+          mv build/web /tmp/so
+      - run: |
           echo '{"APP_ENV":"dev","DEMO_SKIP_LOGIN":"true","DEMO_LOGIN":"true"}' > /tmp/demo.json
           flutter build web --release --base-href /homizi-demo/ --dart-define-from-file=/tmp/demo.json
       - name: Save the build on a throwaway branch
         run: |
+          cp -r /tmp/so build/web/so
           cd build/web
           git init -q -b demo-web-build-everyone1
           git config user.name "github-actions[bot]"
