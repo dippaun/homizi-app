@@ -14,6 +14,7 @@ import 'package:homizi/features/owner/demo_owner_gateway.dart';
 import 'package:homizi/features/owner/for_owners_screen.dart';
 import 'package:homizi/features/owner/listing_stats_screen.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/owner/owner_listings_screen.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/features/trust/trust_badge_section.dart';
@@ -95,21 +96,27 @@ void main() {
         ],
         child: MaterialApp(
           theme: HomiziTheme.light(),
-          home: const OwnerDashboardScreen(),
+          home: const OwnerListingsScreen(),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    // My listings: Live (with paused homes), Drafts and Rented tabs.
     expect(find.text('2BHK near Sony Signal, Koramangala'), findsOneWidget);
     expect(find.text('Live'), findsOneWidget);
-    expect(find.text('In review'), findsOneWidget);
     expect(find.text('Paused'), findsWidgets);
+    await tester.tap(find.byKey(const Key('owner-listings-tab-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('In review'), findsOneWidget);
+    expect(find.text('Draft'), findsWidgets);
+    await tester.tap(find.byKey(const Key('owner-listings-tab-2')));
+    await tester.pumpAndSettle();
     expect(find.text('Rented'), findsOneWidget);
-    expect(find.text('Draft'), findsOneWidget);
-    expect(find.text('Phone verified'), findsWidgets);
+    await tester.tap(find.byKey(const Key('owner-listings-tab-0')));
+    await tester.pumpAndSettle();
 
-    // Pause now sits in the More sheet of the listing card.
+    // Pause sits in the More sheet of the listing card.
     await tester.tap(find.byKey(const Key('more-demo-own-koramangala')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pause-demo-own-koramangala')));
@@ -262,7 +269,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: HomiziTheme.light(),
-          home: const OwnerDashboardScreen(),
+          home: const OwnerListingsScreen(),
         ),
       ),
     );

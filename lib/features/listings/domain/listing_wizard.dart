@@ -570,7 +570,7 @@ int wizardStepForGap(String gap) {
 int postStageForGap(String gap, {bool addressFirst = false}) {
   final id = wizardAnchorId(gap);
   if (id == 'title') {
-    return 1;
+    return addressFirst ? 1 : 3;
   }
   // Address-first flows (PG, broker, room share) ask only the place and the
   // rooms on the first page; property type, floor and size are on Details.
@@ -579,7 +579,17 @@ int postStageForGap(String gap, {bool addressFirst = false}) {
         ? 0
         : 1;
   }
-  return wizardStepForGap(gap) <= 1 ? 0 : 1;
+  // Owner wizard on the canvas: Property type, Photos, Location, Rent and
+  // amenities, Verification.
+  if (id == 'intent' || id == 'configuration') {
+    return 0;
+  }
+  return switch (wizardStepForGap(gap)) {
+    7 => 1,
+    1 || 2 => 2,
+    0 => 0,
+    _ => 3,
+  };
 }
 
 /// What still blocks publish. Older drafts keep the original checks.

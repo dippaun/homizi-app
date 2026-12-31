@@ -32,14 +32,27 @@ class SupabaseOwnerGateway implements OwnerGateway {
     // list_my_listings does not send property_type, so the PG tab could not
     // tell a PG from a flat. The host's own rows are readable (RLS); when
     // that read fails the RPC rows are returned unchanged.
+    // Furnishing, move-in date, live date and photo count feed the canvas
+    // listing cards. When that wider read fails the type-only read runs.
     try {
-      final types = await _client
+      final facts = await _client
           .from('properties')
-          .select('id, property_type')
+          .select(
+            'id, property_type, furnishing, available_from, published_at, '
+            'property_photos(count)',
+          )
           .eq('host_user_id', user.id);
-      return ownerListingsWithTypes(rows, types);
+      return ownerListingsWithTypes(rows, facts);
     } on Object {
-      return rows;
+      try {
+        final types = await _client
+            .from('properties')
+            .select('id, property_type')
+            .eq('host_user_id', user.id);
+        return ownerListingsWithTypes(rows, types);
+      } on Object {
+        return rows;
+      }
     }
   }
 

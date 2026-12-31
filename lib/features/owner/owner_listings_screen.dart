@@ -3,16 +3,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
+import 'package:homizi/features/owner/listing_stats_screen.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_view_weeks.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
-/// My listings on the canvas: views across homes, Live / Drafts / Past and
-/// one card per home with its actions.
+/// Views per day over the last seven days of one home, oldest first, from
+/// `get_my_listing_stats`. Empty when the stats did not load.
+final ownerWeekDaysProvider = FutureProvider.autoDispose
+    .family<List<int>, String>((ref, propertyId) async {
+      try {
+        final stats = await ref.watch(listingStatsProvider(propertyId).future);
+        final days = stats.days;
+        final week = days.length <= 7 ? days : days.sublist(days.length - 7);
+        return [for (final day in week) day.views];
+      } on Object {
+        return const [];
+      }
+    });
+
+/// My listings on the canvas: this week's views with a bar chart,
+/// Live / Drafts / Rented and one card per home.
 class OwnerListingsScreen extends ConsumerStatefulWidget {
   const OwnerListingsScreen({super.key});
 
@@ -24,15 +40,26 @@ class OwnerListingsScreen extends ConsumerStatefulWidget {
 class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
   var _tab = 0;
 
+  /// Live, Drafts, Rented. A paused or expired home stays under Live with
+  /// its own status tag, so it can be resumed or renewed.
   static int _bucket(OwnerListing row) => switch (row.chip) {
-    'live' => 0,
     'draft' || 'in_review' => 1,
-    _ => 2,
+    'rented' => 2,
+    _ => 0,
   };
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePaths.home);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final listings = ref.watch(ownerListingsProvider);
+    final hasRows = listings.asData?.value.isNotEmpty ?? false;
     return Scaffold(
       key: const Key('owner-listings-screen'),
       backgroundColor: Colors.white,
@@ -41,10 +68,10 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
-              plain: 'My',
-              italic: 'listings',
-              onBack: null,
+            HzOwnerTitle(
+              plain: hasRows ? 'My' : 'My listings',
+              italic: hasRows ? 'listings' : '',
+              onBack: _back,
               trailing: HzIconButton(
                 buttonKey: const Key('owner-listings-new'),
                 icon: Icons.add,
@@ -88,12 +115,12 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
 
   Widget _empty(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
-        HzEmptyPage(
+        HzOwnerEmpty(
           key: const Key('owner-listings-empty'),
-          art: 'bhk_3',
-          badge: 'Tenants searching now',
+          art: 'home_flat',
+          orange: true,
           title: 'No homes listed',
           italic: 'yet',
           body:
@@ -101,7 +128,7 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
           steps: const [
             ('step_rules', 'Add details', 'Rent, rooms, rules'),
             ('step_photo', 'Add photos', 'At least 5'),
-            ('scene_verified', 'Go live', 'Meet tenants'),
+            ('visit_yes', 'Go live', 'Meet tenants'),
           ],
           cta: 'List my first home',
           onCta: () => context.push(RoutePaths.postProperty),
@@ -116,67 +143,114 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
     for (final row in rows) {
       counts[_bucket(row)]++;
     }
-    final views = rows.fold<int>(0, (sum, row) => sum + row.views);
-    // This week's views from the server (my_listing_view_weeks). Null keeps
-    // the all-time total.
-    final weekly = ref.watch(ownerViewWeeksProvider).asData?.value;
-    final week = weekly == null
-        ? null
-        : totalViewWeeks(weekly, [for (final row in rows) row.id]);
     final shown = [
       for (final row in rows)
         if (_bucket(row) == _tab) row,
     ];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
-        _ViewsBanner(views: views, homes: rows.length, week: week),
+        _WeekBanner(rows: rows),
         const SizedBox(height: 16),
-        HzSegments(
+        HzOrangeSegments(
           keyPrefix: 'owner-listings-tab',
-          labels: const ['Live', 'Drafts', 'Past'],
-          counts: counts,
+          labels: [
+            'Live · ${counts[0]}',
+            'Drafts · ${counts[1]}',
+            'Rented · ${counts[2]}',
+          ],
           selected: _tab,
           onSelected: (index) => setState(() => _tab = index),
         ),
         const SizedBox(height: 16),
         if (shown.isEmpty)
-          const HzEmptyLine('Nothing here right now.', art: 'bhk_2')
+          switch (_tab) {
+            1 => HzSoftEmpty(
+              key: const Key('owner-listings-no-drafts'),
+              art: 'step_photo',
+              title: 'No drafts',
+              body:
+                  'If you start a listing and leave before it goes live, it waits here so you can finish it.',
+              action: 'Start a new listing',
+              onAction: () => context.push(RoutePaths.postProperty),
+            ),
+            2 => const HzSoftEmpty(
+              key: Key('owner-listings-no-rented'),
+              art: 'visit_yes',
+              title: 'Nothing rented yet',
+              body:
+                  'When you mark a home as rented, it moves here with your tenant and move-in date.',
+            ),
+            _ => const HzSoftEmpty(
+              key: Key('owner-listings-no-live'),
+              art: 'bhk_2',
+              title: 'Nothing live right now',
+              body: 'Finish a draft and it shows here once it goes live.',
+            ),
+          }
         else
           for (final listing in shown) ...[
-            OwnerListingCard(listing: listing),
-            const SizedBox(height: 16),
+            OwnerListingCard(
+              listing: listing,
+              style: OwnerCardStyle.myListings,
+            ),
+            const SizedBox(height: 14),
           ],
       ],
     );
   }
 }
 
-class _ViewsBanner extends StatelessWidget {
-  const _ViewsBanner({required this.views, required this.homes, this.week});
+/// `.wk`: the orange "This week" banner with views and a seven-day chart.
+class _WeekBanner extends ConsumerWidget {
+  const _WeekBanner({required this.rows});
 
-  final int views;
-  final int homes;
-
-  /// Views this week and last week. Null shows the all-time total.
-  final ViewWeeks? week;
+  final List<OwnerListing> rows;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // This week's views from the server (my_listing_view_weeks). When that is
+    // missing, the last seven days of each home's daily stats add up.
+    final weekly = ref.watch(ownerViewWeeksProvider).asData?.value;
+    final ids = [for (final row in rows) row.id];
+    final week = weekly == null ? null : totalViewWeeks(weekly, ids);
+    final perHome = [
+      for (final id in ids) ref.watch(ownerWeekDaysProvider(id)).asData?.value,
+    ];
+    final bars = List<int>.filled(7, 0);
+    var anyDays = false;
+    for (final days in perHome) {
+      if (days == null || days.isEmpty) {
+        continue;
+      }
+      anyDays = true;
+      final offset = 7 - days.length;
+      for (var i = 0; i < days.length && i < 7; i++) {
+        bars[(offset + i).clamp(0, 6)] += days[i];
+      }
+    }
+    final views =
+        week?.thisWeek ??
+        (anyDays
+            ? bars.fold<int>(0, (sum, value) => sum + value)
+            : rows.fold<int>(0, (sum, row) => sum + row.views));
+    final note = week == null ? '' : viewWeeksNote(week);
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+      key: const Key('owner-listings-week'),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFE85A26), Color(0xFFD63E12), Color(0xFFB8350D)],
+          colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+          stops: [0, 0.45, 1],
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x33D63E12),
-            blurRadius: 22,
-            offset: Offset(0, 10),
+            color: Color(0x42D63E12),
+            blurRadius: 18,
+            offset: Offset(0, 8),
           ),
         ],
       ),
@@ -186,57 +260,53 @@ class _ViewsBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      homiziText(context, 'This week'),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xEBFFFFFF),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text(
-                  homiziText(
-                    context,
-                    week != null
-                        ? (homes == 1
-                              ? 'This week'
-                              : 'This week, across $homes homes')
-                        : homes == 1
-                        ? 'Your home'
-                        : 'Across $homes homes',
-                  ),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xE6FFFFFF),
-                  ),
+                  '$views ${homiziText(context, 'views')}',
+                  style: Hz.display.copyWith(fontSize: 28, color: Colors.white),
                 ),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '${week?.thisWeek ?? views} ',
-                        style: Hz.display.copyWith(
-                          fontSize: 32,
-                          color: Colors.white,
-                        ),
-                      ),
-                      TextSpan(
-                        text: homiziText(context, 'views'),
-                        style: Hz.display.copyWith(
-                          fontSize: 22,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (week != null && viewWeeksNote(week!).isNotEmpty)
+                if (note.isNotEmpty)
                   Text(
-                    homiziText(context, viewWeeksNote(week!)),
+                    homiziText(context, note),
                     key: const Key('owner-listings-week-note'),
                     style: const TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xE6FFFFFF),
+                      color: Color(0xE0FFFFFF),
                     ),
                   ),
               ],
             ),
           ),
-          const HzArt('home_flat', size: 76),
+          const SizedBox(width: 12),
+          HzMiniBars(
+            values: anyDays ? bars : const [],
+            height: 52,
+            barWidth: 8,
+            gap: 4,
+            onDark: true,
+          ),
         ],
       ),
     );
