@@ -305,7 +305,9 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
                         _typeIt = true;
                         _message = null;
                       }),
-                      child: Text(homiziText(context, "I'll pick my area myself")),
+                      child: Text(
+                        homiziText(context, "I'll pick my area myself"),
+                      ),
                     ),
                 ],
               ),
