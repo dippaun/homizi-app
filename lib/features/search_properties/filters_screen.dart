@@ -624,11 +624,7 @@ class _Pill extends StatelessWidget {
 /// Rent card: "Up to ₹28,000", a slider from the floor to ₹80k+, and
 /// quick picks.
 class _RentCard extends StatelessWidget {
-  const _RentCard({
-    required this.max,
-    required this.onChanged,
-    this.average,
-  });
+  const _RentCard({required this.max, required this.onChanged, this.average});
 
   final int max;
   final int? average;
