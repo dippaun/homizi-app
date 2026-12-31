@@ -102,7 +102,6 @@ class _ToolsScreenState extends State<ToolsScreen> {
           E2Hero(
             label: 'Your rent toolkit',
             art: 'glass_2bhk',
-            artWidth: 84,
             artHeight: 100,
             child: Text.rich(
               TextSpan(
