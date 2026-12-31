@@ -368,52 +368,55 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   ? null
                   : () => unawaited(_pickMatch(matches, selected)),
               child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: const Color(0xFFE8EEF9),
-                  child: Text(
-                    initials.isEmpty ? '?' : initials,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF2B4C8C),
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: const Color(0xFFE8EEF9),
+                    child: Text(
+                      initials.isEmpty ? '?' : initials,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF2B4C8C),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        homiziText(
-                          context,
-                          '${_kind.label} to ${chosen.otherDisplayName}',
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(
+                            context,
+                            '${_kind.label} to ${chosen.otherDisplayName}',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: Hz.ink,
+                          ),
                         ),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: Hz.ink,
+                        Text(
+                          homiziText(context, chosen.listingTitle ?? 'Home'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Hz.muted,
+                          ),
                         ),
-                      ),
-                      Text(
-                        homiziText(context, chosen.listingTitle ?? 'Home'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (matches.length > 1)
-                  const Icon(
-                    Icons.unfold_more_rounded,
-                    size: 18,
-                    color: Hz.muted,
-                  ),
-                const HzArt('bhk_2', size: 72),
-              ],
-            ),
+                  if (matches.length > 1)
+                    const Icon(
+                      Icons.unfold_more_rounded,
+                      size: 18,
+                      color: Hz.muted,
+                    ),
+                  const HzArt('bhk_2', size: 72),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             TextField(

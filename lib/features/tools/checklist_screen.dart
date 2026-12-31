@@ -240,7 +240,11 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
                         thickness: 1,
                         color: Color(0xFFF0EBE6),
                       ),
-                    _checkRow(_checks[i], _itemFor(open, _checks[i].$1), readOnly),
+                    _checkRow(
+                      _checks[i],
+                      _itemFor(open, _checks[i].$1),
+                      readOnly,
+                    ),
                   ],
                   for (final item in extras) ...[
                     const Divider(

@@ -30,9 +30,7 @@ void main() {
     expect(find.byKey(const Key('osm-attribution')), findsOneWidget);
   });
 
-  testWidgets('pay rent shows the demo pill and a demo result', (
-    tester,
-  ) async {
+  testWidgets('pay rent shows the demo pill and a demo result', (tester) async {
     await pump(tester, const PaymentsScreen());
     await tester.pump();
     expect(find.text('Demo only'), findsOneWidget);
@@ -43,7 +41,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
     final list = find
-        .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
         .first;
     await tester.scrollUntilVisible(
       find.byKey(const Key('payment-success')),

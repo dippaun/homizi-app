@@ -414,9 +414,9 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
       ),
       if (open.deductions.isNotEmpty) const SizedBox(height: 10),
       if (open.deductions.isNotEmpty)
-      HzRowCard(
-        children: [
-          for (final item in open.deductions)
+        HzRowCard(
+          children: [
+            for (final item in open.deductions)
               HzListRow(
                 art: 'home_master_room',
                 title: item.label,
@@ -425,8 +425,8 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
                   style: Hz.display.copyWith(fontSize: 15),
                 ),
               ),
-        ],
-      ),
+          ],
+        ),
       if (_addingDeduction) ...[
         const SizedBox(height: 14),
         Container(
