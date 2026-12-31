@@ -85,7 +85,8 @@ class PgOwnerHome extends ConsumerWidget {
               data: (_) => first == null
                   ? [
                       _EmptyHome(
-                        onCta: () => context.push('${RoutePaths.postPg}?list=1'),
+                        onCta: () =>
+                            context.push('${RoutePaths.postPg}?list=1'),
                       ),
                     ]
                   : [_PgDesk(listing: first)],
@@ -159,10 +160,9 @@ class _PgDeskState extends ConsumerState<_PgDesk> {
   Future<void> _fix(PgIssue issue) async {
     setState(() => _busyIssue = issue.id);
     try {
-      await ref.read(pgManageGatewayProvider).setIssueStatus(
-        issue.id,
-        'resolved',
-      );
+      await ref
+          .read(pgManageGatewayProvider)
+          .setIssueStatus(issue.id, 'resolved');
       ref.invalidate(pgBookProvider(_id));
     } on PgManageFailure catch (error) {
       if (mounted) {
@@ -735,7 +735,8 @@ class _BedsPanel extends StatelessWidget {
                           ),
                         ),
                         TextSpan(
-                          text: ' ${homiziText(context, 'means leaving soon.')}',
+                          text:
+                              ' ${homiziText(context, 'means leaving soon.')}',
                         ),
                       ],
                     ),
@@ -1088,15 +1089,15 @@ class _ComingUp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final leaving = <(PgRoom, PgBed)>[
-      for (final room in book.rooms)
-        for (final bed in room.beds)
-          if (bed.resident?.leaving ?? false) (room, bed),
-    ]..sort(
-        (a, b) => a.$2.resident!.moveOutOn!.compareTo(
-          b.$2.resident!.moveOutOn!,
-        ),
-      );
+    final leaving =
+        <(PgRoom, PgBed)>[
+          for (final room in book.rooms)
+            for (final bed in room.beds)
+              if (bed.resident?.leaving ?? false) (room, bed),
+        ]..sort(
+          (a, b) =>
+              a.$2.resident!.moveOutOn!.compareTo(b.$2.resident!.moveOutOn!),
+        );
     final open = [
       for (final issue in book.issues)
         if (issue.status != 'resolved') issue,
@@ -1163,7 +1164,10 @@ class _ComingUp extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                homiziText(context, 'Nothing coming up. Move-outs and requests show here.'),
+                homiziText(
+                  context,
+                  'Nothing coming up. Move-outs and requests show here.',
+                ),
                 style: const TextStyle(fontSize: 12.5, color: Hz.muted),
               ),
             )

@@ -203,10 +203,7 @@ class SupabasePgManageGateway implements PgManageGateway {
         .eq('id', resident.tenancyId);
     // A move-out still ahead keeps the bed taken until that day.
     if (!pgIsAfterToday(moveOutOn)) {
-      await _client
-          .from('pg_beds')
-          .update({'status': 'open'})
-          .eq('id', bed.id);
+      await _client.from('pg_beds').update({'status': 'open'}).eq('id', bed.id);
     }
   });
 

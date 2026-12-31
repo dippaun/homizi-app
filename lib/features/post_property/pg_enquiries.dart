@@ -209,7 +209,11 @@ class _PgEnquiriesScreenState extends ConsumerState<PgEnquiriesScreen> {
         if (_loading)
           const RowListSkeleton(padding: EdgeInsets.zero)
         else if (_error != null) ...[
-          HzEmptyLine(_error!, art: 'scene_chat', title: 'Enquiries did not load'),
+          HzEmptyLine(
+            _error!,
+            art: 'scene_chat',
+            title: 'Enquiries did not load',
+          ),
           const SizedBox(height: 12),
           HzCta(label: 'Try again', onPressed: () => unawaited(_load())),
         ] else ...[
@@ -323,7 +327,11 @@ class _EnquiryRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            PgAvatar(name: lead.nameLabel, photo: extra?.photoUrl ?? '', size: 48),
+            PgAvatar(
+              name: lead.nameLabel,
+              photo: extra?.photoUrl ?? '',
+              size: 48,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

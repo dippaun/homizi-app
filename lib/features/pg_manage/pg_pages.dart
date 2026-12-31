@@ -409,7 +409,10 @@ class _ShareTile extends StatelessWidget {
               ),
               Text(
                 homiziText(context, sharing == 1 ? '1 bed' : '$sharing beds'),
-                style: const TextStyle(fontSize: 10.5, color: Color(0xFF7A8396)),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: Color(0xFF7A8396),
+                ),
               ),
             ],
           ),
@@ -781,9 +784,7 @@ class _AllocateRoomRow extends StatelessWidget {
                   label: bed.isOccupied
                       ? 'Bed ${bed.label} · ${bed.resident!.name}'
                       : 'Bed ${bed.label} · Open',
-                  onTap: bed.isOccupied || bed.isHeld
-                      ? null
-                      : () => onBed(bed),
+                  onTap: bed.isOccupied || bed.isHeld ? null : () => onBed(bed),
                 ),
             ],
           ),
@@ -936,7 +937,12 @@ class _PgVacatePageState extends ConsumerState<PgVacatePage> {
     _bedId = widget.bedId.isEmpty ? null : widget.bedId;
   }
 
-  Future<void> _save(PgBed bed, PgRentRow? due, int refund, DateTime day) async {
+  Future<void> _save(
+    PgBed bed,
+    PgRentRow? due,
+    int refund,
+    DateTime day,
+  ) async {
     setState(() => _busy = true);
     final gateway = ref.read(pgManageGatewayProvider);
     try {
@@ -1843,7 +1849,10 @@ class _PgIssuesPageState extends ConsumerState<PgIssuesPage> {
             _gap,
             const HzPgLabel('Tenant requests'),
             if (shown.isEmpty)
-              const HzEmptyLine('Nothing here right now.', art: 'scene_verified')
+              const HzEmptyLine(
+                'Nothing here right now.',
+                art: 'scene_verified',
+              )
             else
               PgBox(
                 padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
@@ -1853,8 +1862,7 @@ class _PgIssuesPageState extends ConsumerState<PgIssuesPage> {
                       _IssueRow(
                         issue: shown[i],
                         first: i == 0,
-                        onNext:
-                            _busyId != null || shown[i].status == 'resolved'
+                        onNext: _busyId != null || shown[i].status == 'resolved'
                             ? null
                             : () => _next(shown[i]),
                       ),
@@ -1958,9 +1966,7 @@ class _IssueRow extends StatelessWidget {
                           height: 4,
                           decoration: BoxDecoration(
                             color: i < steps
-                                ? (done
-                                      ? const Color(0xFF1E9E55)
-                                      : Hz.orange)
+                                ? (done ? const Color(0xFF1E9E55) : Hz.orange)
                                 : const Color(0xFFF3ECE6),
                             borderRadius: BorderRadius.circular(4),
                           ),
