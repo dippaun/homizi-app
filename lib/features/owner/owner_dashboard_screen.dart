@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -473,7 +474,11 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
   }
 
   Future<void> _confirmRemove() async {
-    final yes = await confirmListingDelete(context, widget.listing.title);
+    final yes = await confirmListingDelete(
+      context,
+      widget.listing.title,
+      photos: widget.listing.photoCount,
+    );
     if (yes && mounted) {
       await _act('remove');
     }
@@ -484,6 +489,7 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       context,
       widget.listing.title,
       draft: true,
+      photos: widget.listing.photoCount,
     );
     if (yes && mounted) {
       await _act('delete_draft');
@@ -1524,39 +1530,115 @@ Future<bool> confirmListingDelete(
   BuildContext context,
   String title, {
   bool draft = false,
+  int? photos,
 }) async {
+  final photoWords = photos == null || photos == 0
+      ? ''
+      : photos == 1
+      ? ' and its 1 photo'
+      : ' and its $photos photos';
   final answer = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      key: const Key('delete-listing-dialog'),
-      title: Text(
-        homiziText(
-          dialogContext,
-          draft ? 'Delete this draft?' : 'Delete this listing?',
-        ),
-      ),
-      content: Text(
-        homiziText(
-          dialogContext,
-          draft
-              ? '"$title" is removed. A draft was never shown to tenants.'
-              : '"$title" stops showing to tenants. Leads you already have stay in your inbox.',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(homiziText(dialogContext, 'Keep it')),
-        ),
-        TextButton(
-          key: const Key('delete-listing-confirm'),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(
-            homiziText(dialogContext, 'Delete'),
-            style: const TextStyle(color: HomiziColors.error),
+    barrierColor: const Color(0x52172033),
+    builder: (dialogContext) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+      child: Dialog(
+        key: const Key('delete-listing-dialog'),
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 130,
+                height: 108,
+                child: HzArt('glass_2bhk', size: 108),
+              ),
+              const SizedBox(height: 14),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: homiziText(dialogContext, 'Delete this'),
+                    ),
+                    TextSpan(
+                      text: ' ${homiziText(dialogContext, draft ? 'draft' : 'listing')}',
+                      style: Hz.serif.copyWith(
+                        fontSize: 21,
+                        color: HomiziColors.error,
+                      ),
+                    ),
+                    const TextSpan(text: '?'),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+                style: Hz.display.copyWith(fontSize: 21),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                homiziText(
+                  dialogContext,
+                  draft
+                      ? '“$title”$photoWords will be removed. This can\'t be undone.'
+                      : '“$title” stops showing to tenants. Leads you already have stay in your inbox.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  height: 1.4,
+                  color: Hz.muted,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton(
+                  key: const Key('delete-listing-confirm'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HomiziColors.error,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(
+                    homiziText(
+                      dialogContext,
+                      draft ? 'Delete draft' : 'Delete listing',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: TextButton(
+                  key: const Key('delete-listing-keep'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Hz.ink,
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(homiziText(dialogContext, 'Keep it')),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     ),
   );
   return answer ?? false;
