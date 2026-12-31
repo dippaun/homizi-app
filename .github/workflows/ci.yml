@@ -25,6 +25,37 @@ jobs:
       - run: dart run tool/secret_scan.dart
       - run: dart run tool/dependency_scan.dart
 
+  shots:
+    runs-on: ubuntu-latest
+    env:
+      HOMIZI_TMP_SHOTS: /tmp/shots
+      HOMIZI_PRIORITY_SHOTS: /tmp/shots
+      HOMIZI_DETAIL_SHOTS: /tmp/shots/detail
+      HOMIZI_CAPTURE_DIR: /tmp/shots/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.9"
+          cache: true
+      - run: flutter pub get
+      - run: mkdir -p /tmp/shots/detail /tmp/shots/ui
+      - run: flutter test test/widget/tmp_empty_shot_test.dart
+        if: always()
+      - run: flutter test test/features/priorities/priorities_capture_test.dart
+        if: always()
+      - run: flutter test test/widget/listing_detail_shots_test.dart
+        if: always()
+      - run: flutter test test/widget/ui_capture_test.dart --plain-name "requirement wizard"
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: /tmp/shots
+          retention-days: 1
+
   database:
     runs-on: ubuntu-latest
     steps:
