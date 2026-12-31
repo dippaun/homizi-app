@@ -16,6 +16,7 @@ import 'package:homizi/features/nearby/nearby_models.dart';
 import 'package:homizi/features/nearby/nearby_places_service.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Full-screen nearby commute list. One back button.
 ///
@@ -127,12 +128,7 @@ class _NearbyPlacesPageState extends ConsumerState<NearbyPlacesPage> {
             ),
           ),
           if (loaded == null)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: CircularProgressIndicator(color: HomiziColors.accent),
-              ),
-            )
+            const RowListSkeleton(count: 4)
           else if (loaded.isNotEmpty)
             ColoredBox(
               color: HomiziColors.white,

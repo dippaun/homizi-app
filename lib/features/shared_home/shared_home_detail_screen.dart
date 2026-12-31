@@ -6,7 +6,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/nearby/nearby_places_preview.dart';
@@ -17,6 +16,7 @@ import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// "Home & housemate details": rooms, who lives there, the housemate, and
 /// the same match % as the card. The canvas shared home page.
@@ -46,7 +46,7 @@ class SharedHomeDetailScreen extends ConsumerWidget {
                   ),
                   Expanded(
                     child: state.loading
-                        ? const LoadingState(message: 'Loading this home…')
+                        ? const ListingDetailSkeleton()
                         : SingleChildScrollView(
                             padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                             child: HzEmptyPage(

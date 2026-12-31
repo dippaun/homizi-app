@@ -39,11 +39,22 @@ class _OwnerLeadsSheetState extends ConsumerState<OwnerLeadsSheet> {
     _leads = [...widget.leads];
   }
 
+  void _show(OwnerLead lead) {
+    _leads = [
+      for (final item in _leads)
+        if (item.id == lead.id) lead else item,
+    ];
+  }
+
+  /// The new status shows at once. A save that fails puts the old one back.
   Future<void> _setStatus(OwnerLead lead, String status) async {
     if (_busyId != null || lead.status == status) {
       return;
     }
-    setState(() => _busyId = lead.id);
+    setState(() {
+      _busyId = lead.id;
+      _show(lead.copyWith(status: status));
+    });
     try {
       final updated = await ref
           .read(ownerGatewayProvider)
@@ -51,12 +62,7 @@ class _OwnerLeadsSheetState extends ConsumerState<OwnerLeadsSheet> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _leads = [
-          for (final item in _leads)
-            if (item.id == updated.id) updated else item,
-        ];
-      });
+      setState(() => _show(updated));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -68,6 +74,7 @@ class _OwnerLeadsSheetState extends ConsumerState<OwnerLeadsSheet> {
       if (!mounted) {
         return;
       }
+      setState(() => _show(lead));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(homiziText(context, error.message))),
       );

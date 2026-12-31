@@ -113,6 +113,17 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
     setState(() => _extras = extras);
   }
 
+  void _show(OwnerLead lead) {
+    _rows = [
+      for (final row in _rows)
+        if (row.lead.id == lead.id)
+          HostLeadRow(lead: lead, place: row.place)
+        else
+          row,
+    ];
+  }
+
+  /// The new status shows at once. A save that fails puts the old one back.
   Future<void> _setStatus(OwnerLead lead, String status) async {
     if (_busyId != null || lead.status == status) {
       return;
@@ -125,7 +136,10 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
       );
       return;
     }
-    setState(() => _busyId = lead.id);
+    setState(() {
+      _busyId = lead.id;
+      _show(lead.copyWith(status: status));
+    });
     try {
       final updated = await ref
           .read(ownerGatewayProvider)
@@ -133,19 +147,12 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _rows = [
-          for (final row in _rows)
-            if (row.lead.id == updated.id)
-              HostLeadRow(lead: updated, place: row.place)
-            else
-              row,
-        ];
-      });
+      setState(() => _show(updated));
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
       }
+      setState(() => _show(lead));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(homiziText(context, error.message))),
       );
@@ -260,74 +267,83 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-                      children: [
-                        if (_rows.isNotEmpty) _LeadsSummary(count: thisWeek),
-                        HzSegments(
-                          keyPrefix: 'host-leads-tab',
-                          labels: const ['New', 'Replied', 'Visits', 'Closed'],
-                          counts: [fresh, replied, visits, closed],
-                          selected: _tab,
-                          onSelected: (index) => setState(() => _tab = index),
-                        ),
-                        if (_error != null) ...[
-                          const SizedBox(height: 24),
-                          HzEmptyLine(
-                            _error!,
-                            art: 'scene_chat',
-                            title: 'Leads did not load',
-                          ),
-                          const SizedBox(height: 12),
-                          HzCta(
-                            label: 'Try again',
-                            onPressed: () => unawaited(_load()),
-                          ),
-                        ] else if (_rows.isEmpty) ...[
-                          const SizedBox(height: 18),
-                          HzEmptyPage(
-                            art: 'visit_common',
-                            badge: 'Verified tenants only',
-                            title: 'No leads',
-                            italic: 'yet',
-                            body:
-                                'When a tenant likes your home or asks a question, it shows up here for you to reply.',
-                            steps: const [
-                              ('step_photo', 'Add photos', 'Get seen more'),
-                              ('live_any', 'See matches', 'Invite tenants'),
-                              ('scene_chat', 'Reply fast', 'Win the tenant'),
+                  ? const RowListSkeleton(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    )
+                  : HomiziReveal(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        children: [
+                          if (_rows.isNotEmpty) _LeadsSummary(count: thisWeek),
+                          HzSegments(
+                            keyPrefix: 'host-leads-tab',
+                            labels: const [
+                              'New',
+                              'Replied',
+                              'Visits',
+                              'Closed',
                             ],
-                            cta: 'See matched tenants',
-                            footnote:
-                                'No spam calls · your number stays private',
-                            onCta: () => context.push(RoutePaths.hostSeekers),
+                            counts: [fresh, replied, visits, closed],
+                            selected: _tab,
+                            onSelected: (index) => setState(() => _tab = index),
                           ),
-                        ] else if (visible.isEmpty) ...[
-                          const SizedBox(height: 24),
-                          const HzEmptyLine(
-                            'Nothing here right now.',
-                            art: 'visit_common',
-                          ),
-                        ] else
-                          for (final row in visible) ...[
-                            const SizedBox(height: 14),
-                            _LeadTile(
-                              row: row,
-                              extra: _extras[row.lead.id],
-                              busy: _busyId == row.lead.id,
-                              onStatus: (status) =>
-                                  unawaited(_setStatus(row.lead, status)),
-                              onReply: () => unawaited(_reply(row)),
+                          if (_error != null) ...[
+                            const SizedBox(height: 24),
+                            HzEmptyLine(
+                              _error!,
+                              art: 'scene_chat',
+                              title: 'Leads did not load',
+                            ),
+                            const SizedBox(height: 12),
+                            HzCta(
+                              label: 'Try again',
+                              onPressed: () => unawaited(_load()),
+                            ),
+                          ] else if (_rows.isEmpty) ...[
+                            const SizedBox(height: 18),
+                            HzEmptyPage(
+                              art: 'visit_common',
+                              badge: 'Verified tenants only',
+                              title: 'No leads',
+                              italic: 'yet',
+                              body:
+                                  'When a tenant likes your home or asks a question, it shows up here for you to reply.',
+                              steps: const [
+                                ('step_photo', 'Add photos', 'Get seen more'),
+                                ('live_any', 'See matches', 'Invite tenants'),
+                                ('scene_chat', 'Reply fast', 'Win the tenant'),
+                              ],
+                              cta: 'See matched tenants',
+                              footnote:
+                                  'No spam calls · your number stays private',
+                              onCta: () => context.push(RoutePaths.hostSeekers),
+                            ),
+                          ] else if (visible.isEmpty) ...[
+                            const SizedBox(height: 24),
+                            const HzEmptyLine(
+                              'Nothing here right now.',
+                              art: 'visit_common',
+                            ),
+                          ] else
+                            for (final row in visible) ...[
+                              const SizedBox(height: 14),
+                              _LeadTile(
+                                row: row,
+                                extra: _extras[row.lead.id],
+                                busy: _busyId == row.lead.id,
+                                onStatus: (status) =>
+                                    unawaited(_setStatus(row.lead, status)),
+                                onReply: () => unawaited(_reply(row)),
+                              ),
+                            ],
+                          if (_rows.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _OfferVisits(
+                              onTap: () => context.push(RoutePaths.hostVisits),
                             ),
                           ],
-                        if (_rows.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          _OfferVisits(
-                            onTap: () => context.push(RoutePaths.hostVisits),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
             ),
           ],

@@ -9,6 +9,7 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Shows [child] when the current role is allowed. Otherwise an empty state
 /// with one Back and a clear next step, so desk routes are not a dead end.
@@ -40,7 +41,7 @@ class RoleGate extends ConsumerWidget {
       return const Scaffold(
         key: Key('role-gate-loading'),
         backgroundColor: HomiziColors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: ListingListSkeleton()),
       );
     }
     return Scaffold(

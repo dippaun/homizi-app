@@ -109,6 +109,7 @@ import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/settings/settings_screen.dart';
 import 'package:homizi/features/shared_home/host_shared_home_screen.dart';
 import 'package:homizi/features/shared_home/occupancy_search_screen.dart';
+import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_routes.dart';
 import 'package:homizi/features/shell/home_shell.dart';
 import 'package:homizi/features/support/help_screen.dart';
@@ -1022,6 +1023,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.brokerRegister,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const BrokerRegistrationScreen()),
+      ),
+      GoRoute(
+        path: RoutePaths.brokerProfile,
+        redirect: (context, state) => RoutePaths.brokerRegister,
+      ),
+      GoRoute(
+        path: RoutePaths.ownerRequests,
+        redirect: (context, state) => SharedHomePaths.hostRequests,
+      ),
+      GoRoute(
+        path: RoutePaths.ownerInquiries,
+        redirect: (context, state) => RoutePaths.profileInquiries,
       ),
       GoRoute(
         path: RoutePaths.brokerSeekers,

@@ -13,7 +13,8 @@ class HomeShell extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       key: ValueKey(navigationShell.currentIndex),
-      tween: Tween(begin: still ? 1 : 0, end: 1),
+      // Starts part way in, so a tab change never blinks white.
+      tween: Tween(begin: still ? 1 : 0.4, end: 1),
       duration: still ? Duration.zero : const Duration(milliseconds: 200),
       builder: (context, opacity, child) =>
           Opacity(opacity: opacity, child: child),

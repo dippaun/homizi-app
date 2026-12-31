@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 /// `.ringg`: a round photo inside an orange ring (new) or a grey one (seen).
 class HzRing extends StatelessWidget {
@@ -40,12 +41,12 @@ class HzRing extends StatelessWidget {
           border: Border.all(color: Colors.white, width: 2.5),
         ),
         clipBehavior: Clip.antiAlias,
-        child: _photo(),
+        child: _photo(context),
       ),
     );
   }
 
-  Widget _photo() {
+  Widget _photo(BuildContext context) {
     final value = photo.trim();
     Widget letter() {
       final trimmed = name.trim();
@@ -64,6 +65,8 @@ class HzRing extends StatelessWidget {
     if (value.startsWith('http')) {
       return Image.network(
         value,
+        frameBuilder: homiziPhotoFade,
+        cacheWidth: homiziPhotoCacheWidth(context, size),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => letter(),
       );

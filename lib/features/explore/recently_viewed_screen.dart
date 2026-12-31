@@ -18,6 +18,7 @@ import 'package:homizi/features/explore/recent_view_times.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Recently viewed (canvas RecentlyViewed and RecentlyViewedEmpty): a
 /// title with Clear all, then the homes on a timeline rail, each with its
@@ -34,7 +35,7 @@ class RecentlyViewedScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: recent.when(
-          loading: () => const LoadingState(message: 'Opening viewed homes…'),
+          loading: () => const ListingListSkeleton(),
           error: (error, stackTrace) => ErrorState(
             title: 'Could not load viewed homes',
             message: '$error',

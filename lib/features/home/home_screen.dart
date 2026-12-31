@@ -5,7 +5,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
@@ -16,8 +15,10 @@ import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_role_section.dart';
 import 'package:homizi/features/office/commute_reask.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
+import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/roommates/roommate_home.dart';
@@ -55,8 +56,27 @@ class HomeScreen extends ConsumerWidget {
       role,
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
-    // Signed-in seekers get the UI kit Home (Dec 2026). Visitors and hosts
-    // keep the hub, drawn in the kit style below.
+    // Owners, PG owners and brokers get their canvas home (OwnerHome,
+    // PgHome, PartnerHome and their empty pages), never the old hub header.
+    if (host) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: homeHubMaxWidth),
+          child: KeyedSubtree(
+            key: const Key('home-screen'),
+            child: HomiziErrorBoundary(
+              child: hostCanvasHome(
+                role,
+                pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    // Signed-in seekers get the UI kit Home (Dec 2026). Visitors keep the
+    // hub, drawn in the kit style below.
     if (signedIn && !host && (role == HomiziRole.tenant || role == null)) {
       return Align(
         alignment: Alignment.topCenter,
@@ -224,9 +244,6 @@ class _Hero extends ConsumerWidget {
       ref.watch(currentRoleProvider),
       pgOwner: pgOwnerActive(ref.watch(pgOwnerModeProvider)),
     );
-    if (host) {
-      return const _HostHeader();
-    }
     // UI kit (Dec 2026): big title on the page, then a rounded photo card.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -474,184 +491,16 @@ const _brokerActions = <_HubAction>[
   ),
 ];
 
-/// Host, partner and PG owner header (J5, K5, L2): greeting, role and the
-/// listing numbers in kit stat tiles.
-class _HostHeader extends ConsumerWidget {
-  const _HostHeader();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(currentRoleProvider);
-    final pg = pgOwnerActive(ref.watch(pgOwnerModeProvider));
-    final session = ref.watch(sessionProvider);
-    final name = currentUserName(ref, session.contact).split(' ').first;
-    final label = pg
-        ? 'PG owner'
-        : role == HomiziRole.broker
-        ? 'Property partner'
-        : 'Owner';
-    final rows = ref.watch(ownerListingsProvider).asData?.value;
-    final views = rows?.fold<int>(0, (sum, row) => sum + row.views) ?? 0;
-    final interested =
-        rows?.fold<int>(0, (sum, row) => sum + row.interests) ?? 0;
-    final visits =
-        rows?.fold<int>(0, (sum, row) => sum + row.visitRequests) ?? 0;
-    final picture = pg
-        ? 'assets/images/category/pgs.webp'
-        : role == HomiziRole.broker
-        ? 'assets/images/choice/broker_individual.webp'
-        : 'assets/images/choice/home_house.webp';
-    return Padding(
-      key: const Key('home-host-header'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(color: HomiziColors.ink),
-          child: Stack(
-            children: [
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment.topRight,
-                      radius: 1.1,
-                      colors: [Color(0x73F75620), Color(0x00F75620)],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 6,
-                top: 10,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 700),
-                  curve: Curves.easeOutBack,
-                  builder: (context, t, child) => Transform.translate(
-                    offset: Offset(0, (1 - t) * 18),
-                    child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
-                  ),
-                  child: Image.asset(
-                    picture,
-                    width: 128,
-                    height: 108,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                    errorBuilder: (context, error, stack) =>
-                        const SizedBox(width: 128, height: 108),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 120),
-                      child: Text(
-                        homiziText(
-                          context,
-                          '$label · ${rows == null ? 'loading your homes' : '${rows.length} ${rows.length == 1 ? 'listing' : 'listings'}'}',
-                        ),
-                        key: const Key('home-host-role'),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                          color: Color(0xFFFFB79C),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 120),
-                      child: Text(
-                        '${homiziText(context, 'Hi')}, ${name.isEmpty ? homiziText(context, 'there') : name}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 30,
-                          height: 1.1,
-                          letterSpacing: -1,
-                          fontWeight: FontWeight.w800,
-                          color: HomiziColors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        _HostStat(value: views, label: 'Views'),
-                        const SizedBox(width: 8),
-                        _HostStat(value: interested, label: 'Interested'),
-                        const SizedBox(width: 8),
-                        _HostStat(value: visits, label: 'Visits'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+/// The canvas home for a role that lists homes: PG owners first (their
+/// mode wins over the saved role), then brokers, then owners.
+Widget hostCanvasHome(HomiziRole? role, {required bool pgOwner}) {
+  if (pgOwner) {
+    return const PgOwnerHome();
   }
-}
-
-/// One number on the dark host card, counting up when it first shows.
-class _HostStat extends StatelessWidget {
-  const _HostStat({required this.value, required this.label});
-
-  final int value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        label: '$value ${homiziText(context, label)}',
-        excludeSemantics: true,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          decoration: BoxDecoration(
-            color: const Color(0x1FFFFFFF),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: value.toDouble()),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => Text(
-                  '${v.round()}',
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 22,
-                    color: HomiziColors.white,
-                  ),
-                ),
-              ),
-              Text(
-                homiziText(context, label),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xC7FFFFFF),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  if (role == HomiziRole.broker) {
+    return const PartnerDashboardScreen();
   }
+  return const OwnerDashboardScreen();
 }
 
 bool _hostHome(HomiziRole? role, {required bool pgOwner}) {

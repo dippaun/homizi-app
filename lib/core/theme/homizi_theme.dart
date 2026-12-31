@@ -578,7 +578,7 @@ class HomiziPageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
-/// Slide 8% and fade. The route is non-opaque so the page underneath stays.
+/// Slide 8% and fade over the page underneath.
 Widget buildHomiziTransition(
   BuildContext context,
   Animation<double> animation,

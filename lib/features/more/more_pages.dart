@@ -8,7 +8,6 @@ import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/more/more_requests.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
@@ -237,7 +236,7 @@ class _MyServicesScreenState extends ConsumerState<MyServicesScreen> {
       subtitle: empty ? '' : 'Requests you have sent',
       onBack: () => HomiziBackButton.leave(context),
       body: remote.isLoading
-          ? const LoadingState(message: 'Loading your requests…')
+          ? const RowListSkeleton(padding: EdgeInsets.fromLTRB(20, 8, 20, 0))
           : empty
           ? SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),

@@ -32,6 +32,7 @@ import 'package:homizi/features/roommates/finder/roommate_deck_card.dart';
 import 'package:homizi/features/seekers/host_seeker_score.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Host Matches. Live seekers only, scored both ways against a published home.
@@ -293,7 +294,7 @@ class _HostMatchDeckState extends ConsumerState<HostMatchDeck> {
       backgroundColor: HomiziColors.white,
       appBar: const HomiziHomeBar(),
       body: _loading
-          ? const LoadingState(message: 'Finding seekers…')
+          ? const DeckSkeleton()
           : _error != null
           ? ErrorState(
               title: 'Seekers unavailable',

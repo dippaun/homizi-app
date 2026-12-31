@@ -14,6 +14,7 @@ import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/explore/saved_search.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Saved searches (canvas SavedSearches and SavedSearchesEmpty): a title,
 /// the new-homes band with All / With new, one card per search with its
@@ -37,7 +38,7 @@ class _SavedSearchesScreenState extends ConsumerState<SavedSearchesScreen> {
       body: SafeArea(
         bottom: false,
         child: saved.when(
-          loading: () => const LoadingState(message: 'Opening saved searches…'),
+          loading: () => const RowListSkeleton(),
           error: (error, stackTrace) => ErrorState(
             title: 'Could not load saved searches',
             message: '$error',

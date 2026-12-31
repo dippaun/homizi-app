@@ -145,8 +145,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
   Widget build(BuildContext context) {
     final listings = ref.watch(ownerListingsProvider);
     final page = listings.when(
-      loading: () =>
-          _shell(body: const LoadingState(message: 'Loading your homes…')),
+      loading: () => _shell(body: const ListingListSkeleton()),
       error: (error, _) => _shell(
         body: ErrorState(
           title: 'Your homes did not load',
@@ -837,7 +836,9 @@ class _HostJoinRequestsScreenState
             ),
             Expanded(
               child: rows.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const RowListSkeleton(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                ),
                 error: (error, _) => ListView(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
                   children: [

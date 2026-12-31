@@ -11,12 +11,15 @@ import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
+import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Visit requests on the host's own homes. The street stays hidden.
 class HostVisitsScreen extends ConsumerStatefulWidget {
@@ -76,7 +79,18 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
     }
   }
 
-  Future<void> _reply(String leadId) async {
+  void _show(OwnerLead lead) {
+    _rows = [
+      for (final row in _rows)
+        if (row.lead.id == lead.id)
+          HostLeadRow(lead: lead, place: row.place)
+        else
+          row,
+    ];
+  }
+
+  /// The new status shows at once. A save that fails puts the old one back.
+  Future<void> _reply(OwnerLead lead) async {
     if (demoModeOn(ref)) {
       openDemoSuccess(
         context,
@@ -85,27 +99,23 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
       );
       return;
     }
-    setState(() => _busyId = leadId);
+    setState(() {
+      _busyId = lead.id;
+      _show(lead.copyWith(status: 'replied'));
+    });
     try {
       final updated = await ref
           .read(ownerGatewayProvider)
-          .setLeadStatus(leadId, 'replied');
+          .setLeadStatus(lead.id, 'replied');
       if (!mounted) {
         return;
       }
-      setState(() {
-        _rows = [
-          for (final row in _rows)
-            if (row.lead.id == updated.id)
-              HostLeadRow(lead: updated, place: row.place)
-            else
-              row,
-        ];
-      });
+      setState(() => _show(updated));
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
       }
+      setState(() => _show(lead));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(homiziText(context, error.message))),
       );
@@ -153,60 +163,65 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-                      children: [
-                        if (_error != null) ...[
-                          const SizedBox(height: 16),
-                          HzEmptyLine(
-                            _error!,
-                            art: 'visit_yes',
-                            title: 'Visits did not load',
-                          ),
-                          const SizedBox(height: 12),
-                          HzCta(
-                            label: 'Try again',
-                            onPressed: () => unawaited(_load()),
-                          ),
-                        ] else if (_rows.isEmpty)
-                          HzEmptyPage(
-                            key: const Key('host-visits-empty'),
-                            art: 'visit_yes',
-                            badge: 'Requests show here',
-                            title: 'No visit requests',
-                            italic: 'yet',
-                            body:
-                                'Tenants who want to see your home ask for a time here. You confirm or suggest another time.',
-                            steps: const [
-                              ('visit_yes', 'Set times', "When you're free"),
-                              ('live_any', 'Tenant asks', 'Pick or change'),
-                              (
-                                'scene_verified',
-                                'Meet them',
-                                'Verified tenants',
-                              ),
-                            ],
-                            cta: 'Back to leads',
-                            footnote: "You'll get a reminder before each visit",
-                            onCta: () => context.push(RoutePaths.hostLeads),
-                          )
-                        else
-                          for (final row in _rows) ...[
-                            _VisitCard(
-                              row: row,
-                              extra: _extras[row.lead.id],
-                              busy: _busyId != null,
-                              onChat: () => unawaited(_openChat(row)),
-                              onReply: () => unawaited(_reply(row.lead.id)),
+                  ? const RowListSkeleton(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    )
+                  : HomiziReveal(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        children: [
+                          if (_error != null) ...[
+                            const SizedBox(height: 16),
+                            HzEmptyLine(
+                              _error!,
+                              art: 'visit_yes',
+                              title: 'Visits did not load',
                             ),
-                            const SizedBox(height: 14),
-                          ],
-                        const SizedBox(height: 6),
-                        const HzNote(
-                          'Agree a visit in the app. The street address stays hidden until you accept.',
-                        ),
-                      ],
+                            const SizedBox(height: 12),
+                            HzCta(
+                              label: 'Try again',
+                              onPressed: () => unawaited(_load()),
+                            ),
+                          ] else if (_rows.isEmpty)
+                            HzEmptyPage(
+                              key: const Key('host-visits-empty'),
+                              art: 'visit_yes',
+                              badge: 'Requests show here',
+                              title: 'No visit requests',
+                              italic: 'yet',
+                              body:
+                                  'Tenants who want to see your home ask for a time here. You confirm or suggest another time.',
+                              steps: const [
+                                ('visit_yes', 'Set times', "When you're free"),
+                                ('live_any', 'Tenant asks', 'Pick or change'),
+                                (
+                                  'scene_verified',
+                                  'Meet them',
+                                  'Verified tenants',
+                                ),
+                              ],
+                              cta: 'Back to leads',
+                              footnote:
+                                  "You'll get a reminder before each visit",
+                              onCta: () => context.push(RoutePaths.hostLeads),
+                            )
+                          else
+                            for (final row in _rows) ...[
+                              _VisitCard(
+                                row: row,
+                                extra: _extras[row.lead.id],
+                                busy: _busyId != null,
+                                onChat: () => unawaited(_openChat(row)),
+                                onReply: () => unawaited(_reply(row.lead)),
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+                          const SizedBox(height: 6),
+                          const HzNote(
+                            'Agree a visit in the app. The street address stays hidden until you accept.',
+                          ),
+                        ],
+                      ),
                     ),
             ),
           ],

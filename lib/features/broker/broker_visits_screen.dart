@@ -20,6 +20,7 @@ import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class _VisitRow {
   const _VisitRow({
@@ -376,7 +377,7 @@ class _BrokerVisitScreenState extends ConsumerState<BrokerVisitScreen> {
       return const Scaffold(
         key: Key('broker-visit-screen'),
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: ProfileSkeleton()),
       );
     }
     final row = _row;

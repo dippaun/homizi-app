@@ -18,6 +18,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class BrokerListingsScreen extends ConsumerWidget {
   const BrokerListingsScreen({super.key});
@@ -54,7 +55,9 @@ class BrokerListingsScreen extends ConsumerWidget {
             ),
             Expanded(
               child: listings.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const ListingListSkeleton(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                ),
                 error: (error, stack) => _Message(
                   text: error is OwnerFailure
                       ? error.message

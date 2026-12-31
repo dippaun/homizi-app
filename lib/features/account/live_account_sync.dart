@@ -53,6 +53,7 @@ abstract final class LiveAccountSync {
       work: text(json['schedule']),
       cleanliness: _clean(json['cleanliness']),
     );
+    await RegistrationRepository.mirrorNoise(text(json['noise']));
     if (json['profilePosted'] is bool && json['postAsked'] == true) {
       await RegistrationRepository.setRoommateSeeker(
         json['profilePosted'] == true,
@@ -116,6 +117,7 @@ abstract final class LiveAccountSync {
       put('guests', lifestyle['guests']);
       put('schedule', lifestyle['work_from_home']);
       put('cooking', lifestyle['cooking']);
+      put('noise', lifestyle['noise_level']);
     }
     return next;
   }

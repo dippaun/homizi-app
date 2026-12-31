@@ -116,11 +116,11 @@ select is(
 
 select is(
   public.flatmate_habit_compare(tests.get_supabase_uid('s62_mate')) -> 'food',
-  jsonb_build_object('same', true, 'mine', 'veg'),
+  jsonb_build_object('same', true, 'mine', 'veg', 'factor', 'food'),
   'same food shows as the same');
 select is(
   public.flatmate_habit_compare(tests.get_supabase_uid('s62_mate')) -> 'sleep',
-  jsonb_build_object('same', false, 'mine', 'flexible'),
+  jsonb_build_object('same', false, 'mine', 'flexible', 'factor', 'sleep'),
   'a different sleep answer gives the viewer''s own answer');
 select ok(
   not (public.flatmate_habit_compare(tests.get_supabase_uid('s62_mate')) ? 'drinking'),

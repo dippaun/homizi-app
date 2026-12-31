@@ -448,9 +448,16 @@ SearchPriorities? tenantPrioritiesFromJson(Object? raw) {
     return null;
   }
   final map = Map<String, Object?>.from(raw);
-  List<String> strings(String key) => [
-    for (final item in (map[key] as List?) ?? const []) '$item',
-  ];
+  // Rows from the database may carry a text or numeric value where a list or
+  // a number is expected. A cast here used to throw and leave the priorities
+  // page loading forever, so every read is tolerant.
+  List<String> strings(String key) {
+    final raw = map[key];
+    return [
+      for (final item in (raw is List ? raw : const <Object?>[])) '$item',
+    ];
+  }
+
   final order = [
     for (final wire in strings('order'))
       if (criterionFromWire(wire) != null) criterionFromWire(wire)!,
@@ -469,7 +476,14 @@ SearchPriorities? tenantPrioritiesFromJson(Object? raw) {
       if (criterionFromWire(wire) != null) criterionFromWire(wire)!,
   };
   final moveIn = DateTime.tryParse('${map['move_in'] ?? ''}');
-  int? number(String key) => (map[key] as num?)?.toInt();
+  int? number(String key) {
+    final value = map[key];
+    if (value is num) {
+      return value.toInt();
+    }
+    return value is String ? num.tryParse(value)?.toInt() : null;
+  }
+
   String text(String key, String fallback) {
     final value = map[key];
     return value is String && value.isNotEmpty ? value : fallback;

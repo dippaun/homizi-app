@@ -19,6 +19,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// One Homi House: the plan with a pin on every bed, the code for members,
 /// and bed changes for the person who made it. With no [houseId] it shows
@@ -194,7 +195,7 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
 
   Widget _content(AsyncValue<HomiHouse?> async, HomiHouse? house) {
     return async.isLoading && house == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const StatsSkeleton()
         : async.hasError && house == null
         ? _Message(
             title: 'The house did not load',

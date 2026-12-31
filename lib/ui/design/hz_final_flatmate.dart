@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 /// Parts of the flatmate sign-up canvas pages (FlatmateRoom and
 /// FlatmatePhoto).
@@ -525,6 +526,7 @@ class HzPhotoSlot extends StatelessWidget {
                 : url != null
                 ? Image.network(
                     url,
+                    frameBuilder: homiziPhotoFade,
                     width: double.infinity,
                     height: 88,
                     fit: BoxFit.cover,

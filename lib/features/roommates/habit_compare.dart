@@ -35,16 +35,21 @@ Map<String, HabitCompare> habitCompareFromRpc(Object? raw) {
   return out;
 }
 
-/// The profile's habit label for each server key.
+/// The profile's habit label for each server key. Only habits the
+/// flatmate_fit score reads are compared (docs/matching_flatfit.md), so a
+/// "Same as you" line never shows for something that does not move the %.
 const habitCompareKeys = <String, String>{
   'Food': 'food',
   'Smoking': 'smoking',
   'Drinking': 'drinking',
   'Sleep': 'sleep',
-  'Social': 'social',
+  'Guests': 'guests',
+  'Visitors': 'guests',
   'Work': 'wfh',
   'Cooking': 'cooking',
   'Tidiness': 'cleanliness',
+  'Pets': 'pets',
+  'Noise': 'noise',
 };
 
 /// "Same as you" per habit for a visited flatmate, from both people's saved
