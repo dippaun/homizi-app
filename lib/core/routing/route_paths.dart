@@ -52,6 +52,12 @@ abstract final class RoutePaths {
   static const pgSeekers = '/post-property/pg/seekers';
   static const pgManage = '/post-property/pg/manage';
   static const pgAdd = '/post-property/pg/add';
+  static const pgRoom = '/post-property/pg/room';
+  static const pgAllocate = '/post-property/pg/allocate';
+  static const pgVacate = '/post-property/pg/vacate';
+  static const pgUpdateRent = '/post-property/pg/update-rent';
+  static const pgRent = '/post-property/pg/rent';
+  static const pgIssues = '/post-property/pg/issues';
   static const postRoom = '/post-property/room';
   static const postRoomList = '/post-property/room/list';
   static const postOwnerDone = '/post-property/owner/done';

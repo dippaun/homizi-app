@@ -164,7 +164,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
         ? 'Save city'
         : retry
         ? 'Try again'
-        : 'Use my location';
+        : 'Allow location';
     return Scaffold(
       key: const Key('signup-location'),
       backgroundColor: Colors.white,
@@ -262,7 +262,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
                   const SizedBox(height: 18),
                   const _Why(
                     art: 'work_office',
-                    text: 'Homes, PGs and flatmates near you come first',
+                    text: 'Travel time to your office on every home',
                   ),
                   const _Why(
                     art: 'hero_glass_city',
@@ -270,9 +270,7 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
                   ),
                   const _Why(
                     art: 'scene_verified',
-                    text:
-                        'Only your city name is saved. Your exact location '
-                        'is never stored or shown.',
+                    text: 'Your exact address is never shown to anyone',
                   ),
                 ],
               ),
@@ -307,7 +305,9 @@ class _SignupLocationGateState extends State<SignupLocationGate> {
                         _typeIt = true;
                         _message = null;
                       }),
-                      child: Text(homiziText(context, 'Pick my city instead')),
+                      child: Text(
+                        homiziText(context, "I'll pick my area myself"),
+                      ),
                     ),
                 ],
               ),

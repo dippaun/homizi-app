@@ -254,7 +254,7 @@ void main() {
     await tester.enterText(contact, 'meera@');
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.text('Get code').last);
+    await tester.tap(find.text('Send code').last);
     await tester.pumpAndSettle();
     final error = find.textContaining('valid email');
     expect(error, findsWidgets);

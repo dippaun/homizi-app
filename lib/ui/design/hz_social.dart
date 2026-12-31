@@ -848,11 +848,11 @@ class HzTitleBar extends StatelessWidget {
                       if (plain.isNotEmpty)
                         TextSpan(
                           text: '${homiziText(context, plain)} ',
-                          style: Hz.serifName.copyWith(fontSize: 26),
+                          style: Hz.display.copyWith(fontSize: 21, height: 1.2),
                         ),
                       TextSpan(
                         text: homiziText(context, italic),
-                        style: Hz.serif.copyWith(fontSize: 26),
+                        style: Hz.serif.copyWith(fontSize: 21, height: 1.2),
                       ),
                     ],
                   ),

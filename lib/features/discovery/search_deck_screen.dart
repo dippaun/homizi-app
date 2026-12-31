@@ -19,6 +19,7 @@ import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_final_everyone1.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
 /// Search tab (canvas Results, ResultsEmpty and ResultsSwipe). Results open
@@ -68,23 +69,20 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
       ref.watch(discoveryProvider).listings,
       ref.watch(feedCityProvider),
     ).isNotEmpty;
+    final city = ref.watch(feedCityProvider).trim();
+    final where = city.isEmpty ? 'your city' : city;
     final empty = seenAll
-        ? HzEmptyPage(
+        ? HzSeenAllPage(
             key: const Key('search-deck-seen-all'),
-            art: 'glass_room',
-            badge: '0 new homes to see',
-            title: 'You have seen every',
-            italic: 'home',
+            title: "You've seen every home here",
             body:
-                'Homes you liked or saved are in Likes. New homes in your city show up here with your match %.',
-            steps: const [
-              ('step_areas', 'Add areas', 'Nearby localities'),
-              ('paid_tenant', 'Raise budget', 'Small steps help'),
-              ('scene_chat', 'Save search', 'Get an alert'),
-            ],
-            cta: 'Open Likes',
-            onCta: () => context.go(RoutePaths.likes),
-            footnote: "We'll show new homes here with your match %",
+                'New homes in $where usually arrive within a few days. '
+                "We'll tell you the moment one fits.",
+            cta: 'Look in nearby areas',
+            onCta: () => context.push(RoutePaths.searchStart),
+            secondary: 'Widen my filters',
+            onSecondary: () => context.push(RoutePaths.filters),
+            onBrief: () => context.push(RoutePaths.requirement),
           )
         : _swipe
         ? HzEmptyPage(
@@ -106,23 +104,18 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
             onCta: () => context.push(RoutePaths.searchStart),
             footnote: 'Your filters are saved, so nothing is lost',
           )
-        : HzEmptyPage(
+        : HzSeenAllPage(
             key: const Key('search-deck-empty-city'),
-            art: 'glass_room',
-            badge: '0 homes for these filters',
-            title: 'No homes',
-            italic: 'yet',
+            title: 'No homes here yet',
             body:
-                "Nothing fits these filters today. Change one filter, or save this search and we'll tell you when one goes live.",
-            steps: const [
-              ('step_areas', 'Add areas', 'Nearby localities'),
-              ('paid_tenant', 'Raise budget', 'Small steps help'),
-              ('scene_chat', 'Save search', 'Get an alert'),
-            ],
-            cta: 'Edit filters',
+                "Nothing fits these filters today. We'll tell you the moment "
+                'one fits.',
+            cta: 'Look in nearby areas',
             ctaKey: const Key('search-empty-edit-filters'),
             onCta: () => context.push(RoutePaths.searchStart),
-            footnote: "Can't find it? Post your brief to owners",
+            secondary: 'Widen my filters',
+            onSecondary: () => context.push(RoutePaths.filters),
+            onBrief: () => context.push(RoutePaths.requirement),
           );
     if (_swipe && listings.isNotEmpty) {
       return _fullScreenDeck(context, listings, empty);
@@ -136,17 +129,32 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
             children: [
-              Text(
-                homiziText(context, 'Search results'),
-                key: const Key('search-count'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  color: Hz.ink,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      homiziText(
+                        context,
+                        city.isEmpty ? 'Homes near you' : 'Homes in $city',
+                      ),
+                      key: const Key('search-count'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.ink,
+                      ),
+                    ),
+                  ),
+                  HzIconButton(
+                    icon: Icons.tune_rounded,
+                    label: 'Filters',
+                    onPressed: () => context.push(RoutePaths.filters),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
               empty,
             ],
           ),
