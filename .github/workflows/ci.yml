@@ -41,20 +41,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: mkdir -p /tmp/shots/detail /tmp/shots/ui
-      - run: flutter test test/widget/tmp_empty_shot_test.dart
+      - run: flutter test test/widget/tmp_shots_test.dart
         if: always()
-      - run: flutter test test/features/priorities/priorities_capture_test.dart
-        if: always()
-      - run: flutter test test/widget/listing_detail_shots_test.dart
-        if: always()
-      - run: flutter test test/widget/ui_capture_test.dart --plain-name "requirement wizard"
-        if: always()
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots
-          path: /tmp/shots
-          retention-days: 1
+      - if: always()
+        run: |
+          for f in /tmp/shots/*.png; do
+            echo "SHOT_BEGIN $(basename $f)"; base64 -w 4000 "$f"; echo SHOT_END
+          done
 
   database:
     runs-on: ubuntu-latest
