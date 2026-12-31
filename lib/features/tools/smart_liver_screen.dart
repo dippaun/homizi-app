@@ -259,10 +259,7 @@ class _RangeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      homiziText(
-                        context,
-                        'About 25–30% of $base',
-                      ),
+                      homiziText(context, 'About 25–30% of $base'),
                       style: const TextStyle(fontSize: 12.5, color: _green),
                     ),
                   ],

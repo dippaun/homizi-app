@@ -342,39 +342,39 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-          Container(
-            height: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF1EB),
-              borderRadius: BorderRadius.circular(999),
+        Container(
+          height: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF1EB),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            homiziText(context, 'Concept · illustrative'),
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFB3330F),
             ),
-            alignment: Alignment.center,
-            child: Text(
-              homiziText(context, 'Concept · illustrative'),
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFFB3330F),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text:
+                    '${homiziText(context, 'Live now. Move later. Keep more of your')} ',
               ),
-            ),
+              TextSpan(
+                text: homiziText(context, 'rent.'),
+                style: Hz.serif.copyWith(fontSize: 27, color: Hz.orange),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text:
-                      '${homiziText(context, 'Live now. Move later. Keep more of your')} ',
-                ),
-                TextSpan(
-                  text: homiziText(context, 'rent.'),
-                  style: Hz.serif.copyWith(fontSize: 27, color: Hz.orange),
-                ),
-              ],
-            ),
-            style: Hz.display.copyWith(fontSize: 27, height: 1.15),
-          ),
+          style: Hz.display.copyWith(fontSize: 27, height: 1.15),
+        ),
       ],
     );
   }

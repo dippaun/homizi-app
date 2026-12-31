@@ -132,7 +132,10 @@ class E2Hero extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    if (dot) ...[E2Dot(color: labelColor), const SizedBox(width: 8)],
+                    if (dot) ...[
+                      E2Dot(color: labelColor),
+                      const SizedBox(width: 8),
+                    ],
                     Flexible(
                       child: Text(
                         homiziText(context, label).toUpperCase(),
@@ -157,7 +160,10 @@ class E2Hero extends StatelessWidget {
             SizedBox(
               width: artWidth,
               height: artHeight,
-              child: HzArt(art!, size: artWidth > artHeight ? artWidth : artHeight),
+              child: HzArt(
+                art!,
+                size: artWidth > artHeight ? artWidth : artHeight,
+              ),
             ),
           ],
         ],

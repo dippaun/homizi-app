@@ -132,7 +132,10 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     final months = [
       for (var year = 2025; year <= 2028; year++)
         for (var month = 1; month <= 12; month++)
-          (year * 12 + month - 1, '${monthLabels[month - 1].substring(0, 3)} $year'),
+          (
+            year * 12 + month - 1,
+            '${monthLabels[month - 1].substring(0, 3)} $year',
+          ),
     ];
     return HzPage(
       plain: 'Rent',
