@@ -109,7 +109,9 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
         safetySubjectIdOk(widget.blockedUserId!);
     final sent = _sent;
     if (sent != null) {
-      return MinTouchScope(child: _SentPage(result: sent, blocked: _blocked));
+      return MinTouchScope(
+        child: _SentPage(result: sent, blocked: _blocked),
+      );
     }
     final bottom = MediaQuery.paddingOf(context).bottom;
     return MinTouchScope(
