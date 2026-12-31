@@ -11,6 +11,8 @@ abstract class PgManageGateway {
     required String label,
     required int sharing,
     required int rentPerBedInr,
+    int? floor,
+    List<String> amenities = const [],
   });
 
   Future<void> allocate(
@@ -18,7 +20,11 @@ abstract class PgManageGateway {
     required String name,
     required DateTime moveInOn,
     required int depositInr,
+    String? userId,
   });
+
+  /// New rent for one bed, per room id.
+  Future<void> updateRents(Map<String, int> rentByRoomId);
 
   Future<void> vacate(
     PgBed bed, {
@@ -70,7 +76,7 @@ class SupabasePgManageGateway implements PgManageGateway {
     final rows = await _client
         .from('pg_rooms')
         .select(
-          'id, label, sharing, rent_per_bed_inr, floor, '
+          'id, label, sharing, rent_per_bed_inr, floor, amenities, '
           'pg_beds(id, label, status, pg_tenancies(id, tenant_name, '
           'tenant_user_id, move_in_on, move_out_on, deposit_inr))',
         )
@@ -90,15 +96,25 @@ class SupabasePgManageGateway implements PgManageGateway {
       sharing: (row['sharing'] as num?)?.toInt() ?? beds.length,
       rentPerBedInr: (row['rent_per_bed_inr'] as num?)?.toInt() ?? 0,
       floor: (row['floor'] as num?)?.toInt(),
+      amenities: [
+        for (final item in (row['amenities'] as List<dynamic>? ?? const []))
+          '$item',
+      ],
       beds: beds,
     );
   }
 
   static PgBed _bed(Map<String, dynamic> row) {
     PgResident? resident;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     for (final t in (row['pg_tenancies'] as List<dynamic>? ?? const [])) {
       final tenancy = t as Map<String, dynamic>;
-      if (tenancy['move_out_on'] != null) {
+      // A move-out day still ahead means they gave notice and still live
+      // here; on or before today they have left.
+      final out = DateTime.tryParse(tenancy['move_out_on'] as String? ?? '');
+      if (tenancy['move_out_on'] != null &&
+          (out == null || !out.isAfter(today))) {
         continue;
       }
       resident = PgResident(
@@ -109,6 +125,7 @@ class SupabasePgManageGateway implements PgManageGateway {
             DateTime(2000),
         depositInr: (tenancy['deposit_inr'] as num?)?.toInt() ?? 0,
         userId: tenancy['tenant_user_id'] as String?,
+        moveOutOn: out,
       );
     }
     return PgBed(
@@ -125,6 +142,8 @@ class SupabasePgManageGateway implements PgManageGateway {
     required String label,
     required int sharing,
     required int rentPerBedInr,
+    int? floor,
+    List<String> amenities = const [],
   }) => _guard(() async {
     final room = await _client
         .from('pg_rooms')
@@ -133,6 +152,8 @@ class SupabasePgManageGateway implements PgManageGateway {
           'label': label,
           'sharing': sharing,
           'rent_per_bed_inr': rentPerBedInr,
+          'floor': ?floor,
+          'amenities': amenities,
         })
         .select('id')
         .single();
@@ -148,12 +169,14 @@ class SupabasePgManageGateway implements PgManageGateway {
     required String name,
     required DateTime moveInOn,
     required int depositInr,
+    String? userId,
   }) => _guard(() async {
     await _client.from('pg_tenancies').insert({
       'bed_id': bedId,
       'tenant_name': name,
       'move_in_on': pgDate(moveInOn),
       'deposit_inr': depositInr,
+      'tenant_user_id': ?userId,
     });
     await _client
         .from('pg_beds')
@@ -178,7 +201,23 @@ class SupabasePgManageGateway implements PgManageGateway {
           'deposit_refund_inr': refundInr,
         })
         .eq('id', resident.tenancyId);
-    await _client.from('pg_beds').update({'status': 'open'}).eq('id', bed.id);
+    // A move-out still ahead keeps the bed taken until that day.
+    if (!pgIsAfterToday(moveOutOn)) {
+      await _client
+          .from('pg_beds')
+          .update({'status': 'open'})
+          .eq('id', bed.id);
+    }
+  });
+
+  @override
+  Future<void> updateRents(Map<String, int> rentByRoomId) => _guard(() async {
+    for (final entry in rentByRoomId.entries) {
+      await _client
+          .from('pg_rooms')
+          .update({'rent_per_bed_inr': entry.value})
+          .eq('id', entry.key);
+    }
   });
 
   @override
@@ -278,12 +317,16 @@ class LocalPgManageGateway implements PgManageGateway {
     required String label,
     required int sharing,
     required int rentPerBedInr,
+    int? floor,
+    List<String> amenities = const [],
   }) async {
     final room = PgRoom(
       id: _id('room'),
       label: label,
       sharing: sharing,
       rentPerBedInr: rentPerBedInr,
+      floor: floor,
+      amenities: amenities,
       beds: [
         for (final bed in pgBedLabels(sharing))
           PgBed(id: _id('bed'), label: bed, status: 'open'),
@@ -305,6 +348,7 @@ class LocalPgManageGateway implements PgManageGateway {
           sharing: room.sharing,
           rentPerBedInr: room.rentPerBedInr,
           floor: room.floor,
+          amenities: room.amenities,
           beds: beds,
         );
       }
@@ -317,6 +361,7 @@ class LocalPgManageGateway implements PgManageGateway {
     required String name,
     required DateTime moveInOn,
     required int depositInr,
+    String? userId,
   }) async {
     _replaceBed(bedId, (bed) {
       if (bed.isOccupied) {
@@ -331,6 +376,7 @@ class LocalPgManageGateway implements PgManageGateway {
           name: name,
           moveInOn: moveInOn,
           depositInr: depositInr,
+          userId: userId,
         ),
       );
     });
@@ -342,10 +388,47 @@ class LocalPgManageGateway implements PgManageGateway {
     required DateTime moveOutOn,
     required int refundInr,
   }) async {
-    _replaceBed(
-      bed.id,
-      (old) => PgBed(id: old.id, label: old.label, status: 'open'),
-    );
+    _replaceBed(bed.id, (old) {
+      final resident = old.resident;
+      if (pgIsAfterToday(moveOutOn) && resident != null) {
+        return PgBed(
+          id: old.id,
+          label: old.label,
+          status: old.status,
+          resident: PgResident(
+            tenancyId: resident.tenancyId,
+            name: resident.name,
+            moveInOn: resident.moveInOn,
+            depositInr: resident.depositInr,
+            userId: resident.userId,
+            moveOutOn: moveOutOn,
+          ),
+        );
+      }
+      return PgBed(id: old.id, label: old.label, status: 'open');
+    });
+  }
+
+  @override
+  Future<void> updateRents(Map<String, int> rentByRoomId) async {
+    for (final rooms in _rooms.values) {
+      for (var r = 0; r < rooms.length; r++) {
+        final room = rooms[r];
+        final rent = rentByRoomId[room.id];
+        if (rent == null) {
+          continue;
+        }
+        rooms[r] = PgRoom(
+          id: room.id,
+          label: room.label,
+          sharing: room.sharing,
+          rentPerBedInr: rent,
+          floor: room.floor,
+          amenities: room.amenities,
+          beds: room.beds,
+        );
+      }
+    }
   }
 
   @override
