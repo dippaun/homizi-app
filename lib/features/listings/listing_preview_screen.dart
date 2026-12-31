@@ -87,7 +87,8 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
     ].join(', ');
     PhotoSlot? cover;
     for (final photo in draft.photos) {
-      if (photo.bytes != null && (cover == null || photo.isPrimary)) {
+      final shown = photo.bytes != null || (photo.sampleAsset ?? '').isNotEmpty;
+      if (shown && (cover == null || photo.isPrimary)) {
         cover = photo;
       }
     }
@@ -224,6 +225,12 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
               children: [
                 if (cover?.bytes != null)
                   Image.memory(cover!.bytes!, fit: BoxFit.cover)
+                else if ((cover?.sampleAsset ?? '').isNotEmpty)
+                  Image.asset(
+                    cover!.sampleAsset!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  )
                 else
                   const DecoratedBox(
                     decoration: BoxDecoration(
