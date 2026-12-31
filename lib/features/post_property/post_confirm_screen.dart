@@ -429,7 +429,9 @@ class PartnerSuccessScreen extends ConsumerWidget {
                           tileKey: const Key('post-partner-demand'),
                           art: 'who_friends',
                           title: 'See seeker demand',
-                          line: city.isEmpty ? 'Briefs near you' : 'Briefs in $city',
+                          line: city.isEmpty
+                              ? 'Briefs near you'
+                              : 'Briefs in $city',
                           onTap: () => context.go(RoutePaths.partnerHome),
                         )
                       else
