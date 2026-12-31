@@ -119,7 +119,7 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
                   plain: 'Your request',
                   italic: '',
                   subtitle:
-                      '${homiziText(context, 'Sent ${_sentWhen(request!.sentAt)}')} · ${request!.place}',
+                      '${homiziText(context, 'Sent ${_sentWhen(request!.sentAt)}')} · ${request.place}',
                   onBack: _back,
                 )
               else
@@ -839,7 +839,7 @@ class _AllStepsState extends State<_AllSteps> {
                     ),
                     if (i < 2) ...[
                       const SizedBox(width: 8),
-                      FmArt(steps[i].$4, size: 44, height: 38),
+                      FmArt(steps[i].$4, height: 38),
                     ],
                   ],
                 ),

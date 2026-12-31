@@ -15,6 +15,7 @@ import 'package:homizi/features/discovery/domain/listing_match.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
+import 'package:homizi/features/shared_home/occupancy_search_screen.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';

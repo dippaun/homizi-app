@@ -938,7 +938,7 @@ class _StartStep extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              FmArt(art, size: 44, height: 36),
+              FmArt(art, height: 36),
               Positioned(
                 left: -14,
                 top: -2,

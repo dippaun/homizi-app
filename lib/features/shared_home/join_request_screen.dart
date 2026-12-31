@@ -298,7 +298,7 @@ class _FitTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          FmArt(art, size: 44, height: 40),
+          FmArt(art, height: 40),
           const SizedBox(height: 6),
           Text(
             homiziText(context, check.label),

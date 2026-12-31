@@ -561,7 +561,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
         const SizedBox(height: 22),
         _roomStats(),
         const SizedBox(height: 26),
-        _SectionHead(title: 'The free room is for', hint: 'Tap one'),
+        const _SectionHead(title: 'The free room is for', hint: 'Tap one'),
         const SizedBox(height: 10),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -597,11 +597,11 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           ],
         ),
         const SizedBox(height: 26),
-        _SectionHead(title: 'Who lives there now', hint: 'Seekers see this'),
+        const _SectionHead(title: 'Who lives there now', hint: 'Seekers see this'),
         const SizedBox(height: 10),
         if (_living > 0)
-          _PersonRow(
-            rowKey: const Key('host-you'),
+          const _PersonRow(
+            rowKey: Key('host-you'),
             initial: 'Y',
             name: 'You',
             line: '',
