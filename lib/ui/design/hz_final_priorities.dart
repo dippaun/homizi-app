@@ -473,10 +473,7 @@ class PriDisc extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: must ? Hz.orange : Hz.line,
-                width: 1.5,
-              ),
+              border: Border.all(color: must ? Hz.orange : Hz.line, width: 1.5),
               boxShadow: must
                   ? const [
                       BoxShadow(color: Color(0xFFFFE1D4), spreadRadius: 3),
@@ -618,9 +615,7 @@ class PriGlow extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
         ),
       ),
     );

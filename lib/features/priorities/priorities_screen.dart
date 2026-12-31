@@ -91,12 +91,7 @@ class PrioritiesScreen extends ConsumerWidget {
                     child: LoadingState(message: 'Loading your priorities'),
                   ),
                   PriorityPhase.empty => SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      _backSpace,
-                      20,
-                      110,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, _backSpace, 20, 110),
                     child: HzEmptyPage(
                       key: const Key('empty-state'),
                       art: 'step_rules',
@@ -2095,9 +2090,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
                   body:
                       'Rank your ideal tenant. Every seeker gets a match score from this.',
                   roleLine: 'Preferred tenant profile',
-                  tags: [
-                    for (final c in ranked.take(3)) hostCriterionTitle(c),
-                  ],
+                  tags: [for (final c in ranked.take(3)) hostCriterionTitle(c)],
                 ),
                 if (property != null && own.isNotEmpty)
                   Padding(
