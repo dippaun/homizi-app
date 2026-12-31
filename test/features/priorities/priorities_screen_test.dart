@@ -63,20 +63,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('What matters most to you?'), findsWidgets);
-    expect(find.text('Tenant / Flatmate'), findsOneWidget);
+    expect(find.text('Tenant / Flatmate'), findsNothing);
     expect(find.byKey(const Key('priority-drag-hint')), findsOneWidget);
     expect(find.byKey(const Key('priority-row-budget')), findsNothing);
     expect(find.text('P1'), findsNothing);
     expect(find.byKey(const Key('priority-add-more')), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
 
+    // The canvas page: must-have amenities under the ranking, and none of
+    // the old explainer cards.
     await tester.scrollUntilVisible(
-      find.byKey(const Key('how-it-works')),
+      find.byKey(const Key('priority-amenities')),
       400,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('How It Works'), findsOneWidget);
-    expect(find.byKey(const Key('priority-type-explainer')), findsOneWidget);
+    expect(find.text('Must-have amenities'), findsOneWidget);
+    expect(find.byKey(const Key('priority-amenity-wifi')), findsOneWidget);
+    expect(find.text('How It Works'), findsNothing);
+    expect(find.byKey(const Key('priority-type-explainer')), findsNothing);
+    // No homes have a flat_fit score here, so no preview is shown.
+    expect(find.byKey(const Key('priority-preview')), findsNothing);
 
     await tester.ensureVisible(find.byKey(const Key('priority-save')));
     await tester.tap(find.byKey(const Key('priority-save')));
