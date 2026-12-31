@@ -14,6 +14,7 @@ const Set<String> choicePhotoFiles = {
   'am_gym',
   'am_lift',
   'am_maid',
+  'am_pool',
   'am_power',
   'am_ro',
   'am_security',

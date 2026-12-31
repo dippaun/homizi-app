@@ -208,7 +208,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
     ];
     final average = rents.isEmpty
         ? null
-        : rents.reduce((a, b) => a + b) ~/ rents.length;
+        : (rents.reduce((a, b) => a + b) / rents.length / 1000).round() * 1000;
     return Scaffold(
       key: const Key('filters-screen'),
       backgroundColor: Colors.white,

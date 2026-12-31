@@ -269,7 +269,7 @@ class _MutualRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Canvas: "94% HOMIZI Fit · Wadgaon Sheri", the area, else the city.
-    final locality = seeker.localityLabel.trim();
+    final locality = seeker.localityLabel.split(',').first.trim();
     final city = locality.isNotEmpty ? locality : seeker.traits.city.trim();
     // flatmate_fit, the one score per pair shown everywhere.
     final fit = watchFlatmateFit(ref, seeker.id);

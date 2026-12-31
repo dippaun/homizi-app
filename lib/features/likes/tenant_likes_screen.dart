@@ -354,7 +354,6 @@ class _Item {
     required this.onTap,
     this.fresh = false,
     this.unread = false,
-    this.trailing,
     this.story = '',
   });
 
@@ -365,7 +364,6 @@ class _Item {
   final VoidCallback onTap;
   final bool fresh;
   final bool unread;
-  final Widget? trailing;
 
   /// The short name under the story ring.
   final String story;
@@ -605,7 +603,6 @@ class _Section extends StatelessWidget {
             subtitle: item.subtitle,
             fresh: item.fresh,
             unread: item.unread,
-            trailing: item.trailing,
             onTap: item.onTap,
           ),
       ],

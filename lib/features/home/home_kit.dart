@@ -266,13 +266,6 @@ String kitGreeting(DateTime now) => now.hour < 12
     ? 'Good afternoon'
     : 'Good evening';
 
-/// First word of [name], or the whole name when it has one word.
-String firstNameOf(String name) {
-  final trimmed = name.trim();
-  final space = trimmed.indexOf(' ');
-  return space < 0 ? trimmed : trimmed.substring(0, space);
-}
-
 /// The Home greeting (photo, hello, name, bell), for other Home pages.
 class KitGreeting extends StatelessWidget {
   const KitGreeting({super.key, this.onNotifications});
@@ -308,8 +301,8 @@ class _Greeting extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${homiziText(context, kitGreeting(DateTime.now()))}, '
-                '${firstNameOf(name)}',
+                // Canvas Home: the hello alone; the photo says who it is.
+                homiziText(context, kitGreeting(DateTime.now())),
                 key: const Key('home-kit-name'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
