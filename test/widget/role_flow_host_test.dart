@@ -192,7 +192,7 @@ void main() {
       container.read(routerProvider).go(RoutePaths.hostHome);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byKey(const Key('owner-dashboard')), findsOneWidget);
+      expect(find.byKey(const Key('owner-listings-screen')), findsOneWidget);
       expect(find.byKey(const Key('host-home-screen')), findsNothing);
       expect(find.text('Your homes'), findsNothing);
       expect(find.textContaining('NoBroker'), findsNothing);

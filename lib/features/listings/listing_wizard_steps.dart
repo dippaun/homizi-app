@@ -143,13 +143,20 @@ class IntentStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(
-            context,
-            'Choose what you want to list. Rank comes later, from the tenant\'s priorities.',
+        // The canvas wizard (no title box here) has no line under the
+        // question.
+        if (showTitle)
+          Text(
+            homiziText(
+              context,
+              'Choose what you want to list. Rank comes later, from the tenant\'s priorities.',
+            ),
+            style: const TextStyle(
+              color: Hz.muted,
+              fontSize: 13.5,
+              height: 1.4,
+            ),
           ),
-          style: const TextStyle(color: Hz.muted, fontSize: 13.5, height: 1.4),
-        ),
         if (showTitle) ...[
           const SizedBox(height: 16),
           ListingTitleField(controller: title, onChanged: onTitleChanged),
@@ -161,10 +168,17 @@ class IntentStep extends StatelessWidget {
           hostPair
               ? _HostIntentPair(draft: draft, onIntent: onIntent)
               : _IntentPictureGrid(
+                  // WizardType order: the whole home first.
                   options: [
-                    for (final option in listingIntentOptions)
-                      if (!(hideSharedSpace && option.$1 == 'shared_space'))
-                        option.$1,
+                    for (final intent in const [
+                      'whole_flat',
+                      'room',
+                      'pg',
+                      'shared_space',
+                    ])
+                      if (listingIntentOptions.any((o) => o.$1 == intent) &&
+                          !(hideSharedSpace && intent == 'shared_space'))
+                        intent,
                   ],
                   selected: draft.listingIntent,
                   onIntent: onIntent,
@@ -193,8 +207,8 @@ class _HostIntentPair extends StatelessWidget {
 
 /// Canvas art, short name and line for each listing type.
 (String, String, String) _intentPicture(String intent) => switch (intent) {
-  'room' => ('home_room', 'Room', 'Single or double sharing'),
-  'whole_flat' => ('home_flat', 'Flat', 'Whole home, 1BHK, 2BHK, etc.'),
+  'room' => ('home_room', 'Room', 'In your home'),
+  'whole_flat' => ('home_flat', 'Flat', 'Whole home'),
   'pg' => ('home_pg', 'PG', 'Beds and meals'),
   'shared_space' => ('home_flatmate', 'Shared space', 'Find a flatmate'),
   _ => ('home_flat', intent, ''),
@@ -234,6 +248,53 @@ class _IntentPictureGrid extends StatelessWidget {
   }
 }
 
+/// "Size": 1 RK to 4 BHK as pictures, the chosen one underlined.
+class ListingSizePicker extends StatelessWidget {
+  const ListingSizePicker({
+    required this.draft,
+    required this.onConfiguration,
+    super.key,
+  });
+
+  final ListingDraft draft;
+  final ValueChanged<String> onConfiguration;
+
+  @override
+  Widget build(BuildContext context) {
+    return wizardAnchor(
+      context,
+      'configuration',
+      Column(
+        key: const Key('listing-configuration'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HzFormLabel('Size'),
+          HzPickGrid(
+            children: [
+              for (final (value, label) in configurationOptions)
+                HzPickTile(
+                  key: Key('listing-configuration-$value'),
+                  art: switch (value) {
+                    '1rk' => 'bhk_1rk',
+                    '1bhk' => 'bhk_1',
+                    '2bhk' => 'bhk_2',
+                    '3bhk' => 'bhk_3',
+                    _ => 'bhk_4',
+                  },
+                  artSize: 52,
+                  label: label,
+                  underline: true,
+                  selected: draft.configuration == value,
+                  onTap: () => onConfiguration(value),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class LocationStep extends StatelessWidget {
   const LocationStep({
     required this.draft,
@@ -249,6 +310,7 @@ class LocationStep extends StatelessWidget {
     required this.onConfiguration,
     this.hidePlace = false,
     this.hideArea = false,
+    this.hideConfiguration = false,
     this.onShare,
     this.onFlat,
     this.onPlace,
@@ -269,6 +331,9 @@ class LocationStep extends StatelessWidget {
   final ValueChanged<String> onConfiguration;
   final bool hidePlace;
   final bool hideArea;
+
+  /// The size is asked elsewhere (the owner wizard's first page).
+  final bool hideConfiguration;
   final ValueChanged<String>? onShare;
   final ValueChanged<String>? onFlat;
 
@@ -422,40 +487,11 @@ class LocationStep extends StatelessWidget {
             ),
           ),
         ],
-        // A PG is priced per bed, so BHK is not asked.
-        if (!isPgDraft(draft)) ...[
+        // A PG is priced per bed, so BHK is not asked. The owner wizard asks
+        // the size with the property type instead.
+        if (!isPgDraft(draft) && !hideConfiguration) ...[
           const SizedBox(height: 12),
-          wizardAnchor(
-            context,
-            'configuration',
-            Column(
-              key: const Key('listing-configuration'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const HzFormLabel('Size'),
-                HzPickGrid(
-                  children: [
-                    for (final (value, label) in configurationOptions)
-                      HzPickTile(
-                        key: Key('listing-configuration-$value'),
-                        art: switch (value) {
-                          '1rk' => 'bhk_1rk',
-                          '1bhk' => 'bhk_1',
-                          '2bhk' => 'bhk_2',
-                          '3bhk' => 'bhk_3',
-                          _ => 'bhk_4',
-                        },
-                        artSize: 52,
-                        label: label,
-                        underline: true,
-                        selected: draft.configuration == value,
-                        onTap: () => onConfiguration(value),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          ListingSizePicker(draft: draft, onConfiguration: onConfiguration),
         ],
         if (draft.listingIntent == 'shared_space') ...[
           const SizedBox(height: 16),

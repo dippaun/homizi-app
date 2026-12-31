@@ -196,7 +196,8 @@ void main() {
     await tester.tap(find.byKey(const Key('listing-publish')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('listing-posted')), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    // The canvas "Your home is live" page: one way on, no back arrow.
+    expect(find.byKey(const Key('home-live-done')), findsOneWidget);
   });
 
   testWidgets('capture host and listing screens', (tester) async {
