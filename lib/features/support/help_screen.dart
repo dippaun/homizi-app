@@ -180,8 +180,7 @@ class _GuidesState extends State<_Guides> {
             child: Column(
               children: [
                 for (var i = 0; i < entries.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 1, color: Color(0xFFF0EBE6)),
+                  if (i > 0) const Divider(height: 1, color: Color(0xFFF0EBE6)),
                   _Faq(
                     question: entries[i].question,
                     answer: entries[i].answer,

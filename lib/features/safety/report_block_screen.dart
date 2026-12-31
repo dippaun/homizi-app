@@ -141,55 +141,55 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
                       ),
                     const SizedBox(height: 8),
                     if (canBlock)
-                    Container(
-                      decoration: Hz.card(),
-                      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-                      child: Row(
-                        children: [
-                          const HzArt('db_loud'),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  homiziText(
-                                    context,
-                                    'Also block this account',
+                      Container(
+                        decoration: Hz.card(),
+                        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                        child: Row(
+                          children: [
+                            const HzArt('db_loud'),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Also block this account',
+                                    ),
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: Hz.ink,
+                                    ),
                                   ),
-                                  style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: Hz.ink,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Stops interest, messages and contact both ways',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.35,
+                                      color: Hz.muted,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  homiziText(
-                                    context,
-                                    'Stops interest, messages and contact both ways',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    height: 1.35,
-                                    color: Hz.muted,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          HzSwitch(
-                            key: const Key('report-block'),
-                            value: _block,
-                            onChanged: _busy
-                                ? null
-                                : (value) => setState(() => _block = value),
-                          ),
-                        ],
+                            const SizedBox(width: 10),
+                            HzSwitch(
+                              key: const Key('report-block'),
+                              value: _block,
+                              onChanged: _busy
+                                  ? null
+                                  : (value) => setState(() => _block = value),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                     if (_confirmation != null) ...[
                       const SizedBox(height: 16),
                       LiveNotice(
