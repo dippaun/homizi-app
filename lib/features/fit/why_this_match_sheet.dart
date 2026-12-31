@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/fit/factor_row.dart';
 import 'package:homizi/features/fit/fit_result.dart';
-import 'package:homizi/features/fit/match_badge.dart';
+import 'package:homizi/ui/design/hz_batch6.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 Future<void> showWhyThisMatch(BuildContext context, FitResult fit) {
@@ -16,7 +17,7 @@ Future<void> showWhyThisMatch(BuildContext context, FitResult fit) {
   );
 }
 
-/// [MatchBadge], then every factor sorted by weight.
+/// The fit circle and title, then every factor sorted by weight.
 ///
 /// A flatmate sheet shows your side only. Their wishes stay on the server.
 class WhyThisMatchSheet extends StatelessWidget {
@@ -41,20 +42,42 @@ class WhyThisMatchSheet extends StatelessWidget {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
         children: [
+          // Canvas SheetMatch: the fit circle, "Why this fits you" and
+          // where the score comes from.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              homiziText(context, 'Why this match'),
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontFamily: 'PlusJakartaSans',
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              key: const Key('why-this-match-head'),
+              children: [
+                HomiziWaterScore(percent: fit.score, size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'Why this fits you'),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFamily: 'PlusJakartaSans',
+                          color: HomiziColors.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (!fit.host && !fit.flatmate)
+                        Text(
+                          homiziText(
+                            context,
+                            'Based on the answers you gave at sign-up',
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: HomiziColors.inkSoft,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: MatchBadge(fit: fit),
           ),
           if (fit.mustMissLine case final line?)
             Padding(
@@ -110,6 +133,14 @@ class WhyThisMatchSheet extends StatelessWidget {
               ),
             ),
           for (final factor in factors) FactorRow(factor: factor),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: HzSecondaryButton(
+              buttonKey: const Key('why-this-match-done'),
+              label: 'Got it',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
         ],
       ),
     );
