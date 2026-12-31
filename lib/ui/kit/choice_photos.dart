@@ -64,6 +64,7 @@ const List<String> choicePhotoSlugs = [
   'am_lift', 'am_wifi', 'am_ac', 'am_washing', 'am_fridge', 'am_gym',
   'am_power', 'am_security', 'am_gas', 'am_balcony', 'am_tv', 'am_fan',
   'am_geyser', 'am_ro', 'am_biometric', 'am_warden', 'am_cook', 'am_maid',
+  'am_pool',
   // Hobbies
   'hob_music', 'hob_fitness', 'hob_reading', 'hob_gaming', 'hob_cooking',
   'hob_travel', 'hob_movies', 'hob_sports', 'hob_art', 'hob_yoga',

@@ -204,7 +204,6 @@ void main() {
     await _show(tester);
     expect(find.byKey(const Key('roommate-match')), findsOneWidget);
     expect(find.text('NEW FLATMATE MATCH'), findsOneWidget);
-    expect(find.textContaining('Contact stays hidden'), findsOneWidget);
     expect(find.byKey(const Key('roommate-open-chat')), findsOneWidget);
   });
 

@@ -650,8 +650,8 @@ class _DeckTitle extends StatelessWidget {
                 Flexible(
                   child: Text(
                     count == 1
-                        ? homiziText(context, '1 person to meet')
-                        : '$count ${homiziText(context, 'people to meet')}',
+                        ? homiziText(context, '1 person fits you')
+                        : '$count ${homiziText(context, 'people fit you')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12.5, color: Hz.muted),

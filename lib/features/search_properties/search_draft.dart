@@ -139,6 +139,20 @@ const searchAmenities = <String>[
   'Others',
 ];
 
+/// Must-haves only the Filters page offers (canvas Filters). They are kept
+/// with the saved search and sent with the brief like the others.
+const searchFilterOnlyAmenities = <String>[
+  'Fan',
+  'TV',
+  'Geyser',
+  'RO water',
+  'Piped gas',
+  'Balcony',
+  'Bike parking',
+  'Biometric',
+  'Swimming pool',
+];
+
 const searchRules = <String>[
   'Pets allowed',
   'Non-vegetarian food allowed',
@@ -361,7 +375,10 @@ class PropertySearch {
         cleaning: _enum(CleaningChoice.values, decoded['cleaning']),
         furnishing: _enum(FurnishingChoice.values, decoded['furnishing']),
         bathroom: _enum(BathroomChoice.values, decoded['bathroom']),
-        amenities: _set(decoded['amenities'], searchAmenities),
+        amenities: _set(decoded['amenities'], const [
+          ...searchAmenities,
+          ...searchFilterOnlyAmenities,
+        ]),
         rules: _set(decoded['rules'], searchRules),
         suitableFor: _enum(SuitableFor.values, decoded['suitable']),
         serverId: decoded['server_id'] is String

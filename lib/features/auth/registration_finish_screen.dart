@@ -8,13 +8,18 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/browse/browse_place.dart';
+import 'package:homizi/features/discovery/domain/listing.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_resume.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/profile_create/profile_role_select.dart';
+import 'package:homizi/features/ranking/deck_rank.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/seekers/host_seeker_demand_provider.dart';
@@ -428,6 +433,11 @@ class _RegistrationFinishScreenState
       if (areas.isEmpty && _place.isNotEmpty) _place,
     ];
     final budget = _budgetLine(draft.budgetMin, draft.budgetMax);
+    // Canvas SignupDone: the live homes in the city that fit the budget and
+    // areas just saved, in the server's deck order. None: the plain page.
+    final homes = kind == _DoneKind.tenant
+        ? _tenantHomes(draft.budgetMax, areas)
+        : const <Listing>[];
     // Real counts from the server (host_seeker_demand); none in demo mode or
     // before the function exists, then the plain line shows.
     final demand =
@@ -483,6 +493,16 @@ class _RegistrationFinishScreenState
         ' are looking in $place.',
         'List a home in $place whenever you are ready.',
       ),
+      _DoneKind.tenant when homes.isNotEmpty => (
+        'Profile complete',
+        homes.length == 1 ? '1 home' : '${homes.length} homes',
+        name.isEmpty
+            ? (homes.length == 1 ? ' matches you.' : ' match you.')
+            : (homes.length == 1
+                  ? ' matches you, $name.'
+                  : ' match you, $name.'),
+        'Picked for your budget, area and the way you live.',
+      ),
       _DoneKind.tenant => (
         'Profile complete',
         'Homes',
@@ -510,8 +530,38 @@ class _RegistrationFinishScreenState
           ],
         ),
         const SizedBox(height: 22),
-        // The flatmate canvas opens straight on the headline.
-        if (kind == _DoneKind.flatmate)
+        if (kind == _DoneKind.tenant)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              key: const Key('registration-success'),
+              padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F6EE),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: Color(0xFF1E9E55),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    homiziText(context, "You're signed up. Profile saved."),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF15673A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (kind == _DoneKind.flatmate)
           const SizedBox.shrink(key: Key('registration-success'))
         else ...[
           Text(
@@ -544,18 +594,29 @@ class _RegistrationFinishScreenState
           homiziText(context, body),
           style: const TextStyle(fontSize: 14.5, height: 1.45, color: Hz.muted),
         ),
-        if (chips.isNotEmpty && kind != _DoneKind.flatmate)
+        if ((chips.isNotEmpty && kind != _DoneKind.flatmate) ||
+            (kind == _DoneKind.tenant && draft.budgetMax != null))
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [for (final chip in chips) _AreaChip(text: chip)],
+              children: [
+                if (kind == _DoneKind.tenant && draft.budgetMax != null)
+                  _AreaChip(
+                    text:
+                        '${homiziText(context, 'Up to')} '
+                        '${formatInrCompact(draft.budgetMax!)}',
+                  ),
+                for (final chip in chips) _AreaChip(text: chip),
+              ],
             ),
           ),
         const SizedBox(height: 20),
         if (kind == _DoneKind.flatmate)
           _HomiHouseCard(onStart: () => _home(target: HomiHouseRoutes.create))
+        else if (homes.isNotEmpty)
+          _TenantMatchCards(homes: homes)
         else
           _DoneCard(
             art: switch (kind) {
@@ -601,6 +662,24 @@ class _RegistrationFinishScreenState
         else
           ..._doneButtons(kind),
       ],
+    );
+  }
+
+  List<Listing> _tenantHomes(int? budgetMax, List<String> areas) {
+    final all = [
+      for (final home in ref.watch(locatedListingsProvider))
+        if (budgetMax == null || home.rentInr <= budgetMax) home,
+    ];
+    final wanted = {for (final area in areas) area.toLowerCase()};
+    final inAreas = [
+      for (final home in all)
+        if (wanted.contains(home.locality.trim().toLowerCase())) home,
+    ];
+    final picked = inAreas.isEmpty ? all : inAreas;
+    return applyDeckOrder(
+      picked,
+      (home) => home.id,
+      watchListingOrder(ref, [for (final home in picked) home.id]),
     );
   }
 
@@ -667,21 +746,9 @@ extension on _RegistrationFinishScreenState {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          homiziText(context, 'Do you want a match % on every card?'),
-          style: Hz.display.copyWith(fontSize: 18),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          homiziText(
-            context,
-            'Rank what matters most to you. Every home and flatmate then shows how well they fit, in percent.',
-          ),
-          style: const TextStyle(color: Hz.muted, height: 1.4),
-        ),
-        const SizedBox(height: 14),
-        HzSignupButton(
+        _TwoLineCta(
           buttonKey: const Key('registration-priorities-yes'),
+          kicker: 'Want matches like these?',
           label: 'Set my priorities first',
           onPressed: () => _home(target: RoutePaths.priorities),
         ),
@@ -727,6 +794,168 @@ extension on _RegistrationFinishScreenState {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Canvas SignupDone cards: the best match large, with its fit circle,
+/// then the next two side by side. Prices, sizes and fit are live.
+class _TenantMatchCards extends ConsumerWidget {
+  const _TenantMatchCards({required this.homes});
+
+  final List<Listing> homes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final best = homes.first;
+    final rest = homes.skip(1).take(2).toList();
+    return Column(
+      key: const Key('registration-tenant-matches'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MatchCard(home: best, big: true, badge: 'Best match'),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < rest.length; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(child: _MatchCard(home: rest[i])),
+              ],
+              if (rest.length == 1) const Expanded(child: SizedBox()),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MatchCard extends ConsumerWidget {
+  const _MatchCard({required this.home, this.big = false, this.badge});
+
+  final Listing home;
+  final bool big;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fit = watchListingFit(ref, home.id);
+    final score = fit != null && fit.hasScore ? fit.score : null;
+    final size = home.bedroomsGiven && home.bedrooms > 0
+        ? '${home.bedrooms} BHK'
+        : '';
+    final line = [
+      size,
+      home.locality.trim(),
+    ].where((part) => part.isNotEmpty).join(' · ');
+    final art = 'bhk_${home.bedrooms.clamp(1, 3)}';
+    return GestureDetector(
+      onTap: () => context.push(RoutePaths.listing(home.id)),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: Hz.card(),
+        child: big
+            ? Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (badge != null) _Badge(text: badge!),
+                        if (score != null) ...[
+                          const SizedBox(height: 10),
+                          HomiziWaterScore(percent: score, size: 44),
+                        ],
+                        const SizedBox(height: 10),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: formatInr(home.rentInr),
+                                style: Hz.display.copyWith(fontSize: 22),
+                              ),
+                              TextSpan(
+                                text: ' ${homiziText(context, '/month')}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Hz.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (line.isNotEmpty)
+                          Text(
+                            line,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Hz.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  HzArt(art, size: 120),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (score != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '$score%',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1E9E55),
+                        ),
+                      ),
+                    ),
+                  Center(child: HzArt(art, size: 70)),
+                  const SizedBox(height: 8),
+                  Text(
+                    formatInr(home.rentInr),
+                    style: Hz.display.copyWith(fontSize: 17),
+                  ),
+                  if (line.isNotEmpty)
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Hz.muted),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Hz.wash,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        homiziText(context, text),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Hz.accent,
+        ),
+      ),
     );
   }
 }

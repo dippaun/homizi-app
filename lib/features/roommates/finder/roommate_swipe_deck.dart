@@ -286,6 +286,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
         ],
         cta: 'Finish my profile',
         onCta: () => context.push(RoutePaths.profile),
+        footnote: 'New flatmates join every day',
       );
     }
     return _emptyPage(
@@ -304,6 +305,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
     required String cta,
     required VoidCallback onCta,
     List<(String, String, String)> steps = const [],
+    String? footnote,
     Key? key,
   }) {
     return SingleChildScrollView(
@@ -318,6 +320,7 @@ class _RoommateSwipeDeckState extends ConsumerState<RoommateSwipeDeck>
         steps: steps,
         cta: cta,
         onCta: onCta,
+        footnote: footnote,
       ),
     );
   }
