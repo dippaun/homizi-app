@@ -117,7 +117,9 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final sent = _sent;
     if (sent != null) {
-      return MinTouchScope(child: _SentPage(result: sent, blocked: _blocked));
+      return MinTouchScope(
+        child: _SentPage(result: sent, blocked: _blocked),
+      );
     }
     return MinTouchScope(
       child: Scaffold(
@@ -439,7 +441,9 @@ class _SentPageState extends State<_SentPage> {
                                   Expanded(
                                     child: Text(
                                       homiziText(context, 'What happens next'),
-                                      style: Hz.display.copyWith(fontSize: 14.5),
+                                      style: Hz.display.copyWith(
+                                        fontSize: 14.5,
+                                      ),
                                     ),
                                   ),
                                   Icon(
