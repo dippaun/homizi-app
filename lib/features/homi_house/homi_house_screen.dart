@@ -300,9 +300,8 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
       child = FmCta(
         buttonKey: const Key('homi-ask'),
         label: 'Ask for an open bed',
-        onPressed: () => unawaited(
-          context.push('/roommate/person/${house.ownerUserId}'),
-        ),
+        onPressed: () =>
+            unawaited(context.push('/roommate/person/${house.ownerUserId}')),
       );
     } else {
       return null;
@@ -511,7 +510,9 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
         ),
         if (member) ...[
           const SizedBox(height: 16),
-          _SplitCard(onTap: () => unawaited(context.push(RoutePaths.rentSplit))),
+          _SplitCard(
+            onTap: () => unawaited(context.push(RoutePaths.rentSplit)),
+          ),
           const SizedBox(height: 18),
           Center(
             child: TextButton(
