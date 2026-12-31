@@ -18,6 +18,7 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/post_property/pg_listing.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_desk.dart';
+import 'package:homizi/ui/design/hz_final_pg.dart';
 import 'package:homizi/ui/design/hz_final_pgadd.dart';
 import 'package:homizi/ui/design/hz_listing_data.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -557,9 +558,9 @@ class _PgAddScreenState extends ConsumerState<PgAddScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
               child: Opacity(
                 opacity: _busy ? 0.6 : 1,
-                child: HzCta(
+                child: PgCtaButton(
                   buttonKey: const Key('pg-add-submit'),
-                  label: _busy ? 'Saving…' : 'Add PG',
+                  label: _busy ? 'Saving…' : 'Create',
                   onPressed: () => unawaited(_submit()),
                 ),
               ),

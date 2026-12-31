@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_social.dart';
 
 class LegalSection {
   const LegalSection({required this.heading, required this.body});
@@ -73,7 +70,7 @@ class LegalDocumentPage extends StatelessWidget {
                           style: Hz.display.copyWith(fontSize: 21),
                         ),
                         const Text(
-                          'Policy version 2026-10-11-draft',
+                          'Updated 11 Oct 2026',
                           style: TextStyle(fontSize: 12.5, color: Hz.muted),
                         ),
                       ],
@@ -93,48 +90,8 @@ class LegalDocumentPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      key: const Key('legal-draft-banner'),
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      decoration: BoxDecoration(
-                        color: Hz.wash,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            draftBanner,
-                            style: TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: Hz.accent,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'This page describes the current build. It is not legal advice and it is not approved.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.4,
-                              color: Hz.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            intro,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.5,
-                              color: Hz.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     for (var i = 0; i < sections.length; i++) ...[
-                      const SizedBox(height: 12),
+                      if (i > 0) const SizedBox(height: 12),
                       Container(
                         decoration: Hz.card(),
                         padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
@@ -172,19 +129,32 @@ class LegalDocumentPage extends StatelessWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
-                    const Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    const SizedBox(height: 14),
+                    // The canvas closes with a small grey note where the
+                    // final legal text goes; this build's draft notice and
+                    // summary sit there.
+                    Column(
+                      key: const Key('legal-draft-banner'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Link(label: 'Privacy', path: RoutePaths.privacy),
-                        _Link(label: 'Terms', path: RoutePaths.terms),
-                        _Link(label: 'Support', path: RoutePaths.support),
-                        _Link(
-                          label: 'Delete account',
-                          path: RoutePaths.deleteAccount,
+                        const Text(
+                          draftBanner,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Hz.muted,
+                          ),
                         ),
-                        _Link(label: 'Open HOMIZI', path: RoutePaths.home),
+                        const SizedBox(height: 4),
+                        Text(
+                          'This page describes the current build. It is not '
+                          'legal advice and it is not approved. $intro',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: Hz.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -195,17 +165,5 @@ class LegalDocumentPage extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _Link extends StatelessWidget {
-  const _Link({required this.label, required this.path});
-
-  final String label;
-  final String path;
-
-  @override
-  Widget build(BuildContext context) {
-    return HzChip(label: label, selected: false, onTap: () => context.go(path));
   }
 }

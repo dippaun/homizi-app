@@ -64,9 +64,10 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/payments/payments_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/personalize/personalize_screen.dart';
-import 'package:homizi/features/pg_manage/pg_manage_screen.dart';
+import 'package:homizi/features/pg_manage/pg_pages.dart';
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_add_screen.dart';
+import 'package:homizi/features/post_property/pg_enquiries.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_seekers.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
@@ -793,9 +794,89 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           guardPrivateRoute(
             state,
-            PgManageScreen(
+            PgRentPage(
               propertyId: state.uri.queryParameters['id'] ?? '',
-              title: state.uri.queryParameters['title'] ?? 'Rooms and beds',
+              title: state.uri.queryParameters['title'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgRent,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgRentPage(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgRoom,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgAddRoomPage(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgAllocate,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgAllocatePage(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? '',
+              bedId: state.uri.queryParameters['bed'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgVacate,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgVacatePage(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? '',
+              bedId: state.uri.queryParameters['bed'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgUpdateRent,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgUpdateRentPage(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.pgIssues,
+        pageBuilder: (context, state) => homiziTransitionPage(
+          state,
+          guardPrivateRoute(
+            state,
+            PgIssuesPage(
+              propertyId: state.uri.queryParameters['id'] ?? '',
+              title: state.uri.queryParameters['title'] ?? '',
             ),
           ),
         ),
@@ -804,10 +885,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.pgEnquiries,
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          guardPrivateRoute(
-            state,
-            const HostLeadsScreen(title: 'Enquiries', tabRoot: true),
-          ),
+          guardPrivateRoute(state, const PgEnquiriesScreen()),
         ),
       ),
       GoRoute(
