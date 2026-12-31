@@ -411,6 +411,34 @@ class _BrokerRegistrationScreenState
                         ),
                     ],
                   ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00FFFFFF), Colors.white],
+                  stops: [0, 0.3],
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final error in _errors)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        homiziText(context, error),
+                        key: Key('broker-error-$error'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Hz.danger,
+                        ),
                       ),
                     ),
                   if (_errors.isNotEmpty) const SizedBox(height: 8),
