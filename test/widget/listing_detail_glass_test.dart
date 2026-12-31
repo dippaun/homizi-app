@@ -30,7 +30,8 @@ void main() {
     expect(tester.takeException(), isNull);
     // Canvas: a plain white page, no warm mesh.
     expect(find.byType(WarmMeshBackground), findsNothing);
-    expect(find.byKey(const Key('listing-thumb-strip')), findsOneWidget);
+    // Canvas: no thumbnail strip under the photo; the story bar counts.
+    expect(find.byKey(const Key('listing-thumb-strip')), findsNothing);
     expect(find.byKey(const Key('listing-glass-sheet')), findsOneWidget);
     // The title sits on the page, not in a card.
     expect(
