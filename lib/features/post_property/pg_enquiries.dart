@@ -169,7 +169,14 @@ class _PgEnquiriesScreenState extends ConsumerState<PgEnquiriesScreen> {
         if (row.lead.status != 'new') row,
     ];
     final shown = _tab == 0 ? fresh : replied;
-    final back = context.canPop() ? () => context.pop() : null;
+    void back() {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(RoutePaths.home);
+      }
+    }
+
     if (!_loading && _error == null && open.isEmpty) {
       return PgPage(
         pageKey: const Key('pg-enquiries-screen'),
