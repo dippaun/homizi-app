@@ -183,6 +183,8 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     final labels = host
         ? ['All', 'Unread · ${counts[1]}', 'Read · ${counts[2]}']
         : ['All', 'Homes · ${counts[1]}', 'Flatmates · ${counts[2]}'];
+    // The empty canvas shows only the title: no search and no filters.
+    final bare = _rows.isEmpty && _search.text.isEmpty && !_searchOpen;
     return MinTouchScope(
       child: Scaffold(
         key: const Key('chat-inbox-screen'),
@@ -198,7 +200,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                     key: const ValueKey('chat-ready'),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (!widget.embedded) _header(context),
+                      if (!widget.embedded) _header(context, bare: bare),
                       if (_searchOpen || _search.text.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -211,6 +213,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                             message: homiziText(context, _error!),
                           ),
                         ),
+                      if (!bare)
                       SizedBox(
                         height: 58,
                         child: ListView(
@@ -259,7 +262,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     );
   }
 
-  Widget _header(BuildContext context) {
+  Widget _header(BuildContext context, {required bool bare}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Row(
@@ -267,9 +270,10 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
           Expanded(
             child: Text(
               homiziText(context, 'Chats'),
-              style: Hz.display.copyWith(fontSize: 28),
+              style: Hz.display.copyWith(fontSize: bare ? 21 : 28),
             ),
           ),
+          if (!bare)
           HzIconButton(
             buttonKey: const Key('chat-inbox-search-toggle'),
             icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
