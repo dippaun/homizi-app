@@ -245,7 +245,6 @@ class HzReqPill extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? Hz.accent : Colors.white,
             borderRadius: BorderRadius.circular(99),
@@ -263,13 +262,19 @@ class HzReqPill extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Text(
-            homiziText(context, label),
-            style: TextStyle(
-              color: selected ? Colors.white : Hz.ink,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-            ),
+          // A row, not an aligned box, so the pill is as wide as its label.
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                homiziText(context, label),
+                style: TextStyle(
+                  color: selected ? Colors.white : Hz.ink,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -436,31 +441,38 @@ class HzBriefPart {
   final bool strong;
 }
 
-/// `.lb`: the live brief card. The sentence holds only real answers; the
-/// bar shows how much of the brief is filled in.
+
+/// `.lb`: the live brief card. The sentence holds only real answers. The
+/// count and bar are the owners and brokers that match ([matching] of the
+/// city's, as [percent]); both hide while the server has no count.
 class HzReqLiveBrief extends StatelessWidget {
   const HzReqLiveBrief({
     required this.parts,
-    required this.strength,
+    this.matching,
+    this.percent,
     super.key,
   });
 
   final List<HzBriefPart> parts;
 
-  /// 0 to 100, from the answers given so far.
-  final int strength;
+  /// Owners and brokers whose homes or areas fit, from the server.
+  final int? matching;
+
+  /// [matching] as a share of the city's owners and brokers, 0 to 100.
+  final int? percent;
 
   @override
   Widget build(BuildContext context) {
-    final share = (strength / 100).clamp(0.0, 1.0);
+    final count = matching;
+    final share = ((percent ?? 0) / 100).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: const Color(0xFFF6DDD1)),
         gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment(-0.6, -1),
+          end: Alignment(0.6, 1),
           colors: [Color(0xFFFFF6F1), Colors.white],
           stops: [0, 0.8],
         ),
@@ -477,8 +489,8 @@ class HzReqLiveBrief extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              right: -66,
-              bottom: -74,
+              right: -50,
+              bottom: -60,
               child: Container(
                 width: 200,
                 height: 160,
@@ -486,17 +498,12 @@ class HzReqLiveBrief extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      Hz.orange.withValues(alpha: 0.18),
+                      Hz.orange.withValues(alpha: 0.16),
                       Hz.orange.withValues(alpha: 0),
                     ],
                   ),
                 ),
               ),
-            ),
-            const Positioned(
-              right: -26,
-              top: -8,
-              child: HzArt('hero_glass_city', size: 124),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -554,54 +561,81 @@ class HzReqLiveBrief extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        homiziText(context, 'How complete your brief is'),
-                        style: const TextStyle(
-                          color: Hz.muted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                if (count != null) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    key: const Key('requirement-reach'),
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '$count ',
+                                style: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  color: Hz.accent,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              TextSpan(
+                                text: homiziText(
+                                  context,
+                                  'owners and brokers match',
+                                ),
+                              ),
+                            ],
+                          ),
+                          style: const TextStyle(
+                            color: Hz.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      '$strength%',
-                      key: const Key('requirement-strength'),
-                      style: const TextStyle(
-                        color: Hz.muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  key: const Key('requirement-progress'),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Stack(
-                    children: [
-                      Container(height: 6, color: const Color(0xFFF3E6DE)),
-                      AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeOutCubic,
-                        widthFactor: share,
-                        child: Container(
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            borderRadius: BorderRadius.all(Radius.circular(6)),
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFF75620), Color(0xFFFFB08F)],
-                            ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Text(
+                          '${percent ?? 0}%',
+                          key: const Key('requirement-strength'),
+                          style: const TextStyle(
+                            color: Hz.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    key: const Key('requirement-progress'),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Stack(
+                      children: [
+                        Container(height: 6, color: const Color(0xFFF3E6DE)),
+                        AnimatedFractionallySizedBox(
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.easeOutCubic,
+                          widthFactor: share,
+                          child: Container(
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(6),
+                              ),
+                              gradient: LinearGradient(
+                                colors: [Color(0xFFF75620), Color(0xFFFFB08F)],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ],
