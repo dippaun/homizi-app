@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/config/app_config.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/features/broker/broker_home_screen.dart';
 import 'package:homizi/features/home/home_screen.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
 import 'package:homizi/features/owner/demo_owner_gateway.dart';
@@ -13,7 +14,6 @@ import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
-import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -123,7 +123,7 @@ void main() {
     expect(hostCanvasHome(HomiziRole.host, pgOwner: true), isA<PgOwnerHome>());
     expect(
       hostCanvasHome(HomiziRole.broker, pgOwner: false),
-      isA<PartnerDashboardScreen>(),
+      isA<BrokerHomeScreen>(),
     );
   });
 
@@ -139,7 +139,7 @@ void main() {
       wire: 'broker',
       pg: false,
       type: 'flat',
-      screen: PartnerDashboardScreen,
+      screen: BrokerHomeScreen,
     ),
   };
 
@@ -166,13 +166,13 @@ void main() {
       _expectNoOldHeader();
       final empty = switch (label) {
         'PG owner' => find.byKey(const Key('pg-owner-empty')),
-        'broker' => find.byKey(const Key('partner-empty')),
+        'broker' => find.byKey(const Key('broker-home-empty')),
         _ => find.text('List my first home'),
       };
       expect(empty, findsOneWidget);
       if (label == 'broker') {
-        // PartnerHomeEmpty is the title and the empty page only.
-        expect(find.byKey(const Key('broker-tile-listings')), findsNothing);
+        // BrokerHomeEmpty is the title and the empty page only.
+        expect(find.byKey(const Key('broker-home-pipeline')), findsNothing);
       }
     });
   });

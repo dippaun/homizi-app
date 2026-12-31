@@ -11,11 +11,12 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
+import 'package:homizi/features/browse/viewer_city.dart';
 import 'package:homizi/features/inventory/inventory_gateway.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/office/office_repository.dart';
-import 'package:homizi/features/office/saved_office_field.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
+import 'package:homizi/features/requirements/brief_reach.dart';
 import 'package:homizi/features/requirements/domain/requirement_draft.dart';
 import 'package:homizi/features/requirements/search_setup.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -29,9 +30,12 @@ import 'package:homizi/ui/design/hz_final_req.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_wizard.dart';
 
-/// The home brief for a tenant or a roommate, as one scrolling page
-/// (Requirement.dc.html): the live brief on top, each question as a
-/// section, then Save draft and Send to owners.
+/// The home brief, exactly as the canvas (Requirement.dc.html): the live
+/// brief, Where, What you need, Monthly budget, When you move and Lease
+/// length on one page, then Save draft and Send to owners.
+///
+/// Answers the page does not ask (how you live, flatmate notes and the
+/// rest) are kept from the saved brief and written back unchanged.
 class RequirementFormScreen extends ConsumerStatefulWidget {
   const RequirementFormScreen({
     this.seekerKind,
@@ -50,51 +54,42 @@ class RequirementFormScreen extends ConsumerStatefulWidget {
       _RequirementFormScreenState();
 }
 
+/// The four kinds of home on the canvas.
+enum _Need { flat, privateRoom, sharedRoom, pg }
+
+/// The canvas budget slider: ₹5k to ₹60k in ₹1k steps.
+const _budgetFloor = 5000;
+const _budgetCeiling = 60000;
+
+/// Lease choices on the canvas.
+const _leaseChoices = <int>[6, 11, 24];
+
+/// Room types that make a whole flat; "1–3 BHK" when none is saved yet.
+const _flatSizes = <String>['1rk', '1bhk', '2bhk', '3bhk', '4bhk'];
+const _flatDefault = <String>['1bhk', '2bhk', '3bhk'];
+
 class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
-  final _locality = TextEditingController();
-  final _work = TextEditingController();
-  final _commute = TextEditingController();
-  final _about = TextEditingController();
-  final _flatmate = TextEditingController();
-  final _localities = <String>[];
-  int _budgetMin = InrRangeScale.presetMin;
-  int _budgetMax = InrRangeScale.presetMax;
+  /// The saved brief, so answers this page does not ask are kept.
+  RequirementDraft _base = const RequirementDraft();
   String? _id;
   String _city = '';
+  final _localities = <String>[];
+  _Need? _need;
+  final _rooms = <String>[];
+  int _budgetMin = InrRangeScale.presetMin;
+  int _budgetMax = InrRangeScale.presetMax;
   DateTime? _moveIn;
-  int _occupancy = 0;
-  final List<String> _furnishings = [];
-  String _kind = 'tenant';
   int _lease = 0;
-  final List<String> _rooms = [];
-  final List<String> _parking = [];
-  final List<String> _floors = [];
-  var _lift = false;
-  final List<String> _pets = [];
-  final List<String> _foods = [];
-  final List<String> _smoking = [];
-  final List<String> _drinking = [];
-  String _gender = '';
-  String _occupancyPreference = '';
-  final List<String> _professions = [];
-  final List<String> _guests = [];
-  final Set<String> _amenities = {};
-  var _discoverable = false;
-  final List<String> _sleeps = [];
-  int _cleanliness = 0;
-  final List<String> _socials = [];
-  var _wfh = false;
-  var _wfhChosen = false;
-  final List<String> _cooking = [];
-  final Set<String> _languages = {};
-  final Set<String> _hobbies = {};
+  String _kind = 'tenant';
   List<String> _errors = const [];
   String? _note;
   var _loading = true;
   var _busy = false;
 
-  /// Whole flat is picked; its sizes show below the tiles.
-  var _flatOpen = false;
+  /// The answers the reach count was last asked for, set after a pause so
+  /// a slider drag asks once.
+  String _reachKey = '';
+  Timer? _reachTimer;
 
   @override
   void initState() {
@@ -110,47 +105,23 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         ref.read(flatmateReturnProvider.notifier).clear();
       });
     }
-    for (final field in [_locality, _work, _commute, _about, _flatmate]) {
-      _clearOnEdit(field);
-    }
     unawaited(_load());
   }
 
-  /// A field or choice changed, so the form's old error and notice lines
-  /// no longer apply. A new error or a save result sets its own line.
+  @override
+  void dispose() {
+    _reachTimer?.cancel();
+    super.dispose();
+  }
+
+  /// An answer changed, so old error and notice lines no longer apply.
   void _edit(VoidCallback change) {
     setState(() {
       change();
       _errors = const [];
       _note = null;
     });
-  }
-
-  /// Typing in a field clears the old lines too. A cursor move does not.
-  void _clearOnEdit(TextEditingController field) {
-    var seen = field.text;
-    field.addListener(() {
-      if (field.text == seen) {
-        return;
-      }
-      seen = field.text;
-      if (mounted && (_errors.isNotEmpty || _note != null)) {
-        setState(() {
-          _errors = const [];
-          _note = null;
-        });
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _locality.dispose();
-    _work.dispose();
-    _commute.dispose();
-    _about.dispose();
-    _flatmate.dispose();
-    super.dispose();
+    _askReachSoon();
   }
 
   Future<void> _load() async {
@@ -174,17 +145,20 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       _note = error.message;
     }
     if (mounted) {
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _reachKey = _currentReachKey();
+      });
     }
   }
 
   void _apply(RequirementDraft loaded) {
+    _base = loaded;
     _id = loaded.id;
-    _city = loaded.city.isEmpty ? _city : loaded.city;
+    _city = loaded.city.trim();
     _localities
       ..clear()
       ..addAll(loaded.localityList);
-    _locality.clear();
     final budget = clampOrdered(
       start: loaded.budgetMinInr,
       end: loaded.budgetMaxInr,
@@ -196,118 +170,117 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     _budgetMin = budget.start;
     _budgetMax = budget.end;
     _moveIn = loaded.moveInDate;
-    _occupancy = loaded.occupancy;
-    _replace(_furnishings, loaded.furnishings);
     if (widget.seekerKind == null) {
       _kind = loaded.seekerKind;
     }
     _lease = loaded.leaseMonths;
-    _replace(_rooms, loaded.roomTypes);
-    _replace(_parking, loaded.parkingNeeds);
-    _replace(_floors, loaded.preferredFloors);
-    _lift = loaded.liftNeeded;
-    _replace(_pets, loaded.pets);
-    _replace(_foods, loaded.foodHabits);
-    _replace(_smoking, loaded.smoking);
-    _replace(_drinking, loaded.drinking);
-    if (loaded.genderPreference.isNotEmpty) {
-      _gender = loaded.genderPreference;
-    }
-    if (loaded.occupancyPreference.isNotEmpty) {
-      _occupancyPreference = loaded.occupancyPreference;
-    }
-    _replace(_professions, loaded.professions);
-    _work.text = loaded.workLocation;
-    _commute.text = loaded.commute;
-    _replace(_guests, loaded.guestsPolicies);
-    _amenities
+    _rooms
       ..clear()
-      ..addAll(loaded.amenities);
-    _about.text = loaded.aboutMe;
-    _discoverable = loaded.discoverable;
-    _replace(_sleeps, loaded.sleepSchedules);
-    _cleanliness = loaded.cleanliness;
-    _replace(_socials, loaded.socialStyles);
-    _wfh = loaded.workFromHome;
-    _wfhChosen = loaded.workFromHomeChosen;
-    _replace(_cooking, loaded.cooking);
-    if (loaded.languages.isNotEmpty) {
-      _languages
+      ..addAll(loaded.roomTypes);
+    _need = _needOf(loaded);
+  }
+
+  static _Need? _needOf(RequirementDraft draft) {
+    final rooms = draft.roomTypes;
+    if (rooms.isEmpty) {
+      return switch (draft.propertyType) {
+        'pg' => _Need.pg,
+        'private_room' => _Need.privateRoom,
+        'shared_room' => _Need.sharedRoom,
+        'apartment' || 'studio' || 'independent_house' || 'villa' => _Need.flat,
+        _ => null,
+      };
+    }
+    if (rooms.any(_flatSizes.contains)) {
+      return _Need.flat;
+    }
+    if (rooms.contains('private_room')) {
+      return _Need.privateRoom;
+    }
+    if (rooms.contains('shared')) {
+      return _Need.sharedRoom;
+    }
+    return null;
+  }
+
+  void _pickNeed(_Need need) {
+    _edit(() {
+      _need = need;
+      final flats = [
+        for (final room in _rooms)
+          if (_flatSizes.contains(room)) room,
+      ];
+      _rooms
         ..clear()
-        ..addAll(loaded.languages);
+        ..addAll(switch (need) {
+          _Need.flat => flats.isEmpty ? _flatDefault : flats,
+          _Need.privateRoom => const ['private_room'],
+          _Need.sharedRoom => const ['shared'],
+          _Need.pg => const <String>[],
+        });
+    });
+  }
+
+  /// The city the brief is for: the saved brief's, else the member's.
+  String get _briefCity {
+    if (_city.isNotEmpty) {
+      return _city;
     }
-    _hobbies
-      ..clear()
-      ..addAll(loaded.hobbies);
-    _flatmate.text = loaded.flatmateNote;
-    _flatOpen = _rooms.any(_flatSizes.contains);
+    return ref.read(viewerCityProvider).trim();
   }
 
-  void _replace(List<String> target, List<String> values) {
-    target
-      ..clear()
-      ..addAll(values);
-  }
+  String get _propertyType => switch (_need) {
+    _Need.pg => 'pg',
+    null => _base.propertyType,
+    _ => _rooms.isEmpty ? '' : propertyTypeForRoom(_rooms.first),
+  };
 
-  void _toggle(List<String> target, String value, List<String> options) {
-    final next = toggleRequirementChoice(
-      selected: target,
-      value: value,
-      options: options,
+  String _currentReachKey() {
+    final draft = _draft(publish: false);
+    return briefReachKey(
+      city: draft.city,
+      localities: draft.localityList,
+      propertyTypes: propertyTypesForRooms(draft),
+      budgetMin: _budgetMin,
+      budgetMax: _budgetMax,
     );
-    _replace(target, next);
   }
 
-  void _absorbLocality() {
-    final next = _locality.text.trim();
-    if (next.isEmpty || _localities.contains(next)) {
-      return;
-    }
-    _localities.add(next);
-    _locality.clear();
+  void _askReachSoon() {
+    _reachTimer?.cancel();
+    _reachTimer = Timer(const Duration(milliseconds: 450), () {
+      if (!mounted) {
+        return;
+      }
+      final next = _currentReachKey();
+      if (next != _reachKey) {
+        setState(() => _reachKey = next);
+      }
+    });
   }
 
-  RequirementDraft _draft() {
-    return RequirementDraft(
+  RequirementDraft _draft({required bool publish}) {
+    final rooms = _need == _Need.pg ? const <String>[] : _rooms;
+    final moveIn = _moveIn;
+    return _base.copyWith(
       id: _id,
       budgetMinInr: _budgetMin,
       budgetMaxInr: _budgetMax,
-      city: _city,
+      city: _briefCity,
       locality: _localities.isEmpty ? '' : _localities.first,
       localities: List<String>.from(_localities),
-      moveInDate: _moveIn,
-      occupancy: _occupancy,
-      propertyType: _rooms.isEmpty ? '' : propertyTypeForRoom(_rooms.first),
-      furnishings: List<String>.from(_furnishings),
+      moveInDate: moveIn,
+      clearMoveInDate: moveIn == null,
+      occupancy: _base.occupancy < 1 ? 1 : _base.occupancy,
+      propertyType: _propertyType,
       seekerKind: _kind,
       leaseMonths: _lease,
-      roomTypes: List<String>.from(_rooms),
-      parkingNeeds: List<String>.from(_parking),
-      preferredFloors: List<String>.from(_floors),
-      liftNeeded: _lift,
-      pets: List<String>.from(_pets),
-      foodHabits: List<String>.from(_foods),
-      smoking: List<String>.from(_smoking),
-      drinking: List<String>.from(_drinking),
-      genderPreference: _gender,
-      occupancyPreference: _occupancyPreference,
-      professions: List<String>.from(_professions),
+      roomTypes: List<String>.from(rooms),
       workLocation:
-          ref.read(officeRepositoryProvider).primary?.label ?? _work.text,
-      commute: _commute.text,
-      guestsPolicies: List<String>.from(_guests),
-      amenities: _amenities.toList(),
-      aboutMe: _about.text,
-      discoverable: _discoverable,
-      sleepSchedules: List<String>.from(_sleeps),
-      cleanliness: _cleanliness,
-      socialStyles: List<String>.from(_socials),
-      workFromHome: _wfh,
-      workFromHomeChosen: _wfhChosen,
-      cooking: List<String>.from(_cooking),
-      languages: _languages.toList(),
-      hobbies: _hobbies.toList(),
-      flatmateNote: _flatmate.text,
+          ref.read(officeRepositoryProvider).primary?.label ??
+          _base.workLocation,
+      // "Owners and brokers see this": sending makes the brief findable.
+      discoverable: publish || _base.discoverable,
     );
   }
 
@@ -318,8 +291,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     if (!mounted) {
       return;
     }
-    setState(_absorbLocality);
-    final draft = _draft();
+    final draft = _draft(publish: publish);
     final errors = draft.errors(today: DateTime.now());
     if (errors.isNotEmpty) {
       setState(() {
@@ -365,7 +337,9 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           !result.publishedByServer &&
           result.message != InventoryCopy.demoRequirementUnpublished;
       setState(() {
+        _base = result.draft;
         _id = result.draft.id;
+        _city = result.draft.city.trim();
         _note = publish && !refused ? null : result.message;
         _busy = false;
       });
@@ -431,8 +405,14 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         ),
       );
     }
-    final roommate = _kind == 'roommate';
-    final tenant = _kind == 'tenant';
+    // The member's city fills in once it loads.
+    ref.watch(viewerCityProvider);
+    final city = _briefCity;
+    // Before any edit the key waits for the member's city to load.
+    final reachKey = _reachKey.isEmpty ? _currentReachKey() : _reachKey;
+    final reach = reachKey.isEmpty
+        ? null
+        : ref.watch(briefReachProvider(reachKey)).asData?.value;
     final otherErrors = [
       for (final error in _errors)
         if (!_errorHasSection(error)) error,
@@ -446,18 +426,19 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             key: const Key('requirement-page'),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
-              _header(context, roommate: roommate),
+              _header(context),
               const SizedBox(height: 16),
               HzReqLiveBrief(
-                parts: _briefParts(context),
-                strength: _strength(),
+                parts: _briefParts(context, city),
+                matching: reach?.matching,
+                percent: reach?.percent,
               ),
               if (widget.firstSearch) ...[
                 const SizedBox(height: 16),
                 Text(
                   homiziText(
                     context,
-                    'Before your first search: tell us what you want and how you live, so every match % is accurate. We ask this once.',
+                    'Before your first search: tell us what you want, so every match % is accurate. We ask this once.',
                   ),
                   key: const Key('requirement-setup-intro'),
                   style: const TextStyle(
@@ -477,23 +458,11 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                   ),
                 ),
               ],
-              _place(context),
-              _need(context),
+              _where(context, city),
+              _whatYouNeed(context),
               _budget(context),
-              ..._timing(context),
-              _furnishing(context),
-              _building(context),
-              if (tenant) _amenitiesSection(context),
-              _living(context, tenant: tenant),
-              _people(context),
-              if (!tenant) _workSection(context),
-              _guestsSection(context),
-              if (!tenant) ...[
-                _amenitiesSection(context),
-                _aboutSection(context),
-              ],
-              _discover(context),
-              if (roommate) _lifestyle(context),
+              _when(context),
+              _leaseSection(context, city),
             ],
           ),
         ),
@@ -502,7 +471,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     );
   }
 
-  Widget _header(BuildContext context, {required bool roommate}) {
+  Widget _header(BuildContext context) {
+    final roommate = _kind == 'roommate';
     return Row(
       children: [
         HzBackButton(
@@ -525,27 +495,30 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: homiziText(
-                        context,
-                        roommate ? 'Roommate ' : 'Your home ',
+              Semantics(
+                header: true,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: homiziText(context, 'Your home ')),
+                      TextSpan(
+                        text: homiziText(context, 'brief'),
+                        style: Hz.serif.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          fontVariations: const [FontVariation('wght', 700)],
+                        ),
                       ),
-                    ),
-                    TextSpan(
-                      text: homiziText(context, 'brief'),
-                      style: Hz.serif.copyWith(fontSize: 22),
-                    ),
-                  ],
-                ),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  color: Hz.ink,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
+                    ],
+                  ),
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: Hz.ink,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
               Text(
@@ -614,9 +587,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                 flex: 16,
                 child: HzSignupButton(
                   buttonKey: const Key('requirement-publish'),
-                  label: _busy
-                      ? 'Publishing…'
-                      : (_kind == 'roommate' ? 'Publish' : 'Send to owners'),
+                  label: _busy ? 'Sending…' : 'Send to owners',
                   busy: _busy,
                   onPressed: () => unawaited(_write(publish: true)),
                 ),
@@ -628,73 +599,74 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     );
   }
 
-  /// The live brief sentence, built only from answers given so far.
-  List<HzBriefPart> _briefParts(BuildContext context) {
+  /// "Looking for a whole flat in Kharadi and Viman Nagar, ₹20k–₹50k a
+  /// month, moving on 1 Feb for 11 months." Only answers given so far.
+  List<HzBriefPart> _briefParts(BuildContext context, String city) {
     String t(String text) => homiziText(context, text);
-    final rooms = [
-      for (final room in _rooms) t(requirementRoomTypeLabel(room)),
-    ];
-    final where = _localities.isNotEmpty
-        ? (_localities.length <= 2
-              ? _localities.join(' ${t('and')} ')
-              : '${_localities.take(2).join(', ')} +${_localities.length - 2}')
-        : _city;
+    final type = switch (_need) {
+      _Need.flat => t('whole flat'),
+      _Need.privateRoom => t('private room'),
+      _Need.sharedRoom => t('shared room'),
+      _Need.pg => t('PG bed'),
+      null => '',
+    };
+    final picked = _localities;
+    final where = picked.isEmpty
+        ? (city.isEmpty ? t('any area') : briefCityName(city))
+        : picked.length <= 2
+        ? picked.join(' ${t('and')} ')
+        : '${picked.take(2).join(', ')} +${picked.length - 2}';
     return [
-      HzBriefPart('${t('Looking for')} '),
-      if (rooms.isEmpty)
-        HzBriefPart(t('a home'))
-      else
-        HzBriefPart(rooms.take(2).join(', '), strong: true),
-      if (where.isNotEmpty) ...[
-        HzBriefPart(' ${t('in')} '),
-        HzBriefPart(where, strong: true),
+      if (type.isEmpty)
+        HzBriefPart('${t('Looking for a home')} ')
+      else ...[
+        HzBriefPart('${t('Looking for a')} '),
+        HzBriefPart(type, strong: true),
+        const HzBriefPart(' '),
       ],
+      HzBriefPart('${t('in')} '),
+      HzBriefPart(where, strong: true),
       const HzBriefPart(', '),
       HzBriefPart(
         '${formatInrCompact(_budgetMin)}–${formatInrCompact(_budgetMax)}',
         strong: true,
       ),
-      HzBriefPart(' ${t('a month')}'),
-      if (_moveIn != null) ...[
-        HzBriefPart(', ${t('moving')} '),
-        HzBriefPart(formatHomiziDay(_moveIn!), strong: true),
-      ],
-      if (_lease > 0) ...[
+      HzBriefPart(' ${t('a month')}, ${t('moving')} '),
+      HzBriefPart(_moveText(context), strong: true),
+      if (_leaseChoices.contains(_lease)) ...[
         HzBriefPart(' ${t('for')} '),
-        HzBriefPart(t(_leaseLabel(_lease)), strong: true),
+        HzBriefPart(
+          t(_lease == 24 ? '2 years or more' : '$_lease months'),
+          strong: true,
+        ),
       ],
       const HzBriefPart('.'),
     ];
   }
 
-  /// How much of the brief is filled in: areas, home, budget, date, lease.
-  int _strength() {
-    var strength = 0;
-    if (_city.isNotEmpty || _localities.isNotEmpty) {
-      strength += 15;
+  String _moveText(BuildContext context) {
+    final move = _moveIn;
+    if (move == null) {
+      return homiziText(context, 'when it suits');
     }
-    if (_localities.isNotEmpty) {
-      strength += 15;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (move.year == today.year &&
+        move.month == today.month &&
+        !move.isBefore(today)) {
+      return homiziText(context, 'this month');
     }
-    if (_rooms.isNotEmpty) {
-      strength += 20;
-    }
-    if (_budgetMax > _budgetMin) {
-      strength += 20;
-    }
-    if (_moveIn != null) {
-      strength += 15;
-    }
-    if (_lease > 0) {
-      strength += 15;
-    }
-    return strength.clamp(0, 100);
+    return '${homiziText(context, 'on')} ${_dayMonth(context, move)}';
   }
+
+  String _dayMonth(BuildContext context, DateTime day) =>
+      '${day.day} ${homiziText(context, homiziMonthLabels[day.month - 1])}';
 
   /// Errors with a section of their own are shown under that section.
   bool _errorHasSection(String error) {
     return error.startsWith('Choose a city') ||
         error.startsWith('Add at least one locality') ||
+        error.startsWith('Choose a property type') ||
         error.toLowerCase().contains('budget') ||
         error.startsWith('Move-in') ||
         error.startsWith('Choose a lease');
@@ -709,11 +681,30 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     return null;
   }
 
-  Widget _place(BuildContext context) {
+  /// Where: the city's real localities as chips with a round tick.
+  Widget _where(BuildContext context, String city) {
+    final areas = city.isEmpty
+        ? const AsyncValue<List<String>>.data([])
+        : ref.watch(briefAreasProvider(city));
+    final names = <String>[
+      ...?areas.asData?.value,
+      for (final picked in _localities)
+        if (!(areas.asData?.value.contains(picked) ?? false)) picked,
+    ];
+    // No city known yet: the cities with localities on file come first.
+    final cities = city.isEmpty
+        ? ref.watch(briefCitiesProvider)
+        : const AsyncValue<List<String>>.data([]);
+    final cityNames = cities.asData?.value ?? const <String>[];
+    final waiting =
+        (areas.isLoading && names.isEmpty) ||
+        (cities.isLoading && cityNames.isEmpty);
     return HzReqSection(
       art: 'step_areas',
       title: 'Where',
-      subtitle: 'Pick one or more areas. No street address needed.',
+      subtitle: city.isEmpty && cityNames.isNotEmpty
+          ? 'Pick your city, then one or more areas.'
+          : 'Pick one or more areas. No street address needed.',
       error: _shownIssue(
         (error) =>
             error.startsWith('Choose a city') ||
@@ -721,67 +712,102 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       ),
       errorKey: const Key('requirement-place-error'),
       children: [
-        const SizedBox(height: 12),
-        CityLocalityField(
-          cityKey: const Key('requirement-city'),
-          localityKey: const Key('requirement-locality'),
-          addKey: const Key('requirement-add-locality'),
-          city: _city,
-          localities: [
-            for (final name in _localities) PickedPlace(label: name),
-          ],
-          onChanged: (selection) => _edit(() {
-            _city = selection.city;
-            _localities
-              ..clear()
-              ..addAll([for (final place in selection.localities) place.label]);
-          }),
-        ),
+        if (waiting)
+          const SizedBox(height: 50)
+        else if (city.isEmpty && cityNames.isNotEmpty)
+          HzReqWrap(
+            key: const Key('requirement-cities'),
+            children: [
+              for (final name in cityNames)
+                HzReqPill(
+                  key: Key('requirement-city-$name'),
+                  label: name,
+                  selected: false,
+                  onTap: () => _edit(() => _city = name),
+                ),
+            ],
+          )
+        else if (names.isEmpty) ...[
+          // No city or no localities on file: the place search instead.
+          const SizedBox(height: 12),
+          CityLocalityField(
+            cityKey: const Key('requirement-city'),
+            localityKey: const Key('requirement-locality'),
+            addKey: const Key('requirement-add-locality'),
+            city: _city.isEmpty ? city : _city,
+            localitiesOnly: city.isNotEmpty,
+            localities: [
+              for (final name in _localities) PickedPlace(label: name),
+            ],
+            onChanged: (selection) => _edit(() {
+              _city = selection.city;
+              _localities
+                ..clear()
+                ..addAll([
+                  for (final place in selection.localities) place.label,
+                ]);
+            }),
+          ),
+        ] else
+          HzReqWrap(
+            key: const Key('requirement-areas'),
+            children: [
+              for (final name in names)
+                HzReqChip(
+                  key: Key('requirement-area-$name'),
+                  label: name,
+                  selected: _localities.contains(name),
+                  onTap: () => _edit(() {
+                    if (_city.isEmpty) {
+                      _city = city;
+                    }
+                    if (!_localities.remove(name)) {
+                      _localities.add(name);
+                    }
+                  }),
+                ),
+            ],
+          ),
       ],
     );
   }
 
-  /// What you need: picture tiles. Whole flat opens its sizes below.
-  Widget _need(BuildContext context) {
-    final flat = _flatOpen || _rooms.any(_flatSizes.contains);
+  /// What you need: four picture tiles, one picked.
+  Widget _whatYouNeed(BuildContext context) {
+    Widget tile(_Need need, String key, String art, String title, String sub) {
+      return HzReqTile(
+        key: Key('requirement-type-$key'),
+        art: art,
+        title: title,
+        subtitle: sub,
+        selected: _need == need,
+        onTap: () => _pickNeed(need),
+      );
+    }
+
     final tiles = <Widget>[
-      HzReqTile(
-        key: const Key('requirement-type-flat'),
-        art: 'home_flat',
-        title: 'Whole flat',
-        subtitle: '1 RK to 4 BHK',
-        selected: flat,
-        onTap: () => _edit(() {
-          if (flat) {
-            _flatOpen = false;
-            _rooms.removeWhere(_flatSizes.contains);
-          } else {
-            _flatOpen = true;
-          }
-        }),
+      tile(_Need.flat, 'flat', 'home_flat', 'Whole flat', '1–3 BHK'),
+      tile(
+        _Need.privateRoom,
+        'private_room',
+        'home_room',
+        'Private room',
+        'In a shared flat',
       ),
-      HzReqTile(
-        key: const Key('requirement-type-private_room'),
-        art: 'home_room',
-        title: 'Private room',
-        subtitle: 'In a shared flat',
-        selected: _rooms.contains('private_room'),
-        onTap: () =>
-            _edit(() => _toggle(_rooms, 'private_room', requirementRoomTypes)),
+      tile(
+        _Need.sharedRoom,
+        'shared',
+        'home_shared_room',
+        'Shared room',
+        'Split with one',
       ),
-      HzReqTile(
-        key: const Key('requirement-type-shared'),
-        art: 'home_shared_room',
-        title: 'Shared room',
-        subtitle: 'Split with one',
-        selected: _rooms.contains('shared'),
-        onTap: () =>
-            _edit(() => _toggle(_rooms, 'shared', requirementRoomTypes)),
-      ),
+      tile(_Need.pg, 'pg', 'home_pg', 'PG bed', 'Meals included'),
     ];
     return HzReqSection(
       title: 'What you need',
-      subtitle: 'Tap what suits you. You can change it any time.',
+      subtitle: 'Tap one. You can change it any time.',
+      error: _shownIssue((error) => error.startsWith('Choose a property type')),
+      errorKey: const Key('requirement-type-error'),
       children: [
         const SizedBox(height: 12),
         for (var row = 0; row < tiles.length; row += 2)
@@ -792,42 +818,28 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
               children: [
                 Expanded(child: tiles[row]),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: row + 1 < tiles.length
-                      ? tiles[row + 1]
-                      : const SizedBox.shrink(),
-                ),
+                Expanded(child: tiles[row + 1]),
               ],
             ),
           ),
-        if (flat) ...[
-          const HzReqSub('Flat size'),
-          HzReqWrap(
-            children: [
-              for (final size in _flatSizes)
-                HzReqChip(
-                  key: Key('requirement-room-$size'),
-                  label: requirementRoomTypeLabel(size),
-                  selected: _rooms.contains(size),
-                  onTap: () =>
-                      _edit(() => _toggle(_rooms, size, requirementRoomTypes)),
-                ),
-            ],
-          ),
-        ],
       ],
     );
   }
 
   Widget _budget(BuildContext context) {
-    final lo = _budgetMin.clamp(InrRangeScale.min, InrRangeScale.max);
-    final hi = _budgetMax.clamp(lo, InrRangeScale.max);
+    final lo = _budgetMin.clamp(_budgetFloor, _budgetCeiling);
+    final hi = _budgetMax.clamp(lo, _budgetCeiling);
     const valueStyle = TextStyle(
       fontFamily: 'PlusJakartaSans',
       color: Hz.ink,
       fontSize: 28,
       fontWeight: FontWeight.w800,
       letterSpacing: -0.56,
+    );
+    const endStyle = TextStyle(
+      color: Color(0xFF9AA1AE),
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
     );
     return HzReqSection(
       art: 'paid_tenant',
@@ -839,14 +851,14 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         const SizedBox(height: 26),
         Semantics(
           key: const Key('requirement-budget-value'),
-          label: '${formatInr(lo)} – ${formatInr(hi)}',
+          label: '${formatInr(_budgetMin)} – ${formatInr(_budgetMax)}',
           child: ExcludeSemantics(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(formatInrCompact(lo), style: valueStyle),
+                Text(formatInrCompact(_budgetMin), style: valueStyle),
                 const SizedBox(width: 10),
                 Text(
                   homiziText(context, 'to'),
@@ -857,7 +869,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(formatInrCompact(hi), style: valueStyle),
+                Text(formatInrCompact(_budgetMax), style: valueStyle),
               ],
             ),
           ),
@@ -866,6 +878,8 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 4,
+            // Edge to edge, as the canvas track.
+            padding: EdgeInsets.zero,
             activeTrackColor: Hz.accent,
             inactiveTrackColor: const Color(0xFFF0E2DA),
             thumbColor: Colors.white,
@@ -878,10 +892,9 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
           ),
           child: RangeSlider(
             key: const Key('requirement-budget-slider'),
-            min: InrRangeScale.min.toDouble(),
-            max: InrRangeScale.max.toDouble(),
-            divisions:
-                (InrRangeScale.max - InrRangeScale.min) ~/ InrRangeScale.step,
+            min: _budgetFloor.toDouble(),
+            max: _budgetCeiling.toDouble(),
+            divisions: (_budgetCeiling - _budgetFloor) ~/ InrRangeScale.step,
             values: RangeValues(lo.toDouble(), hi.toDouble()),
             semanticFormatterCallback: (value) => formatInr(value.round()),
             onChanged: (values) {
@@ -894,49 +907,19 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                formatInrCompact(InrRangeScale.min),
-                style: const TextStyle(
-                  color: Color(0xFF9AA1AE),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                formatInrCompact(InrRangeScale.max),
-                style: const TextStyle(
-                  color: Color(0xFF9AA1AE),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(formatInrCompact(_budgetFloor), style: endStyle),
+            Text(formatInrCompact(_budgetCeiling), style: endStyle),
+          ],
         ),
       ],
     );
   }
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await pickHomiziDate(
-      context,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: DateTime(now.year + 2),
-      initial: _moveIn,
-    );
-    if (picked != null) {
-      _edit(() => _moveIn = picked);
-    }
-  }
-
-  /// When you move, then the lease length: two canvas sections.
-  List<Widget> _timing(BuildContext context) {
+  /// When you move: this month, the 1st of the next two months, flexible.
+  Widget _when(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final next = DateTime(now.year, now.month + 1);
@@ -949,537 +932,70 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         move.year == today.year &&
         move.month == today.month &&
         !move.isBefore(today);
-    final custom =
-        move != null && !thisMonth && !same(move, next) && !same(move, after);
-    String first(DateTime day) =>
-        '1 ${homiziText(context, homiziMonthLabels[day.month - 1])}';
-    return [
-      HzReqSection(
-        art: 'fee_one_month',
-        title: 'When you move',
-        subtitle: 'Owners plan visits around this.',
-        error: _shownIssue((error) => error.startsWith('Move-in')),
-        errorKey: const Key('requirement-move-error'),
-        children: [
-          HzReqWrap(
-            children: [
-              HzReqPill(
-                key: const Key('requirement-move-this-month'),
-                label: 'This month',
-                selected: thisMonth,
-                onTap: () => _edit(() => _moveIn = today),
-              ),
-              HzReqPill(
-                key: const Key('requirement-move-next'),
-                label: first(next),
-                selected: same(move, next),
-                onTap: () => _edit(() => _moveIn = next),
-              ),
-              HzReqPill(
-                key: const Key('requirement-move-after'),
-                label: first(after),
-                selected: same(move, after),
-                onTap: () => _edit(() => _moveIn = after),
-              ),
-              HzReqPill(
-                key: const Key('requirement-move-flexible'),
-                label: 'Flexible',
-                selected: move == null,
-                onTap: () => _edit(() => _moveIn = null),
-              ),
-              HzReqPill(
-                key: const Key('requirement-move-in'),
-                label: custom ? formatHomiziDay(move) : 'Pick a date',
-                selected: custom,
-                onTap: () => unawaited(_pickDate()),
-              ),
-            ],
-          ),
-        ],
-      ),
-      HzReqSection(
-        title: 'Lease length',
-        subtitle: '11 months is the usual.',
-        error: _shownIssue((error) => error.startsWith('Choose a lease')),
-        errorKey: const Key('requirement-lease-error'),
-        children: [
-          HzReqWrap(
-            children: [
-              for (final months in requirementLeaseMonths)
-                HzReqPill(
-                  key: Key('requirement-lease-$months'),
-                  label: _leaseLabel(months),
-                  selected: _lease == months,
-                  onTap: () => _edit(() => _lease = months),
-                ),
-            ],
-          ),
-        ],
-      ),
-    ];
-  }
-
-  Widget _furnishing(BuildContext context) {
     return HzReqSection(
-      art: 'furnished',
-      title: 'Furnishing',
-      subtitle: 'Pick every kind that works for you.',
-      children: [
-        _chips(
-          keyPrefix: 'requirement-furnishing',
-          options: requirementFurnishings,
-          labelOf: requirementFurnishingLabel,
-          selected: _furnishings,
-          onToggled: (value) =>
-              _edit(() => _toggle(_furnishings, value, requirementFurnishings)),
-        ),
-      ],
-    );
-  }
-
-  Widget _building(BuildContext context) {
-    return HzReqSection(
-      art: 'park_car',
-      title: 'Building',
-      subtitle: 'Parking you need.',
-      children: [
-        _chips(
-          keyPrefix: 'requirement-parking',
-          options: requirementParkingNeeds,
-          labelOf: requirementParkingLabel,
-          selected: _parking,
-          onToggled: (value) =>
-              _edit(() => _toggle(_parking, value, requirementParkingNeeds)),
-        ),
-        const HzReqSub('Preferred floor'),
-        _chips(
-          keyPrefix: 'requirement-floor',
-          options: requirementFloors,
-          labelOf: requirementFloorLabel,
-          selected: _floors,
-          onToggled: (value) =>
-              _edit(() => _toggle(_floors, value, requirementFloors)),
-        ),
-        HzReqToggle(
-          switchKey: const Key('requirement-lift'),
-          label: 'Lift required',
-          value: _lift,
-          onChanged: (value) => _edit(() => _lift = value),
-        ),
-      ],
-    );
-  }
-
-  Widget _amenitiesSection(BuildContext context) {
-    return HzReqSection(
-      art: 'am_wifi',
-      title: 'Amenities',
-      subtitle: 'Pick what the home should have.',
+      art: 'fee_one_month',
+      title: 'When you move',
+      subtitle: 'Owners plan visits around this.',
+      error: _shownIssue((error) => error.startsWith('Move-in')),
+      errorKey: const Key('requirement-move-error'),
       children: [
         HzReqWrap(
           children: [
-            for (final item in requirementAmenities)
-              HzReqChip(
-                key: Key('requirement-amenity-$item'),
-                label: requirementAmenityLabel(item),
-                selected: _amenities.contains(item),
-                onTap: () => _edit(() {
-                  if (!_amenities.remove(item)) {
-                    _amenities.add(item);
-                  }
-                }),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _living(BuildContext context, {required bool tenant}) {
-    return HzReqSection(
-      art: 'food_veg',
-      title: 'How you live',
-      subtitle: 'Pets, food and habits.',
-      children: [
-        const HzReqSub('Pets'),
-        _chips(
-          keyPrefix: 'requirement-pet',
-          options: requirementPets,
-          labelOf: requirementPetLabel,
-          selected: _pets,
-          onToggled: (value) =>
-              _edit(() => _toggle(_pets, value, requirementPets)),
-        ),
-        const HzReqSub('Food'),
-        _chips(
-          keyPrefix: 'requirement-food',
-          options: requirementFoodHabits,
-          labelOf: requirementFoodLabel,
-          selected: _foods,
-          onToggled: (value) =>
-              _edit(() => _toggle(_foods, value, requirementFoodHabits)),
-        ),
-        const HzReqSub('Smoking'),
-        _chips(
-          keyPrefix: 'requirement-smoking',
-          options: requirementHabits,
-          labelOf: requirementHabitLabel,
-          selected: _smoking,
-          onToggled: (value) =>
-              _edit(() => _toggle(_smoking, value, requirementHabits)),
-        ),
-        const HzReqSub('Drinking'),
-        _chips(
-          keyPrefix: 'requirement-drinking',
-          options: requirementHabits,
-          labelOf: requirementHabitLabel,
-          selected: _drinking,
-          onToggled: (value) =>
-              _edit(() => _toggle(_drinking, value, requirementHabits)),
-        ),
-        if (tenant) ..._cleanlinessPicker(context),
-      ],
-    );
-  }
-
-  /// Cleanliness 1 to 5 as canvas pills; 0 means not answered.
-  List<Widget> _cleanlinessPicker(BuildContext context) {
-    return [
-      Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: Text(
-          homiziText(
-            context,
-            _cleanliness < 1 ? 'Cleanliness' : 'Cleanliness $_cleanliness of 5',
-          ),
-          key: const Key('requirement-cleanliness'),
-          style: const TextStyle(
-            color: Hz.ink,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      HzReqWrap(
-        children: [
-          for (var level = 1; level <= 5; level++)
             HzReqPill(
-              key: Key('requirement-cleanliness-$level'),
-              label: '$level',
-              selected: _cleanliness == level,
-              onTap: () => _edit(() => _cleanliness = level),
+              key: const Key('requirement-move-this-month'),
+              label: 'This month',
+              selected: thisMonth,
+              onTap: () => _edit(() => _moveIn = today),
             ),
-        ],
-      ),
-    ];
-  }
-
-  Widget _people(BuildContext context) {
-    return HzReqSection(
-      art: 'glass_flatmates',
-      title: 'Who you live with',
-      subtitle:
-          'Gender preference for flatmates. This is not used in the match score.',
-      children: [
-        _pills(
-          keyPrefix: 'requirement-gender',
-          options: requirementGenders,
-          labelOf: requirementGenderLabel,
-          selected: _gender,
-          onPicked: (value) => _edit(() => _gender = value),
-        ),
-        const HzReqSub('Occupancy'),
-        _pills(
-          keyPrefix: 'requirement-occupancy',
-          options: requirementOccupancyPreferences,
-          labelOf: requirementOccupancyPreferenceLabel,
-          selected: _occupancyPreference,
-          onPicked: (value) => _edit(() => _occupancyPreference = value),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  homiziText(context, 'People in the home'),
-                  style: const TextStyle(
-                    color: Hz.ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const Key('requirement-people-less'),
-                tooltip: homiziText(context, 'Fewer people'),
-                onPressed: _occupancy > 1
-                    ? () => _edit(() => _occupancy -= 1)
-                    : null,
-                icon: const Icon(Icons.remove_rounded),
-              ),
-              Text(
-                '$_occupancy',
-                key: const Key('requirement-people-count'),
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  color: Hz.ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              IconButton(
-                key: const Key('requirement-people-more'),
-                tooltip: homiziText(context, 'More people'),
-                onPressed: _occupancy < 20
-                    ? () => _edit(() => _occupancy += 1)
-                    : null,
-                icon: const Icon(Icons.add_rounded),
-              ),
-            ],
-          ),
+            HzReqPill(
+              key: const Key('requirement-move-next'),
+              label: _dayMonth(context, next),
+              selected: same(move, next),
+              onTap: () => _edit(() => _moveIn = next),
+            ),
+            HzReqPill(
+              key: const Key('requirement-move-after'),
+              label: _dayMonth(context, after),
+              selected: same(move, after),
+              onTap: () => _edit(() => _moveIn = after),
+            ),
+            HzReqPill(
+              key: const Key('requirement-move-flexible'),
+              label: 'Flexible',
+              selected: move == null,
+              onTap: () => _edit(() => _moveIn = null),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _workSection(BuildContext context) {
+  Widget _leaseSection(BuildContext context, String city) {
+    final place = briefCityName(city);
     return HzReqSection(
-      art: 'work_office',
-      title: 'Work and commute',
-      subtitle: 'Student or working.',
+      title: 'Lease length',
+      subtitle: place.isEmpty
+          ? '11 months is the usual.'
+          : '11 months is the usual in $place.',
+      error: _shownIssue((error) => error.startsWith('Choose a lease')),
+      errorKey: const Key('requirement-lease-error'),
       children: [
-        _chips(
-          keyPrefix: 'requirement-profession',
-          options: requirementProfessions,
-          labelOf: requirementProfessionLabel,
-          selected: _professions,
-          onToggled: (value) =>
-              _edit(() => _toggle(_professions, value, requirementProfessions)),
-        ),
-        const SizedBox(height: 16),
-        // The one saved office or college (sign-up, Profile, Office screen).
-        // Shown, never asked again; a new person picks it here once.
-        const SavedOfficeField(key: Key('requirement-work')),
-      ],
-    );
-  }
-
-  Widget _guestsSection(BuildContext context) {
-    return HzReqSection(
-      art: 'guests_sometimes',
-      title: 'Guests',
-      subtitle: 'How often can people stay over?',
-      children: [
-        _chips(
-          keyPrefix: 'requirement-guests',
-          options: requirementGuests,
-          labelOf: requirementGuestLabel,
-          selected: _guests,
-          onToggled: (value) =>
-              _edit(() => _toggle(_guests, value, requirementGuests)),
-        ),
-      ],
-    );
-  }
-
-  Widget _aboutSection(BuildContext context) {
-    return HzReqSection(
-      art: 'scene_chat',
-      title: 'About you',
-      subtitle:
-          'A short note hosts can read. Leave out your phone number and email.',
-      children: [
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('requirement-about'),
-          controller: _about,
-          minLines: 4,
-          maxLines: 6,
-          maxLength: 500,
-          decoration: _fieldDecoration(context, 'About me'),
-        ),
-      ],
-    );
-  }
-
-  Widget _discover(BuildContext context) {
-    return HzReqSection(
-      art: 'scene_verified',
-      title: 'Who can find you',
-      subtitle:
-          'Your phone stays hidden until you both match and you choose to share it.',
-      children: [
-        HzReqToggle(
-          switchKey: const Key('requirement-discoverable'),
-          label: 'Let verified hosts and brokers contact me',
-          value: _discoverable,
-          onChanged: (value) => _edit(() => _discoverable = value),
-        ),
-      ],
-    );
-  }
-
-  Widget _lifestyle(BuildContext context) {
-    return HzReqSection(
-      art: 'sleep_night',
-      title: 'Flatmate fit',
-      subtitle: 'How you live day to day.',
-      children: [
-        const HzReqSub('Sleep schedule'),
-        _chips(
-          keyPrefix: 'requirement-sleep',
-          options: requirementSleep,
-          labelOf: requirementSleepLabel,
-          selected: _sleeps,
-          onToggled: (value) =>
-              _edit(() => _toggle(_sleeps, value, requirementSleep)),
-        ),
-        ..._cleanlinessPicker(context),
-        const HzReqSub('Home style'),
-        _chips(
-          keyPrefix: 'requirement-social',
-          options: requirementSocial,
-          labelOf: requirementSocialLabel,
-          selected: _socials,
-          onToggled: (value) =>
-              _edit(() => _toggle(_socials, value, requirementSocial)),
-        ),
-        HzReqToggle(
-          switchKey: const Key('requirement-wfh'),
-          label: 'I work from home',
-          value: _wfh,
-          onChanged: (value) => _edit(() {
-            _wfh = value;
-            _wfhChosen = true;
-          }),
-        ),
-        const HzReqSub('Cooking'),
-        _chips(
-          keyPrefix: 'requirement-cooking',
-          options: requirementCooking,
-          labelOf: requirementCookingLabel,
-          selected: _cooking,
-          onToggled: (value) =>
-              _edit(() => _toggle(_cooking, value, requirementCooking)),
-        ),
-        const HzReqSub('Languages'),
         HzReqWrap(
           children: [
-            for (final item in requirementLanguages)
-              HzReqChip(
-                key: Key('requirement-language-$item'),
-                label: item,
-                selected: _languages.contains(item),
-                onTap: () => _edit(() {
-                  if (!_languages.remove(item)) {
-                    _languages.add(item);
-                  }
-                }),
+            for (final months in _leaseChoices)
+              HzReqPill(
+                key: Key('requirement-lease-$months'),
+                label: months == 24 ? '2 years+' : '$months months',
+                selected: _lease == months,
+                onTap: () => _edit(() => _lease = months),
               ),
           ],
         ),
-        const HzReqSub('Hobbies'),
-        HzReqWrap(
-          children: [
-            for (final item in requirementHobbies)
-              HzReqChip(
-                key: Key('requirement-hobby-$item'),
-                label: item,
-                selected: _hobbies.contains(item),
-                onTap: () => _edit(() {
-                  if (!_hobbies.remove(item)) {
-                    _hobbies.add(item);
-                  }
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          key: const Key('requirement-flatmate-note'),
-          controller: _flatmate,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 500,
-          decoration: _fieldDecoration(
-            context,
-            "What I'm looking for in a flatmate",
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// `.inp`: the canvas text field.
-  InputDecoration _fieldDecoration(BuildContext context, String label) {
-    const border = OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(14)),
-      borderSide: BorderSide(color: Color(0xFFE2DCD6), width: 1.5),
-    );
-    return InputDecoration(
-      labelText: homiziText(context, label),
-      filled: true,
-      fillColor: Colors.white,
-      border: border,
-      enabledBorder: border,
-      focusedBorder: border.copyWith(
-        borderSide: const BorderSide(color: Hz.accent, width: 1.5),
-      ),
-    );
-  }
-
-  /// `.achs`: many-of-many chips.
-  Widget _chips({
-    required String keyPrefix,
-    required List<String> options,
-    required String Function(String value) labelOf,
-    required List<String> selected,
-    required ValueChanged<String> onToggled,
-  }) {
-    return HzReqWrap(
-      children: [
-        for (final option in options)
-          HzReqChip(
-            key: Key('$keyPrefix-$option'),
-            label: labelOf(option),
-            selected: selected.contains(option),
-            onTap: () => onToggled(option),
-          ),
-      ],
-    );
-  }
-
-  /// `.pcs`: one-of-many pills.
-  Widget _pills({
-    required String keyPrefix,
-    required List<String> options,
-    required String Function(String value) labelOf,
-    required String selected,
-    required ValueChanged<String> onPicked,
-  }) {
-    return HzReqWrap(
-      children: [
-        for (final option in options)
-          HzReqPill(
-            key: Key('$keyPrefix-$option'),
-            label: labelOf(option),
-            selected: selected == option,
-            onTap: () => onPicked(option),
-          ),
       ],
     );
   }
 }
-
-/// Room types that make a whole flat.
-const _flatSizes = <String>['1rk', '1bhk', '2bhk', '3bhk', '4bhk'];
-
-String _leaseLabel(int months) => switch (months) {
-  1 => '1 month',
-  24 => '2 years',
-  _ => '$months months',
-};
 
 /// The canvas budget thumb: white with an orange ring.
 class _RingThumb extends RangeSliderThumbShape {
