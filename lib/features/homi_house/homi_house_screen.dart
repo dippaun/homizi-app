@@ -16,6 +16,7 @@ import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
@@ -181,7 +182,7 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
+            FmTitleBar(
               plain: 'Homi',
               italic: 'House',
               onBack: () => HomiziBackButton.leave(context),
@@ -411,7 +412,7 @@ class HomiHouseStart extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const Key('homi-house-start'),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -427,7 +428,7 @@ class HomiHouseStart extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Center(child: HzArt('bhk_3', size: 190)),
+              const Center(child: FmArt('bhk_3', size: 200, height: 170)),
               const SizedBox(height: 8),
               const Text(
                 'YOUR VIRTUAL HOMI HOUSE',
@@ -524,9 +525,10 @@ class HomiHouseStart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        HzCta(
+        FmCta(
           buttonKey: const Key('homi-find-flatmate'),
-          label: 'No flat yet? Find a flatmate',
+          sub: "I don't have a home",
+          label: 'Find flatmate directly',
           onPressed: () => context.go(RoutePaths.roommate),
         ),
       ],
@@ -559,7 +561,7 @@ class _StartStep extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              HzArt(art),
+              FmArt(art, size: 44, height: 36),
               Positioned(
                 left: -14,
                 top: -2,
@@ -629,7 +631,7 @@ class _StartChoice extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
             child: Row(
               children: [
-                HzArt(art, size: 76),
+                FmArt(art, size: 72, height: 64),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

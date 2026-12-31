@@ -1,20 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_batch7.dart';
-import 'package:homizi/ui/design/hz_roommate.dart';
-import 'package:homizi/ui/design/hz_social.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 
 /// Which design the search screen follows.
 enum OccupancyEntry {
@@ -46,35 +43,26 @@ class OccupancySearchScreen extends ConsumerStatefulWidget {
 
 class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
   late OccupancyNeed _need;
-  final _min = TextEditingController();
-  final _max = TextEditingController();
-  TextEditingController? _place;
   var _touched = false;
   String? _note;
 
   bool get _roomie => widget.entry == OccupancyEntry.roomie;
 
+  /// The canvas budget steps, my share a month.
+  static const _budgets = [
+    ('Under ₹10k', 0, 10000),
+    ('₹10k – ₹16k', 10000, 16000),
+    ('₹16k – ₹22k', 16000, 22000),
+    ('₹22k+', 22000, 200000),
+  ];
+
   @override
   void initState() {
     super.initState();
-    _apply(ref.read(occupancyNeedProvider));
+    _need = ref.read(occupancyNeedProvider);
     if (widget.group) {
       _need = _need.copyWith(mode: JoinMode.group);
     }
-  }
-
-  void _apply(OccupancyNeed need) {
-    _need = need;
-    _min.text = need.budgetMinInr > 0 ? '${need.budgetMinInr}' : '';
-    _max.text = need.budgetMaxInr > 0 ? '${need.budgetMaxInr}' : '';
-    _place?.text = need.locality;
-  }
-
-  @override
-  void dispose() {
-    _min.dispose();
-    _max.dispose();
-    super.dispose();
   }
 
   void _edit(OccupancyNeed next) {
@@ -85,15 +73,13 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
     });
   }
 
-  int _read(TextEditingController controller) =>
-      int.tryParse(controller.text.replaceAll(RegExp('[^0-9]'), '')) ?? 0;
-
-  Future<void> _find([OccupancyNeed? preset]) async {
-    final need = (preset ?? _need).copyWith(
-      budgetMinInr: _read(_min),
-      budgetMaxInr: _read(_max),
-      locality: (_place?.text ?? _need.locality).trim(),
-    );
+  Future<void> _find() async {
+    // The canvas has no area box: until the seeker saves once, the area is
+    // their own city instead of the starting value.
+    final city = ref.read(feedCityProvider).trim();
+    final need = !_need.saved && city.isNotEmpty
+        ? _need.copyWith(locality: city)
+        : _need;
     final problem = need.problem;
     if (problem != null) {
       setState(() => _note = problem);
@@ -125,326 +111,299 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
     }
   }
 
+  /// Homes whose free rooms fit and whose share is inside the budget.
+  int _matches(List<SharedHome> homes) {
+    var n = 0;
+    for (final home in homes) {
+      final price = home.placeInr;
+      final inBudget =
+          price <= 0 ||
+          (price >= _need.budgetMinInr && price <= _need.budgetMaxInr);
+      if (inBudget && fitFor(home, _need).fits) {
+        n++;
+      }
+    }
+    return n;
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(occupancyNeedProvider, (previous, next) {
       if (!_touched && next.saved) {
-        setState(() => _apply(next));
+        setState(() => _need = next);
       }
     });
-    final text = Theme.of(context).textTheme;
-    final title = _roomie ? 'Find your roomie' : 'Search a home';
-    final subtitle = _roomie
-        ? 'Set your preferences to find a compatible roomie or join a home where someone already lives.'
-        : 'Find the right home based on actual room availability, not just BHK.';
-    return HzPage(
+    final homes = ref.watch(sharedHomesProvider).homes;
+    final n = _matches(homes);
+    return FmPage(
       scaffoldKey: Key(_roomie ? 'roomie-search-screen' : 'occ-search-screen'),
-      plain: _roomie ? 'Share an existing' : 'Find a spot in a shared',
-      italic: 'home',
-      onBack: () => HomiziBackButton.leave(context),
-      bottom: HzCta(
-        buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
-        label: _roomie ? 'Find my roomie' : 'Find matching homes',
-        onPressed: _find,
+      title: FmTitleBar(
+        plain: 'Find your',
+        italic: 'roomie',
+        subtitle: 'Find a spot in a shared home',
+        onBack: () => HomiziBackButton.leave(context),
+      ),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _MatchBar(
+            count: n,
+            total: homes.length,
+            summary: _summary(),
+          ),
+          const SizedBox(height: 12),
+          FmCta(
+            buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
+            label: n > 0 ? 'See $n homes' : 'See homes',
+            onPressed: () => unawaited(_find()),
+          ),
+        ],
       ),
       body: ListView(
         key: const Key('occ-search-list'),
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           Text(
-            homiziText(context, title),
-            style: Hz.display.copyWith(fontSize: 22),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            homiziText(context, subtitle),
-            style: const TextStyle(fontSize: 14, color: Hz.muted, height: 1.45),
+            homiziText(
+              context,
+              'Find the right home based on actual room availability, not just BHK.',
+            ),
+            style: const TextStyle(fontSize: 13.5, color: Hz.muted),
           ),
           const SizedBox(height: 16),
-          if (_roomie) ..._roomieFields(context) else ..._occupancyFields(),
-          if (!_need.saved && !_touched) ...[
+          FmOption(
+            titleKey: const Key('occ-mode-individual'),
+            art: 'share_single',
+            title: 'I need a room',
+            line: 'A room in a shared home',
+            selected: _need.mode == JoinMode.individual,
+            onTap: () => _edit(_need.copyWith(mode: JoinMode.individual)),
+          ),
+          const SizedBox(height: 10),
+          FmOption(
+            titleKey: const Key('occ-mode-group'),
+            art: 'role_flatmate',
+            title: 'We are a group',
+            line: 'Rooms for me and friends',
+            selected: _need.mode == JoinMode.group,
+            onTap: () => _edit(_need.copyWith(mode: JoinMode.group)),
+          ),
+          if (_need.mode == JoinMode.group) ...[
             const SizedBox(height: 10),
-            Text(
-              homiziText(context, 'Sample values shown. Change them to yours.'),
-              key: const Key('occ-sample-note'),
-              style: text.bodySmall?.copyWith(color: HomiziColors.muted),
-            ),
+            _groupStepper(),
           ],
+          const SizedBox(height: 20),
+          const FmLegend('Desired occupancy'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (option, label, art) in const [
+                (DesiredOccupancy.single, 'Single', 'share_single'),
+                (DesiredOccupancy.double, 'Double', 'share_double'),
+                (DesiredOccupancy.flexible, 'Any', 'share_four'),
+              ])
+                FmChip(
+                  chipKey: Key('occ-occupancy-${option.wire}'),
+                  label: label,
+                  art: art,
+                  selected: _need.occupancy == option,
+                  onTap: () => _edit(_need.copyWith(occupancy: option)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const FmLegend('Budget, my share per month'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < _budgets.length; i++)
+                FmChip(
+                  chipKey: Key('occ-budget-$i'),
+                  label: _budgets[i].$1,
+                  selected:
+                      _need.budgetMinInr == _budgets[i].$2 &&
+                      _need.budgetMaxInr == _budgets[i].$3,
+                  onTap: () => _edit(
+                    _need.copyWith(
+                      budgetMinInr: _budgets[i].$2,
+                      budgetMaxInr: _budgets[i].$3,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const FmLegend('Food preference'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (wire, label, art) in const [
+                ('veg', 'Veg', 'food_veg'),
+                ('non_veg', 'Non-veg OK', 'food_non_veg'),
+                ('eggetarian', 'Eggs OK', 'food_egg'),
+              ])
+                FmChip(
+                  chipKey: Key('occ-food-$wire'),
+                  label: label,
+                  art: art,
+                  selected: _need.food == wire,
+                  onTap: () => _edit(
+                    _need.copyWith(food: _need.food == wire ? 'any' : wire),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const FmLegend('Housemate gender'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FmChip(
+                chipKey: const Key('occ-gender-female'),
+                label: 'Women',
+                art: 'live_women',
+                selected: _need.housemateGender == 'female',
+                onTap: () => _edit(_need.copyWith(housemateGender: 'female')),
+              ),
+              FmChip(
+                chipKey: const Key('occ-gender-male'),
+                label: 'Men',
+                art: 'live_men',
+                selected: _need.housemateGender == 'male',
+                onTap: () => _edit(_need.copyWith(housemateGender: 'male')),
+              ),
+              const FmChip(
+                chipKey: Key('occ-gender-any'),
+                label: 'Any',
+                art: 'live_any',
+                selected: false,
+                onTap: null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            homiziText(context, 'Mixed homes are not offered on HOMIZI.'),
+            style: const TextStyle(fontSize: 12, color: Hz.muted),
+          ),
+          const SizedBox(height: 16),
+          _moveIn(),
           if (_note != null) ...[
             const SizedBox(height: 10),
             Text(
               homiziText(context, _note!),
               key: const Key('occ-note'),
-              style: const TextStyle(color: HomiziColors.error),
+              style: const TextStyle(color: Hz.danger),
             ),
           ],
-          const SizedBox(height: 16),
-          if (!_roomie) ...[
-            const ShHowItWorks(),
-            const SizedBox(height: 16),
-            _examples(context),
-            const SizedBox(height: 16),
-          ],
-          _hostCard(context),
         ],
       ),
     );
   }
 
-  List<Widget> _occupancyFields() {
-    return [
-      Column(
-        key: const Key('occ-mode'),
-        children: [
-          HzPickCard(
-            art: 'home_room',
-            title: 'I need a room',
-            subtitle: 'A room in a shared home',
-            titleKey: const Key('occ-mode-individual'),
-            selected: _need.mode == JoinMode.individual,
-            onTap: () => _edit(_need.copyWith(mode: JoinMode.individual)),
-          ),
-          const SizedBox(height: 10),
-          HzPickCard(
-            art: 'home_shared_room',
-            title: 'We are a group',
-            subtitle: 'Rooms for me and friends',
-            titleKey: const Key('occ-mode-group'),
-            selected: _need.mode == JoinMode.group,
-            onTap: () => _edit(_need.copyWith(mode: JoinMode.group)),
-          ),
-        ],
-      ),
-      if (_need.mode == JoinMode.group) ...[
-        const SizedBox(height: 12),
-        _groupStepper(),
-      ],
-      const SizedBox(height: 20),
-      Text(
-        homiziText(context, 'Desired occupancy'),
-        style: Hz.display.copyWith(fontSize: 15),
-      ),
-      const SizedBox(height: 10),
-      for (final option in DesiredOccupancy.values) ...[
-        HzPickCard(
-          key: Key('occ-occupancy-${option.wire}'),
-          art: switch (option) {
-            DesiredOccupancy.single => 'share_single',
-            DesiredOccupancy.double => 'share_double',
-            DesiredOccupancy.flexible => 'share_four',
-          },
-          title: option.label,
-          subtitle: option.hint,
-          selected: _need.occupancy == option,
-          onTap: () => _edit(_need.copyWith(occupancy: option)),
-        ),
-        const SizedBox(height: 8),
-      ],
-      const SizedBox(height: 14),
-      HzBox(
-        title: 'Preference',
-        child: Column(
-          children: [
-            _budget(),
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, 'Area'),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            _locality(),
-            const SizedBox(height: 4),
-            _moveIn(),
-          ],
-        ),
-      ),
+  String _summary() {
+    final budget = [
+      for (final b in _budgets)
+        if (_need.budgetMinInr == b.$2 && _need.budgetMaxInr == b.$3)
+          b.$1.replaceAll(' ', ''),
     ];
-  }
-
-  List<Widget> _roomieFields(BuildContext context) {
     return [
-      HzBox(
-        child: Column(
-          children: [
-            _budget(label: 'Budget (my share)'),
-            const SizedBox(height: 4),
-            _moveIn(),
-            const Divider(height: 20),
-            _dropdown(
-              key: 'roomie-occupation',
-              icon: Icons.work_outline,
-              label: 'Occupation',
-              value: _need.occupation,
-              options: {for (final o in occupationOptions) o: o},
-              onChanged: (value) => _edit(_need.copyWith(occupation: value)),
-            ),
-            const SizedBox(height: 12),
-            _dropdown(
-              key: 'roomie-food',
-              icon: Icons.restaurant_outlined,
-              label: 'Food preference',
-              value: _need.food,
-              options: foodOptions,
-              onChanged: (value) => _edit(_need.copyWith(food: value)),
-            ),
-            const SizedBox(height: 12),
-            _dropdown(
-              key: 'roomie-gender',
-              icon: Icons.wc_outlined,
-              label: 'Housemate gender',
-              value: _need.housemateGender,
-              options: housemateGenderOptions,
-              onChanged: (value) =>
-                  _edit(_need.copyWith(housemateGender: value)),
-            ),
-            const SizedBox(height: 12),
-            _ageRange(),
-            const Divider(height: 20),
-            _locality(),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      HzBox(
-        title: 'Looking for',
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            HzChip(
-              chipKey: const Key('roomie-looking-individual'),
-              label: 'A room in a shared home',
-              selected: _need.mode == JoinMode.individual,
-              onTap: () => _edit(_need.copyWith(mode: JoinMode.individual)),
-            ),
-            HzChip(
-              chipKey: const Key('roomie-looking-group'),
-              label: 'Rooms for me and friends',
-              selected: _need.mode == JoinMode.group,
-              onTap: () => _edit(_need.copyWith(mode: JoinMode.group)),
-            ),
-            if (_need.mode == JoinMode.group) _groupStepper(),
-          ],
-        ),
-      ),
-    ];
+      if (_need.mode == JoinMode.group)
+        'Group of ${_need.groupSize}'
+      else
+        'Just me',
+      switch (_need.occupancy) {
+        DesiredOccupancy.single => 'Single',
+        DesiredOccupancy.double => 'Double',
+        DesiredOccupancy.flexible => 'Any room',
+      },
+      if (budget.isNotEmpty)
+        budget.first
+      else
+        budgetLine(_need),
+      if (_need.housemateGender == 'female') 'Women',
+      if (_need.housemateGender == 'male') 'Men',
+    ].join(' · ');
   }
 
   Widget _groupStepper() {
-    return Row(
-      key: const Key('occ-group'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.groups_outlined, color: HomiziColors.brandOrange),
-        const SizedBox(width: 8),
-        Text(homiziText(context, 'People in your group')),
-        IconButton(
-          key: const Key('occ-group-minus'),
-          tooltip: homiziText(context, 'Fewer people'),
-          onPressed: _need.groupSize > 2
-              ? () => _edit(_need.copyWith(groupSize: _need.groupSize - 1))
-              : null,
-          icon: const Icon(Icons.remove_circle_outline),
-        ),
-        Text(
-          '${_need.groupSize}',
-          key: const Key('occ-group-size'),
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-        ),
-        IconButton(
-          key: const Key('occ-group-plus'),
-          tooltip: homiziText(context, 'More people'),
-          onPressed: _need.groupSize < 6
-              ? () => _edit(_need.copyWith(groupSize: _need.groupSize + 1))
-              : null,
-          icon: const Icon(Icons.add_circle_outline),
-        ),
-      ],
-    );
-  }
-
-  Widget _budget({String label = 'Budget per person / month'}) {
-    InputDecoration deco(String hint) => InputDecoration(
-      labelText: homiziText(context, hint),
-      prefixText: '₹ ',
-      isDense: true,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.currency_rupee, color: HomiziColors.brandOrange),
-            const SizedBox(width: 8),
-            Text(
-              homiziText(context, label),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('occ-budget-min'),
-                controller: _min,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: deco('From'),
-                onChanged: (_) => _touched = true,
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
-              child: Text('–'),
-            ),
-            Expanded(
-              child: TextField(
-                key: const Key('occ-budget-max'),
-                controller: _max,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: deco('To'),
-                onChanged: (_) => _touched = true,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _locality() {
-    return Autocomplete<String>(
-      key: const Key('occ-locality-field'),
-      initialValue: TextEditingValue(text: _need.locality),
-      optionsBuilder: (value) {
-        final query = value.text.trim().toLowerCase();
-        if (query.isEmpty) {
-          return sharedHomeLocalities;
-        }
-        return sharedHomeLocalities.where(
-          (option) => option.toLowerCase().contains(query),
-        );
-      },
-      onSelected: (value) => _edit(_need.copyWith(locality: value)),
-      fieldViewBuilder: (context, controller, focus, onSubmitted) {
-        _place = controller;
-        return TextField(
-          key: const Key('occ-locality'),
-          controller: controller,
-          focusNode: focus,
-          decoration: InputDecoration(
-            labelText: homiziText(context, 'Location'),
-            prefixIcon: const Icon(
-              Icons.location_on_outlined,
-              color: HomiziColors.brandOrange,
-            ),
-            isDense: true,
+    Widget step(String key, String label, VoidCallback? onTap) => Semantics(
+      button: true,
+      label: homiziText(context, label),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: Key(key),
+        onTap: onTap,
+        child: Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            border: Border.all(color: const Color(0xFFE7DCD3), width: 1.5),
           ),
-          onChanged: (_) => _touched = true,
-        );
-      },
+          child: Text(
+            key.endsWith('minus') ? '−' : '+',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: onTap == null ? Hz.line : Hz.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Container(
+      key: const Key('occ-group'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF8),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF2B79F), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              homiziText(context, 'How many of you?'),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Hz.ink,
+              ),
+            ),
+          ),
+          step(
+            'occ-group-minus',
+            'Fewer people',
+            _need.groupSize > 2
+                ? () => _edit(_need.copyWith(groupSize: _need.groupSize - 1))
+                : null,
+          ),
+          SizedBox(
+            width: 30,
+            child: Text(
+              '${_need.groupSize}',
+              key: const Key('occ-group-size'),
+              textAlign: TextAlign.center,
+              style: Hz.display.copyWith(fontSize: 16),
+            ),
+          ),
+          step(
+            'occ-group-plus',
+            'More people',
+            _need.groupSize < 6
+                ? () => _edit(_need.copyWith(groupSize: _need.groupSize + 1))
+                : null,
+          ),
+        ],
+      ),
     );
   }
 
@@ -453,12 +412,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 8),
-        Text(
-          homiziText(context, 'Move-in date'),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
+        const FmLegend('Move-in date'),
         GestureDetector(
           key: const Key('occ-move-in'),
           onTap: _pickDate,
@@ -496,196 +450,112 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
       ],
     );
   }
+}
 
-  Widget _ageRange() {
+/// The live "N homes match" card with its fill bar.
+class _MatchBar extends StatelessWidget {
+  const _MatchBar({
+    required this.count,
+    required this.total,
+    required this.summary,
+  });
+
+  final int count;
+  final int total;
+  final String summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      key: const Key('occ-match-bar'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.cake_outlined, color: HomiziColors.brandOrange),
-            const SizedBox(width: 8),
-            Expanded(child: Text(homiziText(context, 'Housemate age'))),
-            Text(
-              '${_need.ageMin} – ${_need.ageMax} ${homiziText(context, 'years')}',
-              key: const Key('roomie-age-label'),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        RangeSlider(
-          key: const Key('roomie-age'),
-          min: 18,
-          max: 60,
-          divisions: 42,
-          activeColor: HomiziColors.brandOrange,
-          values: RangeValues(
-            _need.ageMin.toDouble().clamp(18, 60),
-            _need.ageMax.toDouble().clamp(18, 60),
-          ),
-          onChanged: (value) => _edit(
-            _need.copyWith(
-              ageMin: value.start.round(),
-              ageMax: value.end.round(),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _dropdown({
-    required String key,
-    required IconData icon,
-    required String label,
-    required String value,
-    required Map<String, String> options,
-    required ValueChanged<String> onChanged,
-  }) {
-    return KitChoiceField<String>(
-      key: Key(key),
-      label: label,
-      icon: icon,
-      dense: true,
-      selected: options.containsKey(value) ? value : options.keys.first,
-      options: [
-        for (final entry in options.entries)
-          KitOption(value: entry.key, label: entry.value, icon: icon),
-      ],
-      onChanged: onChanged,
-    );
-  }
-
-  Widget _examples(BuildContext context) {
-    final rows = [
-      (
-        'occ-example-double',
-        'assets/images/real/living_b.webp',
-        '2 BHK – Room sharing',
-        'Total rooms: 2 · Available for 4 persons (double occupancy)',
-        'Ideal for friends or cost sharing',
-        _need.copyWith(occupancy: DesiredOccupancy.double),
-      ),
-      (
-        'occ-example-flexible',
-        'assets/images/real/living.webp',
-        '3 BHK – Multiple options',
-        'Total rooms: 3 · Available for 3–6 persons (single or double)',
-        'Choose single or double occupancy per room',
-        _need.copyWith(occupancy: DesiredOccupancy.flexible),
-      ),
-      (
-        'occ-example-studio',
-        'assets/images/real/bedroom.webp',
-        '1 RK / Studio',
-        'Total rooms: 1 · Available for 1–2 persons',
-        'Ideal for individuals or a couple',
-        _need.copyWith(occupancy: DesiredOccupancy.flexible),
-      ),
-    ];
-    final text = Theme.of(context).textTheme;
-    return HzBox(
-      title: 'Other occupancy examples on HOMIZI',
-      child: Column(
-        children: [
-          for (final row in rows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Material(
-                color: Hz.wash,
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  key: Key(row.$1),
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => _find(row.$6),
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            row.$2,
-                            width: 72,
-                            height: 64,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                homiziText(context, row.$3),
-                                style: text.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                homiziText(context, row.$4),
-                                style: text.bodySmall,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '→ ${homiziText(context, row.$5)}',
-                                style: text.bodySmall?.copyWith(
-                                  color: HomiziColors.brandDeepRed,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFF1E3D8)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x12172033),
+                blurRadius: 24,
+                offset: Offset(0, 10),
               ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _hostCard(BuildContext context) {
-    return DecoratedBox(
-      decoration: Hz.card(),
-      child: InkWell(
-        key: const Key('occ-post-home'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => context.push(SharedHomePaths.host),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+            ],
+          ),
           child: Row(
             children: [
-              const HzArt('home_flatmate', size: 48),
+              for (final art in const ['bhk_3', 'home_room', 'home_shared_room'])
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1EB),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFF2B79F)),
+                    ),
+                    child: FmArt(art, size: 26),
+                  ),
+                ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      homiziText(context, 'Hosts, owners and existing tenants'),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '$count ',
+                            style: Hz.display.copyWith(fontSize: 16),
+                          ),
+                          TextSpan(text: homiziText(context, 'homes match')),
+                        ],
+                      ),
+                      key: const Key('occ-match-count'),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: HomiziColors.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Hz.ink,
                       ),
                     ),
                     Text(
-                      homiziText(
-                        context,
-                        'Post a shared home: add total rooms, who lives there and the vacant rooms.',
-                      ),
+                      summary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: Hz.muted),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Hz.muted),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: SizedBox(
+            height: 4,
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Color(0xFFF3E5DB)),
+                ),
+                FractionallySizedBox(
+                  widthFactor: pct,
+                  heightFactor: 1,
+                  child: const ColoredBox(color: Hz.orange),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

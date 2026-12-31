@@ -7,12 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/homi_house/homi_house_models.dart';
-import 'package:homizi/features/homi_house/homi_house_plan.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 
 /// Create a Homi House: name, size, city and area, rent per bed. Ends on
 /// the confirmation screen with the code.
@@ -30,6 +29,9 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
   final _area = TextEditingController();
   final _rent = TextEditingController();
   var _layout = '2bhk';
+
+  /// Beds wanted in each bedroom, by its place in the plan.
+  final _beds = <int, int>{};
   var _busy = false;
   String? _error;
   var _cityFilled = false;
@@ -67,15 +69,15 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
       _error = null;
     });
     try {
-      await ref
-          .read(homiHouseRepositoryProvider)
-          .create(
-            name: name,
-            layout: _layout,
-            city: city,
-            locality: _area.text.trim().isEmpty ? null : _area.text.trim(),
-            rentPerBed: rent,
-          );
+      final repo = ref.read(homiHouseRepositoryProvider);
+      final house = await repo.create(
+        name: name,
+        layout: _layout,
+        city: city,
+        locality: _area.text.trim().isEmpty ? null : _area.text.trim(),
+        rentPerBed: rent,
+      );
+      await _applyBeds(repo, house);
       ref.invalidate(myHomiHouseProvider);
       if (mounted) {
         context.go('${HomiHouseRoutes.done}?made=1');
@@ -86,6 +88,38 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
           _busy = false;
           _error = error.message;
         });
+      }
+    }
+  }
+
+  /// Adds or removes open beds so each bedroom has the beds picked above.
+  /// The house is already made, so a bed that fails stays for the plan
+  /// editor.
+  Future<void> _applyBeds(HomiHouseRepository repo, HomiHouse house) async {
+    final bedrooms = [
+      for (final room in house.rooms)
+        if (room.takesBeds && room.kind == 'bedroom') room,
+    ];
+    for (var i = 0; i < bedrooms.length; i++) {
+      final room = bedrooms[i];
+      final want = _beds[i];
+      if (want == null) {
+        continue;
+      }
+      final have = room.beds.length;
+      try {
+        for (var k = have; k < want; k++) {
+          await repo.addBed(room.id);
+        }
+        final open = [
+          for (final bed in room.beds.reversed)
+            if (bed.open) bed,
+        ];
+        for (var k = 0; k < have - want && k < open.length; k++) {
+          await repo.removeBed(open[k].id);
+        }
+      } on HomiHouseFailure catch (error) {
+        debugPrint('homi beds: ${error.message}');
       }
     }
   }
@@ -114,7 +148,7 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
+            FmTitleBar(
               plain: 'Create your',
               italic: 'Homi House',
               subtitle: 'You start in the first bed. Add beds and move after.',
@@ -147,46 +181,19 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
                           key: Key('homi-layout-$layout'),
                           layout: layout,
                           selected: _layout == layout,
-                          onTap: () => setState(() => _layout = layout),
+                          onTap: () => setState(() {
+                            _layout = layout;
+                            _beds.clear();
+                          }),
                         ),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  DecoratedBox(
-                    decoration: Hz.card(),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Rooms and beds',
-                                  style: Hz.display.copyWith(fontSize: 15),
-                                ),
-                              ),
-                              const Text(
-                                'Follows the flat size',
-                                style: TextStyle(fontSize: 12, color: Hz.muted),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          HomiHousePlan(house: preview, compact: true),
-                          const Text(
-                            'You start in the first bed. Add beds and move after.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: Hz.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  _RoomsCard(
+                    house: preview,
+                    beds: _beds,
+                    onBeds: (index, count) =>
+                        setState(() => _beds[index] = count),
                   ),
                   const SizedBox(height: 18),
                   _HouseField(
@@ -243,18 +250,22 @@ class _HomiHouseCreateScreenState extends ConsumerState<HomiHouseCreateScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 22),
-                  HzCta(
-                    buttonKey: const Key('homi-create-save'),
-                    label: _busy ? 'Creating…' : 'Create house and get code',
-                    onPressed: () {
-                      if (!_busy) {
-                        unawaited(_save());
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 110),
                 ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: FmCta(
+                  buttonKey: const Key('homi-create-save'),
+                  label: _busy ? 'Creating…' : 'Create house and get code',
+                  onPressed: () {
+                    if (!_busy) {
+                      unawaited(_save());
+                    }
+                  },
+                ),
               ),
             ),
           ],
@@ -331,18 +342,21 @@ class _HomiHouseJoinScreenState extends ConsumerState<HomiHouseJoinScreen> {
       key: const Key('homi-join-screen'),
       backgroundColor: Colors.white,
       body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                children: [
             Align(
               alignment: Alignment.centerLeft,
               child: HzBackButton(
                 onPressed: () => HomiziBackButton.leave(context),
               ),
             ),
-            const Center(child: HzArt('bhk_3', size: 150)),
-            const SizedBox(height: 8),
+            const Center(child: FmArt('bhk_3', size: 160, height: 120)),
+            const SizedBox(height: 14),
             const _HouseHeadline(plain: 'Join a Homi', italic: 'House'),
             const SizedBox(height: 8),
             const Text(
@@ -351,23 +365,11 @@ class _HomiHouseJoinScreenState extends ConsumerState<HomiHouseJoinScreen> {
               style: TextStyle(color: Hz.muted, fontSize: 14.5, height: 1.45),
             ),
             const SizedBox(height: 20),
-            TextField(
-              key: const Key('homi-code-input'),
+            _CodeBoxes(
               controller: _code,
-              maxLength: 6,
-              autofocus: true,
-              textAlign: TextAlign.center,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-              ],
-              style: Hz.display.copyWith(fontSize: 28, letterSpacing: 14),
-              decoration: _houseInput(hint: 'K7P2QX').copyWith(
-                errorText: _error,
-                counterText: '',
-                contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              onSubmitted: (_) => unawaited(_join()),
+              error: _error,
+              onChanged: () => setState(() => _error = null),
+              onSubmitted: () => unawaited(_join()),
             ),
             const SizedBox(height: 8),
             Row(
@@ -401,15 +403,20 @@ class _HomiHouseJoinScreenState extends ConsumerState<HomiHouseJoinScreen> {
                 ('scene_chat', 'Say hi to your flatmates in the house chat'),
               ],
             ),
-            const SizedBox(height: 24),
-            HzCta(
-              buttonKey: const Key('homi-join-save'),
-              label: _busy ? 'Joining…' : 'Join house',
-              onPressed: () {
-                if (!_busy) {
-                  unawaited(_join());
-                }
-              },
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: FmCta(
+                buttonKey: const Key('homi-join-save'),
+                label: _busy ? 'Joining…' : 'Join house',
+                onPressed: () {
+                  if (!_busy) {
+                    unawaited(_join());
+                  }
+                },
+              ),
             ),
           ],
         ),
@@ -463,7 +470,7 @@ class HomiHouseDoneScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
                 children: [
                   Center(
-                    child: HzArt(
+                    child: FmArt(
                       made
                           ? 'bhk_3'
                           : joined
@@ -569,7 +576,7 @@ class HomiHouseDoneScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  HzCta(
+                  FmCta(
                     buttonKey: const Key('homi-done-open'),
                     label: left ? 'Create or join a house' : 'Open my house',
                     onPressed: () => context.go(HomiHouseRoutes.mine),
@@ -698,7 +705,7 @@ class _JoinedCard extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const HzArt('home_room', size: 40),
+                    const FmArt('home_room', size: 40),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -853,7 +860,7 @@ class _LayoutChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              HzArt(art, size: 26),
+              FmArt(art, size: 26),
               const SizedBox(width: 6),
               Text(
                 homiLayoutLabel(layout),
@@ -957,7 +964,7 @@ class _HowItWorks extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  HzArt(steps[i].$1, size: 42),
+                  FmArt(steps[i].$1, size: 42),
                 ],
               ),
             ),
@@ -1080,7 +1087,7 @@ class _StepTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          HzArt(art, size: 52),
+          FmArt(art, size: 52),
           const SizedBox(height: 6),
           Text(
             title,
@@ -1131,7 +1138,7 @@ class _NextRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
           child: Row(
             children: [
-              HzArt(art, size: 54),
+              FmArt(art, size: 54),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1191,6 +1198,382 @@ class _OutlineButton extends StatelessWidget {
               color: Hz.ink,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Six code boxes with a dash after the third, over one hidden field.
+class _CodeBoxes extends StatefulWidget {
+  const _CodeBoxes({
+    required this.controller,
+    required this.error,
+    required this.onChanged,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String? error;
+  final VoidCallback onChanged;
+  final VoidCallback onSubmitted;
+
+  @override
+  State<_CodeBoxes> createState() => _CodeBoxesState();
+}
+
+class _CodeBoxesState extends State<_CodeBoxes> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_redraw);
+    _focus.addListener(_redraw);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_redraw);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _redraw() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Widget _box(String char, bool active) {
+    return Expanded(
+      child: Container(
+        height: 60,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: active ? Hz.accent : Hz.line,
+            width: active ? 2 : 1.5,
+          ),
+        ),
+        child: Text(char, style: Hz.display.copyWith(fontSize: 24)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.controller.text.toUpperCase();
+    final at = text.length.clamp(0, 5);
+    final boxes = <Widget>[];
+    for (var i = 0; i < 6; i++) {
+      if (i == 3) {
+        boxes.add(
+          Container(
+            width: 10,
+            height: 2,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            color: Hz.line,
+          ),
+        );
+      } else if (i > 0) {
+        boxes.add(const SizedBox(width: 8));
+      }
+      boxes.add(
+        _box(
+          i < text.length ? text[i] : '',
+          _focus.hasFocus && i == at && text.length < 6,
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Stack(
+          children: [
+            Row(children: boxes),
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0.01,
+                child: TextField(
+                  key: const Key('homi-code-input'),
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  maxLength: 6,
+                  autofocus: true,
+                  showCursor: false,
+                  enableInteractiveSelection: false,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                  ],
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    counterText: '',
+                  ),
+                  onChanged: (_) => widget.onChanged(),
+                  onSubmitted: (_) => widget.onSubmitted(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (widget.error != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            widget.error!,
+            style: const TextStyle(fontSize: 12.5, color: Hz.danger),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// "Rooms and beds": how many beds each bedroom has, then the plan tiles.
+class _RoomsCard extends StatelessWidget {
+  const _RoomsCard({
+    required this.house,
+    required this.beds,
+    required this.onBeds,
+  });
+
+  final HomiHouse house;
+  final Map<int, int> beds;
+  final void Function(int index, int count) onBeds;
+
+  @override
+  Widget build(BuildContext context) {
+    final bedrooms = [
+      for (final room in house.rooms)
+        if (room.kind == 'bedroom') room,
+    ];
+    int count(int i) => beds[i] ?? bedrooms[i].beds.length.clamp(1, 3);
+    final total = [
+      for (var i = 0; i < bedrooms.length; i++) count(i),
+    ].fold<int>(0, (a, b) => a + b);
+    final rows = <Widget>[];
+    for (var i = 0; i < bedrooms.length; i++) {
+      if (i > 0) {
+        rows.add(const Divider(height: 1, color: Color(0xFFF0EBE6)));
+      }
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              const FmArt('home_room', size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bedrooms[i].label,
+                      style: Hz.display.copyWith(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      i == 0 ? 'Your room · how many beds?' : 'How many beds?',
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                  ],
+                ),
+              ),
+              _BedCount(
+                key: Key('homi-beds-$i'),
+                value: count(i),
+                onChanged: (value) => onBeds(i, value),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    var bedroomNo = 0;
+    final tiles = <Widget>[
+      for (final room in house.rooms)
+        _PlanTile(
+          label: room.kind == 'bedroom' && bedroomNo++ == 0
+              ? '${room.label} · you'
+              : room.label,
+          art: switch (room.kind) {
+            'bedroom' => 'home_room',
+            'hall' => 'furnished',
+            'kitchen' => 'am_cook',
+            _ => 'bath_shared',
+          },
+          copies: room.kind == 'bedroom'
+              ? count(bedrooms.indexOf(room)).clamp(1, 3)
+              : 1,
+        ),
+    ];
+    return DecoratedBox(
+      decoration: Hz.card(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Rooms and beds',
+                    style: Hz.display.copyWith(fontSize: 15),
+                  ),
+                ),
+                const Text(
+                  'Follows the flat size',
+                  style: TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ...rows,
+            const SizedBox(height: 8),
+            const Text('YOUR PLAN', style: Hz.label),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.25,
+              children: tiles,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              [
+                if (bedrooms.isNotEmpty)
+                  '${bedrooms.length} ${bedrooms.length == 1 ? 'bedroom' : 'bedrooms'}',
+                '$total ${total == 1 ? 'bed' : 'beds'}',
+                'you take Bed 1',
+              ].join(' · '),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Hz.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A 1 · 2 · 3 picker on a sand track; the picked number sits on white.
+class _BedCount extends StatelessWidget {
+  const _BedCount({required this.value, required this.onChanged, super.key});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0EBE6),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var n = 1; n <= 3; n++)
+            Semantics(
+              button: true,
+              selected: value == n,
+              label: '$n beds',
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => onChanged(n),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: value == n ? Colors.white : Colors.transparent,
+                    boxShadow: value == n
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x1A172033),
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    '$n',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: value == n ? Hz.accent : const Color(0xFF4A5262),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One dashed tile of "YOUR PLAN".
+class _PlanTile extends StatelessWidget {
+  const _PlanTile({
+    required this.label,
+    required this.art,
+    required this.copies,
+  });
+
+  final String label;
+  final String art;
+  final int copies;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2DCD6)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < copies; i++) FmArt(art, size: 26),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Hz.ink,
+                height: 1.2,
+              ),
+            ),
+          ],
         ),
       ),
     );
