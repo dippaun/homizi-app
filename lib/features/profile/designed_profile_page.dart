@@ -1733,14 +1733,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     ];
     var shown = 0;
     return [
-      if (!widget.visitor)
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Exactly what visitors see: no edit options, no account settings',
-            style: TextStyle(color: HomiziColors.muted, fontSize: 12),
-          ),
-        ),
       if (facts.role.wire != 'tenant' && _photoUrls(facts).isNotEmpty)
         Padding(
           key: facts.media.photos.length > 1
