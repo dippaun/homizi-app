@@ -28,7 +28,6 @@ import 'package:homizi/features/discovery/listing_detail_canvas.dart';
 import 'package:homizi/features/discovery/listing_detail_gallery.dart';
 import 'package:homizi/features/discovery/listing_detail_sections.dart';
 import 'package:homizi/features/discovery/listing_share_sheet.dart';
-import 'package:homizi/features/discovery/own_contact_share.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
@@ -609,15 +608,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 gate: gate,
                                 matchId: match?.matchId,
                               ),
-                              if (match != null)
-                                OwnContactShare(
-                                  match: match,
-                                  onDeviceOnly:
-                                      !ref
-                                          .watch(appConfigProvider)
-                                          .connectsToSupabase ||
-                                      ref.watch(forceDemoModeProvider),
-                                ),
                             ],
                           ),
                         ),
