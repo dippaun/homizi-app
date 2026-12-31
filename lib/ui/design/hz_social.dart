@@ -615,6 +615,7 @@ class HzEmptyPage extends StatelessWidget {
       children: [
         Container(
           height: 230,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: const LinearGradient(
