@@ -37,9 +37,7 @@ class PictureGlow extends StatelessWidget {
       clipBehavior: Clip.none,
       fit: StackFit.passthrough,
       children: [
-        Positioned.fill(
-          child: show ? _glow() : const SizedBox.shrink(),
-        ),
+        Positioned.fill(child: show ? _glow() : const SizedBox.shrink()),
         child,
       ],
     );
