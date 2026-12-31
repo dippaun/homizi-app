@@ -880,6 +880,7 @@ class HzLineButton extends StatelessWidget {
         child: Container(
           height: height,
           alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: soft ? const Color(0xFFF4EFEA) : Colors.white,
             borderRadius: BorderRadius.circular(height >= 50 ? 16 : 12),
