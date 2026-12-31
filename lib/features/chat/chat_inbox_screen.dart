@@ -18,8 +18,6 @@ import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
-import 'package:homizi/features/discovery/poster_badge.dart';
-import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -594,11 +592,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                             ),
                           ),
                         ),
-                        if (row.posterKind != null &&
-                            !_badgeRepeatsName(row.posterKind!, name)) ...[
-                          const SizedBox(width: 6),
-                          PosterKindBadge(kind: row.posterKind!),
-                        ],
                         const Spacer(),
                         Text(
                           formatChatListTime(row.lastAt, now),
@@ -681,14 +674,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
 
 Widget _threadArt(bool mate) =>
     Center(child: HzArt(mate ? 'glass_flatmates' : 'glass_2bhk', size: 84));
-
-/// A person saved as "Owner" would read "Owner Owner" with the badge beside
-/// the name. The badge is left out when it only repeats the name.
-bool _badgeRepeatsName(String kind, String name) {
-  final wire = isPosterKind(kind) ? kind : posterKindFromHostLabel(kind);
-  return posterKindLabel(wire).trim().toLowerCase() ==
-      name.trim().toLowerCase();
-}
 
 bool _roommateChat(ConversationPreview row) {
   final kind = (row.posterKind ?? '').trim().toLowerCase();
