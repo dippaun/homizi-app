@@ -220,7 +220,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                               child: Text(
                                 homiziText(
                                   context,
-                                  'I understand this cannot be undone here.',
+                                  'I understand my data will be deleted',
                                 ),
                                 style: const TextStyle(
                                   fontSize: 14.5,
