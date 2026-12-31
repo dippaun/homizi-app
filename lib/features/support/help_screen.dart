@@ -20,19 +20,28 @@ class HelpScreen extends StatefulWidget {
 }
 
 class _HelpScreenState extends State<HelpScreen> {
-  final _contact = GlobalKey();
-
+  /// "Chat with support" opens the support note in a sheet.
   void _toContact() {
-    final target = _contact.currentContext;
-    if (target != null) {
-      unawaited(
-        Scrollable.ensureVisible(
-          target,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutCubic,
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-      );
-    }
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: const SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: _Contact(),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -55,12 +64,10 @@ class _HelpScreenState extends State<HelpScreen> {
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-                      children: [
-                        const _Guides(),
-                        const SizedBox(height: 22),
-                        const _Safety(),
-                        const SizedBox(height: 22),
-                        _Contact(key: _contact),
+                      children: const [
+                        _Guides(),
+                        SizedBox(height: 22),
+                        _Safety(),
                       ],
                     ),
                   ),
@@ -102,9 +109,16 @@ class _Guides extends StatefulWidget {
   State<_Guides> createState() => _GuidesState();
 }
 
+/// The four questions the canvas lists before anything is typed.
+const _commonQuestions = <String>[
+  'Can I send my phone number in chat?',
+  'When can someone see my phone number?',
+  'Is identity verification real?',
+  'How do I report someone?',
+];
+
 class _GuidesState extends State<_Guides> {
   final _query = TextEditingController();
-  var _category = 'all';
 
   @override
   void dispose() {
@@ -114,7 +128,14 @@ class _GuidesState extends State<_Guides> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = searchFaqs(query: _query.text, category: _category);
+    final typed = _query.text.trim().isNotEmpty;
+    final found = searchFaqs(query: _query.text, category: 'all');
+    final entries = typed
+        ? found
+        : [
+            for (final question in _commonQuestions)
+              ...found.where((entry) => entry.question == question),
+          ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -141,26 +162,7 @@ class _GuidesState extends State<_Guides> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 36,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final category in faqCategories)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: HzChip(
-                    chipKey: Key('faq-$category'),
-                    label: faqCategoryLabel(category),
-                    selected: _category == category,
-                    onTap: () => setState(() => _category = category),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         Text(
           homiziText(context, 'Common questions'),
           style: Hz.display.copyWith(fontSize: 18),
@@ -173,15 +175,22 @@ class _GuidesState extends State<_Guides> {
             style: const TextStyle(color: Hz.muted),
           )
         else
-          for (final entry in entries)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _Faq(
-                question: entry.question,
-                answer: entry.answer,
-                art: _faqArt(entry.category),
-              ),
+          DecoratedBox(
+            decoration: Hz.card(radius: 18),
+            child: Column(
+              children: [
+                for (var i = 0; i < entries.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, color: Color(0xFFF0EBE6)),
+                  _Faq(
+                    question: entries[i].question,
+                    answer: entries[i].answer,
+                    art: _faqArt(entries[i].category),
+                  ),
+                ],
+              ],
             ),
+          ),
       ],
     );
   }
@@ -201,48 +210,44 @@ class _Safety extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.all(14),
+          key: const Key('help-stay-safe'),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: const Color(0xFFFFF6F1),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: const Color(0xFFF8E1D6)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < safetyTips.length; i++) ...[
-                if (i > 0) const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    HzArt(
-                      const ['scene_verified', 'scene_chat', 'visit_yes'][i %
-                          3],
-                      size: 40,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, safetyTips[i]),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          height: 1.45,
-                          color: Hz.ink,
+              const HzArt('visit_common', size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: homiziText(
+                          context,
+                          'Chat refuses phone numbers and emails.',
                         ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                    ),
-                  ],
+                      TextSpan(
+                        text:
+                            ' ${homiziText(context, 'Share contact only with the match control. A visit request is a time, not a street address.')}',
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: Hz.ink,
+                  ),
                 ),
-              ],
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: 10),
-        const _Faq(
-          question: 'Can I send my phone number in chat?',
-          answer:
-              'No. Chat refuses a phone number or an email address, on the server and in demo mode. Share contact only with the match control, which still does not put those details in the thread. A visit request is a time, not a street address.',
-          art: 'scene_chat',
         ),
       ],
     );
@@ -250,7 +255,7 @@ class _Safety extends StatelessWidget {
 }
 
 class _Contact extends ConsumerStatefulWidget {
-  const _Contact({super.key});
+  const _Contact();
 
   @override
   ConsumerState<_Contact> createState() => _ContactState();
@@ -397,14 +402,14 @@ class _FaqState extends State<_Faq> {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: Hz.card(radius: 18),
+      decoration: const BoxDecoration(),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () => setState(() => _open = !_open),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
