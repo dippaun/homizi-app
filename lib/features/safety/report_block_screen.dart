@@ -28,25 +28,23 @@ class ReportBlockScreen extends ConsumerStatefulWidget {
   ConsumerState<ReportBlockScreen> createState() => _ReportBlockScreenState();
 }
 
+/// The canvas reasons, each saved as the server's reason code.
+const _reasons = <(String, String, String)>[
+  ('fake_listing', 'Fake or misleading listing', 'bhk_1'),
+  ('scam', 'Asked for money before a visit', 'fee_fixed'),
+  ('harassment', 'Rude or unsafe behaviour', 'db_loud'),
+  ('inappropriate', 'Shared contact details', 'scene_chat'),
+  ('other', 'Something else', 'step_rules'),
+];
+
 class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
-  String _reason = reportReasonValues.first;
-  final _details = TextEditingController();
+  String _reason = _reasons[1].$1;
   late bool _block = widget.blockedUserId != null;
   var _busy = false;
   String? _confirmation;
-  String? _detailsError;
-
-  @override
-  void dispose() {
-    _details.dispose();
-    super.dispose();
-  }
 
   Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _detailsError = null;
-    });
+    setState(() => _busy = true);
     try {
       final result = await ref
           .read(safetyGatewayProvider)
@@ -54,9 +52,12 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
             targetType: widget.targetType,
             targetId: widget.targetId,
             reason: _reason,
-            details: _details.text,
+            details: '',
             blockedUserId: widget.blockedUserId,
-            alsoBlock: _block,
+            alsoBlock:
+                _block &&
+                widget.blockedUserId != null &&
+                safetySubjectIdOk(widget.blockedUserId!),
           );
       if (!mounted) {
         return;
@@ -73,22 +74,14 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
       setState(() {
         _busy = false;
         _confirmation = result.message;
-        _detailsError = null;
       });
     } on SafetyFailure catch (error) {
       if (!mounted) {
         return;
       }
-      final aboutDetails = error.message.toLowerCase().contains('contact');
       setState(() {
         _busy = false;
-        if (aboutDetails) {
-          _detailsError = error.message;
-          _confirmation = null;
-        } else {
-          _detailsError = null;
-          _confirmation = error.message;
-        }
+        _confirmation = error.message;
       });
     }
   }
@@ -117,7 +110,7 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
               HzTitleBar(
                 plain: 'Report',
                 italic: targetLabel,
-                subtitle: 'Reports are private. Nobody is told who filed one.',
+                subtitle: 'Reports are private',
                 onBack: () => handoffLeave(context),
               ),
               Expanded(
@@ -133,118 +126,69 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    for (final reason in reportReasonValues)
+                    for (final (reason, label, art) in _reasons)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _ReasonRow(
                           reason: reason,
+                          label: label,
+                          art: art,
                           selected: _reason == reason,
                           onTap: _busy
                               ? null
                               : () => setState(() => _reason = reason),
                         ),
                       ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      key: const Key('report-details'),
-                      controller: _details,
-                      maxLines: 4,
-                      maxLength: 1000,
-                      style: const TextStyle(fontSize: 15, color: Hz.ink),
-                      decoration: InputDecoration(
-                        hintText: homiziText(context, 'Details (optional)'),
-                        helperText: homiziText(
-                          context,
-                          'Do not include a phone number or an email address.',
-                        ),
-                        errorText: _detailsError == null
-                            ? null
-                            : homiziText(context, _detailsError!),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.all(16),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: Hz.line),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Hz.accent,
-                            width: 1.5,
-                          ),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: Hz.danger),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Hz.danger,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
                     const SizedBox(height: 8),
-                    Container(
-                      decoration: Hz.card(),
-                      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-                      child: Row(
-                        children: [
-                          const HzArt('db_loud'),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  homiziText(
-                                    context,
-                                    canBlock
-                                        ? 'Also block this account'
-                                        : 'Also block',
+                    if (canBlock)
+                      Container(
+                        decoration: Hz.card(),
+                        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                        child: Row(
+                          children: [
+                            const HzArt('db_loud'),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Also block this account',
+                                    ),
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: Hz.ink,
+                                    ),
                                   ),
-                                  style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: Hz.ink,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Stops interest, messages and contact both ways',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.35,
+                                      color: Hz.muted,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  homiziText(
-                                    context,
-                                    canBlock
-                                        ? 'A block stops new interest, messages, and contact visibility in both directions.'
-                                        : 'This report has no account id to block.',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    height: 1.35,
-                                    color: Hz.muted,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          HzSwitch(
-                            key: const Key('report-block'),
-                            value: canBlock && _block,
-                            onChanged: !canBlock || _busy
-                                ? null
-                                : (value) => setState(() => _block = value),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_detailsError != null)
-                      LiveLabel(
-                        key: const Key('report-details-error'),
-                        message: homiziText(context, _detailsError!),
+                            const SizedBox(width: 10),
+                            HzSwitch(
+                              key: const Key('report-block'),
+                              value: _block,
+                              onChanged: _busy
+                                  ? null
+                                  : (value) => setState(() => _block = value),
+                            ),
+                          ],
+                        ),
                       ),
                     if (_confirmation != null) ...[
                       const SizedBox(height: 16),
@@ -300,24 +244,20 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
 class _ReasonRow extends StatelessWidget {
   const _ReasonRow({
     required this.reason,
+    required this.label,
+    required this.art,
     required this.selected,
     required this.onTap,
   });
 
   final String reason;
+  final String label;
+  final String art;
   final bool selected;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final art = switch (reason) {
-      'spam' => 'scene_chat',
-      'harassment' => 'db_loud',
-      'scam' => 'fee_fixed',
-      'fake_listing' => 'bhk_1',
-      'inappropriate' => 'visit_no',
-      _ => 'step_rules',
-    };
     return Semantics(
       selected: selected,
       button: true,
@@ -342,7 +282,7 @@ class _ReasonRow extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    homiziText(context, reportReasonLabel(reason)),
+                    homiziText(context, label),
                     style: const TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 15,

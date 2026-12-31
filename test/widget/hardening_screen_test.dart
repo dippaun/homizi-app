@@ -32,32 +32,11 @@ void main() {
     expect(find.textContaining('lst_koramangala'), findsNothing);
     expect(find.textContaining('9876543210'), findsNothing);
     expect(find.textContaining('@'), findsNothing);
-    expect(
-      find.text('This report has no account id to block.'),
-      findsOneWidget,
-    );
+    // An id that is not an account cannot be blocked: no block switch.
+    expect(find.byKey(const Key('report-block')), findsNothing);
+    expect(find.text('Asked for money before a visit'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('report-details')),
-      'call 9876543210',
-    );
-    await tester.tap(find.byKey(const Key('submit-report')));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.textContaining('cannot carry contact'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('report-confirmation')),
-        matching: find.textContaining('9876543210'),
-      ),
-      findsNothing,
-    );
-
-    await tester.enterText(
-      find.byKey(const Key('report-details')),
-      'The photos do not match.',
-    );
+    await tester.tap(find.byKey(const Key('report-reason-fake_listing')));
     await tester.tap(find.byKey(const Key('submit-report')));
     await tester.pump();
     await tester.pump();
@@ -65,7 +44,7 @@ void main() {
     expect(find.textContaining('Kept on this device'), findsOneWidget);
     expect(find.byKey(const Key('report-confirmation')), findsOneWidget);
     expect(find.textContaining('@'), findsNothing);
-    expect(reportReasonValues, contains('spam'));
+    expect(reportReasonValues, contains('fake_listing'));
   });
 
   testWidgets(

@@ -78,6 +78,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _resend = ResendCountdown();
   final _attempts = OtpAttemptGate();
   var _panel = _AuthPanel.login;
+
+  /// The Mobile / Email switch above the field. It sets the keyboard and the
+  /// +91 box; the field still reads either.
+  var _emailTab = false;
   var _codeSent = false;
   var _demoChoice = false;
   DemoLoginRecord? _demoPrevious;
@@ -804,7 +808,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           context,
                                           creating
                                               ? 'One field. We send a code to confirm it is you.'
-                                              : 'Verified homes and flatmates, matched to how you live',
+                                              : 'Sign in or create your account in seconds.',
                                         ),
                                         style: const TextStyle(
                                           color: HomiziColors.muted,
@@ -956,9 +960,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   String _sendLabel(AuthContactReading reading) {
     return switch (reading.mode) {
-      AuthContactMode.phone => 'Get code',
-      AuthContactMode.email => 'Get code',
-      AuthContactMode.unknown => 'Get code',
+      AuthContactMode.phone => 'Send code',
+      AuthContactMode.email => 'Send code',
+      AuthContactMode.unknown => 'Send code',
     };
   }
 
@@ -1023,11 +1027,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _ContactTabs(
+            email: _emailTab,
+            onChanged: (email) {
+              setState(() => _emailTab = email);
+              _contactFocus.requestFocus();
+            },
+          ),
+          const SizedBox(height: 14),
           TextField(
             key: const Key('contact-field'),
             controller: _contact,
             focusNode: _contactFocus,
-            keyboardType: TextInputType.emailAddress,
+            keyboardType: _emailTab
+                ? TextInputType.emailAddress
+                : TextInputType.phone,
             textInputAction: TextInputAction.done,
             style: const TextStyle(color: HomiziColors.ink),
             decoration: homiziFieldDecoration(
@@ -1041,13 +1055,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ? homiziText(context, '98765 43210')
                   : homiziText(context, 'meera.nair@homizi.in'),
               errorText: fieldError(_LoginField.contact),
-              prefixIcon: _PhonePrefix(show: !reading.isEmail),
+              prefixIcon: _PhonePrefix(show: !_emailTab && !reading.isEmail),
               prefixIconConstraints: BoxConstraints(
                 minWidth: reading.isPhone ? 72 : 12,
                 minHeight: 32,
               ),
             ),
           ),
+          if (!_emailTab && !reading.isEmail) ...[
+            const SizedBox(height: 10),
+            const Row(
+              key: Key('login-number-private'),
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 15,
+                  color: Color(0xFF1F7A45),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Owners see your number only after you say yes',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1F7A45),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (config.captchaEnabled) ...[
             const SizedBox(height: 12),
             HcaptchaField(
@@ -1060,7 +1098,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           if (reading.isPhone && phoneWhatsappOtp) ...[
             _whatsAppSendButton(
               buttonKey: const Key('send-code'),
-              label: 'Get code',
+              label: 'Send code',
               spinning: _busy && _phoneChannel == PhoneOtpChannel.whatsapp,
               onPressed: _busy
                   ? null
@@ -1106,7 +1144,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: HomiziColors.ink,
                       ),
                     )
-                  : Text(homiziText(context, 'Get code')),
+                  : _SendLabel(homiziText(context, 'Send code')),
             )
           else
             _GradientButton(
@@ -1121,7 +1159,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: HomiziColors.ink,
                       ),
                     )
-                  : Text(homiziText(context, _sendLabel(reading))),
+                  : _SendLabel(homiziText(context, _sendLabel(reading))),
             ),
           const SizedBox(height: 10),
           const _LegalLine(),
@@ -1222,21 +1260,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SignInPhoneArt(height: 150),
-          const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Image.asset(
+              'assets/images/choice/scene_verified.webp',
+              width: 190,
+              height: 120,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox(height: 120),
+            ),
+          ),
+          const SizedBox(height: 14),
           Text.rich(
             TextSpan(
               children: [
-                TextSpan(
-                  text: homiziText(
-                    context,
-                    phone ? 'Enter the 6-digit ' : 'Enter the email ',
-                  ),
-                ),
+                TextSpan(text: homiziText(context, 'Enter the ')),
                 TextSpan(
                   text: homiziText(context, 'code'),
                   style: const TextStyle(
+                    fontFamily: 'Fraunces',
                     fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
                     color: HomiziColors.primary,
                   ),
                 ),
@@ -1245,29 +1290,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontWeight: FontWeight.w800,
-              fontSize: 32,
-              height: 1.1,
-              letterSpacing: -1,
+              fontSize: 28,
+              height: 1.15,
+              letterSpacing: -0.6,
               color: HomiziColors.ink,
             ),
           ),
-          const SizedBox(height: 6),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text.rich(
             TextSpan(
               style: const TextStyle(color: HomiziColors.muted, fontSize: 15),
               children: [
                 TextSpan(
-                  text: phone ? 'We sent it by SMS to ' : 'We sent it to ',
+                  text:
+                      '${homiziText(context, 'Sent to')} '
+                      '${phone ? (reading.phoneE164 ?? _contact.text.trim()) : _contact.text.trim()} · ',
                 ),
-                TextSpan(
-                  text: _contact.text.trim(),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const TextSpan(text: '. '),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.baseline,
                   baseline: TextBaseline.alphabetic,
@@ -1275,13 +1313,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: const Key('otp-change-number'),
                     onTap: _onBack,
                     child: Text(
-                      homiziText(
-                        context,
-                        phone ? 'Change number' : 'Change email',
-                      ),
+                      homiziText(context, 'Change'),
                       style: const TextStyle(
-                        color: HomiziColors.primary,
+                        color: HomiziColors.ink,
                         fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
                       ),
                     ),
                   ),
@@ -1304,33 +1340,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             autofocus: true,
             errorText: fieldError(_LoginField.code),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(
-                Icons.lock_outline,
-                size: 16,
-                color: HomiziColors.inkSoft,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  homiziText(
-                    context,
-                    phone
-                        ? 'We never show your number to other people.'
-                        : 'We never show your email to other people.',
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: const Color(0xFFFFF6F1),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                key: const Key('send-code'),
+                customBorder: const StadiumBorder(),
+                onTap: !_resend.canResend || _busy
+                    ? null
+                    : () => unawaited(_requestCode()),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  style: const TextStyle(
-                    color: HomiziColors.inkSoft,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: HomiziColors.muted,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        homiziText(
+                          context,
+                          !_resend.canResend
+                              ? 'Resend in ${otpClock(_resend.remaining)}'
+                              : phone &&
+                                    phoneWhatsappOtp &&
+                                    _phoneChannel == PhoneOtpChannel.whatsapp
+                              ? 'Resend on WhatsApp'
+                              : phone
+                              ? 'Resend by SMS'
+                              : 'Resend code',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: HomiziColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 28),
           _GradientButton(
             buttonKey: const Key('verify-code'),
             onPressed: _busy ? null : () => unawaited(_verify()),
@@ -1343,35 +1404,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: HomiziColors.onPrimary,
                     ),
                   )
-                : Text(homiziText(context, 'Verify and continue')),
-          ),
-          const SizedBox(height: 10),
-          const _LegalLine(),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('send-code'),
-            onPressed: !_resend.canResend || _busy
-                ? null
-                : () => unawaited(_requestCode()),
-            child: Text(
-              homiziText(
-                context,
-                !_resend.canResend
-                    ? 'Resend in ${otpClock(_resend.remaining)}'
-                    : phone &&
-                          phoneWhatsappOtp &&
-                          _phoneChannel == PhoneOtpChannel.whatsapp
-                    ? 'Resend on WhatsApp'
-                    : phone
-                    ? 'Resend by SMS'
-                    : 'Resend code',
-              ),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-              ),
-            ),
+                : Text(homiziText(context, 'Verify')),
           ),
           if (phone &&
               phoneWhatsappOtp &&
@@ -1564,17 +1597,6 @@ class _AuthTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(context, 'Sign in'),
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.4,
-            color: HomiziColors.primary,
-          ),
-        ),
-        const SizedBox(height: 4),
         Text.rich(
           TextSpan(
             children: [
@@ -1855,4 +1877,85 @@ _LoginField? _fieldFor(String error, _LoginField action) {
     return null;
   }
   return action;
+}
+
+/// "Send code" with the arrow, as the canvas button.
+class _SendLabel extends StatelessWidget {
+  const _SendLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(text, textAlign: TextAlign.center)),
+        const SizedBox(width: 8),
+        const Icon(Icons.arrow_forward_rounded, size: 19),
+      ],
+    );
+  }
+}
+
+/// The canvas Mobile / Email switch: a soft bar with a white pill.
+class _ContactTabs extends StatelessWidget {
+  const _ContactTabs({required this.email, required this.onChanged});
+
+  final bool email;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tab(String label, bool on, bool value, Key key) {
+      return Expanded(
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onChanged(value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? HomiziColors.white : HomiziColors.clear,
+              borderRadius: BorderRadius.circular(11),
+              boxShadow: on
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x14172033),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Text(
+              homiziText(context, label),
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 14.5,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                color: on ? HomiziColors.ink : HomiziColors.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F1EC),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          tab('Mobile', !email, false, const Key('login-tab-mobile')),
+          tab('Email', email, true, const Key('login-tab-email')),
+        ],
+      ),
+    );
+  }
 }

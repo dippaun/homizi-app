@@ -11,7 +11,7 @@ void main() {
     'sign in keeps the contact field focused while typing a phone or email',
     (tester) async {
       await _pump(tester);
-      expect(find.text('Get code'), findsOneWidget);
+      expect(find.text('Send code'), findsOneWidget);
       expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
       expect(find.byKey(const Key('continue-google')), findsNothing);
       expect(find.text('Continue with Google'), findsNothing);
@@ -45,7 +45,7 @@ void main() {
     await tester.tap(find.byKey(const Key('auth-open-signup')));
     await tester.pumpAndSettle();
     expect(find.text('Create account'), findsOneWidget);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('Already on HOMIZI? Sign in'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google'), findsNothing);

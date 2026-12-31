@@ -42,11 +42,11 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Sign in'), findsWidgets);
+    expect(find.text('Sign in or create your account in seconds.'), findsOneWidget);
     expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
     expect(find.byKey(const Key('contact-field')), findsOneWidget);
     expect(find.byKey(const Key('signup-name')), findsNothing);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google'), findsNothing);
     expect(find.text('Continue with Google · soon'), findsNothing);
@@ -67,7 +67,7 @@ void main() {
 
     expect(find.byKey(const Key('contact-field')), findsOneWidget);
     expect(find.byKey(const Key('signup-name')), findsNothing);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google'), findsNothing);
@@ -76,7 +76,7 @@ void main() {
 
     await _open(tester, const Key('auth-open-signup'));
     expect(find.text('Create account'), findsOneWidget);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.byKey(const Key('contact-field')), findsOneWidget);
     expect(find.byKey(const Key('signup-name')), findsNothing);
     expect(find.byKey(const Key('continue-google')), findsNothing);
