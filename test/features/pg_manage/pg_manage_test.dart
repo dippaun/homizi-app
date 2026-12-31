@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/features/pg_manage/pg_manage_gateway.dart';
 import 'package:homizi/features/pg_manage/pg_manage_models.dart';
 import 'package:homizi/features/pg_manage/pg_manage_providers.dart';
-import 'package:homizi/features/pg_manage/pg_manage_screen.dart';
+import 'package:homizi/features/pg_manage/pg_pages.dart';
 
 void main() {
   test('beds are named A, B, C and occupancy is counted', () async {
@@ -64,10 +67,40 @@ void main() {
     expect((await gateway.rent(rooms, DateTime(2027))).single.paid, isFalse);
     await gateway.vacate(
       rooms.single.beds.single,
-      moveOutOn: december,
+      moveOutOn: DateTime.now(),
       refundInr: 24000,
     );
     expect(PgOccupancy.of(await gateway.rooms('pg1')).occupied, 0);
+  });
+
+  test('a move-out still ahead keeps the bed and shows as leaving', () async {
+    final gateway = LocalPgManageGateway();
+    await gateway.addRoom(
+      'pg1',
+      label: 'Room 1',
+      sharing: 2,
+      rentPerBedInr: 8000,
+    );
+    final bed = (await gateway.rooms('pg1')).single.beds.first;
+    await gateway.allocate(
+      bed.id,
+      name: 'Divya',
+      moveInOn: DateTime(2026, 12),
+      depositInr: 16000,
+    );
+    final occupied = (await gateway.rooms('pg1')).single.beds.first;
+    await gateway.vacate(
+      occupied,
+      moveOutOn: DateTime.now().add(const Duration(days: 10)),
+      refundInr: 16000,
+    );
+    final occupancy = PgOccupancy.of(await gateway.rooms('pg1'));
+    expect(occupancy.occupied, 1);
+    expect(occupancy.leaving, 1);
+    expect(occupancy.free, 1);
+    final room = (await gateway.rooms('pg1')).single;
+    await gateway.updateRents({room.id: 9000});
+    expect((await gateway.rooms('pg1')).single.rentPerBedInr, 9000);
   });
 
   testWidgets('the owner adds a room and moves someone into a bed', (
@@ -77,48 +110,73 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final gateway = LocalPgManageGateway();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [pgManageGatewayProvider.overrideWith((ref) => gateway)],
-        child: MaterialApp(
-          home: PgManageScreen(
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const Scaffold(body: Text('PG home')),
+        ),
+        GoRoute(
+          path: '/room',
+          builder: (context, state) => const PgAddRoomPage(
+            propertyId: 'pg1',
+            title: "Sunrise Women's PG",
+          ),
+        ),
+        GoRoute(
+          path: '/allocate',
+          builder: (context, state) => PgAllocatePage(
             propertyId: 'pg1',
             title: "Sunrise Women's PG",
             today: DateTime(2026, 12, 22),
           ),
         ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [pgManageGatewayProvider.overrideWith((ref) => gateway)],
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byKey(const Key('pg-manage-no-rooms')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('pg-manage-add-room')));
+    await tester.pump();
+    unawaited(router.push('/room'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.enterText(find.byKey(const Key('pg-room-label')), 'Room 101');
+    expect(find.byKey(const Key('pg-add-room-page')), findsOneWidget);
+    expect(find.text('Room 1 · Double'), findsOneWidget);
+
     await tester.enterText(find.byKey(const Key('pg-room-rent')), '9000');
-    await tester.ensureVisible(find.byKey(const Key('pg-room-save')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('pg-room-save')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('0 of 2 beds full'), findsOneWidget);
+    final room = (await gateway.rooms('pg1')).single;
+    expect(room.label, 'Room 1');
+    expect(room.beds, hasLength(2));
+    expect(room.rentPerBedInr, 9000);
 
-    final bed = (await gateway.rooms('pg1')).single.beds.first;
-    await tester.tap(find.byKey(Key('pg-bed-${bed.id}')));
+    unawaited(router.push('/allocate'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.enterText(find.byKey(const Key('pg-allocate-name')), 'Ananya');
-    await tester.ensureVisible(find.byKey(const Key('pg-allocate-save')));
+    await tester.tap(find.byKey(Key('pg-bed-${room.beds.first.id}')));
     await tester.pump();
+    await tester.tap(find.byKey(const Key('pg-allocate-by-name')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('pg-allocate-name')), 'Ananya');
+    await tester.pump();
+    expect(find.text('Allocate Room 1 · Bed A'), findsOneWidget);
     await tester.tap(find.byKey(const Key('pg-allocate-save')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('1 of 2 beds full'), findsOneWidget);
-    expect(find.text('Rent for December 2026'), findsOneWidget);
+    final after = await gateway.rooms('pg1');
+    expect(PgOccupancy.of(after).occupied, 1);
+    final resident = after.single.beds.first.resident!;
+    expect(resident.name, 'Ananya');
+    expect(resident.depositInr, 18000);
+    expect(resident.moveInOn, DateTime(2026, 12, 22));
   });
 }

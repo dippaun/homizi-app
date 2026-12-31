@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -7,6 +6,8 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/poster_kind.dart';
+import 'package:homizi/features/listings/home_live_view.dart';
+import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -14,7 +15,6 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch2.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
-import 'package:homizi/ui/kit/kit.dart';
 
 class OwnerPostOutcome {
   const OwnerPostOutcome({
@@ -105,176 +105,77 @@ class OwnerPostedScreen extends ConsumerWidget {
       );
     }
     final draft = outcome.draft;
-    final title = draft.title.trim().isEmpty
-        ? 'Your property'
-        : draft.title.trim();
-    final place = [
-      if (draft.locality.trim().isNotEmpty) draft.locality.trim(),
-      if (draft.city.trim().isNotEmpty) draft.city.trim(),
-    ].join(', ');
     final live = outcome.serverPublished == true;
     // A shared room is posted to find a roommate, not to register as owner.
     final sharer =
         draft.listingIntent == 'shared_space' ||
         draft.posterKind == 'room_sharer';
-    return HandoffScaffold(
-      scaffoldKey: const Key('post-owner-done'),
+    final rentNote = draftBecauseRentTooLow(outcome);
+    return Scaffold(
+      key: const Key('post-owner-done'),
       backgroundColor: HomiziColors.white,
-      bottom: HandoffBottomBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            HandoffCta(
-              buttonKey: const Key('post-go-dashboard'),
-              label: partner
-                  ? 'Open my desk'
-                  : draft.listingIntent == 'pg'
-                  ? 'My PG'
-                  : sharer
-                  ? 'See roommates'
-                  : 'Accurate matching',
-              onPressed: () {
-                if (partner) {
-                  context.go(RoutePaths.partnerHome);
-                  return;
-                }
-                if (draft.listingIntent == 'pg') {
-                  context.go(RoutePaths.postPg);
-                  return;
-                }
-                if (sharer) {
-                  context.go(RoutePaths.roommate);
-                  return;
-                }
-                context.push(
-                  '${RoutePaths.registerPlan}?role=owner&after=post',
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            HandoffSecondaryCta(
-              buttonKey: const Key('post-back-home'),
-              label: 'Back to Home',
-              onPressed: () {
-                ref.read(publishedNoticeProvider.notifier).mark();
-                context.go(RoutePaths.home);
-              },
-            ),
-          ],
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-        children: [
-          Center(
-            child: HandoffPop(
-              child: _PostedMark(title: title, live: live),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            homiziText(
-              context,
-              live ? 'Your listing is live' : 'Saved as a draft',
-            ),
-            textAlign: TextAlign.center,
-            style: handoffHeadline.copyWith(fontSize: 25),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            homiziText(context, title),
-            textAlign: TextAlign.center,
-            style: handoffBody.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (draft.listingIntent == 'pg') ...[
-            const SizedBox(height: 8),
-            Text(
-              homiziText(context, 'Paying guest listing'),
-              key: const Key('post-pg-confirmed'),
-              textAlign: TextAlign.center,
-              style: handoffLabel.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-          if (place.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(place, textAlign: TextAlign.center, style: handoffLabel),
-          ],
-          if (draftBecauseRentTooLow(outcome)) ...[
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, rentTooLowDraftReason),
-              key: const Key('post-draft-rent-reason'),
-              textAlign: TextAlign.center,
-              style: handoffLabel.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: HomiziColors.logoOrange,
-              ),
-            ),
-            Center(
-              child: TextButton.icon(
-                key: const Key('post-draft-edit-rent'),
-                onPressed: () => context.push(editDraftLocation(draft)),
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: Text(homiziText(context, 'Edit rent')),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Text(
-            homiziText(
-              context,
-              live
-                  ? 'We\'re showing it to verified tenants. You\'ll get a notification for each interest.'
-                  : 'It is not live yet, so seekers cannot see it. Open it from your listings to finish what is missing.',
-            ),
-            textAlign: TextAlign.center,
-            style: handoffLabel.copyWith(fontSize: 15, height: 1.5),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PostedMark extends StatelessWidget {
-  const _PostedMark({required this.title, required this.live});
-
-  final String title;
-  final bool live;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 200,
-      height: 140,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: HomiziColors.successWash,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const HomiziAnimation(
-            HomiziAnim.successTick,
-            width: 64,
-            height: 64,
-            fallback: Icon(
-              Icons.check_circle,
-              size: 48,
-              color: HomiziColors.success,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (live) const HandoffPill(label: 'Live', tone: HandoffTone.success),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: handoffLabel,
-          ),
-        ],
+      body: HomeLiveView(
+        draft: draft,
+        live: live,
+        doneKey: const Key('post-go-dashboard'),
+        doneLabel: partner
+            ? 'Open my desk'
+            : draft.listingIntent == 'pg'
+            ? 'My PG'
+            : sharer
+            ? 'See roommates'
+            : 'Go to my home',
+        onDone: () {
+          if (partner) {
+            context.go(RoutePaths.partnerHome);
+            return;
+          }
+          if (draft.listingIntent == 'pg') {
+            context.go(RoutePaths.postPg);
+            return;
+          }
+          if (sharer) {
+            context.go(RoutePaths.roommate);
+            return;
+          }
+          ref.read(publishedNoticeProvider.notifier).mark();
+          context.go(RoutePaths.home);
+        },
+        extra: draft.listingIntent == 'pg' || rentNote
+            ? Column(
+                children: [
+                  if (draft.listingIntent == 'pg')
+                    Text(
+                      homiziText(context, 'Paying guest listing'),
+                      key: const Key('post-pg-confirmed'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Hz.muted,
+                      ),
+                    ),
+                  if (rentNote) ...[
+                    Text(
+                      homiziText(context, rentTooLowDraftReason),
+                      key: const Key('post-draft-rent-reason'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: HomiziColors.logoOrange,
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const Key('post-draft-edit-rent'),
+                      onPressed: () => context.push(editDraftLocation(draft)),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(homiziText(context, 'Edit rent')),
+                    ),
+                  ],
+                ],
+              )
+            : null,
       ),
     );
   }
@@ -286,9 +187,7 @@ class PartnerSuccessScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final application = ref.watch(partnerApplicationProvider);
-    final id = application.applicationId.trim().isEmpty
-        ? 'PP----------'
-        : application.applicationId;
+    final city = ref.watch(personalizationProvider).city.trim();
     final pg = application.partnerType == 'pg';
     return Scaffold(
       key: const Key('post-partner-success'),
@@ -331,77 +230,18 @@ class PartnerSuccessScreen extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Column(
                         children: [
-                          _StatusRow(
-                            done: true,
-                            title: 'Application sent',
-                            line: application.savedOnServer
-                                ? 'Your partner application is saved on your '
-                                      'account.'
-                                : 'Your partner application is saved.',
-                          ),
-                          const Divider(height: 1, color: Color(0xFFF0EBE6)),
                           const _StatusRow(
-                            done: false,
-                            title: 'Document check',
-                            line: 'We check documents within a day.',
+                            done: true,
+                            title: 'Details and mobile',
+                            line: 'Submitted just now',
                           ),
                           const Divider(height: 1, color: Color(0xFFF0EBE6)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        homiziText(context, 'Application ID'),
-                                        style: const TextStyle(
-                                          fontFamily: 'Inter',
-                                          fontSize: 12,
-                                          color: Hz.muted,
-                                        ),
-                                      ),
-                                      Text(
-                                        id,
-                                        key: const Key('post-application-id'),
-                                        style: Hz.display.copyWith(
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  key: const Key('post-copy-id'),
-                                  tooltip: homiziText(context, 'Copy'),
-                                  onPressed: () async {
-                                    await Clipboard.setData(
-                                      ClipboardData(text: id),
-                                    );
-                                    if (!context.mounted) {
-                                      return;
-                                    }
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          homiziText(
-                                            context,
-                                            'Application ID copied',
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(
-                                    Icons.copy_rounded,
-                                    size: 20,
-                                    color: Hz.accent,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          _StatusRow(
+                            done: false,
+                            title: pg
+                                ? 'Answer PG enquiries'
+                                : 'Answer seeker briefs',
+                            line: 'Opens after the check',
                           ),
                         ],
                       ),
@@ -481,7 +321,7 @@ class PartnerSuccessScreen extends ConsumerWidget {
                         tileKey: const Key('post-partner-prepare'),
                         art: 'step_photo',
                         title: 'Prepare a listing',
-                        line: 'Post a property next',
+                        line: 'Saved as a draft',
                         onTap: () => context.push(RoutePaths.postProperty),
                       ),
                       const SizedBox(width: 12),
@@ -490,7 +330,9 @@ class PartnerSuccessScreen extends ConsumerWidget {
                           tileKey: const Key('post-partner-demand'),
                           art: 'who_friends',
                           title: 'See seeker demand',
-                          line: 'Briefs near you',
+                          line: city.isEmpty
+                              ? 'Briefs near you'
+                              : 'Briefs in $city',
                           onTap: () => context.go(RoutePaths.partnerHome),
                         )
                       else
@@ -549,6 +391,29 @@ class _ReviewArt extends StatelessWidget {
             ),
           ),
           const HzArt('role_home', size: 220),
+          for (final (left, top, color, turn) in const [
+            (24.0, 20.0, Color(0xFFF75620), 0.6),
+            (76.0, 20.0, Color(0xFFFFB59A), 0.6),
+            (130.0, 18.0, Color(0xFF1E9E4F), 0.6),
+            (186.0, 20.0, Color(0xFFF5C242), 0.6),
+            (288.0, 20.0, Color(0xFFFFB59A), 0.6),
+            (326.0, 18.0, Color(0xFF1E9E4F), 0.6),
+          ])
+            Positioned(
+              left: left,
+              top: top,
+              child: Transform.rotate(
+                angle: turn,
+                child: Container(
+                  width: 12,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             top: 4,
             right: 70,

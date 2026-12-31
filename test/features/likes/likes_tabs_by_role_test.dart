@@ -61,7 +61,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.byKey(const Key('likes-tab-liked')), findsOneWidget);
-      expect(find.byKey(const Key('likes-tab-matches')), findsOneWidget);
+      expect(find.byKey(const Key('likes-tab-visits')), findsOneWidget);
       expect(find.byKey(const Key('likes-tab-liked-you')), findsOneWidget);
       expect(find.byKey(const Key('likes-tab-chats')), findsNothing);
       expect(
@@ -80,12 +80,9 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byKey(const Key('likes-section-incoming')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('likes-tab-matches')));
+      await tester.tap(find.byKey(const Key('likes-tab-visits')));
       await tester.pump(const Duration(seconds: 1));
-      expect(
-        find.byKey(const Key('match-section-flats')),
-        role.flats ? findsOneWidget : findsNothing,
-      );
+      expect(find.byKey(const Key('tenant-visits-list')), findsOneWidget);
     });
   });
 }

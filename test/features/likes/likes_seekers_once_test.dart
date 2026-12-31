@@ -49,9 +49,9 @@ void main() {
 
     expect(find.byKey(const Key('tenant-likes-screen')), findsOneWidget);
     expect(gateway.loads, 1);
-    // Chats lives in the footer; the top bar keeps only Liked and Matches.
+    // Chats lives in the footer; the top bar is Liked, Liked you, Visits.
     expect(find.byKey(const Key('likes-tab-liked')), findsOneWidget);
-    expect(find.byKey(const Key('likes-tab-matches')), findsOneWidget);
+    expect(find.byKey(const Key('likes-tab-visits')), findsOneWidget);
     expect(find.byKey(const Key('likes-tab-chats')), findsNothing);
 
     // A real change after the snapshot still refreshes the deck.

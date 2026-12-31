@@ -180,7 +180,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('arrive as they are sent'), findsOneWidget);
+    // The canvas thread has no privacy line above the messages.
+    expect(find.textContaining('arrive as they are sent'), findsNothing);
 
     gateway.controller.add(
       ChatMessage(

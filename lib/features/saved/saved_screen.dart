@@ -15,6 +15,7 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_tenant.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -74,9 +75,14 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
-              plain: '',
-              italic: 'Saved homes',
+            HzPlainTitleBar(
+              title: 'Saved homes',
+              titleStyle: listings.isEmpty
+                  ? null
+                  : Hz.serifName.copyWith(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w600,
+                    ),
               subtitle: listings.isEmpty
                   ? ''
                   : '${listings.length} home${listings.length == 1 ? '' : 's'}'
@@ -100,22 +106,23 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                       children: [
                         HzEmptyPage(
                           key: const Key('saved-empty'),
-                          art: 'home_flat',
-                          badge: 'Saved homes show here',
-                          title: 'Nothing',
-                          italic: 'saved yet',
+                          art: 'splash_homes',
+                          badge: 'Saved homes stay here',
+                          title: 'Nothing saved',
+                          italic: 'yet',
                           body:
-                              'Tap the heart on any home to keep it here. '
-                              "We'll tell you if its price changes or it "
-                              'gets taken.',
+                              "Save homes you want to think about. We'll "
+                              'tell you if the rent drops or the home gets '
+                              'rented.',
                           steps: const [
-                            ('glass_2bhk', 'Find a home', 'Matched to you'),
-                            ('scene_chat', 'Tap the heart', 'Saved here'),
-                            ('visit_yes', 'Book a visit', 'When you are ready'),
+                            ('glass_2bhk', 'Browse homes', 'Matched to you'),
+                            ('step_rules', 'Tap save', 'On any home'),
+                            ('scene_chat', 'Get alerts', 'Rent drops'),
                           ],
-                          cta: 'Find homes',
+                          cta: 'Browse homes',
                           ctaKey: const Key('saved-empty-find'),
                           onCta: () => context.go(RoutePaths.explore),
+                          footnote: 'Only you can see your saved homes',
                         ),
                       ],
                     )
@@ -167,11 +174,6 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                               padding: const EdgeInsets.only(bottom: 14),
                               child: _SavedCard(listing: listing),
                             ),
-                          const HzNote(
-                            "We'll tell you if a saved home changes price or "
-                            'gets taken.',
-                            art: 'scene_chat',
-                          ),
                         ],
                       ),
                     ),

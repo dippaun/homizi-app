@@ -130,7 +130,7 @@ void main() {
 
   testWidgets('live listing shows no rent line', (tester) async {
     await _pump(tester, published: true, message: 'Rent must be at least ₹500');
-    expect(find.text('Your listing is live'), findsOneWidget);
+    expect(find.text('Live now'), findsOneWidget);
     expect(find.text('Rent must be at least ₹500 to publish.'), findsNothing);
     // No ID or ownership document is asked for, so no ownership-check row.
     expect(find.text('Ownership check'), findsNothing);

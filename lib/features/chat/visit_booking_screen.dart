@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
@@ -646,9 +648,16 @@ class VisitDoneScreen extends StatelessWidget {
             const SizedBox(height: 8),
             TextButton(
               key: const Key('visit-done-back'),
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: () {
+                final router = GoRouter.maybeOf(context);
+                if (router == null) {
+                  Navigator.of(context).maybePop();
+                  return;
+                }
+                router.go(RoutePaths.home);
+              },
               child: Text(
-                homiziText(context, 'Back'),
+                homiziText(context, 'Back to home'),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,

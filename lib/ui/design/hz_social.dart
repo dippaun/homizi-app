@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
+import 'package:homizi/ui/kit/picture_glow.dart';
 
 /// `.ringg`: a round photo inside an orange ring (new) or a grey one (seen).
 class HzRing extends StatelessWidget {
@@ -624,7 +625,16 @@ class HzEmptyPage extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Center(child: HzArt(art, size: 190)),
+              Center(
+                child: PictureGlow(
+                  show: true,
+                  color: Hz.ink,
+                  opacity: 0.18,
+                  blur: 9,
+                  drop: 18,
+                  child: HzArt(art, size: 190),
+                ),
+              ),
               Positioned(
                 left: 14,
                 top: 14,
@@ -848,11 +858,11 @@ class HzTitleBar extends StatelessWidget {
                       if (plain.isNotEmpty)
                         TextSpan(
                           text: '${homiziText(context, plain)} ',
-                          style: Hz.serifName.copyWith(fontSize: 26),
+                          style: Hz.display.copyWith(fontSize: 21, height: 1.2),
                         ),
                       TextSpan(
                         text: homiziText(context, italic),
-                        style: Hz.serif.copyWith(fontSize: 26),
+                        style: Hz.serif.copyWith(fontSize: 21, height: 1.2),
                       ),
                     ],
                   ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/broker/broker_chip.dart';
 import 'package:homizi/features/discovery/domain/listing.dart'
     show parseListingPg;
@@ -12,8 +13,6 @@ import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
-import 'package:homizi/features/listings/rent_cost_breakdown.dart';
-import 'package:homizi/features/nearby/nearby_places_preview.dart';
 import 'package:homizi/features/post_property/post_property_chrome.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -77,7 +76,6 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
   Widget build(BuildContext context) {
     final draft = ref.watch(listingDraftProvider);
     final blockers = releaseGaps(draft);
-    final photosVerified = draftPhotosVerified(draft);
     final rent = draft.rentInr;
     final deposit = int.tryParse(draft.depositText.trim());
     final title = draft.title.trim().isEmpty
@@ -89,7 +87,8 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
     ].join(', ');
     PhotoSlot? cover;
     for (final photo in draft.photos) {
-      if (photo.bytes != null && (cover == null || photo.isPrimary)) {
+      final shown = photo.bytes != null || (photo.sampleAsset ?? '').isNotEmpty;
+      if (shown && (cover == null || photo.isPrimary)) {
         cover = photo;
       }
     }
@@ -126,23 +125,33 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
         (
           configArt == null ? null : 'assets/images/choice/$configArt.webp',
           configLabel,
-          'Size',
+          switch (draft.listingIntent) {
+            'whole_flat' => 'Whole flat',
+            'room' => 'Room',
+            'shared_space' => 'Shared room',
+            'pg' => 'PG',
+            _ => 'Size',
+          },
         ),
       if (furnishing.isNotEmpty)
         (
           furnishArt == null ? null : 'assets/images/choice/$furnishArt.webp',
-          furnishing,
-          'furnishing',
+          switch (draft.furnishing) {
+            'semi_furnished' => 'Semi',
+            'furnished' => 'Fully',
+            'unfurnished' => 'Not',
+            _ => furnishing,
+          },
+          'furnished',
         ),
       if (draft.bathrooms != null && draft.bathrooms! > 0)
         (
-          null,
+          'assets/images/choice/visit_yes.webp',
           '${draft.bathrooms}',
           draft.bathrooms == 1 ? 'bathroom' : 'bathrooms',
         ),
       if (pgRooms != null) (null, '$pgRooms', 'rooms'),
       if (pgBeds != null) (null, '$pgBeds', 'beds'),
-      if (draft.occupancy > 0) (null, '${draft.occupancy}', 'occupancy'),
     ];
     final rules = [
       ...draft.restrictions.map(listingRestrictionLabel),
@@ -177,14 +186,26 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: PostGradientButton(
-                        buttonKey: const Key('listing-publish'),
-                        label: _busy ? 'Publishing…' : 'Looks good',
-                        busy: _busy,
-                        ready: blockers.isEmpty,
-                        onPressed: blockers.isEmpty && !_busy
-                            ? () => unawaited(_publish())
-                            : null,
+                      child: GestureDetector(
+                        key: const Key('listing-publish-why'),
+                        // Publish stays off until the draft is complete; a
+                        // tap on the grey button says what is missing.
+                        onTap: blockers.isEmpty || _busy
+                            ? null
+                            : () => setState(
+                                () => _note =
+                                    'Publish stays off until these are fixed: '
+                                    '${blockers.join(' · ')}',
+                              ),
+                        child: PostGradientButton(
+                          buttonKey: const Key('listing-publish'),
+                          label: _busy ? 'Publishing…' : 'Looks good',
+                          busy: _busy,
+                          ready: blockers.isEmpty,
+                          onPressed: blockers.isEmpty && !_busy
+                              ? () => unawaited(_publish())
+                              : null,
+                        ),
                       ),
                     ),
                   ],
@@ -198,12 +219,18 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           SizedBox(
-            height: 300,
+            height: 290,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 if (cover?.bytes != null)
                   Image.memory(cover!.bytes!, fit: BoxFit.cover)
+                else if ((cover?.sampleAsset ?? '').isNotEmpty)
+                  Image.asset(
+                    cover!.sampleAsset!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  )
                 else
                   const DecoratedBox(
                     decoration: BoxDecoration(
@@ -228,7 +255,7 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0x99172033),
+                          color: const Color(0x8C172033),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -243,6 +270,30 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                     ],
                   ),
                 ),
+                if (cover != null && draft.photos.isNotEmpty)
+                  Positioned(
+                    left: 16,
+                    bottom: 34,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x8C172033),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${homiziText(context, cover.label.trim().isEmpty ? 'Photo' : cover.label.trim())}'
+                        ' · ${draft.photos.indexOf(cover) + 1}/${draft.photos.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -266,8 +317,9 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                       Text(
                         homiziText(
                           context,
-                          '${draft.photos.length} photos · '
-                          '${photosVerified ? 'Photos checked' : 'Photos declared'}',
+                          draft.photos.length == 1
+                              ? '1 photo'
+                              : '${draft.photos.length} photos',
                         ),
                         style: const TextStyle(
                           color: Hz.muted,
@@ -278,10 +330,32 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    homiziText(context, title),
-                    style: Hz.display.copyWith(fontSize: 26, height: 1.2),
-                  ),
+                  if (configLabel != null && draft.locality.trim().isNotEmpty)
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${homiziText(context, configLabel)} in ',
+                          ),
+                          TextSpan(
+                            text: draft.locality.trim(),
+                            style: Hz.serif.copyWith(fontSize: 27),
+                          ),
+                        ],
+                      ),
+                      key: const Key('listing-preview-title'),
+                      style: Hz.serifName.copyWith(
+                        fontSize: 27,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  else
+                    Text(
+                      homiziText(context, title),
+                      key: const Key('listing-preview-title'),
+                      style: Hz.display.copyWith(fontSize: 26, height: 1.2),
+                    ),
                   if (place.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Row(
@@ -329,7 +403,7 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                   const _FitCard(),
                   if (draft.amenities.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    const _Heading("What's in the home"),
+                    const _Heading("What's in the flat"),
                     const SizedBox(height: 12),
                     _ArtGrid(
                       labels: draft.amenities.map(listingAmenityLabel).toList(),
@@ -341,55 +415,27 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                     const SizedBox(height: 12),
                     _ArtGrid(labels: rules),
                   ],
-                  const SizedBox(height: 24),
-                  NearbyPlacesPreview(
-                    cacheKey: 'draft-${draft.city}-${draft.locality}',
-                    city: draft.city,
-                    locality: draft.locality,
-                    latitude: draft.latitude,
-                    longitude: draft.longitude,
-                  ),
-                  const SizedBox(height: 16),
-                  RentCostBreakdown(
-                    cost: RentingCost.fromDraft(draft),
-                    detailed: draft.listingIntent.isNotEmpty,
-                  ),
-                  if ((draft.maintenanceInr ?? 0) > 0) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      homiziText(
-                        context,
-                        'Maintenance ${formatInr(draft.maintenanceInr!)}',
-                      ),
-                      style: const TextStyle(color: Hz.ink, fontSize: 13.5),
-                    ),
-                  ],
                   if (draft.listedBy == 'broker') ...[
                     const SizedBox(height: 8),
                     const BrokerChip(),
                     if (draft.brokerageTerms.trim().isNotEmpty)
                       Text(homiziText(context, draft.brokerageTerms.trim())),
                   ],
-                  if ((draft.brokerageInr ?? 0) > 0)
-                    Text(
-                      homiziText(
-                        context,
-                        'Other charges ${formatInr(draft.brokerageInr!)}',
-                      ),
-                    ),
+                  const SizedBox(height: 24),
+                  const _Heading('Your host'),
+                  const SizedBox(height: 12),
+                  const _HostCard(),
                   const SizedBox(height: 20),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const HzArt('scene_verified', size: 40),
+                      const HzArt('visit_yes', size: 40),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           homiziText(
                             context,
-                            draft.addressLine.trim().isEmpty
-                                ? 'Others would see the locality, not a street address. Contact details are not part of this preview.'
-                                : 'A street address is saved on this draft. Others see only the locality until a visit is agreed. Contact details are not part of this preview.',
+                            'Exact address and phone number stay hidden. Tenants see the locality until you share more.',
                           ),
                           style: const TextStyle(
                             color: Hz.muted,
@@ -401,33 +447,6 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  if (blockers.isEmpty)
-                    Text(
-                      homiziText(
-                        context,
-                        'Local checks passed. The server still has to accept publish.',
-                      ),
-                      style: const TextStyle(color: Hz.muted, fontSize: 13),
-                    )
-                  else ...[
-                    Text(
-                      homiziText(
-                        context,
-                        'Publish stays off until these are fixed:',
-                      ),
-                      style: const TextStyle(
-                        color: Hz.danger,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    for (final blocker in blockers)
-                      Text(
-                        homiziText(context, '• $blocker'),
-                        style: const TextStyle(color: Hz.ink, fontSize: 13),
-                      ),
-                  ],
                 ],
               ),
             ),
@@ -439,9 +458,10 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
 }
 
 class _GreenPill extends StatelessWidget {
-  const _GreenPill(this.label);
+  const _GreenPill(this.label, {this.icon = true});
 
   final String label;
+  final bool icon;
 
   @override
   Widget build(BuildContext context) {
@@ -454,12 +474,14 @@ class _GreenPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.verified_user_outlined,
-            size: 14,
-            color: Color(0xFF1E6B3A),
-          ),
-          const SizedBox(width: 5),
+          if (icon) ...[
+            const Icon(
+              Icons.verified_user_outlined,
+              size: 14,
+              color: Color(0xFF1E6B3A),
+            ),
+            const SizedBox(width: 5),
+          ],
           Text(
             homiziText(context, label),
             style: const TextStyle(
@@ -610,9 +632,48 @@ class _FitCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            homiziText(context, 'Based on their budget, commute and lifestyle'),
+            homiziText(
+              context,
+              'Worked out from their budget, commute and lifestyle',
+            ),
             style: const TextStyle(color: Colors.white, fontSize: 13),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Your host": the owner as tenants will see them.
+class _HostCard extends StatelessWidget {
+  const _HostCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('listing-preview-host'),
+      padding: const EdgeInsets.all(14),
+      decoration: Hz.card(radius: 18),
+      child: Row(
+        children: [
+          const CurrentUserAvatar(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, 'You'),
+                  style: Hz.display.copyWith(fontSize: 15.5, letterSpacing: 0),
+                ),
+                Text(
+                  homiziText(context, 'Owner'),
+                  style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                ),
+              ],
+            ),
+          ),
+          const _GreenPill('Verified', icon: false),
         ],
       ),
     );

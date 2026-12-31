@@ -7,14 +7,15 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/water_score.dart';
+import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing_match.dart';
-import 'package:homizi/features/nearby/nearby_places_preview.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
@@ -39,7 +40,7 @@ class SharedHomeDetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  HzTitleBar(
+                  FmTitleBar(
                     plain: 'Home &',
                     italic: 'housemates',
                     onBack: () => HomiziBackButton.leave(context),
@@ -122,13 +123,24 @@ class _Body extends ConsumerWidget {
                         onPressed: () => HomiziBackButton.leave(context),
                       ),
                     ),
+                    Positioned(
+                      top: top + 12,
+                      right: 20,
+                      child: _SaveButton(homeId: home.id),
+                    ),
+                    if ((occupancy.vacantRooms ?? 0) > 0)
+                      const Positioned(
+                        left: 20,
+                        bottom: 16,
+                        child: _GlassPill(label: 'The free room'),
+                      ),
                     if (photos.length > 1)
                       Positioned(
                         right: 20,
                         bottom: 16,
                         child: _GlassPill(
                           icon: Icons.photo_outlined,
-                          label: '${photos.length} photos',
+                          label: '${photos.length} photos · swipe',
                         ),
                       ),
                   ],
@@ -149,13 +161,12 @@ class _Body extends ConsumerWidget {
                             strong: true,
                           ),
                         _SoftTag(home.tag),
-                        if (home.sample) const _SoftTag('Sample home'),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Text(
-                      home.listing.title,
-                      style: Hz.display.copyWith(fontSize: 24, height: 1.2),
+                    _Title(
+                      title: home.listing.title,
+                      locality: home.listing.locality,
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -209,7 +220,7 @@ class _Body extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _CountTile(
-                            art: 'glass_flatmates',
+                            art: 'role_flatmate',
                             value: occupancy.currentlyLiving == null
                                 ? '–'
                                 : '${occupancy.currentlyLiving}',
@@ -223,13 +234,15 @@ class _Body extends ConsumerWidget {
                             value: occupancy.vacantRooms == null
                                 ? '–'
                                 : '${occupancy.vacantRooms}',
-                            label: 'Vacant rooms',
+                            label: occupancy.vacantRooms == 1
+                                ? 'Vacant room'
+                                : 'Vacant rooms',
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: _CountTile(
-                            art: 'home_shared_room',
+                            art: 'share_four',
                             value: '${occupancy.totalCapacity}',
                             label: 'Capacity',
                           ),
@@ -238,23 +251,17 @@ class _Body extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     _MatchCard(match: match, fitLine: fit.line, fits: fit.fits),
-                    const SizedBox(height: 18),
-                    Text(
-                      homiziText(context, 'Who lives here'),
-                      style: Hz.display.copyWith(fontSize: 19),
-                    ),
-                    const SizedBox(height: 10),
-                    if (mates.isEmpty)
-                      HzEmptyLine(
-                        homiziText(
-                          context,
-                          occupancy.currentlyLiving == 0
-                              ? 'Nobody lives here yet. You would be the first.'
-                              : 'The host has not added who lives here yet.',
-                        ),
-                        art: 'glass_flatmates',
-                      )
-                    else
+                    if (home.listing.hostDisplayName.trim().isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      _PostedBy(home: home),
+                    ],
+                    if (mates.isNotEmpty) ...[
+                      const SizedBox(height: 22),
+                      Text(
+                        homiziText(context, 'Who lives here'),
+                        style: Hz.display.copyWith(fontSize: 19),
+                      ),
+                      const SizedBox(height: 10),
                       DecoratedBox(
                         decoration: Hz.card(),
                         child: Column(
@@ -263,8 +270,6 @@ class _Body extends ConsumerWidget {
                               if (i > 0)
                                 const Divider(
                                   height: 1,
-                                  indent: 16,
-                                  endIndent: 16,
                                   color: Color(0xFFF0E6DE),
                                 ),
                               _Housemate(mate: mates[i]),
@@ -272,11 +277,15 @@ class _Body extends ConsumerWidget {
                           ],
                         ),
                       ),
-                    const SizedBox(height: 18),
-                    Text(
-                      homiziText(context, 'About the home'),
-                      style: Hz.display.copyWith(fontSize: 19),
-                    ),
+                    ],
+                    if (home.listing.summary.isNotEmpty ||
+                        _amenityArt(home.listing.amenities).isNotEmpty) ...[
+                      const SizedBox(height: 22),
+                      Text(
+                        homiziText(context, 'About the home'),
+                        style: Hz.display.copyWith(fontSize: 19),
+                      ),
+                    ],
                     if (home.listing.summary.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -288,15 +297,10 @@ class _Body extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    NearbyPlacesPreview(
-                      cacheKey: home.listing.id,
-                      city: home.listing.city,
-                      locality: home.listing.locality,
-                      latitude: home.listing.approxLatitude,
-                      longitude: home.listing.approxLongitude,
-                      listing: home.listing,
-                    ),
+                    if (_amenityArt(home.listing.amenities).isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _Amenities(items: _amenityArt(home.listing.amenities)),
+                    ],
                   ],
                 ),
               ),
@@ -329,7 +333,7 @@ class _Body extends ConsumerWidget {
                   Expanded(
                     flex: 3,
                     child: open != null
-                        ? HzCta(
+                        ? FmCta(
                             buttonKey: const Key('shared-view-request'),
                             label: 'View your request',
                             onPressed: () =>
@@ -340,7 +344,7 @@ class _Body extends ConsumerWidget {
                             buttonKey: Key('shared-request-join'),
                             label: 'This home is full',
                           )
-                        : HzCta(
+                        : FmCta(
                             buttonKey: const Key('shared-request-join'),
                             label: 'Ask to join',
                             onPressed: () =>
@@ -420,25 +424,27 @@ class _MatchCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Mark(ok: fits),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  homiziText(context, fitLine),
-                  key: const Key('shared-detail-fit'),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Hz.ink,
+          if (factors.isEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Mark(ok: fits),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    homiziText(context, fitLine),
+                    key: const Key('shared-detail-fit'),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Hz.ink,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           for (final factor in factors) ...[
             const Divider(height: 20, color: Color(0xFFF5DDD0)),
             Row(
@@ -523,7 +529,7 @@ class _CountTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          HzArt(art, size: 38),
+          FmArt(art, size: 38),
           const SizedBox(height: 4),
           Text(value, style: Hz.display.copyWith(fontSize: 18)),
           Text(
@@ -565,9 +571,9 @@ class _SoftTag extends StatelessWidget {
 }
 
 class _GlassPill extends StatelessWidget {
-  const _GlassPill({required this.icon, required this.label});
+  const _GlassPill({required this.label, this.icon});
 
-  final IconData icon;
+  final IconData? icon;
   final String label;
 
   @override
@@ -581,8 +587,10 @@ class _GlassPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: Hz.ink),
-          const SizedBox(width: 6),
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: Hz.ink),
+            const SizedBox(width: 6),
+          ],
           Text(
             homiziText(context, label),
             style: const TextStyle(
@@ -650,8 +658,8 @@ class _Housemate extends StatelessWidget {
     final age = mate.age;
     final line = [
       if (age != null) '$age yrs',
-      if (mate.occupation.isNotEmpty) mate.occupation,
-      ...mate.tags,
+      if (mate.occupation.isNotEmpty) mate.occupation.toLowerCase(),
+      if (mate.food == 'veg') 'veg',
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -664,8 +672,11 @@ class _Housemate extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${mate.displayName} (${homiziText(context, 'Existing tenant')})',
-                  style: Hz.display.copyWith(fontSize: 15),
+                  mate.displayName,
+                  style: Hz.display.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 if (line.isNotEmpty)
                   Text(
@@ -677,6 +688,238 @@ class _Housemate extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The title, with the locality in the orange italic when the title ends
+/// with it ("3 BHK shared home, *Kharadi*").
+class _Title extends StatelessWidget {
+  const _Title({required this.title, required this.locality});
+
+  final String title;
+  final String locality;
+
+  @override
+  Widget build(BuildContext context) {
+    final place = locality.trim();
+    final style = Hz.display.copyWith(fontSize: 24, height: 1.2);
+    if (place.isEmpty || !title.trim().endsWith(place)) {
+      return Text(title, style: style);
+    }
+    final head = title.trim().substring(0, title.trim().length - place.length);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: head),
+          TextSpan(text: place, style: Hz.serif.copyWith(fontSize: 25)),
+        ],
+      ),
+      style: style,
+    );
+  }
+}
+
+/// The round heart over the photo: saves the home.
+class _SaveButton extends ConsumerWidget {
+  const _SaveButton({required this.homeId});
+
+  final String homeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(
+      discoveryProvider.select((s) => s.savedIds.contains(homeId)),
+    );
+    return Semantics(
+      button: true,
+      label: homiziText(context, saved ? 'Remove from saved' : 'Save home'),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: Key('shared-save-$homeId'),
+        onTap: () async {
+          final notice = await ref
+              .read(discoveryProvider.notifier)
+              .toggleSave(homeId);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(homiziText(context, notice.message))),
+            );
+          }
+        },
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x1A172033),
+                blurRadius: 12,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Icon(
+            saved ? Icons.favorite : Icons.favorite_border,
+            size: 20,
+            color: saved ? Hz.orange : Hz.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Posted by Aditi": who listed the home, and the verified tag.
+class _PostedBy extends StatelessWidget {
+  const _PostedBy({required this.home});
+
+  final SharedHome home;
+
+  @override
+  Widget build(BuildContext context) {
+    final listing = home.listing;
+    final first = listing.hostDisplayName.trim().split(RegExp(r'\s+')).first;
+    final lives = listing.hostKind.toLowerCase() == 'flatmate';
+    return Container(
+      key: const Key('shared-posted-by'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0E6DE)),
+      ),
+      child: Row(
+        children: [
+          ShAvatar(
+            initial: first.isEmpty ? '?' : first[0].toUpperCase(),
+            size: 40,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${homiziText(context, 'Posted by')} $first',
+                  style: Hz.display.copyWith(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (lives)
+                  Text(
+                    homiziText(context, 'Lives here'),
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  )
+                else if (listing.hostKind.trim().isNotEmpty)
+                  Text(
+                    homiziText(context, listing.hostKind.trim()),
+                    style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                  ),
+              ],
+            ),
+          ),
+          if (listing.hostVerified)
+            Container(
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE7F5EC),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                homiziText(context, 'Verified'),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E6B3A),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Amenity names the listing has that have a HOMIZI picture.
+List<(String, String)> _amenityArt(List<String> amenities) {
+  const art = {
+    'washing machine': ('am_washing', 'Washing machine'),
+    'wifi': ('am_wifi', 'Wi-Fi'),
+    'wi-fi': ('am_wifi', 'Wi-Fi'),
+    'power backup': ('am_power', 'Power backup'),
+    'balcony': ('am_balcony', 'Own balcony'),
+    'ac': ('am_ac', 'AC'),
+    'gym': ('am_gym', 'Gym'),
+    'lift': ('am_lift', 'Lift'),
+    'fridge': ('am_fridge', 'Fridge'),
+    'tv': ('am_tv', 'TV'),
+    'geyser': ('am_geyser', 'Geyser'),
+    'security': ('am_security', 'Security'),
+    'ro water': ('am_ro', 'RO water'),
+    'gas': ('am_gas', 'Gas'),
+    'maid': ('am_maid', 'Maid'),
+  };
+  final out = <(String, String)>[];
+  for (final name in amenities) {
+    final hit = art[name.trim().toLowerCase()];
+    if (hit != null && !out.contains(hit)) {
+      out.add(hit);
+    }
+  }
+  return out;
+}
+
+/// The amenity tiles under "About the home", four to a row.
+class _Amenities extends StatelessWidget {
+  const _Amenities({required this.items});
+
+  final List<(String, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      key: const Key('shared-amenities'),
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 0.82,
+      children: [
+        for (final (art, label) in items)
+          Container(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFF0E6DE)),
+            ),
+            child: Column(
+              children: [
+                FmArt(art, size: 40),
+                const SizedBox(height: 6),
+                Text(
+                  homiziText(context, label),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Hz.ink,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

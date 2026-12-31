@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/safety/domain/safety_rules.dart';
 import 'package:homizi/features/safety/safety_gateway.dart';
@@ -28,25 +30,25 @@ class ReportBlockScreen extends ConsumerStatefulWidget {
   ConsumerState<ReportBlockScreen> createState() => _ReportBlockScreenState();
 }
 
+/// The canvas reasons, each saved as the server's reason code.
+const _reasons = <(String, String, String)>[
+  ('fake_listing', 'Fake or misleading listing', 'bhk_1'),
+  ('scam', 'Asked for money before a visit', 'fee_fixed'),
+  ('harassment', 'Rude or unsafe behaviour', 'db_loud'),
+  ('inappropriate', 'Shared contact details', 'scene_chat'),
+  ('other', 'Something else', 'step_rules'),
+];
+
 class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
-  String _reason = reportReasonValues.first;
-  final _details = TextEditingController();
+  String _reason = _reasons[1].$1;
   late bool _block = widget.blockedUserId != null;
   var _busy = false;
   String? _confirmation;
-  String? _detailsError;
-
-  @override
-  void dispose() {
-    _details.dispose();
-    super.dispose();
-  }
+  SafetyResult? _sent;
+  var _blocked = false;
 
   Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _detailsError = null;
-    });
+    setState(() => _busy = true);
     try {
       final result = await ref
           .read(safetyGatewayProvider)
@@ -54,9 +56,12 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
             targetType: widget.targetType,
             targetId: widget.targetId,
             reason: _reason,
-            details: _details.text,
+            details: '',
             blockedUserId: widget.blockedUserId,
-            alsoBlock: _block,
+            alsoBlock:
+                _block &&
+                widget.blockedUserId != null &&
+                safetySubjectIdOk(widget.blockedUserId!),
           );
       if (!mounted) {
         return;
@@ -73,22 +78,19 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
       setState(() {
         _busy = false;
         _confirmation = result.message;
-        _detailsError = null;
+        _sent = result;
+        _blocked =
+            _block &&
+            widget.blockedUserId != null &&
+            safetySubjectIdOk(widget.blockedUserId!);
       });
     } on SafetyFailure catch (error) {
       if (!mounted) {
         return;
       }
-      final aboutDetails = error.message.toLowerCase().contains('contact');
       setState(() {
         _busy = false;
-        if (aboutDetails) {
-          _detailsError = error.message;
-          _confirmation = null;
-        } else {
-          _detailsError = null;
-          _confirmation = error.message;
-        }
+        _confirmation = error.message;
       });
     }
   }
@@ -105,6 +107,12 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
     final canBlock =
         widget.blockedUserId != null &&
         safetySubjectIdOk(widget.blockedUserId!);
+    final sent = _sent;
+    if (sent != null) {
+      return MinTouchScope(
+        child: _SentPage(result: sent, blocked: _blocked),
+      );
+    }
     final bottom = MediaQuery.paddingOf(context).bottom;
     return MinTouchScope(
       child: Scaffold(
@@ -117,7 +125,7 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
               HzTitleBar(
                 plain: 'Report',
                 italic: targetLabel,
-                subtitle: 'Reports are private. Nobody is told who filed one.',
+                subtitle: 'Reports are private',
                 onBack: () => handoffLeave(context),
               ),
               Expanded(
@@ -133,118 +141,69 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    for (final reason in reportReasonValues)
+                    for (final (reason, label, art) in _reasons)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _ReasonRow(
                           reason: reason,
+                          label: label,
+                          art: art,
                           selected: _reason == reason,
                           onTap: _busy
                               ? null
                               : () => setState(() => _reason = reason),
                         ),
                       ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      key: const Key('report-details'),
-                      controller: _details,
-                      maxLines: 4,
-                      maxLength: 1000,
-                      style: const TextStyle(fontSize: 15, color: Hz.ink),
-                      decoration: InputDecoration(
-                        hintText: homiziText(context, 'Details (optional)'),
-                        helperText: homiziText(
-                          context,
-                          'Do not include a phone number or an email address.',
-                        ),
-                        errorText: _detailsError == null
-                            ? null
-                            : homiziText(context, _detailsError!),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.all(16),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: Hz.line),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Hz.accent,
-                            width: 1.5,
-                          ),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: Hz.danger),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Hz.danger,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
                     const SizedBox(height: 8),
-                    Container(
-                      decoration: Hz.card(),
-                      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-                      child: Row(
-                        children: [
-                          const HzArt('db_loud'),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  homiziText(
-                                    context,
-                                    canBlock
-                                        ? 'Also block this account'
-                                        : 'Also block',
+                    if (canBlock)
+                      Container(
+                        decoration: Hz.card(),
+                        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                        child: Row(
+                          children: [
+                            const HzArt('db_loud'),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Also block this account',
+                                    ),
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: Hz.ink,
+                                    ),
                                   ),
-                                  style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: Hz.ink,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    homiziText(
+                                      context,
+                                      'Stops interest, messages and contact both ways',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.35,
+                                      color: Hz.muted,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  homiziText(
-                                    context,
-                                    canBlock
-                                        ? 'A block stops new interest, messages, and contact visibility in both directions.'
-                                        : 'This report has no account id to block.',
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    height: 1.35,
-                                    color: Hz.muted,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          HzSwitch(
-                            key: const Key('report-block'),
-                            value: canBlock && _block,
-                            onChanged: !canBlock || _busy
-                                ? null
-                                : (value) => setState(() => _block = value),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_detailsError != null)
-                      LiveLabel(
-                        key: const Key('report-details-error'),
-                        message: homiziText(context, _detailsError!),
+                            const SizedBox(width: 10),
+                            HzSwitch(
+                              key: const Key('report-block'),
+                              value: _block,
+                              onChanged: _busy
+                                  ? null
+                                  : (value) => setState(() => _block = value),
+                            ),
+                          ],
+                        ),
                       ),
                     if (_confirmation != null) ...[
                       const SizedBox(height: 16),
@@ -297,27 +256,232 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
   }
 }
 
+/// The canvas "Report sent" page shown once the report is filed.
+class _SentPage extends StatefulWidget {
+  const _SentPage({required this.result, required this.blocked});
+
+  final SafetyResult result;
+  final bool blocked;
+
+  @override
+  State<_SentPage> createState() => _SentPageState();
+}
+
+class _SentPageState extends State<_SentPage> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      key: const Key('report-sent'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
+                children: [
+                  const Center(child: HzArt('scene_verified', size: 190)),
+                  const SizedBox(height: 14),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: '${homiziText(context, 'Report')} '),
+                        TextSpan(
+                          text: homiziText(context, 'sent'),
+                          style: Hz.serif.copyWith(
+                            fontSize: 26,
+                            color: Hz.orange,
+                          ),
+                        ),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                    style: Hz.display.copyWith(fontSize: 26),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(
+                      context,
+                      'Thanks for keeping HOMIZI safe. They will not be told who reported.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Hz.muted,
+                    ),
+                  ),
+                  if (!widget.result.storedOnServer) ...[
+                    const SizedBox(height: 10),
+                    LiveNotice(
+                      textKey: const Key('report-confirmation'),
+                      message: homiziText(context, widget.result.message),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Container(
+                    decoration: Hz.card(),
+                    padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                    child: Row(
+                      children: [
+                        const HzArt('visit_no'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                homiziText(
+                                  context,
+                                  widget.blocked
+                                      ? 'This account is blocked'
+                                      : 'This account is not blocked',
+                                ),
+                                style: Hz.display.copyWith(fontSize: 15),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                homiziText(
+                                  context,
+                                  widget.blocked
+                                      ? 'No interest, messages or contact both ways'
+                                      : 'They can still message you',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                  color: Hz.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        HzSwitch(value: widget.blocked, onChanged: null),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DecoratedBox(
+                    decoration: Hz.card(),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        key: const Key('report-next'),
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => setState(() => _open = !_open),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      homiziText(context, 'What happens next'),
+                                      style: Hz.display.copyWith(
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    _open
+                                        ? Icons.expand_less_rounded
+                                        : Icons.expand_more_rounded,
+                                    color: Hz.muted,
+                                  ),
+                                ],
+                              ),
+                              if (_open)
+                                for (final line in const [
+                                  'Our safety team reviews your report.',
+                                  'If it breaks our rules, the listing or account is removed.',
+                                  'You get a notification when it is closed.',
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: Text(
+                                      homiziText(context, line),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 1.45,
+                                        color: Hz.muted,
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottom),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HzCta(
+                    buttonKey: const Key('report-back-to-chats'),
+                    label: 'Back to chats',
+                    onPressed: () => context.go(RoutePaths.chats),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton(
+                      key: const Key('report-help'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Hz.ink,
+                        side: const BorderSide(color: Hz.line, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onPressed: () => context.push(RoutePaths.help),
+                      child: Text(homiziText(context, 'Help and safety')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ReasonRow extends StatelessWidget {
   const _ReasonRow({
     required this.reason,
+    required this.label,
+    required this.art,
     required this.selected,
     required this.onTap,
   });
 
   final String reason;
+  final String label;
+  final String art;
   final bool selected;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final art = switch (reason) {
-      'spam' => 'scene_chat',
-      'harassment' => 'db_loud',
-      'scam' => 'fee_fixed',
-      'fake_listing' => 'bhk_1',
-      'inappropriate' => 'visit_no',
-      _ => 'step_rules',
-    };
     return Semantics(
       selected: selected,
       button: true,
@@ -342,7 +506,7 @@ class _ReasonRow extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    homiziText(context, reportReasonLabel(reason)),
+                    homiziText(context, label),
                     style: const TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 15,

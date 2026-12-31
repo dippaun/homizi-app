@@ -4,8 +4,8 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_everyone2.dart';
 import 'package:homizi/ui/design/hz_roommate.dart';
-import 'package:homizi/ui/design/hz_social.dart';
 
 class ToolsScreen extends StatefulWidget {
   const ToolsScreen({super.key});
@@ -58,15 +58,21 @@ class _ToolsScreenState extends State<ToolsScreen> {
       body: 'Photos of the flat on day one',
       path: RoutePaths.moveInChecklist,
     ),
-    // Moving help (Smart Move) is hidden: it only kept a note on the
-    // device. It comes back once its requests are stored in the database.
     _Tool(
       keyName: 'tool-smart-liver',
       art: 'fee_percent',
       money: true,
       title: 'Be a Smart Liver',
-      body: 'A rent range from the income you enter.',
+      body: 'A rent range from your income',
       path: RoutePaths.smartLiver,
+    ),
+    _Tool(
+      keyName: 'tool-smart-move',
+      art: 'glass_2bhk',
+      money: false,
+      title: 'Smart Move',
+      body: 'Live now. Move later. Keep more of your rent.',
+      path: RoutePaths.smartMove,
     ),
   ];
 
@@ -91,72 +97,53 @@ class _ToolsScreenState extends State<ToolsScreen> {
       subtitle: 'Agreement, deposit, receipts and more',
       onBack: () => HomiziBackButton.leave(context),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFF5DDD0)),
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFF1EB), Color(0xFFFFF8F4)],
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        homiziText(context, 'YOUR RENT TOOLKIT'),
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.9,
-                          color: Hz.accent,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text:
-                                  '${_tools.length} ${homiziText(context, 'tools for life after you')} ',
-                            ),
-                            TextSpan(
-                              text: homiziText(context, 'find'),
-                              style: Hz.serif.copyWith(fontSize: 20),
-                            ),
-                            TextSpan(
-                              text: ' ${homiziText(context, 'the home')}',
-                            ),
-                          ],
-                        ),
-                        style: Hz.display.copyWith(fontSize: 19, height: 1.25),
-                      ),
-                    ],
+          E2Hero(
+            label: 'Your rent toolkit',
+            art: 'glass_2bhk',
+            artHeight: 100,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text:
+                        '${_tools.length} ${homiziText(context, 'tools for life after you')} ',
                   ),
-                ),
-                const SizedBox(width: 8),
-                const HzArt('glass_2bhk', size: 84),
-              ],
+                  TextSpan(
+                    text: homiziText(context, 'find'),
+                    style: Hz.serif.copyWith(fontSize: 20, color: Hz.orange),
+                  ),
+                  TextSpan(text: ' ${homiziText(context, 'the home')}'),
+                ],
+              ),
+              style: Hz.display.copyWith(fontSize: 20, height: 1.2),
             ),
           ),
-          const SizedBox(height: 14),
-          HzSegments(
-            labels: const ['All', 'Money', 'Moving in'],
-            counts: [_tools.length, money.length, moving.length],
-            selected: _filter,
-            onSelected: (index) => setState(() => _filter = index),
-            keyPrefix: 'tools-filter',
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (index, label, count) in [
+                (0, 'All', _tools.length),
+                (1, 'Money', money.length),
+                (2, 'Moving in', moving.length),
+              ])
+                E2Chip(
+                  chipKey: Key('tools-filter-$index'),
+                  label: label,
+                  count: count,
+                  selected: _filter == index,
+                  onTap: () => setState(() => _filter = index),
+                ),
+            ],
           ),
           const SizedBox(height: 14),
-          HzCardList(
+          E2Card(
             children: [
               for (final tool in shown)
-                HzRow(
+                E2Row(
                   rowKey: Key(tool.keyName),
                   art: tool.art,
                   title: tool.title,

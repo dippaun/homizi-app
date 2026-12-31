@@ -18,8 +18,6 @@ import 'package:homizi/features/chat/opened_direct_chats.dart';
 import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
-import 'package:homizi/features/discovery/poster_badge.dart';
-import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
 import 'package:homizi/features/roles/role_provider.dart';
@@ -183,6 +181,8 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     final labels = host
         ? ['All', 'Unread · ${counts[1]}', 'Read · ${counts[2]}']
         : ['All', 'Homes · ${counts[1]}', 'Flatmates · ${counts[2]}'];
+    // The empty canvas shows only the title: no search and no filters.
+    final bare = _rows.isEmpty && _search.text.isEmpty && !_searchOpen;
     return MinTouchScope(
       child: Scaffold(
         key: const Key('chat-inbox-screen'),
@@ -198,7 +198,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                     key: const ValueKey('chat-ready'),
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (!widget.embedded) _header(context),
+                      if (!widget.embedded) _header(context, bare: bare),
                       if (_searchOpen || _search.text.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -211,25 +211,26 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                             message: homiziText(context, _error!),
                           ),
                         ),
-                      SizedBox(
-                        height: 58,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-                          children: [
-                            for (var i = 0; i < labels.length; i++)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: HzChip(
-                                  chipKey: Key('chat-filter-$i'),
-                                  label: labels[i],
-                                  selected: _filter == i,
-                                  onTap: () => setState(() => _filter = i),
+                      if (!bare)
+                        SizedBox(
+                          height: 58,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                            children: [
+                              for (var i = 0; i < labels.length; i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: HzChip(
+                                    chipKey: Key('chat-filter-$i'),
+                                    label: labels[i],
+                                    selected: _filter == i,
+                                    onTap: () => setState(() => _filter = i),
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       Expanded(
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
@@ -259,7 +260,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     );
   }
 
-  Widget _header(BuildContext context) {
+  Widget _header(BuildContext context, {required bool bare}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Row(
@@ -267,20 +268,21 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
           Expanded(
             child: Text(
               homiziText(context, 'Chats'),
-              style: Hz.display.copyWith(fontSize: 28),
+              style: Hz.display.copyWith(fontSize: bare ? 21 : 28),
             ),
           ),
-          HzIconButton(
-            buttonKey: const Key('chat-inbox-search-toggle'),
-            icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
-            label: 'Search chats',
-            onPressed: () => setState(() {
-              _searchOpen = !_searchOpen;
-              if (!_searchOpen) {
-                _search.clear();
-              }
-            }),
-          ),
+          if (!bare)
+            HzIconButton(
+              buttonKey: const Key('chat-inbox-search-toggle'),
+              icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+              label: 'Search chats',
+              onPressed: () => setState(() {
+                _searchOpen = !_searchOpen;
+                if (!_searchOpen) {
+                  _search.clear();
+                }
+              }),
+            ),
         ],
       ),
     );
@@ -590,11 +592,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                             ),
                           ),
                         ),
-                        if (row.posterKind != null &&
-                            !_badgeRepeatsName(row.posterKind!, name)) ...[
-                          const SizedBox(width: 6),
-                          PosterKindBadge(kind: row.posterKind!),
-                        ],
                         const Spacer(),
                         Text(
                           formatChatListTime(row.lastAt, now),
@@ -677,14 +674,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
 
 Widget _threadArt(bool mate) =>
     Center(child: HzArt(mate ? 'glass_flatmates' : 'glass_2bhk', size: 84));
-
-/// A person saved as "Owner" would read "Owner Owner" with the badge beside
-/// the name. The badge is left out when it only repeats the name.
-bool _badgeRepeatsName(String kind, String name) {
-  final wire = isPosterKind(kind) ? kind : posterKindFromHostLabel(kind);
-  return posterKindLabel(wire).trim().toLowerCase() ==
-      name.trim().toLowerCase();
-}
 
 bool _roommateChat(ConversationPreview row) {
   final kind = (row.posterKind ?? '').trim().toLowerCase();

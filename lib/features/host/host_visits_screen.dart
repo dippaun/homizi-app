@@ -13,10 +13,9 @@ import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
-import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
@@ -142,6 +141,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final empty = !_loading && _error == null && _rows.isEmpty;
     return Scaffold(
       key: const Key('host-visits-screen'),
       backgroundColor: Colors.white,
@@ -150,16 +150,11 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
-              plain: 'Visit',
-              italic: 'requests',
+            HzOwnerTitle(
+              plain: empty ? 'Visit requests' : 'Visit',
+              italic: empty ? '' : 'requests',
               onBack: () => HomiziBackButton.leave(context),
-              trailing: HzIconButton(
-                buttonKey: const Key('host-visits-chats'),
-                icon: Icons.chat_bubble_outline,
-                label: 'Open chats',
-                onPressed: () => context.push(RoutePaths.chats),
-              ),
+              trailing: empty ? null : const HzArt('visit_yes', size: 56),
             ),
             Expanded(
               child: _loading
@@ -168,10 +163,9 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                     )
                   : HomiziReveal(
                       child: ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
                         children: [
                           if (_error != null) ...[
-                            const SizedBox(height: 16),
                             HzEmptyLine(
                               _error!,
                               art: 'visit_yes',
@@ -182,10 +176,10 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                               label: 'Try again',
                               onPressed: () => unawaited(_load()),
                             ),
-                          ] else if (_rows.isEmpty)
-                            HzEmptyPage(
+                          ] else if (empty)
+                            HzOwnerEmpty(
                               key: const Key('host-visits-empty'),
-                              art: 'visit_yes',
+                              art: 'visit_common',
                               badge: 'Requests show here',
                               title: 'No visit requests',
                               italic: 'yet',
@@ -193,7 +187,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                                   'Tenants who want to see your home ask for a time here. You confirm or suggest another time.',
                               steps: const [
                                 ('visit_yes', 'Set times', "When you're free"),
-                                ('live_any', 'Tenant asks', 'Pick or change'),
+                                ('scene_chat', 'Tenant asks', 'Pick or change'),
                                 (
                                   'scene_verified',
                                   'Meet them',
@@ -205,7 +199,7 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                                   "You'll get a reminder before each visit",
                               onCta: () => context.push(RoutePaths.hostLeads),
                             )
-                          else
+                          else ...[
                             for (final row in _rows) ...[
                               _VisitCard(
                                 row: row,
@@ -213,13 +207,12 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
                                 busy: _busyId != null,
                                 onChat: () => unawaited(_openChat(row)),
                                 onReply: () => unawaited(_reply(row.lead)),
+                                onAccept: () => unawaited(_accept(row)),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                             ],
-                          const SizedBox(height: 6),
-                          const HzNote(
-                            'Agree a visit in the app. The street address stays hidden until you accept.',
-                          ),
+                            const _AddressNote(),
+                          ],
                         ],
                       ),
                     ),
@@ -229,14 +222,81 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
       ),
     );
   }
+
+  /// Accept marks the request replied and opens the chat, where the visit
+  /// card confirms the time with the tenant.
+  Future<void> _accept(HostLeadRow row) async {
+    if (row.lead.status != 'replied') {
+      await _reply(row.lead);
+    }
+    if (!mounted || row.lead.personUserId.trim().isEmpty) {
+      return;
+    }
+    await _openChat(row);
+  }
 }
 
-class _VisitCard extends StatelessWidget {
+/// The peach note under the cards: the street stays hidden until a visit
+/// is accepted.
+class _AddressNote extends StatelessWidget {
+  const _AddressNote();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double width) => Container(
+      width: width,
+      height: 8,
+      decoration: BoxDecoration(
+        color: const Color(0x1A172033),
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+    return Container(
+      key: const Key('host-visits-address-note'),
+      padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4EE),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          const HzArt('scene_verified', size: 52),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    'Agree a visit in the app. The street address stays hidden until you accept.',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: Hz.muted,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                bar(186),
+                const SizedBox(height: 8),
+                bar(120),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VisitCard extends StatefulWidget {
   const _VisitCard({
     required this.row,
     required this.busy,
     required this.onChat,
     required this.onReply,
+    required this.onAccept,
     this.extra,
   });
 
@@ -247,24 +307,50 @@ class _VisitCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onChat;
   final VoidCallback onReply;
+  final VoidCallback onAccept;
+
+  @override
+  State<_VisitCard> createState() => _VisitCardState();
+}
+
+class _VisitCardState extends State<_VisitCard> {
+  var _pick = 0;
+
+  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  static String _day(DateTime at) => _days[at.weekday - 1];
+
+  static String _time(DateTime at) {
+    final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    final half = at.hour < 12 ? 'AM' : 'PM';
+    return at.minute == 0
+        ? '$hour $half'
+        : '$hour:${at.minute.toString().padLeft(2, '0')} $half';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final row = widget.row;
+    final extra = widget.extra;
     final lead = row.lead;
     final replied = lead.status == 'replied';
+    final slots = (extra?.visitSlots ?? const <DateTime>[]).take(3).toList();
+    final pick = slots.isEmpty ? null : slots[_pick.clamp(0, slots.length - 1)];
+    final first = lead.nameLabel.split(' ').first;
+    final photo = extra?.photoUrl ?? '';
     return Container(
       key: Key('host-visit-${lead.id}'),
-      padding: const EdgeInsets.all(16),
-      decoration: Hz.card(),
+      padding: const EdgeInsets.all(18),
+      decoration: Hz.card(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              if ((extra?.photoUrl ?? '').isNotEmpty)
-                HzRing(photo: extra!.photoUrl, name: lead.nameLabel, size: 48)
+              if (photo.isNotEmpty)
+                HzPhoto(photo: photo, name: lead.nameLabel, size: 46)
               else
-                const HzArt('live_any', size: 48),
+                const HzArt('live_any', size: 46),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -286,20 +372,9 @@ class _VisitCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE9EDFB),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  homiziText(context, ownerLeadStatusLabel(lead.status)),
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF3B4A8C),
-                  ),
-                ),
+              HzTintPill(
+                label: replied ? 'Replied' : 'Visit',
+                tone: replied ? 'ok' : 'info',
               ),
             ],
           ),
@@ -307,7 +382,7 @@ class _VisitCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F3EF),
+              color: const Color(0xFFF8F1EC),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -328,53 +403,261 @@ class _VisitCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        homiziText(context, 'The home they asked about'),
-                        style: const TextStyle(fontSize: 12, color: Hz.muted),
+                        homiziText(context, 'The home $first asked about'),
+                        style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                       ),
-                      if (extra?.visitSlots.isNotEmpty ?? false)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            homiziText(
-                              context,
-                              'Asked for ${[for (final slot in extra!.visitSlots) leadVisitTimeLabel(slot)].join(' · ')}',
-                            ),
-                            key: Key('host-visit-${lead.id}-times'),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: Hz.accent,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          if (pick != null) ...[
+            const SizedBox(height: 16),
+            const Text('PICK A TIME', style: Hz.label),
+            const SizedBox(height: 8),
+            Row(
+              key: Key('host-visit-${lead.id}-times'),
+              children: [
+                for (var i = 0; i < slots.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _SlotChip(
+                      day: _day(slots[i]),
+                      time: _time(slots[i]),
+                      on: slots[i] == pick,
+                      onTap: () => setState(() => _pick = i),
+                    ),
+                  ),
+                ],
+                for (var i = slots.length; i < 3; i++) ...[
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox.shrink()),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            _ChosenTime(
+              day: _day(pick).toUpperCase(),
+              title: 'Visit ${_day(pick)} ${_time(pick)}',
+              line: '$first sees this time once you accept',
+            ),
+          ],
+          const SizedBox(height: 16),
           Row(
             children: [
               if (lead.personUserId.trim().isNotEmpty) ...[
                 Expanded(
-                  child: HzCardButton(
+                  flex: 4,
+                  child: HzLineButton(
                     buttonKey: Key('host-visit-chat-${lead.id}'),
                     label: 'Open chat',
-                    onPressed: onChat,
+                    height: 48,
+                    onPressed: widget.onChat,
                   ),
                 ),
                 const SizedBox(width: 10),
               ],
               Expanded(
-                child: HzCardButton(
+                flex: 6,
+                child: HzPlainCta(
                   buttonKey: Key('host-visit-reply-${lead.id}'),
-                  primary: true,
-                  label: replied ? 'Replied' : 'Mark replied',
-                  onPressed: busy || replied ? null : onReply,
+                  label: pick != null
+                      ? 'Accept  ${_day(pick)} ${_time(pick)}'
+                      : (replied ? 'Replied' : 'Mark replied'),
+                  height: 48,
+                  fontSize: 16,
+                  onPressed: widget.busy
+                      ? null
+                      : pick != null
+                      ? widget.onAccept
+                      : (replied ? null : widget.onReply),
                 ),
               ),
             ],
+          ),
+          if (pick != null && lead.personUserId.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: InkWell(
+                key: Key('host-visit-other-${lead.id}'),
+                onTap: widget.onChat,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        homiziText(context, 'None of these times work?'),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: Hz.muted,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.expand_more_rounded,
+                        size: 18,
+                        color: Hz.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One asked-for time: day over time, orange with a tick when chosen.
+class _SlotChip extends StatelessWidget {
+  const _SlotChip({
+    required this.day,
+    required this.time,
+    required this.on,
+    required this.onTap,
+  });
+
+  final String day;
+  final String time;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFFFFF1EB) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: on ? Hz.accent : Hz.line, width: 1.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  day,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: on ? Hz.accent : Hz.muted,
+                  ),
+                ),
+                Text(
+                  time,
+                  style: Hz.display.copyWith(
+                    fontSize: 15,
+                    letterSpacing: 0,
+                    color: on ? const Color(0xFFB3330F) : Hz.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (on)
+            Positioned(
+              right: -6,
+              top: -6,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: Hz.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(Icons.check, size: 12, color: Colors.white),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The chosen time: a small calendar page and what the tenant will see.
+class _ChosenTime extends StatelessWidget {
+  const _ChosenTime({
+    required this.day,
+    required this.title,
+    required this.line,
+  });
+
+  final String day;
+  final String title;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7F2),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF3C3AE)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A172033),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Container(height: 12, color: Hz.accent),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      day,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Hz.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, title),
+                  style: Hz.display.copyWith(fontSize: 14.5, letterSpacing: 0),
+                ),
+                Text(
+                  homiziText(context, line),
+                  style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+              ],
+            ),
           ),
         ],
       ),

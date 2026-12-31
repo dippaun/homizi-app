@@ -309,8 +309,8 @@ class _Greeting extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${homiziText(context, kitGreeting(DateTime.now()))}, '
-                '${firstNameOf(name)}',
+                // Canvas Home: the hello alone; the photo says who it is.
+                homiziText(context, kitGreeting(DateTime.now())),
                 key: const Key('home-kit-name'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

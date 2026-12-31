@@ -192,7 +192,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.scrollUntilVisible(
-      find.byKey(const Key('analytics-sharing')),
+      find.byKey(const Key('delete-account')),
       400,
     );
     await tester.pump();

@@ -7,9 +7,25 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 /// shape. A box shadow here would show as a coloured square, because the
 /// studio pictures have a see-through background.
 class PictureGlow extends StatelessWidget {
-  const PictureGlow({required this.show, required this.child, super.key});
+  const PictureGlow({
+    required this.show,
+    required this.child,
+    this.color = HomiziColors.logoOrange,
+    this.opacity = 0.4,
+    this.blur = 7,
+    this.drop = 8,
+    super.key,
+  });
 
   final bool show;
+  final Color color;
+  final double opacity;
+
+  /// How soft the edge is, as a blur sigma (half a CSS blur radius).
+  final double blur;
+
+  /// How far below the picture it sits.
+  final double drop;
 
   /// The picture. It is drawn a second time as the glow, so give a key to
   /// this widget and not to the picture.
@@ -22,34 +38,24 @@ class PictureGlow extends StatelessWidget {
       fit: StackFit.passthrough,
       children: [
         Positioned.fill(
-          child: show ? _Glow(child: child) : const SizedBox.shrink(),
+          child: show ? _glow() : const SizedBox.shrink(),
         ),
         child,
       ],
     );
   }
-}
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _glow() {
     return IgnorePointer(
       child: ExcludeSemantics(
         child: Opacity(
-          opacity: 0.4,
+          opacity: opacity,
           child: Transform.translate(
-            offset: const Offset(0, 8),
+            offset: Offset(0, drop),
             child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+              imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
               child: ColorFiltered(
-                colorFilter: const ColorFilter.mode(
-                  HomiziColors.logoOrange,
-                  BlendMode.srcIn,
-                ),
+                colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
                 child: child,
               ),
             ),

@@ -389,6 +389,10 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                   onSend: _busy || _demoPerson
                       ? null
                       : () => unawaited(_send()),
+                  // The canvas "+" asks for a visit.
+                  onPlus: visitMatchId == null || _busy
+                      ? null
+                      : () => unawaited(_askForVisit(visitMatchId)),
                 ),
               ),
         body: Column(
@@ -440,20 +444,6 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                                 ),
                               ),
                             ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                            child: Text(
-                              homiziText(
-                                context,
-                                'Messages stay on HOMIZI. A phone number, an email, or a WhatsApp link is not sent.',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Hz.muted,
-                              ),
-                            ),
-                          ),
                           if (_note == ThreadCopy.contactRejected)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -517,27 +507,6 @@ class _DirectChatScreenState extends ConsumerState<DirectChatScreen> {
                                   ),
                                   label: Text(
                                     homiziText(context, 'Offer visit times'),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          if (visitMatchId != null)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: OutlinedButton.icon(
-                                  key: const Key('request-visit-direct'),
-                                  onPressed: _busy
-                                      ? null
-                                      : () => unawaited(
-                                          _askForVisit(visitMatchId),
-                                        ),
-                                  icon: const Icon(
-                                    Icons.event_available_outlined,
-                                  ),
-                                  label: Text(
-                                    homiziText(context, 'Request a visit'),
                                   ),
                                 ),
                               ),

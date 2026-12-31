@@ -619,28 +619,29 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       }
       return null;
     }
-    if (_stage == 0) {
-      if (draft.listingIntent.isEmpty) {
-        return 'Choose what you want to list.';
+    if (_stage == 0 && draft.listingIntent.isEmpty) {
+      return 'Choose what you want to list.';
+    }
+    if (_stage == 1) {
+      final photos = photoQualityGaps(draft.photos);
+      if (photos.isNotEmpty) {
+        return photos.first;
       }
-      // City, locality, property type and configuration are answered on
-      // Basic Info. Ask for them here; Property Details has no field for
-      // them, so a gap found there was a dead end.
-      for (final gap in wizardGaps(_draftForGaps(draft))) {
-        if (postStageForGap(gap) == 0) {
-          return gap;
-        }
-      }
+    }
+    if (_stage > 3) {
       return null;
     }
-    if (_stage != 1) {
-      return null;
+    // Each page asks only what it shows; a gap from another page would be
+    // a dead end here.
+    for (final gap in wizardGaps(_draftForGaps(draft))) {
+      if (postStageForGap(gap) == _stage) {
+        return gap;
+      }
     }
-    final gaps = wizardGaps(_draftForGaps(draft));
-    if (gaps.isEmpty) {
-      return _furnishingPicked ? null : _furnishingGap;
+    if (_stage == 3 && !_furnishingPicked) {
+      return _furnishingGap;
     }
-    return gaps.first;
+    return null;
   }
 
   static const _furnishingGap = 'Choose the furnishing.';
@@ -1083,10 +1084,16 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       ? const ['Address', 'Details', 'Photos']
       : widget.addressFirst
       ? const ['Address', 'Details', 'Photos', 'Verification']
-      : const ['Basic Info', 'Property Details', 'Verification'];
+      : const [
+          'Property type',
+          'Photos',
+          'Location',
+          'Rent and amenities',
+          'Verification',
+        ];
 
   int get _lastPostStage =>
-      widget.addressFirst ? (widget.roomSharerMode ? 2 : 3) : 2;
+      widget.addressFirst ? (widget.roomSharerMode ? 2 : 3) : 4;
 
   bool _visibleStep(int step) {
     if (!widget.postFlow) {
@@ -1104,18 +1111,21 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
       }
       return false;
     }
-    if (_stage == 0) {
-      return step <= 1;
-    }
-    if (_stage == 1) {
-      return step >= 2;
-    }
-    return false;
+    // Owner wizard: type, photos, location, rent and amenities, verify.
+    return switch (_stage) {
+      0 => step == 0,
+      1 => step == 7,
+      2 => step == 1 || step == 2,
+      3 => step >= 3 && step <= 6,
+      _ => false,
+    };
   }
 
   void _postAdvance() {
     _persist();
-    if (_stage == 0) {
+    // Nearby places follow the place: after the address page, or on the
+    // owner wizard's Location page.
+    if (_stage == 0 || (!widget.addressFirst && _stage == 2)) {
       _ensureNearbyRows();
     }
     setState(() {
@@ -1649,9 +1659,11 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                   ),
                                 if (widget.postFlow &&
                                     !widget.addressFirst &&
-                                    _stage == 0)
+                                    _stage == 4)
                                   const OwnerContactFields(),
-                                if (widget.postFlow && _stage == 1) ...[
+                                if (widget.postFlow &&
+                                    widget.addressFirst &&
+                                    _stage == 1) ...[
                                   Text(
                                     homiziText(context, 'Property Details'),
                                     style: Hz.display.copyWith(fontSize: 27),
@@ -1663,9 +1675,21 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                   ),
                                   const SizedBox(height: 12),
                                 ],
+                                // The owner wizard names the home on its
+                                // Rent and amenities page; the name is
+                                // filled from the type and place.
+                                if (widget.postFlow &&
+                                    !widget.addressFirst &&
+                                    _stage == 3) ...[
+                                  ListingTitleField(
+                                    controller: _title,
+                                    onChanged: _onTitleEdited,
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
                                 if (widget.postFlow &&
                                     !widget.roomSharerMode &&
-                                    _stage == (widget.addressFirst ? 3 : 2))
+                                    _stage == (widget.addressFirst ? 3 : 4))
                                   OwnerVerifyPanel(
                                     onVerifyLater: () {
                                       setState(() => _verifyLater = true);
@@ -1713,6 +1737,21 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                       _ensureSuggestedTitle();
                                     },
                                   ),
+                                if (widget.postFlow &&
+                                    !widget.addressFirst &&
+                                    _stage == 0 &&
+                                    draft.listingIntent.isNotEmpty &&
+                                    !isPgDraft(draft)) ...[
+                                  const SizedBox(height: 16),
+                                  ListingSizePicker(
+                                    draft: draft,
+                                    onConfiguration: (value) => _set(
+                                      (current) => current.copyWith(
+                                        configuration: value,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                                 if (_visibleStep(1))
                                   LocationStep(
                                     draft: draft,
@@ -1723,6 +1762,8 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                                     totalFloors: _totalFloors,
                                     landmark: _landmark,
                                     hidePlace: widget.addressFirst,
+                                    hideConfiguration:
+                                        widget.postFlow && !widget.addressFirst,
                                     hideArea: widget.pgMode || isPgDraft(draft),
                                     onCity: (city) => _pickedCity = city,
                                     onLocality: (value) {

@@ -93,7 +93,8 @@ class _NoRentDraft extends ListingDraftController {
 
 class _NoAreaDraft extends ListingDraftController {
   @override
-  ListingDraft build() => _bandraDraft().copyWith(areaText: '');
+  ListingDraft build() =>
+      _bandraDraft().copyWith(areaText: '', photos: wizardSamplePhotos);
 }
 
 class _TwoRoomPhotosDraft extends ListingDraftController {
@@ -254,7 +255,7 @@ void main() {
     await tester.enterText(contact, 'meera@');
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.text('Get code').last);
+    await tester.tap(find.text('Send code').last);
     await tester.pumpAndSettle();
     final error = find.textContaining('valid email');
     expect(error, findsWidgets);
@@ -342,7 +343,8 @@ void main() {
     await tester.pump();
     await tester.pump();
     const noArea = 'Enter the total area in sq ft.';
-    for (var i = 0; i < 3 && find.text(noArea).evaluate().isEmpty; i++) {
+    // Property type, then Photos, then Location asks for the area.
+    for (var i = 0; i < 4 && find.text(noArea).evaluate().isEmpty; i++) {
       await tester.tap(find.byKey(const Key('post-owner-continue')));
       await tester.pumpAndSettle();
     }

@@ -264,13 +264,15 @@ void main() {
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
-  testWidgets('bad budget stays on the search with a message', (tester) async {
+  testWidgets('the search shows the canvas budget steps and live count', (
+    tester,
+  ) async {
     final app = await _pump(tester);
     await _go(tester, app.router, SharedHomePaths.search);
-    await tester.enterText(find.byKey(const Key('occ-budget-min')), '50000');
-    await _tap(tester, 'occ-find');
-    expect(find.byKey(const Key('occ-note')), findsOneWidget);
-    expect(find.text('Search a home'), findsOneWidget);
+    expect(find.byKey(const Key('occ-budget-0')), findsOneWidget);
+    expect(find.byKey(const Key('occ-gender-any')), findsOneWidget);
+    expect(find.byKey(const Key('occ-match-bar')), findsOneWidget);
+    expect(find.byKey(const Key('occ-budget-min')), findsNothing);
   });
 
   testWidgets(
