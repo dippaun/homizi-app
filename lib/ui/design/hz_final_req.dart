@@ -326,25 +326,11 @@ class HzReqTile extends StatelessWidget {
                     child: SizedBox(
                       height: 78,
                       width: double.infinity,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          boxShadow: selected
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x2EF75620),
-                                    blurRadius: 18,
-                                    offset: Offset(0, 8),
-                                    spreadRadius: -8,
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Image.asset(
-                          'assets/images/choice/$art.webp',
-                          fit: BoxFit.contain,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
+                      child: Image.asset(
+                        'assets/images/choice/$art.webp',
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
                   ),
