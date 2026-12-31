@@ -25,12 +25,11 @@ void main() {
       find.byKey(const Key('smart-liver-income')),
       '60000',
     );
-    await tester.tap(find.byKey(const Key('smart-liver-calculate')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('smart-liver-result')), findsOneWidget);
     expect(find.byKey(const Key('smart-liver-range')), findsOneWidget);
-    expect(find.byKey(const Key('smart-liver-tip')), findsOneWidget);
+    expect(find.byKey(const Key('smart-liver-search')), findsOneWidget);
     expect(find.textContaining('₹15,000'), findsWidgets);
   });
 

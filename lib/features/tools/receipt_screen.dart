@@ -31,20 +31,11 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   final _address = TextEditingController();
   final _rent = TextEditingController();
   final _pan = TextEditingController();
-  late int _startMonth = DateTime.now().month;
-  late int _startYear = DateTime.now().year;
-  late int _endMonth = DateTime.now().month;
-  late int _endYear = DateTime.now().year;
+  late int _month = DateTime.now().month;
+  late int _year = DateTime.now().year;
   var _mode = 'upi';
   var _busy = false;
   String? _note;
-  List<RentReceipt> _saved = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
 
   @override
   void dispose() {
@@ -56,22 +47,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    try {
-      final rows = await ref.read(toolsGatewayProvider).loadReceipts();
-      if (!mounted) {
-        return;
-      }
-      setState(() => _saved = rows);
-    } on ToolsFailure catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _note = error.message);
-    }
-  }
-
-  Future<void> _save({RentReceipt? again}) async {
+  Future<void> _save() async {
     if (demoModeOn(ref)) {
       openDemoSuccess(
         context,
@@ -80,37 +56,24 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
       );
       return;
     }
-    final receipt = again ?? _fromForm();
+    final receipt = _fromForm();
     if (receipt == null) {
       return;
     }
     setState(() => _busy = true);
     try {
-      final saved =
-          again ?? await ref.read(toolsGatewayProvider).saveReceipt(receipt);
+      final saved = await ref.read(toolsGatewayProvider).saveReceipt(receipt);
       if (!mounted) {
         return;
       }
-      if (again == null) {
-        _tenant.clear();
-        _owner.clear();
-        _address.clear();
-        _rent.clear();
-        _pan.clear();
-        setState(() {
-          _saved = [saved, ..._saved];
-          _note = 'Receipt saved. You can download it again below.';
-        });
-      }
+      setState(() => _note = 'Receipt saved to your account.');
       final bytes = await buildReceiptPdf(saved);
       try {
         await deliverPdf(bytes: bytes, filename: 'homizi-rent-receipt.pdf');
       } catch (_) {
         if (mounted) {
           setState(() {
-            _note = again == null
-                ? 'Receipt saved. The PDF share sheet did not open.'
-                : 'The PDF share sheet did not open.';
+            _note = 'Receipt saved. The PDF share sheet did not open.';
           });
         }
       }
@@ -134,8 +97,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
       });
       return null;
     }
-    final start = DateTime(_startYear, _startMonth);
-    final end = DateTime(_endYear, _endMonth);
+    final start = DateTime(_year, _month);
+    final end = start;
     final error = receiptError(
       tenantName: _tenant.text,
       ownerName: _owner.text,
@@ -166,21 +129,33 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final years = [for (var year = 2025; year <= 2028; year++) year];
     final months = [
-      for (var month = 1; month <= 12; month++) (month, monthLabels[month - 1]),
+      for (var year = 2025; year <= 2028; year++)
+        for (var month = 1; month <= 12; month++)
+          (
+            year * 12 + month - 1,
+            '${monthLabels[month - 1].substring(0, 3)} $year',
+          ),
     ];
-    final yearItems = [for (final year in years) (year, '$year')];
     return HzPage(
       plain: 'Rent',
       italic: 'receipt',
       subtitle: 'For HRA',
       onBack: () => HomiziBackButton.leave(context),
+      bottom: HzCta(
+        buttonKey: const Key('receipt-save'),
+        label: _busy ? 'Preparing…' : 'Download PDF',
+        onPressed: () {
+          if (!_busy) {
+            unawaited(_save());
+          }
+        },
+      ),
       body: ListView(
         // Build the whole form so every field exists before it is scrolled
         // to.
         scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,15 +194,15 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: HzDropdown<String>(
-                  fieldKey: const Key('receipt-mode'),
-                  label: 'Paid by',
-                  value: _mode,
-                  items: [
-                    for (final mode in paymentModes)
-                      (mode, paymentModeLabel(mode)),
-                  ],
-                  onChanged: (value) => setState(() => _mode = value),
+                child: HzDropdown<int>(
+                  fieldKey: const Key('receipt-month'),
+                  label: 'Month',
+                  value: _year * 12 + _month - 1,
+                  items: months,
+                  onChanged: (value) => setState(() {
+                    _year = value ~/ 12;
+                    _month = value % 12 + 1;
+                  }),
                 ),
               ),
             ],
@@ -240,6 +215,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
             controller: _pan,
             textCapitalization: TextCapitalization.characters,
           ),
+          // Kept from the old form: the saved receipt and its PDF need the
+          // address and how the rent was paid.
           const SizedBox(height: 14),
           PlaceAutocompleteField(
             fieldKey: const Key('receipt-address'),
@@ -252,71 +229,18 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
             onSelected: (_) {},
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: HzDropdown<int>(
-                  label: 'From',
-                  value: _startMonth,
-                  items: months,
-                  onChanged: (value) => setState(() => _startMonth = value),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: HzDropdown<int>(
-                  label: 'Year',
-                  value: _startYear,
-                  items: yearItems,
-                  onChanged: (value) => setState(() => _startYear = value),
-                ),
-              ),
+          HzDropdown<String>(
+            fieldKey: const Key('receipt-mode'),
+            label: 'Paid by',
+            value: _mode,
+            items: [
+              for (final mode in paymentModes) (mode, paymentModeLabel(mode)),
             ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: HzDropdown<int>(
-                  label: 'To',
-                  value: _endMonth,
-                  items: months,
-                  onChanged: (value) => setState(() => _endMonth = value),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: HzDropdown<int>(
-                  label: 'Year',
-                  value: _endYear,
-                  items: yearItems,
-                  onChanged: (value) => setState(() => _endYear = value),
-                ),
-              ),
-            ],
+            onChanged: (value) => setState(() => _mode = value),
           ),
           ListenableBuilder(
             listenable: Listenable.merge([_tenant, _owner, _address, _rent]),
             builder: (context, _) => _preview(context),
-          ),
-          const SizedBox(height: 18),
-          HzCta(
-            buttonKey: const Key('receipt-save'),
-            label: _busy ? 'Preparing…' : 'Download PDF',
-            onPressed: () {
-              if (!_busy) {
-                unawaited(_save());
-              }
-            },
-          ),
-          const SizedBox(height: 10),
-          Text(
-            homiziText(
-              context,
-              'For a payment you already made. HOMIZI does not collect the rent.',
-            ),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: Hz.muted),
           ),
           if (_note != null) ...[
             const SizedBox(height: 12),
@@ -326,64 +250,6 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
               style: const TextStyle(fontSize: 13, height: 1.45, color: Hz.ink),
             ),
           ],
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  homiziText(context, 'Your receipts'),
-                  style: Hz.display.copyWith(fontSize: 18),
-                ),
-              ),
-              if (_saved.isNotEmpty)
-                GestureDetector(
-                  key: const Key('receipt-download-all'),
-                  onTap: _busy
-                      ? null
-                      : () async {
-                          for (final receipt in _saved) {
-                            await _save(again: receipt);
-                          }
-                        },
-                  child: Text(
-                    homiziText(context, 'Download all'),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Hz.accent,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (_saved.isEmpty)
-            const HzNote(
-              'No receipts yet. A receipt stays on your account so you can download it again.',
-              art: 'db_bills',
-              key: Key('receipt-empty'),
-            )
-          else
-            HzRowCard(
-              children: [
-                for (final receipt in _saved)
-                  HzListRow(
-                    rowKey: Key('receipt-${receipt.id}'),
-                    art: 'db_bills',
-                    title: receipt.tenantName,
-                    subtitle:
-                        '${monthSpan(receipt.periodStart, receipt.periodEnd)} · ${formatInr(receipt.monthlyRentInr)}',
-                    trailing: TextButton(
-                      key: Key('receipt-download-${receipt.id}'),
-                      onPressed: _busy
-                          ? null
-                          : () => unawaited(_save(again: receipt)),
-                      style: TextButton.styleFrom(foregroundColor: Hz.accent),
-                      child: Text(homiziText(context, 'Download')),
-                    ),
-                  ),
-              ],
-            ),
         ],
       ),
     );
@@ -397,10 +263,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     if (rent == null || rent < 1 || tenant.isEmpty) {
       return const SizedBox.shrink();
     }
-    final span = monthSpan(
-      DateTime(_startYear, _startMonth),
-      DateTime(_endYear, _endMonth),
-    );
+    final span = '${monthLabels[_month - 1].substring(0, 3)} $_year';
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: CustomPaint(
