@@ -187,8 +187,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         'pg' => _Need.pg,
         'private_room' => _Need.privateRoom,
         'shared_room' => _Need.sharedRoom,
-        'apartment' || 'studio' || 'independent_house' || 'villa' =>
-          _Need.flat,
+        'apartment' || 'studio' || 'independent_house' || 'villa' => _Need.flat,
         _ => null,
       };
     }

@@ -441,7 +441,6 @@ class HzBriefPart {
   final bool strong;
 }
 
-
 /// `.lb`: the live brief card. The sentence holds only real answers. The
 /// count and bar are the owners and brokers that match ([matching] of the
 /// city's, as [percent]); both hide while the server has no count.
