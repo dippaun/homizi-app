@@ -236,20 +236,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               notice: notice,
               onMarkRead: () => unawaited(
                 _apply(
-                  () => ref
-                      .read(notificationGatewayProvider)
-                      .markRead(notice.id),
+                  () =>
+                      ref.read(notificationGatewayProvider).markRead(notice.id),
                   reading: {notice.id},
                 ),
               ),
             ),
           ),
         ),
-      for (final item in live)
-        (
-          item.createdAt,
-          _LiveTile(notice: item),
-        ),
+      for (final item in live) (item.createdAt, _LiveTile(notice: item)),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
     final today = [
       for (final row in rows)

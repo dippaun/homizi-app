@@ -394,9 +394,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                                       foregroundColor: Hz.ink,
                                       side: const BorderSide(color: Hz.line),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16,
-                                        ),
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
                                       textStyle: const TextStyle(
                                         fontSize: 16,
@@ -1101,29 +1099,32 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                     child: GestureDetector(
                       onTap: _openEdit,
                       child: DecoratedBox(
-                      key: const Key('profile-me-percent'),
-                      decoration: BoxDecoration(
-                        color: Hz.accent,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: HomiziColors.white, width: 2),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          percent >= 100
-                              ? '$percent% complete'
-                              : '$percent% complete · finish',
-                          style: const TextStyle(
+                        key: const Key('profile-me-percent'),
+                        decoration: BoxDecoration(
+                          color: Hz.accent,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
                             color: HomiziColors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11,
+                            width: 2,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            percent >= 100
+                                ? '$percent% complete'
+                                : '$percent% complete · finish',
+                            style: const TextStyle(
+                              color: HomiziColors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     ),
                   ),
                   Text(
@@ -1157,44 +1158,42 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                       ),
                     ),
                   Container(
-                      key: const Key('profile-role-chips'),
-                      margin: const EdgeInsets.only(top: 16),
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: const Color(0xFFF0E2D8)),
-                      ),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < roleNames.length; i++)
-                            Expanded(
-                              child: _rolePill(roleNames[i], on: i == 0),
-                            ),
-                          if (roleNames.length < 3)
-                            Expanded(
-                              child: InkWell(
-                                key: const Key('profile-add-role'),
-                                borderRadius: BorderRadius.circular(11),
-                                onTap: () => unawaited(_switchRole()),
-                                child: const SizedBox(
-                                  height: 38,
-                                  child: Center(
-                                    child: Text(
-                                      '+ Add role',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: Hz.muted,
-                                      ),
+                    key: const Key('profile-role-chips'),
+                    margin: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: const Color(0xFFF0E2D8)),
+                    ),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < roleNames.length; i++)
+                          Expanded(child: _rolePill(roleNames[i], on: i == 0)),
+                        if (roleNames.length < 3)
+                          Expanded(
+                            child: InkWell(
+                              key: const Key('profile-add-role'),
+                              borderRadius: BorderRadius.circular(11),
+                              onTap: () => unawaited(_switchRole()),
+                              child: const SizedBox(
+                                height: 38,
+                                child: Center(
+                                  child: Text(
+                                    '+ Add role',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Hz.muted,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
+                  ),
                   if (looking.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
@@ -2692,7 +2691,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   Future<void> _switchRole() async {
     final wireNow = _facts?.role.wire ?? 'tenant';
     final current =
-        wireNow == 'tenant' && ref.read(sessionProvider).homiziWire == 'roommate'
+        wireNow == 'tenant' &&
+            ref.read(sessionProvider).homiziWire == 'roommate'
         ? 'flatmate'
         : wireNow;
     final picked = await Navigator.of(context, rootNavigator: true).push(
