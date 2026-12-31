@@ -85,7 +85,7 @@ void main() {
     await tester.tap(find.byKey(const Key('service-submit')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
-    expect(find.text('Requested'), findsOneWidget);
+    expect(find.byKey(const Key('service-note')), findsOneWidget);
     expect(find.textContaining('not a confirmed booking'), findsWidgets);
   });
 }
