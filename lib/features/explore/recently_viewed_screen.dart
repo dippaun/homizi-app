@@ -52,30 +52,30 @@ class RecentlyViewedScreen extends ConsumerWidget {
                 )
               else
                 HzTitleBar(
-                plain: 'Recently',
-                italic: 'viewed',
-                onBack: () => HomiziBackButton.leave(context),
-                trailing: hasHomes
-                    ? OutlinedButton(
-                        key: const Key('clear-recently-viewed'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 38),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          foregroundColor: Hz.ink,
-                          side: const BorderSide(color: Hz.line),
-                          shape: const StadiumBorder(),
-                        ),
-                        onPressed: () => unawaited(_clear(context, ref)),
-                        child: Text(
-                          homiziText(context, 'Clear all'),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                  plain: 'Recently',
+                  italic: 'viewed',
+                  onBack: () => HomiziBackButton.leave(context),
+                  trailing: hasHomes
+                      ? OutlinedButton(
+                          key: const Key('clear-recently-viewed'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(48, 38),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            foregroundColor: Hz.ink,
+                            side: const BorderSide(color: Hz.line),
+                            shape: const StadiumBorder(),
                           ),
-                        ),
-                      )
-                    : null,
-              ),
+                          onPressed: () => unawaited(_clear(context, ref)),
+                          child: Text(
+                            homiziText(context, 'Clear all'),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
               if (listings.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),

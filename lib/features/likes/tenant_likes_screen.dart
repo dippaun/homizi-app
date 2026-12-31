@@ -95,7 +95,9 @@ class _TenantLikesScreenState extends ConsumerState<TenantLikesScreen> {
     final visitsAsync = ref.watch(likesVisitsProvider);
     final visits = visitsAsync.asData?.value ?? const <ActivityVisit>[];
     final settled =
-        !_graphLoading(ref) && !likedYouAsync.isLoading && !visitsAsync.isLoading;
+        !_graphLoading(ref) &&
+        !likedYouAsync.isLoading &&
+        !visitsAsync.isLoading;
     // Canvas LikesEmpty: nothing liked, nobody liked you and no visits.
     final empty = settled && liked == 0 && likedYou == 0 && visits.isEmpty;
 
