@@ -143,13 +143,20 @@ class IntentStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          homiziText(
-            context,
-            'Choose what you want to list. Rank comes later, from the tenant\'s priorities.',
+        // The canvas wizard (no title box here) has no line under the
+        // question.
+        if (showTitle)
+          Text(
+            homiziText(
+              context,
+              'Choose what you want to list. Rank comes later, from the tenant\'s priorities.',
+            ),
+            style: const TextStyle(
+              color: Hz.muted,
+              fontSize: 13.5,
+              height: 1.4,
+            ),
           ),
-          style: const TextStyle(color: Hz.muted, fontSize: 13.5, height: 1.4),
-        ),
         if (showTitle) ...[
           const SizedBox(height: 16),
           ListingTitleField(controller: title, onChanged: onTitleChanged),

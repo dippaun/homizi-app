@@ -593,6 +593,7 @@ class _LeadTile extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: HzLineButton(
                       buttonKey: Key('host-lead-${lead.id}-chat'),
                       label: 'Chat',

@@ -129,7 +129,7 @@ class _OwnerDeskHome extends ConsumerWidget {
             headline: 'Find the best',
             italic: 'tenant',
             pills: ['Verified seekers', 'Smart match', 'Zero brokerage'],
-            art: 'who_family',
+            art: 'live_any',
           ),
           HzDeskStops(
             stops: [
@@ -1073,8 +1073,9 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
         : seekers.first.total;
     final line = [
       '${formatInr(listing.rentInr)}/month',
-      if (seekerCount != null) '$seekerCount seekers',
-      '${listing.interests} leads',
+      if (seekerCount != null)
+        seekerCount == 1 ? '1 seeker' : '$seekerCount seekers',
+      listing.interests == 1 ? '1 lead' : '${listing.interests} leads',
     ].join(' · ');
     final live = listing.chip == 'live';
     return Container(

@@ -238,10 +238,9 @@ class _Highlights extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (best != null)
           Expanded(
-            child: best == null
-                ? const SizedBox.shrink()
-                : InkWell(
+            child: InkWell(
                     key: const Key('listing-stats-best'),
                     borderRadius: BorderRadius.circular(18),
                     onTap: () => context.push(RoutePaths.hostTopMatches),
@@ -278,11 +277,10 @@ class _Highlights extends ConsumerWidget {
                     ),
                   ),
           ),
-          const SizedBox(width: 12),
+          if (best != null && requests > 0) const SizedBox(width: 12),
+          if (requests > 0)
           Expanded(
-            child: requests == 0
-                ? const SizedBox.shrink()
-                : InkWell(
+            child: InkWell(
                     key: const Key('listing-stats-requests'),
                     borderRadius: BorderRadius.circular(18),
                     onTap: () => context.push(RoutePaths.hostVisits),
@@ -737,7 +735,11 @@ class _ViewsCard extends StatelessWidget {
                             if (window.length <= 10 &&
                                 window[i].views == peak &&
                                 i == _peakIndex(window, peak))
-                              Container(
+                              SizedBox(
+                                height: 26,
+                                child: OverflowBox(
+                                  maxWidth: 90,
+                                  child: Container(
                                 margin: const EdgeInsets.only(bottom: 6),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 7,
@@ -757,6 +759,8 @@ class _ViewsCard extends StatelessWidget {
                                     fontWeight: FontWeight.w800,
                                     color: Hz.accent,
                                   ),
+                                ),
+                              ),
                                 ),
                               ),
                             HandoffGrow(
