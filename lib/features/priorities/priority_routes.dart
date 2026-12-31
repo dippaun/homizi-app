@@ -314,11 +314,7 @@ class _Stage extends StatelessWidget {
         children: [
           const Positioned(
             top: 30,
-            child: PriGlow(
-              width: 330,
-              height: 290,
-              color: Color(0xFFFFE6DA),
-            ),
+            child: PriGlow(width: 330, height: 290, color: Color(0xFFFFE6DA)),
           ),
           Positioned(
             top: 56,

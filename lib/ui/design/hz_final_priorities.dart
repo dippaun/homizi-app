@@ -377,16 +377,19 @@ class PriAmenityTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    homiziText(context, label),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
+                  Flexible(
+                    child: Text(
+                      homiziText(context, label),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 11,
                       height: 1.2,
                       fontWeight: on ? FontWeight.w700 : FontWeight.w600,
-                      color: on ? const Color(0xFFCC3015) : Hz.ink,
+                        color: on ? const Color(0xFFCC3015) : Hz.ink,
+                      ),
                     ),
                   ),
                 ],
@@ -473,10 +476,7 @@ class PriDisc extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: must ? Hz.orange : Hz.line,
-                width: 1.5,
-              ),
+              border: Border.all(color: must ? Hz.orange : Hz.line, width: 1.5),
               boxShadow: must
                   ? const [
                       BoxShadow(color: Color(0xFFFFE1D4), spreadRadius: 3),
@@ -618,9 +618,7 @@ class PriGlow extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
         ),
       ),
     );

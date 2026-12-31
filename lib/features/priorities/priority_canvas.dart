@@ -98,14 +98,25 @@ String tenantRowLine(SearchPriorities p, PriorityCriterion c) {
     PriorityCriterion.gender => 'Who you live with',
     PriorityCriterion.lifestyle => 'Habits at home',
     PriorityCriterion.furnishing =>
-      p.furnishing == 'unfurnished' ? 'Bring your own' : 'Bed, wardrobe and desk',
+      p.furnishing == 'unfurnished'
+          ? 'Bring your own'
+          : 'Bed, wardrobe and desk',
   };
 }
 
 /// Short words under a saved disc, e.g. "Under ₹15k".
 String tenantShortLabel(SearchPriorities p, PriorityCriterion c) {
   if (!priorityCriterionAnswered(p, c)) {
-    return 'Add ${criterionTitle(c).toLowerCase()}';
+    return switch (c) {
+      PriorityCriterion.budget => 'Add budget',
+      PriorityCriterion.location => 'Add area',
+      PriorityCriterion.occupancy => 'Add sharing',
+      PriorityCriterion.propertyType => 'Add home type',
+      PriorityCriterion.moveIn => 'Add move-in',
+      PriorityCriterion.gender => 'Add flatmates',
+      PriorityCriterion.lifestyle => 'Add habits',
+      PriorityCriterion.furnishing => 'Add furnishing',
+    };
   }
   return switch (c) {
     PriorityCriterion.budget => 'Under ${shortInr(p.budgetMaxInr)}',
@@ -261,8 +272,9 @@ List<String> mustAmenitiesFrom(Object? raw) {
 
 /// The signed-in tenant's must-have amenities (`role_tenant.wanted_amenities`).
 /// The priorities page sets it on load and on save; the saved page reads it.
-final mustAmenitiesProvider =
-    NotifierProvider<MustAmenities, List<String>>(MustAmenities.new);
+final mustAmenitiesProvider = NotifierProvider<MustAmenities, List<String>>(
+  MustAmenities.new,
+);
 
 class MustAmenities extends Notifier<List<String>> {
   var _set = false;

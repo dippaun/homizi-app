@@ -91,12 +91,7 @@ class PrioritiesScreen extends ConsumerWidget {
                     child: LoadingState(message: 'Loading your priorities'),
                   ),
                   PriorityPhase.empty => SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      _backSpace,
-                      20,
-                      110,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, _backSpace, 20, 110),
                     child: HzEmptyPage(
                       key: const Key('empty-state'),
                       art: 'step_rules',
@@ -179,8 +174,8 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     // Tag spots from the canvas, measured from the page's right edge.
     const spots = [(150.0, 52.0), (8.0, 150.0), (118.0, 146.0)];
-    return SizedBox(
-      height: 212,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 212),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -202,7 +197,8 @@ class _Hero extends StatelessWidget {
               top: spots[i].$2,
               child: _Tag(tags[i]),
             ),
-          Padding(
+          Container(
+            width: double.infinity,
             padding: const EdgeInsets.only(top: _backSpace + 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,19 +367,22 @@ class _DragHint extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            Text(
+              homiziText(context, 'Your ranking'),
+              style: Hz.display.copyWith(fontSize: 18),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                homiziText(context, 'Your ranking'),
-                style: Hz.display.copyWith(fontSize: 18),
-              ),
-            ),
-            Text(
-              homiziText(context, 'Drag to reorder · 1 is highest'),
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                color: Hz.muted,
+                homiziText(context, 'Drag to reorder · 1 is highest'),
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: Hz.muted,
+                ),
               ),
             ),
           ],
@@ -1040,14 +1039,16 @@ class _MustAmenities extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 4,
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: 0.98,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 4,
+              mainAxisExtent: 92,
+            ),
             children: [
               for (final (key, label, art) in items)
                 PriAmenityTile(
@@ -2095,9 +2096,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
                   body:
                       'Rank your ideal tenant. Every seeker gets a match score from this.',
                   roleLine: 'Preferred tenant profile',
-                  tags: [
-                    for (final c in ranked.take(3)) hostCriterionTitle(c),
-                  ],
+                  tags: [for (final c in ranked.take(3)) hostCriterionTitle(c)],
                 ),
                 if (property != null && own.isNotEmpty)
                   Padding(
