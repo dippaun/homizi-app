@@ -7,15 +7,12 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
-import 'package:homizi/features/browse/browse_place.dart';
-import 'package:homizi/features/chat/request_visit_action.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
-import 'package:homizi/features/likes/social_graph_controller.dart';
-import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/profile_hub_gateway.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_tenant.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -63,86 +60,8 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
     }
   }
 
-  /// Homes you matched with, where the owner can be asked for a visit.
-  List<SocialPair> _visitable() {
-    final graph = ref.watch(socialGraphProvider).asData?.value;
-    if (graph == null) {
-      return const [];
-    }
-    return [
-      for (final pair in graph.activeMatches(ref.watch(feedCityProvider)))
-        if (pair.home != null && pair.home!.hostUserId == pair.otherUserId)
-          pair,
-    ];
-  }
-
-  Future<void> _ask(SocialPair pair) async {
-    await requestVisitFromMatch(
-      context,
-      ref,
-      matchId: pair.id,
-      name: pair.name,
-      title: pair.home?.title,
-      otherUserId: pair.otherUserId,
-      avatar: pair.photoRef,
-    );
-    if (mounted) {
-      unawaited(_load());
-    }
-  }
-
-  Widget _askCards(List<SocialPair> pairs) {
-    return Column(
-      key: const Key('tenant-visits-ask'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const HzSectionLabel('Ask for a visit'),
-        const SizedBox(height: 8),
-        for (final pair in pairs)
-          HandoffSection(
-            sectionKey: Key('tenant-visit-ask-${pair.otherUserId}'),
-            child: Row(
-              children: [
-                const Icon(Icons.event_available_outlined),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        homiziText(context, pair.home!.title),
-                        style: handoffBody.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        homiziText(
-                          context,
-                          pair.home!.place.isEmpty
-                              ? 'Matched with ${pair.name}'
-                              : '${pair.home!.place} · matched with ${pair.name}',
-                        ),
-                        style: handoffLabel,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  key: Key('tenant-visit-request-${pair.otherUserId}'),
-                  onPressed: () => unawaited(_ask(pair)),
-                  child: Text(homiziText(context, 'Request a visit')),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final askable = _visitable();
     final visits = _activity?.visits ?? const <ActivityVisit>[];
     final upcoming = <int>[];
     final past = <int>[];
@@ -174,19 +93,23 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
-              plain: 'My',
-              italic: 'visits',
-              subtitle: next == null ? '' : 'Next one ${_visitWhen(next)}',
-              onBack: () => HomiziBackButton.leave(context),
-              trailing: visits.isEmpty
-                  ? null
-                  : HzIconButton(
-                      icon: Icons.add_rounded,
-                      label: 'Find a home to visit',
-                      onPressed: () => context.go(RoutePaths.explore),
-                    ),
-            ),
+            if (visits.isEmpty)
+              HzPlainTitleBar(
+                title: 'My visits',
+                onBack: () => HomiziBackButton.leave(context),
+              )
+            else
+              HzTitleBar(
+                plain: 'My',
+                italic: 'visits',
+                subtitle: next == null ? '' : 'Next one ${_visitWhen(next)}',
+                onBack: () => HomiziBackButton.leave(context),
+                trailing: HzIconButton(
+                  icon: Icons.add_rounded,
+                  label: 'Find a home to visit',
+                  onPressed: () => context.go(RoutePaths.explore),
+                ),
+              ),
             Expanded(
               child: _loading
                   ? const RowListSkeleton(
@@ -203,10 +126,6 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                   ? ListView(
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
                       children: [
-                        if (askable.isNotEmpty) ...[
-                          _askCards(askable),
-                          const SizedBox(height: 18),
-                        ],
                         HzEmptyPage(
                           key: const Key('tenant-visits-empty'),
                           art: 'visit_yes',
@@ -218,8 +137,8 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                               'owner confirms, and the visit shows up here '
                               'with directions.',
                           steps: const [
-                            ('glass_2bhk', 'Find a home', 'Matched to you'),
-                            ('step_rules', 'Pick a time', 'Owner confirms'),
+                            ('glass_3bhk', 'Find a home', 'Matched to you'),
+                            ('visit_common', 'Pick a time', 'Owner confirms'),
                             (
                               'scene_verified',
                               'Visit safely',
@@ -252,7 +171,12 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                             art: 'visit_yes',
                           )
                         else
-                          for (var i = 0; i < shown.length; i++)
+                          for (var i = 0; i < shown.length; i++) ...[
+                            if (i == 1 && _tab == 0)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 4, bottom: 10),
+                                child: HzSectionLabel('Later this week'),
+                              ),
                             Padding(
                               padding: const EdgeInsets.only(bottom: 14),
                               child: _VisitCard(
@@ -261,20 +185,17 @@ class _TenantVisitsScreenState extends ConsumerState<TenantVisitsScreen> {
                                 big: i == 0 && _tab == 0,
                               ),
                             ),
-                        if (askable.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          _askCards(askable),
-                          const SizedBox(height: 14),
-                        ],
+                          ],
                         const HzNote(
                           'A visit is a time, not a street address. The exact '
                           'address appears here once the owner confirms.',
                         ),
-                        const SizedBox(height: 14),
-                        HzCta(
-                          buttonKey: const Key('tenant-visits-chats'),
+                        const SizedBox(height: 6),
+                        HzIconLink(
+                          linkKey: const Key('tenant-visits-chats'),
+                          icon: Icons.chat_bubble_outline_rounded,
                           label: 'Open chats',
-                          onPressed: () => context.go(RoutePaths.matches),
+                          onTap: () => context.go(RoutePaths.chats),
                         ),
                       ],
                     ),

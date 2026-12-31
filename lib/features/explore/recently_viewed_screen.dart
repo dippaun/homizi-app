@@ -17,6 +17,7 @@ import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/explore/recent_view_times.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_tenant.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
@@ -44,7 +45,13 @@ class RecentlyViewedScreen extends ConsumerWidget {
           data: (listings) => ListView(
             padding: const EdgeInsets.only(bottom: 110),
             children: [
-              HzTitleBar(
+              if (!hasHomes)
+                HzPlainTitleBar(
+                  title: 'Recently viewed',
+                  onBack: () => HomiziBackButton.leave(context),
+                )
+              else
+                HzTitleBar(
                 plain: 'Recently',
                 italic: 'viewed',
                 onBack: () => HomiziBackButton.leave(context),
@@ -74,14 +81,14 @@ class RecentlyViewedScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   child: HzEmptyPage(
                     key: const Key('recently-viewed-empty'),
-                    art: 'glass_2bhk',
+                    art: 'bhk_2',
                     badge: 'Homes you open show here',
                     title: 'Nothing viewed',
                     italic: 'yet',
                     body:
                         'Homes you open show up here, so you can come back to them any time.',
                     steps: const [
-                      ('bhk_2', 'Browse homes', 'Matched to you'),
+                      ('glass_2bhk', 'Browse homes', 'Matched to you'),
                       ('home_master_room', 'Open a home', 'See the details'),
                       ('bhk_3', 'Come back', 'Right here'),
                     ],
