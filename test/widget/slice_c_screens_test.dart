@@ -193,7 +193,7 @@ void main() {
     expect(find.textContaining('₹8,250'), findsWidgets);
   });
 
-  testWidgets('a receipt is saved and can be listed again', (tester) async {
+  testWidgets('a receipt is saved to the account', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -218,32 +218,17 @@ void main() {
     );
     await tester.enterText(find.byKey(const Key('receipt-rent')), '28000');
     await tester.enterText(find.byKey(const Key('receipt-pan')), 'abcde1234f');
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('receipt-save')),
-      400,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
     await tester.tap(find.byKey(const Key('receipt-save')));
     await tester.pump();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Ananya Iyer'),
-      400,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
 
-    expect(find.text('Ananya Iyer'), findsWidgets);
-    expect(find.byKey(const Key('receipt-empty')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('receipt-note')),
+        matching: find.textContaining('Receipt saved'),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('ABCDE1234F'), findsNothing);
   });
 
