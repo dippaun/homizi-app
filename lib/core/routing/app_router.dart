@@ -60,7 +60,7 @@ import 'package:homizi/features/notifications/notifications_screen.dart';
 import 'package:homizi/features/office/office_location_screen.dart';
 import 'package:homizi/features/owner/for_owners_screen.dart';
 import 'package:homizi/features/owner/listing_stats_screen.dart';
-import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/owner/owner_listings_screen.dart';
 import 'package:homizi/features/payments/payments_screen.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/personalize/personalize_screen.dart';
@@ -1154,7 +1154,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             title: 'Owner dashboard',
             message:
                 'The dashboard is for people who list homes. Switch role to open it.',
-            child: OwnerDashboardScreen(),
+            child: OwnerListingsScreen(),
           ),
         ),
       ),
