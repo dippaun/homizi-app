@@ -747,7 +747,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final reading = readAuthContact(_contact.text);
     return MinTouchScope(
       child: Scaffold(
-        backgroundColor: HomiziColors.soft,
+        backgroundColor: HomiziColors.white,
         body: Stack(
           children: [
             SafeArea(
