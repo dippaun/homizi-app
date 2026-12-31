@@ -20,6 +20,7 @@ import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_repository.dart';
 import 'package:homizi/features/shared_home/tenant_home_intake.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_roommate.dart';
@@ -828,11 +829,23 @@ class _HostJoinRequestsScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
-              plain: 'Join',
-              italic: 'requests',
-              subtitle: 'For your shared homes',
-              onBack: () => HomiziBackButton.leave(context),
+            Builder(
+              builder: (context) {
+                final list = rows.asData?.value;
+                if (list == null || list.isEmpty) {
+                  return FmTitleBar(
+                    plain: 'Join requests',
+                    italic: '',
+                    onBack: () => HomiziBackButton.leave(context),
+                  );
+                }
+                return FmTitleBar(
+                  plain: 'Join',
+                  italic: 'requests',
+                  subtitle: 'For your shared homes',
+                  onBack: () => HomiziBackButton.leave(context),
+                );
+              },
             ),
             Expanded(
               child: rows.when(
@@ -866,21 +879,21 @@ class _HostJoinRequestsScreenState
                                 ? 'host-requests-unavailable'
                                 : 'host-requests-empty',
                           ),
-                          art: 'glass_room',
+                          art: 'home_master_room',
                           badge: 'Same city only',
-                          title: off ? 'Join requests are' : 'No requests',
-                          italic: off ? 'coming soon' : 'yet',
-                          body: off
-                              ? 'Until the shared-home update is live, seekers who want to join show up as interest under Interested seekers.'
-                              : 'People who want the room in your flat ask to join here. You see how well they fit before you reply.',
+                          title: 'No requests',
+                          italic: 'yet',
+                          body:
+                              'People who want the room in your flat ask to join here. You see how well they fit before you reply.',
                           steps: const [
                             ('step_photo', 'Add photos', 'Of the room'),
                             ('step_rules', 'House rules', 'Who fits'),
-                            ('live_any', 'Get requests', 'Matched people'),
+                            ('glass_flatmates', 'Get requests', 'Matched people'),
                           ],
                           footnote: 'You decide who joins',
-                          cta: 'Open Interested seekers',
-                          onCta: () => context.push(RoutePaths.seekers),
+                          cta: 'Edit my room',
+                          ctaKey: const Key('host-requests-edit-room'),
+                          onCta: () => context.push(SharedHomePaths.host),
                         ),
                       ],
                     );
@@ -1072,7 +1085,7 @@ class _RequestsHero extends StatelessWidget {
               ],
             ),
           ),
-          const HzArt('glass_flatmates', size: 110),
+          const FmArt('home_flatmate', size: 120, height: 100),
         ],
       ),
     );

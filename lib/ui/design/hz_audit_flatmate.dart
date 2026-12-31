@@ -91,11 +91,17 @@ class FmHeadline extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          if (plain.isNotEmpty) TextSpan(text: '${homiziText(context, plain)} '),
-          TextSpan(
-            text: homiziText(context, italic),
-            style: Hz.serif.copyWith(fontSize: size + 1),
-          ),
+          if (plain.isNotEmpty)
+            TextSpan(
+              text: italic.isEmpty
+                  ? homiziText(context, plain)
+                  : '${homiziText(context, plain)} ',
+            ),
+          if (italic.isNotEmpty)
+            TextSpan(
+              text: homiziText(context, italic),
+              style: Hz.serif.copyWith(fontSize: size + 1),
+            ),
           if (after.isNotEmpty) TextSpan(text: ' ${homiziText(context, after)}'),
         ],
       ),
