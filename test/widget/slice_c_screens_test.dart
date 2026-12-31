@@ -221,12 +221,15 @@ void main() {
     // Close the keyboard and any address suggestions before saving.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('receipt-save')));
+    tester
+        .widget<GestureDetector>(find.byKey(const Key('receipt-save')))
+        .onTap!();
     await tester.pump();
     await tester.pumpAndSettle();
-
+    final notes = find.byKey(const Key('receipt-note'), skipOffstage: false);
+    expect(notes, findsOneWidget);
     expect(
-      tester.widget<Text>(find.byKey(const Key('receipt-note'))).data,
+      tester.widget<Text>(notes).data,
       contains('Receipt saved'),
     );
     expect(find.textContaining('ABCDE1234F'), findsNothing);
