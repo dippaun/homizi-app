@@ -89,9 +89,24 @@ final _tiles = <(String, String, String, String)>[
     'AC repair',
     '${RoutePaths.serviceRequest}?kind=${ServiceKind.acRepair.wire}',
   ),
-  ('appliance', 'am_washing', 'Appliance service', '${RoutePaths.serviceInfo}?id=appliance'),
-  ('pest', 'home_master_room', 'Pest control', '${RoutePaths.serviceInfo}?id=pest'),
-  ('locksmith', 'am_biometric', 'Locksmith', '${RoutePaths.serviceInfo}?id=locksmith'),
+  (
+    'appliance',
+    'am_washing',
+    'Appliance service',
+    '${RoutePaths.serviceInfo}?id=appliance',
+  ),
+  (
+    'pest',
+    'home_master_room',
+    'Pest control',
+    '${RoutePaths.serviceInfo}?id=pest',
+  ),
+  (
+    'locksmith',
+    'am_biometric',
+    'Locksmith',
+    '${RoutePaths.serviceInfo}?id=locksmith',
+  ),
 ];
 
 /// A service on a white card: its HOMIZI picture, then its name.

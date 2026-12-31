@@ -218,7 +218,9 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
                           fieldKey: const Key('service-city'),
                           label: 'City',
                           value: _city,
-                          items: [for (final city in serviceCities) (city, city)],
+                          items: [
+                            for (final city in serviceCities) (city, city),
+                          ],
                           onChanged: (value) => setState(() => _city = value),
                         ),
                         const SizedBox(height: 12),
