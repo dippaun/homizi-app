@@ -34,14 +34,16 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
     super.dispose();
   }
 
-  void _calculate() {
+  void _calculate({bool quiet = false}) {
     final income = wholeRupees(_income.text);
     final emisRaw = _emis.text.trim();
     final emis = emisRaw.isEmpty ? 0 : wholeRupees(emisRaw);
     if (income == null || income <= 0) {
       setState(() {
         _result = null;
-        _note = 'Enter your monthly take-home income in whole rupees.';
+        _note = quiet
+            ? null
+            : 'Enter your monthly take-home income in whole rupees.';
       });
       return;
     }
@@ -80,11 +82,7 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
     context.go(RoutePaths.explore);
   }
 
-  void _recalculate(String _) {
-    if (_result != null) {
-      _calculate();
-    }
-  }
+  void _recalculate(String _) => _calculate(quiet: true);
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +144,7 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
                     const SizedBox(height: 18),
                     _RangeCard(result: result),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   const HzWashNote(
                     'HOMIZI does not collect rent or give financial advice.',
                     art: 'paid_tenant',
@@ -156,17 +154,13 @@ class _SmartLiverScreenState extends ConsumerState<SmartLiverScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 34),
-              child: result == null
-                  ? HzCta(
-                      buttonKey: const Key('smart-liver-calculate'),
-                      label: 'Calculate healthy rent',
-                      onPressed: _calculate,
-                    )
-                  : HzCta(
-                      buttonKey: const Key('smart-liver-search'),
-                      label: 'Search homes in this range',
-                      onPressed: () => _searchHomes(result),
-                    ),
+              child: HzCta(
+                buttonKey: const Key('smart-liver-search'),
+                label: 'Search homes in this range',
+                onPressed: result == null
+                    ? _calculate
+                    : () => _searchHomes(result),
+              ),
             ),
           ],
         ),
@@ -207,9 +201,9 @@ class _RangeCard extends StatelessWidget {
     final end = income <= 0
         ? 0.0
         : (result.rentMaxInr / income / 0.5).clamp(0.0, 1.0);
-    final after = result.otherEmisInr > 0
-        ? ', after ${formatInr(result.otherEmisInr)} in other EMIs'
-        : ' take-home';
+    final base = result.otherEmisInr > 0
+        ? '${formatInr(result.remainingAfterEmisInr)} after EMIs'
+        : '${formatInr(income)} take-home';
     return Container(
       key: const Key('smart-liver-result'),
       padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
@@ -267,7 +261,7 @@ class _RangeCard extends StatelessWidget {
                     Text(
                       homiziText(
                         context,
-                        'About 25–30% of ${formatInr(income)}$after.',
+                        'About 25–30% of $base',
                       ),
                       style: const TextStyle(fontSize: 12.5, color: _green),
                     ),
@@ -348,12 +342,6 @@ class _RangeCard extends StatelessWidget {
               ),
               Text('50%+', style: TextStyle(fontSize: 11.5, color: Hz.muted)),
             ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            homiziText(context, result.tip),
-            key: const Key('smart-liver-tip'),
-            style: const TextStyle(fontSize: 13, height: 1.45, color: Hz.ink),
           ),
         ],
       ),
