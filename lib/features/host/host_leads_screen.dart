@@ -378,7 +378,8 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
                                   busy: _busyId == row.lead.id,
                                   onChat: () => unawaited(_chat(row)),
                                   onReply: _isVisit(row.lead)
-                                      ? () => context.push(RoutePaths.hostVisits)
+                                      ? () =>
+                                            context.push(RoutePaths.hostVisits)
                                       : () => unawaited(_reply(row)),
                                   onMore: () => unawaited(_moreLead(row)),
                                 ),

@@ -1228,11 +1228,7 @@ class _PhotoTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (eye)
-            const Icon(
-              Icons.visibility_outlined,
-              size: 14,
-              color: Hz.accent,
-            )
+            const Icon(Icons.visibility_outlined, size: 14, color: Hz.accent)
           else
             Container(
               width: 7,

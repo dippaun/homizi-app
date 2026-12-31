@@ -706,10 +706,7 @@ class HzOwnerEmpty extends StatelessWidget {
         Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              color: Colors.white,
-              child: HzArt(s.$1, size: 56),
-            ),
+            Container(color: Colors.white, child: HzArt(s.$1, size: 56)),
             Positioned(
               right: -8,
               top: -4,
@@ -877,9 +874,7 @@ class HzLineButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: soft ? const Color(0xFFF4EFEA) : Colors.white,
             borderRadius: BorderRadius.circular(height >= 50 ? 16 : 12),
-            border: soft
-                ? null
-                : Border.all(color: Hz.line, width: 1.5),
+            border: soft ? null : Border.all(color: Hz.line, width: 1.5),
           ),
           child: Text(
             homiziText(context, label),
@@ -981,10 +976,7 @@ class _DashedRect extends CustomPainter {
       ..strokeWidth = 1.5;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          Radius.circular(radius),
-        ),
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
       );
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;

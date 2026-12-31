@@ -544,10 +544,7 @@ class _SlotChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: on ? const Color(0xFFFFF1EB) : Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: on ? Hz.accent : Hz.line,
-                width: 1.5,
-              ),
+              border: Border.all(color: on ? Hz.accent : Hz.line, width: 1.5),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
