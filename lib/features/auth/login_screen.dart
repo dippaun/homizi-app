@@ -1260,21 +1260,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SignInPhoneArt(height: 150),
-          const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Image.asset(
+              'assets/images/choice/scene_verified.webp',
+              width: 190,
+              height: 120,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox(height: 120),
+            ),
+          ),
+          const SizedBox(height: 14),
           Text.rich(
             TextSpan(
               children: [
-                TextSpan(
-                  text: homiziText(
-                    context,
-                    phone ? 'Enter the 6-digit ' : 'Enter the email ',
-                  ),
-                ),
+                TextSpan(text: homiziText(context, 'Enter the ')),
                 TextSpan(
                   text: homiziText(context, 'code'),
                   style: const TextStyle(
+                    fontFamily: 'Fraunces',
                     fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
                     color: HomiziColors.primary,
                   ),
                 ),
@@ -1283,29 +1290,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: const TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontWeight: FontWeight.w800,
-              fontSize: 32,
-              height: 1.1,
-              letterSpacing: -1,
+              fontSize: 28,
+              height: 1.15,
+              letterSpacing: -0.6,
               color: HomiziColors.ink,
             ),
           ),
-          const SizedBox(height: 6),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text.rich(
             TextSpan(
               style: const TextStyle(color: HomiziColors.muted, fontSize: 15),
               children: [
                 TextSpan(
-                  text: phone ? 'We sent it by SMS to ' : 'We sent it to ',
+                  text:
+                      '${homiziText(context, 'Sent to')} '
+                      '${phone ? (reading.phoneE164 ?? _contact.text.trim()) : _contact.text.trim()} · ',
                 ),
-                TextSpan(
-                  text: _contact.text.trim(),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const TextSpan(text: '. '),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.baseline,
                   baseline: TextBaseline.alphabetic,
@@ -1313,13 +1313,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: const Key('otp-change-number'),
                     onTap: _onBack,
                     child: Text(
-                      homiziText(
-                        context,
-                        phone ? 'Change number' : 'Change email',
-                      ),
+                      homiziText(context, 'Change'),
                       style: const TextStyle(
-                        color: HomiziColors.primary,
+                        color: HomiziColors.ink,
                         fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
                       ),
                     ),
                   ),
@@ -1342,33 +1340,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             autofocus: true,
             errorText: fieldError(_LoginField.code),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(
-                Icons.lock_outline,
-                size: 16,
-                color: HomiziColors.inkSoft,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  homiziText(
-                    context,
-                    phone
-                        ? 'We never show your number to other people.'
-                        : 'We never show your email to other people.',
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: const Color(0xFFFFF6F1),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                key: const Key('send-code'),
+                customBorder: const StadiumBorder(),
+                onTap: !_resend.canResend || _busy
+                    ? null
+                    : () => unawaited(_requestCode()),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  style: const TextStyle(
-                    color: HomiziColors.inkSoft,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: HomiziColors.muted,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        homiziText(
+                          context,
+                          !_resend.canResend
+                              ? 'Resend in ${otpClock(_resend.remaining)}'
+                              : phone &&
+                                    phoneWhatsappOtp &&
+                                    _phoneChannel == PhoneOtpChannel.whatsapp
+                              ? 'Resend on WhatsApp'
+                              : phone
+                              ? 'Resend by SMS'
+                              : 'Resend code',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: HomiziColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 28),
           _GradientButton(
             buttonKey: const Key('verify-code'),
             onPressed: _busy ? null : () => unawaited(_verify()),
@@ -1381,35 +1404,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: HomiziColors.onPrimary,
                     ),
                   )
-                : Text(homiziText(context, 'Verify and continue')),
-          ),
-          const SizedBox(height: 10),
-          const _LegalLine(),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('send-code'),
-            onPressed: !_resend.canResend || _busy
-                ? null
-                : () => unawaited(_requestCode()),
-            child: Text(
-              homiziText(
-                context,
-                !_resend.canResend
-                    ? 'Resend in ${otpClock(_resend.remaining)}'
-                    : phone &&
-                          phoneWhatsappOtp &&
-                          _phoneChannel == PhoneOtpChannel.whatsapp
-                    ? 'Resend on WhatsApp'
-                    : phone
-                    ? 'Resend by SMS'
-                    : 'Resend code',
-              ),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-              ),
-            ),
+                : Text(homiziText(context, 'Verify')),
           ),
           if (phone &&
               phoneWhatsappOtp &&
