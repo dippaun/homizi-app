@@ -146,7 +146,9 @@ class _MatchBody extends ConsumerWidget {
         Text(
           homiziText(
             context,
-            'You and $first both said yes to living together.',
+            person == null
+                ? 'You both said yes to living together.'
+                : 'You and $first both said yes to living together.',
           ),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14.5, color: Hz.muted),
