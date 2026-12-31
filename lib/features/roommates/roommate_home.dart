@@ -835,7 +835,10 @@ class _StartNewHouse extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      homiziText(context, 'Pick a city area and invite friends'),
+                      homiziText(
+                        context,
+                        'Pick a city area and invite friends',
+                      ),
                       style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                     ),
                   ],

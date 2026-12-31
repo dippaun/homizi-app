@@ -51,7 +51,10 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Sign in or create your account in seconds.'), findsOneWidget);
+    expect(
+      find.text('Sign in or create your account in seconds.'),
+      findsOneWidget,
+    );
     expect(
       find.text('Sign in or create your account in seconds.'),
       findsOneWidget,
