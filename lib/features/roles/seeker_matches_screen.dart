@@ -267,28 +267,28 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
     final trailing = widget.topMatches
         ? null
         : Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.showBrokerBadge) const BrokerChip(),
-        IconButton(
-          key: const Key('seekers-bell'),
-          tooltip: homiziText(context, 'Notifications'),
-          onPressed: () {
-            final router = GoRouter.maybeOf(context);
-            if (router != null) {
-              router.push(RoutePaths.notifications);
-            }
-          },
-          icon: const Icon(Icons.notifications_none, color: Hz.ink),
-        ),
-        IconButton(
-          key: const Key('seekers-open-shortlist'),
-          tooltip: homiziText(context, 'Shortlisted'),
-          onPressed: () => setState(() => _tab = SeekerTab.shortlisted),
-          icon: const Icon(Icons.favorite_border, color: Hz.ink),
-        ),
-      ],
-    );
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.showBrokerBadge) const BrokerChip(),
+              IconButton(
+                key: const Key('seekers-bell'),
+                tooltip: homiziText(context, 'Notifications'),
+                onPressed: () {
+                  final router = GoRouter.maybeOf(context);
+                  if (router != null) {
+                    router.push(RoutePaths.notifications);
+                  }
+                },
+                icon: const Icon(Icons.notifications_none, color: Hz.ink),
+              ),
+              IconButton(
+                key: const Key('seekers-open-shortlist'),
+                tooltip: homiziText(context, 'Shortlisted'),
+                onPressed: () => setState(() => _tab = SeekerTab.shortlisted),
+                icon: const Icon(Icons.favorite_border, color: Hz.ink),
+              ),
+            ],
+          );
     return Scaffold(
       key: const Key('interested-seekers'),
       backgroundColor: Colors.white,
@@ -405,23 +405,23 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                           if (widget.topMatches)
                             _OwnerMatchesBanner(rows: ranked)
                           else
-                          _MatchesBanner(
-                            heading: widget.topMatches
-                                ? 'Top match profiles'
-                                : 'Interested Seekers',
-                            title: widget.topMatches
-                                ? '${top.length} ${top.length == 1 ? 'tenant fits' : 'tenants fit'} your home'
-                                : '${scored.length} ${scored.length == 1 ? 'person is' : 'people are'} looking',
-                            ranked: widget.topMatches
-                                ? _live
-                                      ? 'Ranked by how well each person fits this home'
-                                      : hostPriorities.saved
-                                      ? 'Ranked by your priorities'
-                                      : 'Ranked by your listing until you set priorities'
-                                : 'People looking for a place like yours',
-                            note:
-                                'Contact stays hidden until you both match and they share it.',
-                          ),
+                            _MatchesBanner(
+                              heading: widget.topMatches
+                                  ? 'Top match profiles'
+                                  : 'Interested Seekers',
+                              title: widget.topMatches
+                                  ? '${top.length} ${top.length == 1 ? 'tenant fits' : 'tenants fit'} your home'
+                                  : '${scored.length} ${scored.length == 1 ? 'person is' : 'people are'} looking',
+                              ranked: widget.topMatches
+                                  ? _live
+                                        ? 'Ranked by how well each person fits this home'
+                                        : hostPriorities.saved
+                                        ? 'Ranked by your priorities'
+                                        : 'Ranked by your listing until you set priorities'
+                                  : 'People looking for a place like yours',
+                              note:
+                                  'Contact stays hidden until you both match and they share it.',
+                            ),
                           const SizedBox(height: 14),
                           if (property != null && !widget.topMatches)
                             _Selectors(
