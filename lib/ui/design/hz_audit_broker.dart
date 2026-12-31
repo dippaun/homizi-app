@@ -264,7 +264,7 @@ class HzBkHero extends StatelessWidget {
                 child: SizedBox(
                   width: 140,
                   height: 128,
-                  child: HzArt(art, size: 128),
+                  child: HzArt(art, size: 140),
                 ),
               ),
               Padding(
@@ -404,15 +404,21 @@ class HzBkSeg extends StatelessWidget {
 
 /// `.note`: the soft green note with a picture.
 class HzBkNote extends StatelessWidget {
-  const HzBkNote(this.text, {this.art = 'step_rules', super.key});
+  const HzBkNote(
+    this.text, {
+    this.art = 'step_rules',
+    this.margin = const EdgeInsets.fromLTRB(20, 18, 20, 0),
+    super.key,
+  });
 
   final String text;
   final String art;
+  final EdgeInsets margin;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFF4FAF6),
@@ -497,10 +503,13 @@ class HzBkFace extends StatelessWidget {
 
 /// `.pl`: a small status pill. Tones: new, ok, visit, grey, amber.
 class HzBkPill extends StatelessWidget {
-  const HzBkPill(this.label, {this.tone = 'grey', super.key});
+  const HzBkPill(this.label, {this.tone = 'grey', this.dot, super.key});
 
   final String label;
   final String tone;
+
+  /// A small dot before the label; by default only on "new".
+  final bool? dot;
 
   @override
   Widget build(BuildContext context) {
@@ -521,12 +530,12 @@ class HzBkPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (tone == 'new') ...[
+          if (dot ?? tone == 'new') ...[
             Container(
               width: 6,
               height: 6,
-              decoration: const BoxDecoration(
-                color: Hz.accent,
+              decoration: BoxDecoration(
+                color: tone == 'ok' ? const Color(0xFF1E9E4F) : Hz.accent,
                 shape: BoxShape.circle,
               ),
             ),
@@ -603,4 +612,14 @@ class HzBkHead extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "working" → "Working", "self_employed" → "Self employed". Text that
+/// already has a capital letter is kept.
+String hzBkLabel(String raw) {
+  final clean = raw.trim().replaceAll('_', ' ');
+  if (clean.isEmpty || clean != clean.toLowerCase()) {
+    return clean;
+  }
+  return '${clean[0].toUpperCase()}${clean.substring(1)}';
 }

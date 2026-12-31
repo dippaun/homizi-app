@@ -737,15 +737,17 @@ class _ListingCard extends StatelessWidget {
                 child: Stack(
                   children: [
                     Center(
-                      child: HzArt(_listingArt(listing.propertyType), size: 118),
+                      child: HzArt(
+                        _listingArt(listing.propertyType),
+                        size: 118,
+                      ),
                     ),
                     Positioned(
                       left: 12,
                       top: 12,
                       child: HzBkPill(
-                        listing.chip == 'live'
-                            ? '● ${ownerChipLabel(listing.chip)}'
-                            : ownerChipLabel(listing.chip),
+                        ownerChipLabel(listing.chip),
+                        dot: listing.chip == 'live',
                         tone: switch (listing.chip) {
                           'live' => 'ok',
                           'in_review' || 'draft' => 'amber',

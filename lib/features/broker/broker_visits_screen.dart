@@ -253,7 +253,11 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
                         steps: const [
                           ('visit_common', 'Set times', "When you're free"),
                           ('scene_chat', 'Tenant books', 'You confirm'),
-                          ('scene_verified', 'Show the home', 'Verified tenants'),
+                          (
+                            'scene_verified',
+                            'Show the home',
+                            'Verified tenants',
+                          ),
                         ],
                         cta: 'Back to desk',
                         ctaKey: const Key('broker-visits-desk'),
@@ -384,6 +388,7 @@ class _VisitTicketRow extends StatelessWidget {
                 ],
               ),
             ),
+            const _DashLine(),
             Expanded(
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -463,6 +468,40 @@ class _VisitTicketRow extends StatelessWidget {
   }
 }
 
+/// The ticket's dashed tear line between the date and the visit.
+class _DashLine extends StatelessWidget {
+  const _DashLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 2,
+      child: CustomPaint(painter: _DashPainter()),
+    );
+  }
+}
+
+class _DashPainter extends CustomPainter {
+  const _DashPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFF2B79F)
+      ..strokeWidth = size.width;
+    for (var y = 0.0; y < size.height; y += 8) {
+      canvas.drawLine(
+        Offset(size.width / 2, y),
+        Offset(size.width / 2, y + 4),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter oldDelegate) => false;
+}
+
 /// "Confirmed", "Asked", "Done" or the lead's own status, with its tone.
 (String, String) _visitPill(
   _VisitRow row,
@@ -479,7 +518,9 @@ class _VisitTicketRow extends StatelessWidget {
   if (visit == 'accepted' || row.booked) {
     return ('Confirmed', 'ok');
   }
-  if (visit == 'requested' || visit == 'rescheduled' || row.rawStatus == 'new') {
+  if (visit == 'requested' ||
+      visit == 'rescheduled' ||
+      row.rawStatus == 'new') {
     return ('Asked', 'amber');
   }
   return (row.status, 'grey');
