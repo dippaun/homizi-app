@@ -110,3 +110,47 @@ class HzIconLink extends StatelessWidget {
     );
   }
 }
+
+/// The canvas `.chip.on` of the flatmate pages: a peach pill with a soft
+/// orange border and deep orange text ("Say hi").
+class HzPeachPill extends StatelessWidget {
+  const HzPeachPill({
+    required this.label,
+    required this.onTap,
+    this.pillKey,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Key? pillKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: pillKey,
+        onTap: onTap,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF1EB),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFFF2B79F)),
+          ),
+          child: Text(
+            homiziText(context, label),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFB3330F),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

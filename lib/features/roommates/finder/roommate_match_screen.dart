@@ -277,22 +277,6 @@ class _MatchBody extends ConsumerWidget {
           label: 'Keep looking',
           onPressed: () => context.go(RoutePaths.roommate),
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const HzArt('home_flatmate', size: 34),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                homiziText(
-                  context,
-                  'Chat inside HOMIZI. Contact stays hidden until you both share.',
-                ),
-                style: const TextStyle(fontSize: 12.5, color: Hz.muted),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -433,10 +417,16 @@ class RoommateMaybeScreen extends ConsumerWidget {
       plain: '$first is a',
       italic: 'Maybe',
       body:
-          '$name is saved as Maybe. This is not a match, and contact stays hidden.',
+          'Not a match yet, so contact stays hidden. $first waits in your '
+          'Maybe list until you decide.',
       liked: 'What you liked',
       cta: 'Keep browsing',
       ctaKey: const Key('roommate-maybe-done'),
+      maybeList: [
+        for (final other in ref.watch(finderProvider).savedMaybe)
+          if (other.id != personId) other,
+      ],
+      secondary: 'Roommates',
     );
   }
 }
@@ -457,6 +447,8 @@ class _SavedMoment extends StatelessWidget {
     required this.cta,
     required this.ctaKey,
     this.liked = 'Their habits',
+    this.maybeList = const [],
+    this.secondary,
   });
 
   final Key screenKey;
@@ -472,6 +464,13 @@ class _SavedMoment extends StatelessWidget {
   final String cta;
   final Key ctaKey;
 
+  /// Other people in the Maybe list, shown as small faces ("In your Maybe
+  /// list"). Empty hides the row.
+  final List<FinderPerson> maybeList;
+
+  /// An outlined second button to the roommates home.
+  final String? secondary;
+
   @override
   Widget build(BuildContext context) {
     final seeker = person?.seeker;
@@ -483,7 +482,9 @@ class _SavedMoment extends StatelessWidget {
     final line = [
       if ((seeker?.profession ?? '').trim().isNotEmpty)
         seeker!.profession.trim(),
-      if ((seeker?.traits.city ?? '').trim().isNotEmpty)
+      if ((seeker?.localityLabel ?? '').trim().isNotEmpty)
+        seeker!.localityLabel.trim()
+      else if ((seeker?.traits.city ?? '').trim().isNotEmpty)
         seeker!.traits.city.trim(),
     ].join(' · ');
     return RepaintBoundary(
@@ -569,12 +570,71 @@ class _SavedMoment extends StatelessWidget {
                         ],
                       ),
                     ],
+                    if (maybeList.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      Row(
+                        key: const Key('roommate-maybe-list'),
+                        children: [
+                          Expanded(
+                            child: Text(
+                              homiziText(context, 'In your Maybe list'),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Hz.ink,
+                              ),
+                            ),
+                          ),
+                          for (final other in maybeList.take(2))
+                            Padding(
+                              padding: const EdgeInsets.only(left: 2),
+                              child: ClipOval(
+                                child: SizedBox(
+                                  width: 26,
+                                  height: 26,
+                                  child: PersonPhoto(
+                                    name: other.name,
+                                    photoRef: other.seeker.photoRef,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (maybeList.length > 2)
+                            Container(
+                              width: 26,
+                              height: 26,
+                              margin: const EdgeInsets.only(left: 2),
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                color: Hz.wash,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '+${maybeList.length - 2}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Hz.accent,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 32),
                     HzCta(
                       buttonKey: ctaKey,
                       label: cta,
                       onPressed: () => context.go(RoutePaths.roommate),
                     ),
+                    if (secondary != null) ...[
+                      const SizedBox(height: 10),
+                      HzSecondaryButton(
+                        buttonKey: const Key('roommate-maybe-roommates'),
+                        label: secondary!,
+                        onPressed: () => context.go(RoutePaths.roommates),
+                      ),
+                    ],
                   ],
                 ),
               ),

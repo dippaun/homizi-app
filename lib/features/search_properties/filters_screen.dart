@@ -19,7 +19,7 @@ import 'package:homizi/features/search_properties/search_persist.dart';
 import 'package:homizi/features/search_properties/search_rank.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Home type on the canvas Filters page and how it maps onto the saved
@@ -66,26 +66,32 @@ PropertySearch withHomeType(PropertySearch s, FilterHomeType? type) {
   };
 }
 
-const _amenityArt = <String, String>{
-  'Parking': 'park_car',
-  'Lift': 'am_lift',
-  'Wi-Fi': 'am_wifi',
-  'AC': 'am_ac',
-  'Washing Machine': 'am_washing',
-  'Refrigerator': 'am_fridge',
-  'Gym': 'am_gym',
-  'Power Backup': 'am_power',
-  'Security (24×7)': 'am_security',
-  'Cook': 'am_cook',
-  'Cleaning Maid': 'am_maid',
-};
+/// Canvas must-haves in canvas order: (saved key, art, label).
+const _insideFlat = <(String, String, String)>[
+  ('Wi-Fi', 'am_wifi', 'Wi-Fi'),
+  ('AC', 'am_ac', 'AC'),
+  ('Fan', 'am_fan', 'Fan'),
+  ('Refrigerator', 'am_fridge', 'Fridge'),
+  ('Washing Machine', 'am_washing', 'Washer'),
+  ('TV', 'am_tv', 'TV'),
+  ('Geyser', 'am_geyser', 'Geyser'),
+  ('RO water', 'am_ro', 'RO water'),
+  ('Piped gas', 'am_gas', 'Piped gas'),
+  ('Balcony', 'am_balcony', 'Balcony'),
+  ('Cleaning Maid', 'am_maid', 'Housekeeping'),
+  ('Cook', 'cook_hired', 'Cook'),
+];
 
-const _amenityLabel = <String, String>{
-  'Washing Machine': 'Washer',
-  'Refrigerator': 'Fridge',
-  'Security (24×7)': 'Security',
-  'Cleaning Maid': 'Housekeeping',
-};
+const _inSociety = <(String, String, String)>[
+  ('Lift', 'am_lift', 'Lift'),
+  ('Security (24×7)', 'am_security', 'Security'),
+  ('Power Backup', 'am_power', 'Power backup'),
+  ('Gym', 'am_gym', 'Gym'),
+  ('Parking', 'park_car', 'Car parking'),
+  ('Bike parking', 'park_bike', 'Bike parking'),
+  ('Biometric', 'am_biometric', 'Biometric'),
+  ('Swimming pool', 'am_pool', 'Swimming pool'),
+];
 
 /// Canvas Filters (Filters.dc.html): home type, bedrooms, rent with a
 /// slider and quick picks, furnishing and must-haves, then "Show N homes".
@@ -144,6 +150,14 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
     context.go(RoutePaths.searchMatches);
   }
 
+  void _toggleAmenity(String amenity) {
+    final next = {...draft.amenities};
+    if (!next.remove(amenity)) {
+      next.add(amenity);
+    }
+    _edit(draft.copyWith(amenities: next));
+  }
+
   void _clear() {
     final base = draft;
     _edit(
@@ -187,6 +201,14 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
         .where(filters.matches)
         .length;
     final type = filterHomeTypeOf(draft);
+    // "Avg ₹24k here": the mean rent of the live homes in the viewer's city.
+    final rents = [
+      for (final home in ref.watch(locatedListingsProvider))
+        if (home.rentInr > 0) home.rentInr,
+    ];
+    final average = rents.isEmpty
+        ? null
+        : rents.reduce((a, b) => a + b) ~/ rents.length;
     return Scaffold(
       key: const Key('filters-screen'),
       backgroundColor: Colors.white,
@@ -298,6 +320,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
                   const _Head('Rent per month'),
                   _RentCard(
                     max: draft.budgetMaxInr,
+                    average: average,
                     onChanged: (v) => _edit(draft.copyWith(budgetMaxInr: v)),
                   ),
                   const _Head('Furnishing'),
@@ -326,49 +349,19 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
                     ],
                   ),
                   const _Head('Must have'),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          homiziText(context, 'Inside and around the home'),
-                          style: const TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Hz.ink,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        homiziText(context, 'Tick your must-haves'),
-                        style: const TextStyle(fontSize: 12, color: Hz.muted),
-                      ),
-                    ],
+                  _AmenityGroup(
+                    title: 'Inside the flat',
+                    hint: 'Tick your must-haves',
+                    items: _insideFlat,
+                    picked: draft.amenities,
+                    onToggle: _toggleAmenity,
                   ),
-                  const SizedBox(height: 10),
-                  GridView.count(
-                    crossAxisCount: 4,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 0.92,
-                    children: [
-                      for (final amenity in searchAmenities)
-                        if (_amenityArt.containsKey(amenity))
-                          _ArtPick(
-                            pickKey: Key('filters-amenity-$amenity'),
-                            art: _amenityArt[amenity]!,
-                            label: _amenityLabel[amenity] ?? amenity,
-                            selected: draft.amenities.contains(amenity),
-                            tick: true,
-                            onTap: () {
-                              final next = {...draft.amenities};
-                              if (!next.remove(amenity)) {
-                                next.add(amenity);
-                              }
-                              _edit(draft.copyWith(amenities: next));
-                            },
-                          ),
-                    ],
+                  const SizedBox(height: 8),
+                  _AmenityGroup(
+                    title: 'In the society',
+                    items: _inSociety,
+                    picked: draft.amenities,
+                    onToggle: _toggleAmenity,
                   ),
                 ],
               ),
@@ -379,7 +372,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
                 color: Colors.white,
                 border: Border(top: BorderSide(color: Color(0xFFEEE9E4))),
               ),
-              child: HzCta(
+              child: HzSignupButton(
                 buttonKey: const Key('filters-show'),
                 label: _busy
                     ? homiziText(context, 'Saving…')
@@ -520,6 +513,71 @@ class _ArtPick extends StatelessWidget {
   }
 }
 
+/// A canvas must-have block: a small bold title (with "Tick your
+/// must-haves" on the first) over a four-across grid of pictures.
+class _AmenityGroup extends StatelessWidget {
+  const _AmenityGroup({
+    required this.title,
+    required this.items,
+    required this.picked,
+    required this.onToggle,
+    this.hint,
+  });
+
+  final String title;
+  final String? hint;
+  final List<(String, String, String)> items;
+  final Set<String> picked;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                homiziText(context, title),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Hz.ink,
+                ),
+              ),
+            ),
+            if (hint != null)
+              Text(
+                homiziText(context, hint!),
+                style: const TextStyle(fontSize: 12, color: Hz.muted),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 0.92,
+          children: [
+            for (final (key, art, label) in items)
+              _ArtPick(
+                pickKey: Key('filters-amenity-$key'),
+                art: art,
+                label: label,
+                selected: picked.contains(key),
+                tick: true,
+                onTap: () => onToggle(key),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _Pill extends StatelessWidget {
   const _Pill({
     required this.pillKey,
@@ -566,9 +624,14 @@ class _Pill extends StatelessWidget {
 /// Rent card: "Up to ₹28,000", a slider from the floor to ₹80k+, and
 /// quick picks.
 class _RentCard extends StatelessWidget {
-  const _RentCard({required this.max, required this.onChanged});
+  const _RentCard({
+    required this.max,
+    required this.onChanged,
+    this.average,
+  });
 
   final int max;
+  final int? average;
   final ValueChanged<int> onChanged;
 
   @override
@@ -581,12 +644,28 @@ class _RentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            any
-                ? homiziText(context, 'Any rent')
-                : '${homiziText(context, 'Up to')} ${formatInr(max)}',
-            key: const Key('filters-rent'),
-            style: Hz.display.copyWith(fontSize: 19),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  any
+                      ? homiziText(context, 'Any rent')
+                      : '${homiziText(context, 'Up to')} ${formatInr(max)}',
+                  key: const Key('filters-rent'),
+                  style: Hz.display.copyWith(fontSize: 19),
+                ),
+              ),
+              if (average != null)
+                Text(
+                  '${homiziText(context, 'Avg')} '
+                  '${formatInrCompact(average!)} '
+                  '${homiziText(context, 'here')}',
+                  key: const Key('filters-rent-average'),
+                  style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+            ],
           ),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
