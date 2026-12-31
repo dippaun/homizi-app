@@ -116,7 +116,7 @@ class _EmptyHome extends StatelessWidget {
         const SizedBox(height: 14),
         HzEmptyPage(
           key: const Key('pg-owner-empty'),
-          art: 'glass_pg',
+          art: 'role_pg',
           badge: 'Seekers looking near you',
           title: 'Add your first',
           italic: 'room',
@@ -1024,48 +1024,56 @@ class _RentBookLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      key: const Key('pg-open-rent-book'),
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF4EC), Color(0xFFFFE3D2)],
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF4EC), Color(0xFFFFE3D2)],
         ),
-        child: Row(
-          children: [
-            const HzArt('fee_days', size: 42),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    homiziText(context, 'Open rent book'),
-                    style: Hz.display.copyWith(fontSize: 14, letterSpacing: 0),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: const Key('pg-open-rent-book'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const HzArt('fee_days', size: 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(context, 'Open rent book'),
+                        style: Hz.display.copyWith(
+                          fontSize: 14,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      Text(
+                        homiziText(context, 'Rent paid and due, room rents'),
+                        style: const TextStyle(fontSize: 12, color: Hz.muted),
+                      ),
+                    ],
                   ),
-                  Text(
-                    homiziText(context, 'Rent paid and due, room rents'),
-                    style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+                const Text(
+                  '›',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Hz.accent,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const Text(
-              '›',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: Hz.accent,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

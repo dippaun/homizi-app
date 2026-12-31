@@ -631,27 +631,33 @@ class PgBedSquare extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: label.isEmpty ? null : homiziText(context, label),
-      child: GestureDetector(
-        key: squareKey,
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: background,
-                border: border,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: child,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(11),
+              side: border == null
+                  ? BorderSide.none
+                  : BorderSide(color: border.top.color, width: 1.5),
             ),
-            if (leaving)
-              Positioned(
-                top: -3,
-                right: -3,
+            child: InkWell(
+              key: squareKey,
+              borderRadius: BorderRadius.circular(11),
+              onTap: onTap,
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Center(child: child),
+              ),
+            ),
+          ),
+          if (leaving)
+            Positioned(
+              top: -3,
+              right: -3,
+              child: IgnorePointer(
                 child: Container(
                   width: 10,
                   height: 10,
@@ -662,8 +668,8 @@ class PgBedSquare extends StatelessWidget {
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

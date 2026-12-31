@@ -310,7 +310,18 @@ class _PgAddRoomPageState extends ConsumerState<PgAddRoomPage> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: Hz.display.copyWith(fontSize: 20),
                   decoration: const InputDecoration(
-                    prefixText: '₹ ',
+                    prefixIcon: Padding(
+                      padding: EdgeInsets.only(left: 12, right: 4),
+                      child: Text(
+                        '₹',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: Hz.ink,
+                        ),
+                      ),
+                    ),
+                    prefixIconConstraints: BoxConstraints(),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
