@@ -898,7 +898,7 @@ class SupabasePriorityRemote implements PriorityRemote {
       return false;
     }
     try {
-      if (row.ranked.isEmpty) {
+      if (row.ranked.every((key) => key == priorityAmenitiesWire)) {
         await client
             .from('priority_preferences')
             .delete()
@@ -908,8 +908,14 @@ class SupabasePriorityRemote implements PriorityRemote {
         await client.from('priority_preferences').upsert({
           'user_id': userId,
           'side': side,
-          'ranked': row.ranked,
-          'must_have': row.mustHave,
+          'ranked': [
+            for (final key in row.ranked)
+              if (key != priorityAmenitiesWire) key,
+          ],
+          'must_have': [
+            for (final key in row.mustHave)
+              if (key != priorityAmenitiesWire) key,
+          ],
           'order_all': row.order,
           'prefs': const <String, Object?>{},
         });
@@ -979,7 +985,13 @@ priorityRowFromJson(Map<String, Object?> json) {
       ranked.add(key);
     }
   }
-  final top = ranked.take(8).toList();
+  // Must-have amenities ride after the screen rows; they are an engine
+  // factor (flat_fit 'amenities'), not a screen row, so they never push a
+  // ranked row out of the top eight.
+  final top = [
+    ...ranked.where((key) => key != priorityAmenitiesWire).take(8),
+    if (ranked.contains(priorityAmenitiesWire)) priorityAmenitiesWire,
+  ];
   final must = <String>[];
   for (final key in strings(json['must_have'])) {
     if (top.contains(key) && !must.contains(key)) {
@@ -990,9 +1002,12 @@ priorityRowFromJson(Map<String, Object?> json) {
     for (final key in strings(json['flexible']))
       if (!must.contains(key)) key,
   ];
-  final order = <String>[...top];
+  final order = <String>[
+    for (final key in top)
+      if (key != priorityAmenitiesWire) key,
+  ];
   for (final key in strings(json['order'])) {
-    if (!order.contains(key)) {
+    if (!order.contains(key) && key != priorityAmenitiesWire) {
       order.add(key);
     }
   }
@@ -1003,6 +1018,11 @@ priorityRowFromJson(Map<String, Object?> json) {
     order: order.take(8).toList(),
   );
 }
+
+/// The engine factor for the tenant's must-have amenities
+/// (role_tenant.wanted_amenities). Saved to match_preferences only;
+/// priority_preferences keeps the screen rows.
+const priorityAmenitiesWire = 'amenities';
 
 /// A priority_preferences row as the screen JSON.
 Map<String, Object?> priorityJsonFromRow(Map<String, dynamic> row) {
@@ -1106,8 +1126,23 @@ class PriorityRepository {
     return _decode(raw, tenantPrioritiesFromJson);
   }
 
-  Future<PrioritySync> saveTenant(SearchPriorities p) async {
+  /// [mustAmenities]: the person ticked must-have amenities, so the engine
+  /// row also ranks the 'amenities' factor as a must-have, after the rows.
+  Future<PrioritySync> saveTenant(
+    SearchPriorities p, {
+    bool mustAmenities = false,
+  }) async {
     final json = tenantPrioritiesToJson(p);
+    if (mustAmenities) {
+      json['active'] = [
+        ...?json['active'] as List<Object?>?,
+        priorityAmenitiesWire,
+      ];
+      json['must_have'] = [
+        ...?json['must_have'] as List<Object?>?,
+        priorityAmenitiesWire,
+      ];
+    }
     if (await remote.save('tenant', json)) {
       return PrioritySync.account;
     }

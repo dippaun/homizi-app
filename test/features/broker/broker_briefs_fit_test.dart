@@ -56,12 +56,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('broker-brief-fit-scored')), findsOneWidget);
-    expect(find.text('40% Fit'), findsOneWidget);
+    expect(find.text('40%'), findsOneWidget);
     expect(find.byKey(const Key('broker-brief-fit-none')), findsNothing);
-    expect(find.text('0% Fit'), findsNothing);
+    expect(find.text('0%'), findsNothing);
   });
 
-  testWidgets('a fresh broker with no briefs sees one Manage listings button', (
+  testWidgets('a fresh broker with no briefs sees the canvas empty page', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 1600);
@@ -84,7 +84,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('broker-briefs-empty')), findsOneWidget);
-    expect(find.text('Manage listings'), findsOneWidget);
+    expect(find.text('Add my areas'), findsOneWidget);
+    expect(find.text('Manage listings'), findsNothing);
     expect(find.byKey(const Key('broker-briefs-listings')), findsNothing);
   });
 }
