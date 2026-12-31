@@ -9,7 +9,6 @@ import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/broker/broker_auth.dart';
@@ -46,7 +45,6 @@ class _BrokerRegistrationScreenState
   var _years = 0;
 
   /// The experience chip that is on, or null before the broker picks one.
-  int? _yearChip;
 
   /// The account photo, shared with the profile page.
   String? _avatar;
@@ -161,7 +159,6 @@ class _BrokerRegistrationScreenState
         _cities.addAll(loaded.cities);
         _localities.addAll(loaded.localities);
         _years = loaded.yearsExperience;
-        _yearChip = hzBrokerYearChipFor(_years);
       }
     } on BrokerFailure {
       // A missing row is a new registration.
@@ -337,12 +334,11 @@ class _BrokerRegistrationScreenState
                     ),
                   ),
                   const HzSectionHead('Cities you cover', note: 'Tap to add'),
-                  const HzBrokerLabel('Search a locality'),
+                  const HzBrokerLabel('Search a city or area'),
                   PlaceAutocompleteField(
                     fieldKey: const Key('broker-locality'),
                     controller: _locality,
-                    labelText: homiziText(context, 'Locality'),
-                    hintText: homiziText(context, 'Search a locality'),
+                    hintText: homiziText(context, 'Search a city or area'),
                     includedPrimaryTypes: const ['sublocality', 'neighborhood'],
                     nearbyLocalities: catalogLocalitySuggestions(
                       _cities.isEmpty ? '' : _cities.first,
@@ -400,7 +396,7 @@ class _BrokerRegistrationScreenState
                     runSpacing: 8,
                     children: [
                       for (final city in exploreCities)
-                        HzChip(
+                        _CityChip(
                           chipKey: Key('broker-city-$city'),
                           label: city,
                           selected: _cities.contains(city),
@@ -415,44 +411,6 @@ class _BrokerRegistrationScreenState
                         ),
                     ],
                   ),
-                  const HzSectionHead('Experience', note: 'Years'),
-                  HzBrokerYears(
-                    key: const Key('broker-years'),
-                    selected: _yearChip,
-                    onSelected: (chip) => setState(() {
-                      _clearErrors();
-                      _yearChip = chip;
-                      _years = hzBrokerYearValues[chip];
-                    }),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00FFFFFF), Colors.white],
-                  stops: [0, 0.3],
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final error in _errors)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        homiziText(context, error),
-                        key: Key('broker-error-$error'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Hz.danger,
-                        ),
                       ),
                     ),
                   if (_errors.isNotEmpty) const SizedBox(height: 8),
@@ -482,9 +440,9 @@ class _BrokerRegistrationScreenState
       padding: const EdgeInsets.fromLTRB(20, 17, 20, 0),
       child: Row(
         children: [
-          HomiziBackButton(
+          KeyedSubtree(
             key: const Key('broker-profile-back'),
-            onPressed: () => unawaited(_back()),
+            child: HzBackButton(onPressed: () => unawaited(_back())),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -600,6 +558,56 @@ class _BrokerRegistrationScreenState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `.chip`: a city chip; dark when picked.
+class _CityChip extends StatelessWidget {
+  const _CityChip({
+    required this.chipKey,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Key chipKey;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        key: chipKey,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: selected ? Hz.ink : Colors.white,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: selected ? Hz.ink : Hz.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                homiziText(context, label),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : Hz.ink,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

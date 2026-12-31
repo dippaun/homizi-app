@@ -404,15 +404,21 @@ class HzBkSeg extends StatelessWidget {
 
 /// `.note`: the soft green note with a picture.
 class HzBkNote extends StatelessWidget {
-  const HzBkNote(this.text, {this.art = 'step_rules', super.key});
+  const HzBkNote(
+    this.text, {
+    this.art = 'step_rules',
+    this.margin = const EdgeInsets.fromLTRB(20, 18, 20, 0),
+    super.key,
+  });
 
   final String text;
   final String art;
+  final EdgeInsets margin;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFF4FAF6),
