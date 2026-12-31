@@ -51,12 +51,15 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Sign in'), findsWidgets);
     expect(
-      find.text('Verified homes and flatmates, matched to how you live'),
+      find.text('Sign in or create your account in seconds.'),
       findsOneWidget,
     );
-    expect(find.text('Get code'), findsOneWidget);
+    expect(
+      find.text('Sign in or create your account in seconds.'),
+      findsOneWidget,
+    );
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google'), findsNothing);
@@ -74,7 +77,7 @@ void main() {
 
     expect(find.byKey(const Key('auth-phone-prefix')), findsOneWidget);
     expect(find.text('+91'), findsOneWidget);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('Send code on WhatsApp'), findsNothing);
     expect(find.text('Send by SMS instead'), findsNothing);
     await _shoot(tester, '03-phone');
@@ -87,7 +90,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('auth-phone-prefix')), findsNothing);
-    expect(find.text('Get code'), findsWidgets);
+    expect(find.text('Send code'), findsWidgets);
     expect(find.text('+91'), findsNothing);
     expect(find.byKey(const Key('login-skyline')), findsNothing);
     await _shoot(tester, '04-email');

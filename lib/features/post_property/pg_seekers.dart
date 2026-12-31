@@ -11,10 +11,13 @@ import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/host_fit_rpc.dart';
+import 'package:homizi/features/owner/owner_dashboard_screen.dart';
+import 'package:homizi/features/pg_manage/pg_pages.dart';
+import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_owner.dart';
+import 'package:homizi/ui/design/hz_final_pg.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -241,54 +244,161 @@ List<PgSeeker> pgSeekersFromHostRows(
   return out;
 }
 
-/// Pushed from My PG: people looking for a PG, with one Back.
-class PgSeekersScreen extends StatelessWidget {
+/// Pushed from My PG: canvas "People looking near you", the beds still
+/// open and the seekers who fit, with one Back.
+class PgSeekersScreen extends ConsumerWidget {
   const PgSeekersScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      key: const Key('pg-seekers-screen'),
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HzTitleBar(
-              plain: 'PG',
-              italic: 'seekers',
-              subtitle: 'People looking for a PG near you',
-              onBack: () => handoffLeave(context),
-            ),
-            const Expanded(child: PgSeekerHome()),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Real seekers for a PG owner, then an empty state.
-class PgSeekerHome extends ConsumerWidget {
-  const PgSeekerHome({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final seekers = ref.watch(pgSeekersProvider);
-    void addPg() => context.push('${RoutePaths.postPg}?list=1');
-    return ListView(
-      key: const Key('pg-seeker-home'),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-      children: [
-        Text(
-          homiziText(
-            context,
-            'Seekers in your city whose preferences include a PG or a shared room.',
-          ),
-          style: const TextStyle(color: Hz.muted, fontSize: 13, height: 1.4),
+    final pgs = pgListingsOnly(
+      ref.watch(ownerListingsProvider).asData?.value ?? const [],
+    );
+    final pg = pgs.isEmpty ? null : pgs.first;
+    final book = pg == null
+        ? null
+        : ref.watch(pgBookProvider(pg.id)).asData?.value;
+    void back() => handoffLeave(context);
+    final rows = seekers.asData?.value;
+    if (rows != null && rows.isEmpty) {
+      return PgPage(
+        pageKey: const Key('pg-seekers-screen'),
+        header: PgHeader(
+          plain: 'People looking near you',
+          italic: '',
+          onBack: back,
         ),
-        const SizedBox(height: 14),
+        children: [
+          HzEmptyPage(
+            key: const Key('pg-seeker-empty'),
+            art: 'glass_pg',
+            badge: 'Same city only',
+            title: 'No seekers nearby',
+            italic: 'yet',
+            body:
+                'People looking for a PG bed near you show up here, matched to your rent and rules.',
+            steps: const [
+              ('share_double', 'Open beds', 'Mark them free'),
+              ('paid_owner', 'Rent', 'Match budgets'),
+              ('step_rules', 'Rules', 'Who fits'),
+            ],
+            cta: 'Back to beds',
+            ctaKey: const Key('pg-add'),
+            onCta: () => context.go(RoutePaths.postPg),
+            footnote: 'Seekers in the same city as your PG',
+          ),
+        ],
+      );
+    }
+    final occupancy = book?.occupancy;
+    return PgPage(
+      pageKey: const Key('pg-seekers-screen'),
+      header: PgHeader(
+        plain: 'People looking',
+        italic: 'near you',
+        subtitle: pg == null ? '' : 'Fit for ${pg.title}',
+        onBack: back,
+      ),
+      children: [
+        if (occupancy != null && occupancy.beds > 0) ...[
+          PgOrange(
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${occupancy.free}',
+                        key: const Key('pg-seekers-open-beds'),
+                        style: Hz.display.copyWith(
+                          fontSize: 28,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        homiziText(
+                          context,
+                          occupancy.free == 1 ? 'bed open' : 'beds open',
+                        ),
+                        style: Hz.display.copyWith(
+                          fontSize: 15,
+                          letterSpacing: 0,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        homiziText(
+                          context,
+                          'Seekers below fit your rules and budget.',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xEBFFFFFF),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const HzArt('glass_pg', size: 104),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          PgBox(
+            child: Row(
+              children: [
+                HomiziWaterScore(percent: occupancy.percent),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        homiziText(
+                          context,
+                          '${occupancy.occupied} of ${occupancy.beds} beds full',
+                        ),
+                        style: Hz.display.copyWith(fontSize: 16),
+                      ),
+                      Text(
+                        homiziText(context, 'Each block is one bed'),
+                        style: const TextStyle(fontSize: 12, color: Hz.muted),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (var i = 0; i < occupancy.beds; i++)
+                            Container(
+                              width: 14,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                color: i < occupancy.occupied
+                                    ? Hz.accent
+                                    : const Color(0xFFF0EBE6),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        Text(
+          homiziText(context, 'Seekers who fit'),
+          style: Hz.display.copyWith(fontSize: 17),
+        ),
+        const SizedBox(height: 12),
         seekers.when(
           loading: () =>
               const RowListSkeleton(count: 5, padding: EdgeInsets.zero),
@@ -298,40 +408,13 @@ class PgSeekerHome extends ConsumerWidget {
             art: 'live_any',
             title: 'Seekers did not load',
           ),
-          data: (rows) {
-            if (rows.isEmpty) {
-              return HzEmptyPage(
-                key: const Key('pg-seeker-empty'),
-                art: 'home_pg',
-                badge: 'Seekers looking near you',
-                title: 'No PG seekers',
-                italic: 'yet',
-                body:
-                    'When someone in your city looks for a PG or a shared room, they show up here.',
-                steps: const [
-                  ('step_photo', 'Add photos', 'Rooms and meals'),
-                  ('fee_fixed', 'Set rent', 'Per bed'),
-                  ('live_any', 'Get seen', 'By seekers near you'),
-                ],
-                cta: 'Add your PG',
-                ctaKey: const Key('pg-add'),
-                onCta: addPg,
-                footnote: 'Free to list · verified seekers only',
-              );
-            }
-            return Column(
-              children: [
-                for (var i = 0; i < rows.length; i++)
-                  _SeekerCard(seeker: rows[i], index: i),
-                const SizedBox(height: 6),
-                HzCta(
-                  buttonKey: const Key('pg-add'),
-                  label: 'Add your PG',
-                  onPressed: addPg,
-                ),
-              ],
-            );
-          },
+          data: (rows) => Column(
+            key: const Key('pg-seeker-home'),
+            children: [
+              for (var i = 0; i < rows.length; i++)
+                _SeekerCard(seeker: rows[i]),
+            ],
+          ),
         ),
       ],
     );
@@ -339,100 +422,89 @@ class PgSeekerHome extends ConsumerWidget {
 }
 
 class _SeekerCard extends ConsumerWidget {
-  const _SeekerCard({required this.seeker, required this.index});
+  const _SeekerCard({required this.seeker});
 
   final PgSeeker seeker;
-  final int index;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // QA 23 Dec 2026: the Message button and score squeezed the text into
-    // a narrow column of small grey lines. The text now has the full width
-    // in a darker, larger style; Message sits on its own row.
-    const line = TextStyle(
-      fontSize: 13.5,
-      height: 1.35,
-      color: Color(0xFF4A4F5C),
-    );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: Hz.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              HzRing(photo: seeker.photo, name: seeker.name, size: 52),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final name = seeker.age == null
+        ? seeker.name
+        : '${seeker.name}, ${seeker.age}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: Key('pg-seeker-message-${seeker.userId}'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => openProfileChat(
+            context,
+            ref,
+            otherUserId: seeker.userId,
+            name: seeker.name,
+          ),
+          child: Ink(
+            padding: const EdgeInsets.all(14),
+            decoration: Hz.card(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      seeker.name,
-                      key: Key('pg-seeker-${seeker.userId}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Hz.display.copyWith(
-                        fontSize: 17,
-                        letterSpacing: 0,
+                    HzRing(photo: seeker.photo, name: seeker.name, size: 52),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            key: Key('pg-seeker-${seeker.userId}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Hz.display.copyWith(fontSize: 17),
+                          ),
+                          if (seeker.detail.isNotEmpty)
+                            Text(
+                              homiziText(context, seeker.detail),
+                              key: Key('pg-seeker-detail-${seeker.userId}'),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Hz.muted,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (seeker.age != null || seeker.detail.isNotEmpty)
-                      Text(
-                        homiziText(
-                          context,
-                          [
-                            if (seeker.age != null) '${seeker.age} years',
-                            if (seeker.detail.isNotEmpty) seeker.detail,
-                          ].join(' · '),
-                        ),
-                        key: Key('pg-seeker-detail-${seeker.userId}'),
-                        style: line,
+                    if (seeker.score != null) ...[
+                      const SizedBox(width: 8),
+                      HomiziWaterScore(
+                        key: Key('pg-seeker-fit-${seeker.userId}'),
+                        percent: seeker.score,
+                        size: 46,
                       ),
-                    Text(
-                      [
-                        seeker.looking,
-                        if (seeker.city.isNotEmpty) seeker.city,
-                      ].join(' · '),
-                      style: line,
-                    ),
+                    ],
                   ],
                 ),
-              ),
-              if (seeker.score != null) ...[
-                const SizedBox(width: 8),
-                HomiziWaterScore(
-                  key: Key('pg-seeker-fit-${seeker.userId}'),
-                  percent: seeker.score,
-                  size: 44,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    HzFitPill(
+                      label: seeker.looking.replaceFirst('Looking for ', ''),
+                      art: 'share_double',
+                    ),
+                    if (seeker.budget.isNotEmpty)
+                      HzFitPill(label: seeker.budget, art: 'fee_fixed'),
+                  ],
                 ),
               ],
-            ],
+            ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Flexible(
-                child: HzFitPill(label: seeker.budget, art: 'fee_fixed'),
-              ),
-              const Spacer(),
-              HzCardButton(
-                buttonKey: Key('pg-seeker-message-${seeker.userId}'),
-                primary: true,
-                label: 'Message',
-                onPressed: () => openProfileChat(
-                  context,
-                  ref,
-                  otherUserId: seeker.userId,
-                  name: seeker.name,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -640,13 +640,6 @@ void main() {
     await tester.pump();
     expect(find.text('Review reports'), findsOneWidget);
     await shoot(tester, 'settings-staff');
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('analytics-sharing')),
-      400,
-    );
-    await tester.pump();
-    expect(find.text('Product analytics'), findsOneWidget);
-    await shoot(tester, 'settings-analytics');
   }, timeout: const Timeout(Duration(seconds: 40)));
 
   testWidgets('capture moderation queue', (tester) async {

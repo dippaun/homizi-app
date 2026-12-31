@@ -184,7 +184,7 @@ void main() {
   testWidgets('priorities prefill saved answers and leave the rest unset', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 1400));
+    await tester.binding.setSurfaceSize(const Size(390, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final router = GoRouter(
       initialLocation: RoutePaths.priorities,
@@ -225,9 +225,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('₹12,000 – ₹16,000'), findsOneWidget);
-    expect(find.text('Navrangpura, Ahmedabad'), findsOneWidget);
-    expect(find.text('From 1 Aug 2026'), findsOneWidget);
+    expect(find.text('Budget under ₹16,000'), findsOneWidget);
+    expect(find.text('Near Navrangpura, Ahmedabad'), findsOneWidget);
+    expect(find.text('Move in from 1 Aug 2026'), findsOneWidget);
     expect(find.text(priorityUnsetLabel), findsNothing);
     expect(find.textContaining('Koramangala'), findsNothing);
     expect(find.textContaining('Whitefield'), findsNothing);
@@ -235,8 +235,14 @@ void main() {
     expect(find.textContaining('Bengaluru'), findsNothing);
     expect(find.text('₹18,000 – ₹28,000'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('priority-tab-lifestyle')));
+    // Lifestyle opens from its row, in a sheet.
+    await tester.ensureVisible(
+      find.byKey(const Key('priority-title-lifestyle')),
+    );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('priority-title-lifestyle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('priority-lifestyle-sheet')), findsOneWidget);
     expect(_selected(tester, 'life-smoking', 'No'), isTrue);
     expect(_selected(tester, 'life-smoking', 'Prefer not to say'), isFalse);
     expect(_selected(tester, 'life-food', 'Non-vegetarian'), isTrue);

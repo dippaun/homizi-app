@@ -100,10 +100,10 @@ void main() {
     expect(find.text('OR'), findsNothing);
     expect(find.byKey(const Key('sign-in-with-mobile')), findsNothing);
     expect(find.text('Use mobile number instead'), findsNothing);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
     expect(
-      find.text('Verified homes and flatmates, matched to how you live'),
+      find.text('Sign in or create your account in seconds.'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('send-code')), findsOneWidget);
@@ -142,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Create account'), findsOneWidget);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('Already on HOMIZI? Sign in'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google'), findsNothing);

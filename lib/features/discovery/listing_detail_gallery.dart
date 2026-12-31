@@ -24,6 +24,7 @@ class ListingDetailGallery extends StatefulWidget {
     this.onHeart,
     this.showHeart = true,
     this.onSkip,
+    this.onRequestPhotos,
     this.price,
     super.key,
   });
@@ -51,6 +52,9 @@ class ListingDetailGallery extends StatefulWidget {
 
   /// Passes on the home (in the menu). Null hides the item.
   final VoidCallback? onSkip;
+
+  /// Asks the host for more photos (in the menu). Null hides the item.
+  final VoidCallback? onRequestPhotos;
 
   /// The monthly rent, already formatted. Null hides the price pill.
   final String? price;
@@ -269,6 +273,7 @@ class _ListingDetailGalleryState extends State<ListingDetailGallery> {
             saved: widget.saved,
             onSave: widget.onSave,
             onSkip: widget.onSkip,
+            onRequestPhotos: widget.onRequestPhotos,
             onReport: widget.onReport,
           ),
           const SizedBox(width: 8),
@@ -354,11 +359,13 @@ class _MoreMenu extends StatelessWidget {
     required this.onSave,
     required this.onSkip,
     required this.onReport,
+    this.onRequestPhotos,
   });
 
   final bool saved;
   final VoidCallback? onSave;
   final VoidCallback? onSkip;
+  final VoidCallback? onRequestPhotos;
   final VoidCallback onReport;
 
   @override
@@ -375,6 +382,8 @@ class _MoreMenu extends StatelessWidget {
             onSave?.call();
           case 'skip':
             onSkip?.call();
+          case 'photos':
+            onRequestPhotos?.call();
           case 'report':
             onReport();
         }
@@ -395,6 +404,15 @@ class _MoreMenu extends StatelessWidget {
             child: Text(
               homiziText(context, 'Skip'),
               key: const Key('listing-skip'),
+              style: itemStyle,
+            ),
+          ),
+        if (onRequestPhotos != null)
+          PopupMenuItem<String>(
+            value: 'photos',
+            child: Text(
+              homiziText(context, 'Request photos'),
+              key: const Key('request-photos'),
               style: itemStyle,
             ),
           ),
