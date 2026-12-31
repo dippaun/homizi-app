@@ -1561,11 +1561,10 @@ Future<bool> confirmListingDelete(
               Text.rich(
                 TextSpan(
                   children: [
+                    TextSpan(text: homiziText(dialogContext, 'Delete this')),
                     TextSpan(
-                      text: homiziText(dialogContext, 'Delete this'),
-                    ),
-                    TextSpan(
-                      text: ' ${homiziText(dialogContext, draft ? 'draft' : 'listing')}',
+                      text:
+                          ' ${homiziText(dialogContext, draft ? 'draft' : 'listing')}',
                       style: Hz.serif.copyWith(
                         fontSize: 21,
                         color: HomiziColors.error,

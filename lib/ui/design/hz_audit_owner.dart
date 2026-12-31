@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 /// Owner pages on the Dec 2026 canvas: titles, mini bar charts, orange
@@ -663,13 +664,13 @@ class HzOwnerEmpty extends StatelessWidget {
           const SizedBox(height: 18),
           Stack(
             children: [
-              Positioned(
+              const Positioned(
                 left: 60,
                 right: 60,
                 top: 27,
                 child: CustomPaint(
-                  size: const Size(double.infinity, 2),
-                  painter: const _DashedLine(color: Color(0xFFF2B79F)),
+                  size: Size(double.infinity, 2),
+                  painter: _DashedLine(color: Color(0xFFF2B79F)),
                 ),
               ),
               Row(

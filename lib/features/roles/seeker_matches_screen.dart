@@ -834,14 +834,12 @@ class _CanvasSeekerCard extends StatefulWidget {
     required this.saved,
     required this.onSave,
     required this.onOpen,
-    this.onChat,
   });
 
   final ScoredSeeker row;
   final bool saved;
   final VoidCallback onSave;
   final VoidCallback onOpen;
-  final VoidCallback? onChat;
 
   @override
   State<_CanvasSeekerCard> createState() => _CanvasSeekerCardState();
@@ -855,7 +853,6 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
     final row = widget.row;
     final profile = row.profile;
     final percent = row.fit.percent;
-    final first = profile.name.trim().split(' ').first;
     final line = [
       if (engineShowsDetail(EngineDetail.occupation)) profile.occupationLabel,
       if (profile.hasBudget) profile.budgetText,
@@ -1025,15 +1022,6 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
                       ),
                     ),
                     const Spacer(),
-                    if (widget.onChat != null) ...[
-                      _pill(
-                        key: Key('seeker-message-${profile.id}'),
-                        icon: Icons.chat_bubble_outline_rounded,
-                        label: 'Message',
-                        onTap: widget.onChat!,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
                     _pill(
                       key: Key('seeker-shortlist-${profile.id}'),
                       icon: widget.saved
@@ -1048,29 +1036,6 @@ class _CanvasSeekerCardState extends State<_CanvasSeekerCard> {
                 if (_why && engine != null) ...[
                   const SizedBox(height: 4),
                   HostFitReasonBlock(fit: engine),
-                ],
-                if (widget.onChat != null) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    key: Key('seeker-number-hidden-${profile.id}'),
-                    children: [
-                      const Icon(
-                        Icons.lock_outline_rounded,
-                        size: 14,
-                        color: Hz.muted,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          homiziText(
-                            context,
-                            "$first's number stays hidden until you match and $first shares it.",
-                          ),
-                          style: const TextStyle(fontSize: 12, color: Hz.muted),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ],
             ),

@@ -453,7 +453,6 @@ class _VisitCardState extends State<_VisitCard> {
                     buttonKey: Key('host-visit-chat-${lead.id}'),
                     label: 'Open chat',
                     height: 48,
-                    fontSize: 16,
                     onPressed: widget.onChat,
                   ),
                 ),
