@@ -226,10 +226,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             HzTitleBar(
-              plain: '',
-              italic: 'Payments',
+              // The empty canvas has a plain title and no demo pill.
+              plain: matches.isEmpty ? 'Payments' : '',
+              italic: matches.isEmpty ? '' : 'Payments',
               onBack: () => HomiziBackButton.leave(context),
-              trailing: testMode
+              trailing: testMode && matches.isNotEmpty
                   ? Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -269,8 +270,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           italic: 'yet',
           body:
               'Token amounts and rent you pay through HOMIZI show up here '
-              'with a receipt for each. Pay rent after you match with an '
-              'owner.',
+              'with a receipt for each.',
           steps: const [
             ('glass_2bhk', 'Find a home', 'Matched to you'),
             ('visit_yes', 'Visit it', 'See in person'),
