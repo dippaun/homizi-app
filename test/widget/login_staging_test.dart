@@ -31,7 +31,10 @@ void main() {
       );
 
       expect(find.textContaining('000000'), findsNothing);
-      expect(find.text('Sign in'), findsWidgets);
+      expect(
+        find.text('Sign in or create your account in seconds.'),
+        findsOneWidget,
+      );
       expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
       expect(find.byKey(const Key('contact-field')), findsOneWidget);
       expect(find.byKey(const Key('otp-field')), findsNothing);

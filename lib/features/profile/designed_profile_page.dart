@@ -32,10 +32,9 @@ import 'package:homizi/features/profile/profile_extras.dart';
 import 'package:homizi/features/profile/profile_hub_providers.dart';
 import 'package:homizi/features/profile/profile_photo_gallery.dart';
 import 'package:homizi/features/profile/profile_tile_lines.dart';
+import 'package:homizi/features/profile/switch_role_page.dart';
 import 'package:homizi/features/profile_create/verification_gate.dart';
-import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/features/roles/role_provider.dart';
-import 'package:homizi/features/roommates/also_search_flats.dart';
 import 'package:homizi/features/roommates/habit_compare.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -185,8 +184,13 @@ class _ProfileFacts {
   final String avatarUrl;
 }
 
+/// Your own page: the canvas Profile menu, the editor, or how others see
+/// you.
+enum _OwnPage { menu, edit, view }
+
 class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   var _edit = true;
+  var _page = _OwnPage.menu;
   var _loading = true;
   _ProfileFacts? _facts;
   Future<ProfileActivity>? _activity;
@@ -283,6 +287,33 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return _visitorPage();
     }
     final facts = _facts;
+    return PopScope(
+      canPop: _page == _OwnPage.menu,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _openMenu();
+        }
+      },
+      child: _ownScaffold(facts),
+    );
+  }
+
+  void _openMenu() => setState(() {
+    _edit = true;
+    _page = _OwnPage.menu;
+  });
+
+  void _openEdit() => setState(() {
+    _edit = true;
+    _page = _OwnPage.edit;
+  });
+
+  void _openView() => setState(() {
+    _edit = false;
+    _page = _OwnPage.view;
+  });
+
+  Widget _ownScaffold(_ProfileFacts? facts) {
     return Scaffold(
       key: const Key('profile-me'),
       backgroundColor: Colors.white,
@@ -298,32 +329,83 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         Expanded(
                           child: ListView(
                             padding: const EdgeInsets.only(bottom: 110),
-                            children: [
-                              // Your own hero runs edge to edge, as the canvas.
-                              _myHead(facts),
-                              for (final child in <Widget>[
-                                _myStats(facts),
-                                _whoAsked(),
-                                _howYouLive(facts),
-                                _strength(facts),
-                                _myMenu(facts),
-                                // Only seekers show up in people decks.
-                                if (facts.role.wire == 'tenant' ||
-                                    facts.role.wire.isEmpty)
-                                  const ProfileQualityCard(),
-                                _tabs(),
-                                if (_edit)
-                                  ..._editBody(facts)
-                                else
-                                  ..._viewBody(facts),
-                              ])
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
+                            children: switch (_page) {
+                              _OwnPage.menu => [
+                                // Your own hero runs edge to edge, as the
+                                // canvas.
+                                _myHead(facts),
+                                for (final child in <Widget>[
+                                  _myStats(facts),
+                                  _whoAsked(),
+                                  _howYouLive(facts),
+                                  _strength(facts),
+                                  _myMenu(facts),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: child,
                                   ),
-                                  child: child,
+                              ],
+                              _OwnPage.edit => [
+                                HzTitleBar(
+                                  key: const Key('profile-edit-page'),
+                                  plain: 'Edit',
+                                  italic: 'profile',
+                                  onBack: _openMenu,
                                 ),
-                            ],
+                                for (final child in _editBody(facts))
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    child: child,
+                                  ),
+                              ],
+                              _OwnPage.view => [
+                                HzTitleBar(
+                                  key: const Key('profile-view-page'),
+                                  plain: 'How others',
+                                  italic: 'see you',
+                                  subtitle: 'Your card in their swipe deck',
+                                  onBack: _openMenu,
+                                  trailing: const _LivePill(),
+                                ),
+                                for (final child in _viewBody(facts))
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    child: child,
+                                  ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    20,
+                                    20,
+                                    0,
+                                  ),
+                                  child: OutlinedButton(
+                                    key: const Key('profile-view-edit'),
+                                    onPressed: _openEdit,
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(54),
+                                      foregroundColor: Hz.ink,
+                                      side: const BorderSide(color: Hz.line),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    child: const Text('Edit profile'),
+                                  ),
+                                ),
+                              ],
+                            },
                           ),
                         ),
                       ],
@@ -657,7 +739,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                   child: InkWell(
                     key: const Key('profile-strength-next'),
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () => setState(() => _edit = true),
+                    onTap: _openEdit,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
                       child: Row(
@@ -750,6 +832,12 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         Icons.info_outline_rounded,
         RoutePaths.help,
       ),
+      (
+        'About HOMIZI',
+        'Terms, privacy policy, app version',
+        Icons.apps_rounded,
+        RoutePaths.about,
+      ),
     ];
     return Padding(
       key: const Key('profile-me-menu'),
@@ -824,6 +912,26 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// pictures, your photo in a ring that fills as your profile does, your
   /// name in Fraunces, your details, and your roles as a switch.
   Widget _myHead(_ProfileFacts facts) {
+    // The canvas role switch: Tenant, Flatmate and Owner (or the PG owner
+    // or Broker role in Owner's place). Tapping another opens Switch role.
+    final wire = facts.role.wire;
+    final flatmate =
+        (wire == 'tenant' || wire.isEmpty) &&
+        ref.watch(sessionProvider.select((s) => s.homiziWire)) == 'roommate';
+    final roleNames = [
+      'Tenant',
+      'Flatmate',
+      switch (wire) {
+        'pg' => 'PG owner',
+        'broker' => 'Broker',
+        _ => 'Owner',
+      },
+    ];
+    final roleOn = flatmate
+        ? 1
+        : wire == 'owner' || wire == 'pg' || wire == 'broker'
+        ? 2
+        : 0;
     final photo = facts.avatarUrl.isNotEmpty
         ? facts.avatarUrl
         : facts.media.photos.isEmpty
@@ -928,7 +1036,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         key: const Key('profile-me-view'),
                         icon: Icons.visibility_outlined,
                         label: 'See my public page',
-                        onTap: () => setState(() => _edit = false),
+                        onTap: _openView,
                       ),
                       const SizedBox(width: 8),
                       _glassButton(
@@ -1004,26 +1112,32 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                   ),
                   Transform.translate(
                     offset: const Offset(0, -14),
-                    child: DecoratedBox(
-                      key: const Key('profile-me-percent'),
-                      decoration: BoxDecoration(
-                        color: Hz.accent,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: HomiziColors.white, width: 2),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          percent >= 100
-                              ? '$percent% complete'
-                              : '$percent% complete · finish',
-                          style: const TextStyle(
+                    child: GestureDetector(
+                      onTap: _openEdit,
+                      child: DecoratedBox(
+                        key: const Key('profile-me-percent'),
+                        decoration: BoxDecoration(
+                          color: Hz.accent,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
                             color: HomiziColors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11,
+                            width: 2,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            percent >= 100
+                                ? '$percent% complete'
+                                : '$percent% complete · finish',
+                            style: const TextStyle(
+                              color: HomiziColors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ),
@@ -1059,46 +1173,24 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                         ],
                       ),
                     ),
-                  if (facts.roleNames.isNotEmpty)
-                    Container(
-                      key: const Key('profile-role-chips'),
-                      margin: const EdgeInsets.only(top: 16),
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: const Color(0xFFF0E2D8)),
-                      ),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < facts.roleNames.length; i++)
-                            Expanded(
-                              child: _rolePill(facts.roleNames[i], on: i == 0),
-                            ),
-                          if (facts.roleNames.length < 3)
-                            Expanded(
-                              child: InkWell(
-                                key: const Key('profile-add-role'),
-                                borderRadius: BorderRadius.circular(11),
-                                onTap: () => unawaited(_switchRole()),
-                                child: const SizedBox(
-                                  height: 38,
-                                  child: Center(
-                                    child: Text(
-                                      '+ Add role',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: Hz.muted,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                  Container(
+                    key: const Key('profile-role-chips'),
+                    margin: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: const Color(0xFFF0E2D8)),
                     ),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < roleNames.length; i++)
+                          Expanded(
+                            child: _rolePill(roleNames[i], on: i == roleOn),
+                          ),
+                      ],
+                    ),
+                  ),
                   if (looking.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
@@ -1405,7 +1497,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
                 ),
                 GestureDetector(
                   key: const Key('profile-how-you-live-edit'),
-                  onTap: () => setState(() => _edit = true),
+                  onTap: _openEdit,
                   child: Text(
                     homiziText(context, 'Edit'),
                     style: const TextStyle(
@@ -1528,64 +1620,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     );
   }
 
-  Widget _tabs() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: HomiziColors.field,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            _tab('Edit', _edit, const Key('profile-tab-edit'), () {
-              setState(() => _edit = true);
-            }),
-            _tab('View', !_edit, const Key('profile-tab-view'), () {
-              setState(() => _edit = false);
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _tab(String label, bool on, Key key, VoidCallback tap) {
-    return Expanded(
-      child: GestureDetector(
-        key: key,
-        onTap: tap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          margin: const EdgeInsets.all(3),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: on ? HomiziColors.white : null,
-            borderRadius: BorderRadius.circular(9),
-            boxShadow: on
-                ? const [
-                    BoxShadow(
-                      color: HomiziColors.glassShadowSoft,
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-              color: on ? HomiziColors.ink : HomiziColors.muted,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   List<Widget> _editBody(_ProfileFacts facts) {
     final reply = repliesInAboutMinutes(facts.media.replyMinutes);
     return [
@@ -1643,24 +1677,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         for (final home in facts.listings) _home(home),
         _addListing(facts.role.wire),
       ],
-      // A flatmate-only seeker can add a flat search here. The Roommate
-      // page itself shows people only.
-      const AlsoSearchFlatsCard(),
-      _section('Account · only you see this'),
-      _card([
-        if (facts.email.isNotEmpty) ('Email', _maskEmail(facts.email)),
-        if (facts.phone.isNotEmpty) ('Phone', _maskPhone(facts.phone)),
-        (
-          'Switch role',
-          facts.role.label.isEmpty
-              ? 'Choose a role'
-              : 'Now: ${facts.role.label}',
-        ),
-        ('Settings', 'Language, alerts, privacy'),
-        ('Help and support', 'Questions, safety, contact'),
-        ('Delete account', 'Removes this account, then signs out'),
-        ('Log out', ''),
-      ]),
       const SizedBox(height: 8),
     ];
   }
@@ -1717,14 +1733,6 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     ];
     var shown = 0;
     return [
-      if (!widget.visitor)
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Exactly what visitors see: no edit options, no account settings',
-            style: TextStyle(color: HomiziColors.muted, fontSize: 12),
-          ),
-        ),
       if (facts.role.wire != 'tenant' && _photoUrls(facts).isNotEmpty)
         Padding(
           key: facts.media.photos.length > 1
@@ -2670,94 +2678,15 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   /// Picks another role. The account role changes on the server, then the
   /// role's own sign-up questions open; saved answers are not asked again.
   Future<void> _switchRole() async {
-    final current = _facts?.role.wire ?? 'tenant';
-    const options = <(String, String, String, String)>[
-      ('tenant', 'Tenant', 'Find a flat, room or PG', 'home_flat'),
-      ('owner', 'Owner', 'List your home, meet tenants', 'home_house'),
-      ('pg', 'PG owner', 'Beds, enquiries and residents', 'home_pg'),
-      ('broker', 'Broker', 'Briefs, leads and visits', 'work_office'),
-    ];
-    final picked = await showHomiziSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: HomiziColors.soft,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            key: const Key('profile-switch-role-sheet'),
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 2),
-                child: Text(
-                  homiziText(context, 'Switch role'),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 19,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Text(
-                  homiziText(context, 'Your profile and chats stay the same'),
-                  style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-              for (final option in options)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: _RoleCard(
-                    key: Key('profile-switch-role-${option.$1}'),
-                    title: homiziText(context, option.$2),
-                    line: homiziText(context, option.$3),
-                    picture: option.$4,
-                    selected: option.$1 == current,
-                    onTap: () => Navigator.pop(context, option.$1),
-                  ),
-                ),
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: HomiziColors.field,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.info_outline,
-                      size: 18,
-                      color: HomiziColors.muted,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        homiziText(
-                          context,
-                          'Switching changes your home screen. Your saved answers are kept.',
-                        ),
-                        style: const TextStyle(
-                          color: HomiziColors.muted,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+    final wireNow = _facts?.role.wire ?? 'tenant';
+    final current =
+        wireNow == 'tenant' &&
+            ref.read(sessionProvider).homiziWire == 'roommate'
+        ? 'flatmate'
+        : wireNow;
+    final picked = await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<String>(
+        builder: (context) => SwitchRolePage(current: current),
       ),
     );
     if (picked == null || picked == current || !mounted) {
@@ -2766,6 +2695,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     final wire = switch (picked) {
       'owner' || 'pg' => 'host',
       'broker' => 'broker',
+      'flatmate' => 'roommate',
       _ => 'tenant',
     };
     var error = await ref
@@ -4200,22 +4130,6 @@ String _yesNo(Object? value) {
   return '';
 }
 
-String _maskEmail(String email) {
-  final at = email.indexOf('@');
-  if (at <= 1) {
-    return email;
-  }
-  return '${email[0]}***${email.substring(at)}';
-}
-
-String _maskPhone(String phone) {
-  final digits = phone.replaceAll(RegExp(r'\D'), '');
-  if (digits.length < 6) {
-    return phone;
-  }
-  return '+${digits.substring(0, 2)} ${digits.substring(2, 4)}•••• ${digits.substring(digits.length - 4)}';
-}
-
 /// `independent_house` → `Independent house`; `published` → `Live`.
 String _readable(String wire) {
   final value = wire.trim();
@@ -4658,116 +4572,6 @@ class _RingPainter extends CustomPainter {
 
 /// One role to pick: its picture, name, a line on what it is for, and an
 /// orange tick on the role you have now.
-class _RoleCard extends StatelessWidget {
-  const _RoleCard({
-    required this.title,
-    required this.line,
-    required this.picture,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String title;
-  final String line;
-  final String picture;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: HomiziColors.white,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: selected ? HomiziColors.logoOrange : HomiziColors.line,
-                width: selected ? 1.6 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                AnimatedScale(
-                  scale: selected ? 1.08 : 1,
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutBack,
-                  child: Image.asset(
-                    'assets/images/choice/$picture.webp',
-                    width: 72,
-                    height: 60,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                    errorBuilder: (context, error, stack) =>
-                        const SizedBox(width: 72, height: 60),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15.5,
-                          color: HomiziColors.ink,
-                        ),
-                      ),
-                      Text(
-                        line,
-                        style: const TextStyle(
-                          color: HomiziColors.muted,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected
-                        ? HomiziColors.logoOrange
-                        : HomiziColors.clear,
-                    border: Border.all(
-                      color: selected
-                          ? HomiziColors.logoOrange
-                          : HomiziColors.line,
-                      width: 2,
-                    ),
-                  ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check,
-                          size: 14,
-                          color: HomiziColors.white,
-                        )
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A HOMIZI picture that bobs gently around the profile photo.
 class _FloatArt extends StatefulWidget {
   const _FloatArt(
@@ -5186,4 +4990,42 @@ String habitPictureLine(String label, String value) {
     return '$topic: $answer';
   }
   return answer;
+}
+
+/// The green "Live" pill beside "How others see you".
+class _LivePill extends StatelessWidget {
+  const _LivePill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Hz.line),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(0xFF22A45D),
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox(width: 7, height: 7),
+          ),
+          SizedBox(width: 6),
+          Text(
+            'Live',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Hz.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

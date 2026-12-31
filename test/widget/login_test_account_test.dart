@@ -268,7 +268,7 @@ void main() {
   ) async {
     await _pumpLogin(tester);
 
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('New to HOMIZI? Create account'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google'), findsNothing);
@@ -283,7 +283,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Create account'), findsOneWidget);
-    expect(find.text('Get code'), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     expect(find.text('Already on HOMIZI? Sign in'), findsOneWidget);
     expect(find.byKey(const Key('continue-google')), findsNothing);
     expect(find.text('Continue with Google · soon'), findsNothing);

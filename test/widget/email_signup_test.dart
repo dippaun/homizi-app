@@ -66,17 +66,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Enter the email code'), findsOneWidget);
-    expect(find.text('Change email'), findsOneWidget);
-    expect(find.text('Change number'), findsNothing);
-    expect(
-      find.text('We never show your email to other people.'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('We never show your number to other people.'),
-      findsNothing,
-    );
+    expect(find.text('Enter the code'), findsOneWidget);
+    expect(find.byKey(const Key('otp-change-number')), findsOneWidget);
+    expect(find.textContaining('priya.shah@homizi.in'), findsOneWidget);
+    expect(find.textContaining('+91'), findsNothing);
   });
 
   testWidgets('a new email gets a code, the code opens the role step', (
@@ -100,8 +93,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(gateway.requested, ['rohan.desai@homizi.in']);
-    expect(find.text('Enter the email code'), findsOneWidget);
-    expect(find.text('Change email'), findsOneWidget);
+    expect(find.text('Enter the code'), findsOneWidget);
+    expect(find.byKey(const Key('otp-change-number')), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('otp-field')), '123');
     await tester.ensureVisible(find.byKey(const Key('verify-code')));
@@ -143,7 +136,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Enter the email code'), findsNothing);
+    expect(find.byKey(const Key('otp-change-number')), findsNothing);
     expect(find.textContaining('No code was sent'), findsWidgets);
   });
 }
