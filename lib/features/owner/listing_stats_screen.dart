@@ -3,19 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/features/owner/listing_stats_chart.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/features/owner/owner_top_seekers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
 final listingStatsProvider = FutureProvider.autoDispose
     .family<ListingStats, String>((ref, propertyId) {
       return ref.watch(ownerGatewayProvider).stats(propertyId);
+    });
+
+/// The newest leads on one home, for "Happening now". Empty when they did
+/// not load.
+final listingLeadsProvider = FutureProvider.autoDispose
+    .family<List<OwnerLead>, String>((ref, propertyId) async {
+      try {
+        final leads = await ref.watch(ownerGatewayProvider).leads(propertyId);
+        return [...leads]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      } on Object {
+        return const [];
+      }
     });
 
 class ListingStatsScreen extends ConsumerStatefulWidget {
@@ -141,7 +155,7 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
         ),
         const SizedBox(height: 14),
         if (quiet)
-          HzEmptyPage(
+          HzOwnerEmpty(
             key: const Key('listing-stats-empty'),
             art: 'step_photo',
             badge: 'Live, waiting for views',
@@ -163,37 +177,19 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
         else ...[
           _Funnel(data: data, views: views),
           const SizedBox(height: 14),
-          if (data.interestsFor(_days).any((count) => count > 0)) ...[
-            _InterestsCard(
-              counts: data.interestsFor(_days),
-              days: trailingDays(data.days, _days),
-            ),
-            const SizedBox(height: 14),
-          ],
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: Hz.card(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, 'Views by day'),
-                  style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
-                ),
-                const SizedBox(height: 10),
-                ListingStatsChart(days: window),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
+          _Highlights(propertyId: widget.propertyId, data: data),
+          _Happening(propertyId: widget.propertyId),
           Row(
             children: [
               Expanded(
-                child: _CountTile(value: data.saves, label: 'saves'),
+                child: _CountTile(value: '${data.saves}', label: 'saves'),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _CountTile(value: data.interests, label: 'interests'),
+                child: _CountTile(
+                  value: '${data.interests}',
+                  label: 'interests',
+                ),
               ),
             ],
           ),
@@ -202,16 +198,356 @@ class _ListingStatsScreenState extends ConsumerState<ListingStatsScreen> {
             children: [
               Expanded(
                 child: _CountTile(
-                  value: data.visitRequests,
+                  value: '${data.visitRequests}',
                   label: 'visit requests',
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(child: SizedBox.shrink()),
+              Expanded(child: _BestFitTile(propertyId: widget.propertyId)),
             ],
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The top server fit among seekers for the owner's homes
+/// (`ownerTopSeekersProvider`), or null before any seeker is scored.
+int? _bestFit(WidgetRef ref) {
+  final rows = ref.watch(ownerTopSeekersProvider).asData?.value ?? const [];
+  return rows.isEmpty ? null : rows.first.score;
+}
+
+/// "94% Best fit · top seeker" and "3 visit requests · Reply today".
+class _Highlights extends ConsumerWidget {
+  const _Highlights({required this.propertyId, required this.data});
+
+  final String propertyId;
+  final ListingStats data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final best = _bestFit(ref);
+    final requests = data.visitRequests;
+    if (best == null && requests == 0) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: best == null
+                ? const SizedBox.shrink()
+                : InkWell(
+                    key: const Key('listing-stats-best'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => context.push(RoutePaths.hostTopMatches),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: Hz.card(radius: 18),
+                      child: Row(
+                        children: [
+                          HomiziWaterScore(percent: best, size: 52),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  homiziText(context, 'Best fit'),
+                                  style: Hz.display.copyWith(
+                                    fontSize: 14,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                                Text(
+                                  homiziText(context, 'top seeker'),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Hz.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: requests == 0
+                ? const SizedBox.shrink()
+                : InkWell(
+                    key: const Key('listing-stats-requests'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => context.push(RoutePaths.hostVisits),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: Hz.card(radius: 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '$requests',
+                                  style: Hz.display.copyWith(fontSize: 24),
+                                ),
+                              ),
+                              const HzArt('visit_yes', size: 34),
+                            ],
+                          ),
+                          Text(
+                            homiziText(context, 'visit requests'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Hz.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFE6A23C),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                homiziText(context, 'Reply today'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF9A6700),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Happening now": the newest leads on this home, each with its action.
+class _Happening extends ConsumerWidget {
+  const _Happening({required this.propertyId});
+
+  final String propertyId;
+
+  static String _ago(DateTime at) {
+    final gap = DateTime.now().difference(at);
+    if (gap.inMinutes < 60) {
+      return '${gap.inMinutes.clamp(1, 59)}m';
+    }
+    if (gap.inHours < 24) {
+      return '${gap.inHours}h';
+    }
+    return '${gap.inDays}d';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final leads =
+        ref.watch(listingLeadsProvider(propertyId)).asData?.value ?? const [];
+    if (leads.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final dayAgo = DateTime.now().subtract(const Duration(days: 1));
+    final fresh = leads.first.createdAt.isAfter(dayAgo);
+    return Padding(
+      key: const Key('listing-stats-happening'),
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: homiziText(context, 'Happening'),
+                        style: Hz.display.copyWith(fontSize: 18),
+                      ),
+                      TextSpan(
+                        text: ' ${homiziText(context, 'now')}',
+                        style: Hz.serif.copyWith(fontSize: 18),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF1E9E50),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                homiziText(context, 'Live'),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E6B3A),
+                ),
+              ),
+            ],
+          ),
+          if (fresh) ...[
+            const SizedBox(height: 8),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: HzTintPill(label: 'New just now', tone: 'ok'),
+            ),
+          ],
+          for (var i = 0; i < leads.length && i < 3; i++) ...[
+            const SizedBox(height: 10),
+            _HappeningRow(
+              lead: leads[i],
+              ago: _ago(leads[i].createdAt),
+              highlight: i == 0 && fresh,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HappeningRow extends StatelessWidget {
+  const _HappeningRow({
+    required this.lead,
+    required this.ago,
+    required this.highlight,
+  });
+
+  final OwnerLead lead;
+  final String ago;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final visit = lead.kind == 'visit';
+    final action = visit ? 'Accept' : 'Reply';
+    return Container(
+      key: Key('listing-stats-lead-${lead.id}'),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: Hz.card(radius: 18).copyWith(
+        border: highlight
+            ? Border.all(color: const Color(0xFFF2B79F), width: 1.5)
+            : null,
+      ),
+      child: Row(
+        children: [
+          HzArt(visit ? 'visit_yes' : 'live_any', size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(
+                    context,
+                    visit
+                        ? '${lead.nameLabel} asked to visit'
+                        : '${lead.nameLabel} showed interest',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Hz.display.copyWith(fontSize: 14, letterSpacing: 0),
+                ),
+                Text(
+                  homiziText(context, ownerLeadStatusLabel(lead.status)),
+                  style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                ago,
+                style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+              ),
+              const SizedBox(height: 4),
+              GestureDetector(
+                onTap: () => context.push(
+                  visit ? RoutePaths.hostVisits : RoutePaths.hostLeads,
+                ),
+                child: Container(
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: highlight ? Hz.accent : const Color(0xFFFFF1EB),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    homiziText(context, action),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: highlight ? Colors.white : const Color(0xFFB3330F),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "94% best Fit": the top seeker's fit as a water circle.
+class _BestFitTile extends ConsumerWidget {
+  const _BestFitTile({required this.propertyId});
+
+  final String propertyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final best = _bestFit(ref);
+    if (best == null) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      key: const Key('listing-stats-best-fit'),
+      padding: const EdgeInsets.all(14),
+      decoration: Hz.card(radius: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HomiziWaterScore(percent: best, size: 52),
+          const SizedBox(height: 6),
+          Text(
+            homiziText(context, 'best Fit'),
+            style: const TextStyle(fontSize: 13, color: Hz.muted),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -223,6 +559,16 @@ int? viewsChangePercent(int views, int? previous) {
     return null;
   }
   return ((views - previous) * 100 / previous).round();
+}
+
+/// The last day with the most views, where the "44 views" bubble sits.
+int _peakIndex(List<DayCount> window, int peak) {
+  for (var i = window.length - 1; i >= 0; i--) {
+    if (window[i].views == peak) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 String _weekday(DateTime day) {
@@ -255,6 +601,7 @@ class _ViewsCard extends StatelessWidget {
       (max, day) => day.views > max ? day.views : max,
     );
     return Container(
+      key: const Key('listing-stats-chart'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
@@ -291,17 +638,33 @@ class _ViewsCard extends StatelessWidget {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
-                          homiziText(
-                            context,
-                            ownerChipLabel(chip!),
-                          ).toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
-                            color: Color(0xFF1E7A43),
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: chip == 'live'
+                                    ? const Color(0xFF1E9E50)
+                                    : const Color(0xFFB0872F),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              homiziText(
+                                context,
+                                ownerChipLabel(chip!),
+                              ).toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                                color: Color(0xFF1E7A43),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     const SizedBox(height: 8),
@@ -328,26 +691,37 @@ class _ViewsCard extends StatelessWidget {
                       ),
                     ),
                     if (change != null)
-                      Text(
-                        '${change! >= 0 ? '▲' : '▼'} ${change!.abs()}% '
-                        '${homiziText(context, days == 7 ? 'vs last week' : 'vs the 30 days before')}',
-                        key: const Key('listing-stats-change'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x33FFFFFF),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${change! >= 0 ? '▲' : '▼'} ${change!.abs()}% '
+                          '${homiziText(context, days == 7 ? 'vs last week' : 'vs the 30 days before')}',
+                          key: const Key('listing-stats-change'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                   ],
                 ),
               ),
-              const HzArt('home_flat', size: 86),
+              const HzArt('glass_pg', size: 96),
             ],
           ),
           if (window.isNotEmpty && peak > 0) ...[
             const SizedBox(height: 12),
             SizedBox(
-              height: 120,
+              height: 150,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -360,6 +734,31 @@ class _ViewsCard extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
+                            if (window.length <= 10 &&
+                                window[i].views == peak &&
+                                i == _peakIndex(window, peak))
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  '${window[i].views} ${homiziText(context, 'views')}',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.visible,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Hz.accent,
+                                  ),
+                                ),
+                              ),
                             HandoffGrow(
                               delay: Duration(milliseconds: 40 * i),
                               child: Container(
@@ -464,7 +863,7 @@ class _Funnel extends StatelessWidget {
 class _CountTile extends StatelessWidget {
   const _CountTile({required this.value, required this.label});
 
-  final int value;
+  final String value;
   final String label;
 
   @override
@@ -475,80 +874,10 @@ class _CountTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$value', style: Hz.display.copyWith(fontSize: 24)),
+          Text(value, style: Hz.display.copyWith(fontSize: 24)),
           Text(
             homiziText(context, label),
             style: const TextStyle(fontSize: 13, color: Hz.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Interests by day: one small bar a day, from the server's daily rows.
-class _InterestsCard extends StatelessWidget {
-  const _InterestsCard({required this.counts, required this.days});
-
-  final List<int> counts;
-  final List<DayCount> days;
-
-  @override
-  Widget build(BuildContext context) {
-    final peak = counts.fold<int>(0, (max, n) => n > max ? n : max);
-    final total = counts.fold<int>(0, (sum, n) => sum + n);
-    return Container(
-      key: const Key('listing-stats-interests'),
-      padding: const EdgeInsets.all(14),
-      decoration: Hz.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${homiziText(context, 'Interests by day')} · $total',
-            style: Hz.display.copyWith(fontSize: 16, letterSpacing: 0),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 70,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < counts.length; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: counts.length > 10 ? 1 : 4,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            height: peak == 0 ? 2 : 2 + 44 * counts[i] / peak,
-                            decoration: BoxDecoration(
-                              color: counts[i] > 0 ? Hz.accent : Hz.line,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(6),
-                              ),
-                            ),
-                          ),
-                          if (counts.length <= 10 && i < days.length) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              _weekday(days[i].day),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Hz.muted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
           ),
         ],
       ),

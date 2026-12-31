@@ -226,8 +226,8 @@ const ownerDestinations = <ShellDestination>[
   ),
   ShellDestination(
     label: 'My Listings',
-    icon: Icons.home_work_outlined,
-    selectedIcon: Icons.home_work,
+    icon: Icons.format_list_bulleted_rounded,
+    selectedIcon: Icons.format_list_bulleted_rounded,
     path: RoutePaths.ownerDashboard,
   ),
   ShellDestination(

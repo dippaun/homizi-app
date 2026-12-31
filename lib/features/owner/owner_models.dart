@@ -16,6 +16,10 @@ class OwnerListing {
     required this.visitRequests,
     this.publishedUntil,
     this.propertyType = '',
+    this.furnishing = '',
+    this.availableFrom,
+    this.publishedAt,
+    this.photoCount,
   });
 
   final String id;
@@ -38,6 +42,19 @@ class OwnerListing {
   /// `properties.property_type` when the server sends it, else empty.
   final String propertyType;
 
+  /// `properties.furnishing` (furnished, semi_furnished, unfurnished), else
+  /// empty.
+  final String furnishing;
+
+  /// `properties.available_from`, when set.
+  final DateTime? availableFrom;
+
+  /// `properties.published_at`, when the home went live.
+  final DateTime? publishedAt;
+
+  /// Photos on the home, when the server sent the count.
+  final int? photoCount;
+
   String get place => '$locality, $city';
 
   /// The same row with [propertyType] set. Everything else is kept.
@@ -56,6 +73,39 @@ class OwnerListing {
       visitRequests: visitRequests,
       publishedUntil: publishedUntil,
       propertyType: type,
+      furnishing: furnishing,
+      availableFrom: availableFrom,
+      publishedAt: publishedAt,
+      photoCount: photoCount,
+    );
+  }
+
+  /// The same row with the home facts from `properties` set.
+  OwnerListing withFacts({
+    String? type,
+    String? furnishing,
+    DateTime? availableFrom,
+    DateTime? publishedAt,
+    int? photoCount,
+  }) {
+    return OwnerListing(
+      id: id,
+      title: title,
+      locality: locality,
+      city: city,
+      rentInr: rentInr,
+      status: status,
+      chip: chip,
+      views: views,
+      saves: saves,
+      interests: interests,
+      visitRequests: visitRequests,
+      publishedUntil: publishedUntil,
+      propertyType: type ?? propertyType,
+      furnishing: furnishing ?? this.furnishing,
+      availableFrom: availableFrom ?? this.availableFrom,
+      publishedAt: publishedAt ?? this.publishedAt,
+      photoCount: photoCount ?? this.photoCount,
     );
   }
 }
@@ -530,24 +580,57 @@ List<OwnerListing> ownerListingsWithTypes(
   List<OwnerListing> rows,
   Object? typeRows,
 ) {
-  final types = <String, String>{};
+  final facts = <String, OwnerListing Function(OwnerListing)>{};
   if (typeRows is List) {
     for (final item in typeRows) {
       final row = _map(item);
       final id = row['id']?.toString() ?? '';
-      final type = row['property_type']?.toString().trim() ?? '';
-      if (id.isNotEmpty && type.isNotEmpty) {
-        types[id] = type;
+      if (id.isEmpty) {
+        continue;
       }
+      final type = row['property_type']?.toString().trim() ?? '';
+      final furnishing = row['furnishing']?.toString().trim() ?? '';
+      final available = DateTime.tryParse(
+        row['available_from']?.toString() ?? '',
+      );
+      final published = DateTime.tryParse(
+        row['published_at']?.toString() ?? '',
+      );
+      final photos = _photoCount(row['property_photos']);
+      if (type.isEmpty &&
+          furnishing.isEmpty &&
+          available == null &&
+          published == null &&
+          photos == null) {
+        continue;
+      }
+      facts[id] = (listing) => listing.withFacts(
+        type: type.isEmpty ? null : type,
+        furnishing: furnishing.isEmpty ? null : furnishing,
+        availableFrom: available,
+        publishedAt: published,
+        photoCount: photos,
+      );
     }
   }
-  if (types.isEmpty) {
+  if (facts.isEmpty) {
     return rows;
   }
   return [
     for (final row in rows)
-      if (types[row.id] case final type?) row.withPropertyType(type) else row,
+      if (facts[row.id] case final apply?) apply(row) else row,
   ];
+}
+
+/// `property_photos(count)` comes back as `[{count: n}]`.
+int? _photoCount(Object? raw) {
+  if (raw is List && raw.isNotEmpty) {
+    final first = raw.first;
+    if (first is Map && first['count'] is num) {
+      return (first['count'] as num).round();
+    }
+  }
+  return null;
 }
 
 String _ownerChip(String? chip, String? status) {
