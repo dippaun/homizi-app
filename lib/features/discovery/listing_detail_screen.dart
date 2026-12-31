@@ -468,8 +468,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               children: [
                 NotificationListener<ScrollNotification>(
                   onNotification: (note) {
-                    if (note.metrics.axis == Axis.vertical &&
-                        note.depth == 0) {
+                    if (note.metrics.axis == Axis.vertical && note.depth == 0) {
                       final show = note.metrics.pixels > heroHeight - 40;
                       if (show != _compact.value) {
                         _compact.value = show;

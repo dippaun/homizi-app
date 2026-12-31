@@ -1064,7 +1064,8 @@ class ListingAiBrief extends StatelessWidget {
                 Expanded(
                   child: TextButton(
                     key: const Key('listing-ai-why'),
-                    onPressed: () => unawaited(showWhyThisMatch(context, result)),
+                    onPressed: () =>
+                        unawaited(showWhyThisMatch(context, result)),
                     style: TextButton.styleFrom(
                       foregroundColor: Hz.ink,
                       minimumSize: const Size.fromHeight(46),
