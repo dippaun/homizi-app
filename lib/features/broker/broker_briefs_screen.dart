@@ -381,10 +381,7 @@ class _BriefCard extends StatelessWidget {
                       if (line.isNotEmpty)
                         Text(
                           homiziText(context, line),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Hz.muted,
-                          ),
+                          style: const TextStyle(fontSize: 12, color: Hz.muted),
                         ),
                     ],
                   ),

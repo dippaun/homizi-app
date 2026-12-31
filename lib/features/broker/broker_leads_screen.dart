@@ -166,13 +166,18 @@ class _BrokerLeadsScreenState extends ConsumerState<BrokerLeadsScreen> {
                                     'More listings',
                                   ),
                                   ('step_areas', 'Add areas', 'See briefs'),
-                                  ('scene_chat', 'Reply fast', 'Win the tenant'),
+                                  (
+                                    'scene_chat',
+                                    'Reply fast',
+                                    'Win the tenant',
+                                  ),
                                 ],
                                 cta: 'See tenant briefs',
                                 ctaKey: const Key('broker-leads-briefs'),
                                 onCta: () =>
                                     context.push(RoutePaths.brokerBriefs),
-                                footnote: 'No spam calls · numbers stay private',
+                                footnote:
+                                    'No spam calls · numbers stay private',
                               ),
                             )
                           else ...[
@@ -672,7 +677,11 @@ class _LeadSummary extends ConsumerWidget {
                   runSpacing: 6,
                   children: [
                     if (score != null)
-                      HomiziWaterScore(percent: score, size: 52, caption: 'fit'),
+                      HomiziWaterScore(
+                        percent: score,
+                        size: 52,
+                        caption: 'fit',
+                      ),
                     HzBrokerPill(
                       ownerLeadStatusLabel(lead.status),
                       key: Key('broker-lead-status-${lead.id}'),

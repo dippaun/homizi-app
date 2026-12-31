@@ -96,9 +96,7 @@ class _BrokerHomeScreenState extends ConsumerState<BrokerHomeScreen> {
     final name = saved.isNotEmpty
         ? saved
         : currentUserName(ref, session.contact);
-    final areas = [
-      ...?profile?.localities.where((a) => a.trim().isNotEmpty),
-    ];
+    final areas = [...?profile?.localities.where((a) => a.trim().isNotEmpty)];
     final role = areas.isEmpty ? 'Broker' : 'Broker · ${areas.join(', ')}';
     return ListView(
       padding: const EdgeInsets.only(bottom: 110),
@@ -459,11 +457,11 @@ class _BrokerHomeScreenState extends ConsumerState<BrokerHomeScreen> {
         }
       }
     }
-    final top = (counts.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value)))
-        .take(2)
-        .map((entry) => entry.key)
-        .toList();
+    final top =
+        (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+            .take(2)
+            .map((entry) => entry.key)
+            .toList();
     final picked = _area != null && top.contains(_area) ? _area : null;
     final shown = [
       for (final seeker in seekers)

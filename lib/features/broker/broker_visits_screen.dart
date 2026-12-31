@@ -253,7 +253,11 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
                         steps: const [
                           ('visit_common', 'Set times', "When you're free"),
                           ('scene_chat', 'Tenant books', 'You confirm'),
-                          ('scene_verified', 'Show the home', 'Verified tenants'),
+                          (
+                            'scene_verified',
+                            'Show the home',
+                            'Verified tenants',
+                          ),
                         ],
                         cta: 'Back to desk',
                         ctaKey: const Key('broker-visits-desk'),
@@ -479,7 +483,9 @@ class _VisitTicketRow extends StatelessWidget {
   if (visit == 'accepted' || row.booked) {
     return ('Confirmed', 'ok');
   }
-  if (visit == 'requested' || visit == 'rescheduled' || row.rawStatus == 'new') {
+  if (visit == 'requested' ||
+      visit == 'rescheduled' ||
+      row.rawStatus == 'new') {
     return ('Asked', 'amber');
   }
   return (row.status, 'grey');

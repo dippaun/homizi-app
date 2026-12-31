@@ -737,7 +737,10 @@ class _ListingCard extends StatelessWidget {
                 child: Stack(
                   children: [
                     Center(
-                      child: HzArt(_listingArt(listing.propertyType), size: 118),
+                      child: HzArt(
+                        _listingArt(listing.propertyType),
+                        size: 118,
+                      ),
                     ),
                     Positioned(
                       left: 12,
