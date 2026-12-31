@@ -597,7 +597,10 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           ],
         ),
         const SizedBox(height: 26),
-        const _SectionHead(title: 'Who lives there now', hint: 'Seekers see this'),
+        const _SectionHead(
+          title: 'Who lives there now',
+          hint: 'Seekers see this',
+        ),
         const SizedBox(height: 10),
         if (_living > 0)
           const _PersonRow(
