@@ -1,25 +1,23 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/core/widgets/homizi_home_bar.dart';
+import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
-import 'package:homizi/features/priorities/host_seeker_score.dart';
-import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/profile/profile_photo_viewer.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
 import 'package:homizi/features/seekers/seeker_confirm_screen.dart';
-import 'package:homizi/features/seekers/seeker_contact.dart';
 import 'package:homizi/features/seekers/seeker_score.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
+import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/choice_photos.dart';
 
 class SeekerPreviewArgs {
   const SeekerPreviewArgs({
@@ -66,89 +64,156 @@ class _SeekerPreviewScreenState extends ConsumerState<SeekerPreviewScreen> {
     }
     final deck = ref.watch(seekerDeckProvider);
     final saved = deck.shortlisted.contains(args.profile.id);
-    final hostPriorities = ref.watch(hostTenantPrioritiesProvider);
-    final priorityMatch = !args.fromEngine && hostPriorities.saved
-        ? scoreSeekerWithHostPriorities(
-            priorities: hostPriorities,
-            seeker: args.profile,
-            property: args.property,
-          )
-        : null;
+    final profile = args.profile;
+    final first = profile.name.trim().isEmpty
+        ? 'them'
+        : profile.name.trim().split(' ').first;
+    final about = engineShowsDetail(EngineDetail.bio)
+        ? profile.about.trim()
+        : '';
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       key: const Key('seeker-preview'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.white,
-        foregroundColor: HomiziColors.ink,
-        elevation: 0,
-        leading: const HomiziBackButton(),
-        title: const HomiziLockup(),
-        actions: [
-          IconButton(
-            key: const Key('seeker-preview-bell'),
-            tooltip: homiziText(context, 'Notifications'),
-            onPressed: () => _open(context, RoutePaths.notifications),
-            icon: const Icon(Icons.notifications_none, color: HomiziColors.ink),
-          ),
-          IconButton(
-            key: const Key('seeker-preview-heart'),
-            tooltip: homiziText(context, 'Shortlist'),
-            onPressed: () => ref
-                .read(seekerDeckProvider.notifier)
-                .toggleShortlist(args.profile.id),
-            icon: Icon(
-              saved ? Icons.favorite : Icons.favorite_border,
-              color: saved ? HomiziColors.logoOrange : HomiziColors.ink,
-            ),
-          ),
-        ],
-      ),
-      body: Column(
+      backgroundColor: Colors.white,
+      body: Stack(
         children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  children: [
-                    _Header(args: args),
-                    if (priorityMatch != null) ...[
-                      const SizedBox(height: 12),
-                      SeekerPriorityBreakdown(match: priorityMatch),
-                    ],
-                    const SizedBox(height: 12),
-                    SeekerContactButtons(
-                      profile: args.profile,
-                      keyPrefix: 'seeker-preview',
-                      onChat: () => _message(args),
-                    ),
-                    const SizedBox(height: 12),
-                    _Tabs(
-                      index: _tab,
-                      onChanged: (value) => setState(() => _tab = value),
-                    ),
-                    const SizedBox(height: 12),
-                    switch (_tab) {
-                      0 => _RequirementBody(args: args),
-                      1 => _AboutBody(profile: args.profile),
-                      2 => _CompatibilityBody(args: args),
-                      _ => _ChatBody(
-                        profile: args.profile,
-                        onOpen: () => _message(args),
+          ListView(
+            padding: EdgeInsets.fromLTRB(20, top + 8, 20, 120 + bottom),
+            children: [
+              Row(
+                children: [
+                  HzBackButton(onPressed: () => HomiziBackButton.leave(context)),
+                  const Spacer(),
+                  HzIconButton(
+                    buttonKey: const Key('seeker-preview-heart'),
+                    icon: saved
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    label: 'Shortlist',
+                    onPressed: () => ref
+                        .read(seekerDeckProvider.notifier)
+                        .toggleShortlist(profile.id),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _Hero(args: args),
+              if (about.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: homiziText(context, 'About'),
+                        style: Hz.display.copyWith(fontSize: 18),
                       ),
-                    },
+                      TextSpan(
+                        text: ' $first',
+                        style: Hz.serif.copyWith(fontSize: 19),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  key: const Key('seeker-preview-about'),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFF6F1),
+                    borderRadius: BorderRadius.horizontal(
+                      right: Radius.circular(18),
+                    ),
+                    border: Border(
+                      left: BorderSide(color: Hz.orange, width: 3),
+                    ),
+                  ),
+                  child: Text(
+                    '“${homiziText(context, about)}”',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.55,
+                      color: Hz.ink,
+                    ),
+                  ),
+                ),
+              ],
+              if (profile.lifestyle.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text('INTERESTS', style: Hz.label),
+                const SizedBox(height: 8),
+                _ArtWords(labels: profile.lifestyle),
+              ],
+              if (profile.languages.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text('SPEAKS', style: Hz.label),
+                const SizedBox(height: 8),
+                _ArtWords(labels: profile.languages),
+              ],
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _TabPill(
+                      tabKey: const Key('seeker-tab-why'),
+                      label: 'Why $first fits',
+                      on: _tab == 0,
+                      onTap: () => setState(() => _tab = 0),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _TabPill(
+                      tabKey: const Key('seeker-tab-details'),
+                      label: "$first's details",
+                      on: _tab == 1,
+                      onTap: () => setState(() => _tab = 1),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              if (_tab == 0) _WhyFits(args: args) else _Details(args: args),
+            ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00FFFFFF), Colors.white],
+                  stops: [0, 0.3],
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 14 + bottom),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: HzLineButton(
+                        buttonKey: const Key('seeker-not-fit'),
+                        label: 'Pass',
+                        onPressed: () => _notFit(args),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 6,
+                      child: HzPlainCta(
+                        buttonKey: const Key('seeker-message'),
+                        label: 'Invite to visit',
+                        onPressed: () => _message(args),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
-          _Actions(
-            onNotFit: () => _notFit(args),
-            onLater: () => _later(args),
-            onMessage: () => _message(args),
           ),
         ],
       ),
@@ -179,24 +244,6 @@ class _SeekerPreviewScreenState extends ConsumerState<SeekerPreviewScreen> {
     );
   }
 
-  Future<void> _later(SeekerPreviewArgs args) async {
-    ref.read(seekerDeckProvider.notifier).markLater(args.profile.id);
-    if (!mounted) {
-      return;
-    }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => SeekerConfirmScreen(
-          title: 'Saved for later',
-          message:
-              '${args.profile.name} stays on this list for ${args.property.label}. You can open the profile again from Interested Seekers.',
-          actionLabel: 'Back to profile',
-          onAction: () => Navigator.of(context).pop(),
-        ),
-      ),
-    );
-  }
-
   Future<void> _message(SeekerPreviewArgs args) async {
     ref.read(seekerDeckProvider.notifier).connect(args.profile.id);
     final profile = args.profile;
@@ -211,14 +258,8 @@ class _SeekerPreviewScreenState extends ConsumerState<SeekerPreviewScreen> {
       avatarUrl: profile.photoAsset,
       listingTitle: args.property.label,
       profilePath: RoutePaths.seekerPreview(profile.id),
+      offerVisits: true,
     );
-  }
-}
-
-void _open(BuildContext context, String path) {
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    router.push(path);
   }
 }
 
@@ -247,33 +288,70 @@ class _MissingSeeker extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.args});
+/// The orange card: photo with the fit, name, line and three traits.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.args});
 
   final SeekerPreviewArgs args;
 
   @override
   Widget build(BuildContext context) {
     final profile = args.profile;
-    final theme = Theme.of(context);
-    final place = [
-      if (profile.localities.isNotEmpty) profile.localities.first,
-      profile.city,
-    ].join(', ');
+    final name = profile.name.trim();
+    final parts = name.split(' ');
+    final firstName = parts.first;
+    final rest = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    final line = [
+      if (engineShowsDetail(EngineDetail.occupation) &&
+          profile.occupationLabel.trim().isNotEmpty)
+        profile.occupationLabel.trim(),
+      if (profile.hometown.trim().isNotEmpty)
+        'moving from ${profile.hometown.trim()}',
+    ].join(' · ');
+    final traits = <(String, String)>[
+      if (profile.lifestyleKnown)
+        profile.wantsNonVeg ? ('food_non_veg', 'Non-veg') : ('food_veg', 'Veg'),
+      if (profile.occupationLabel.trim().isNotEmpty)
+        ('job_working', profile.occupationLabel.trim()),
+      if (profile.lifestyleKnown)
+        profile.smokes ? ('smoke_yes', 'Smokes') : ('smoke_no', 'No smoking'),
+      if (profile.hasPets) ('pets_ok', 'Has pets'),
+    ].take(3).toList();
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE04A1A), Color(0xFFD63E12), Color(0xFFA82F0C)],
+          stops: [0, 0.45, 1],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x42D63E12),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          SizedBox(
+            width: 120,
+            height: 136,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GestureDetector(
+                Positioned(
+                  top: 16,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                    child: GestureDetector(
                       key: Key('seeker-photo-${profile.id}'),
                       onTap: () => openProfilePhotoViewer(
                         context: context,
@@ -285,269 +363,416 @@ class _Header extends StatelessWidget {
                       ),
                       child: Hero(
                         tag: 'seeker-photo-${profile.id}',
-                        child: _Face(profile: profile, size: 64),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  homiziText(context, profile.name),
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: HomiziColors.ink,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              if (profile.verified) ...[
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.verified,
-                                  size: 18,
-                                  color: HomiziColors.success,
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          _Chip(label: profile.kindLabel),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  homiziText(
-                    context,
-                    [
-                      if (profile.age != null) '${profile.age}',
-                      if (engineShowsDetail(EngineDetail.occupation))
-                        profile.occupationLabel,
-                    ].where((part) => part.trim().isNotEmpty).join(' · '),
-                  ),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: HomiziColors.inkSoft,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 16,
-                      color: HomiziColors.logoOrange,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        homiziText(context, place),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: HomiziColors.muted,
+                        child: HzPhoto(
+                          photo: profile.photoAsset,
+                          name: profile.name,
+                          size: 104,
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-                if (profile.verified) ...[
-                  const SizedBox(height: 6),
-                  const Row(
+                Positioned(
+                  top: -6,
+                  child: Column(
                     children: [
-                      Icon(
-                        Icons.verified,
-                        size: 16,
-                        color: HomiziColors.success,
+                      HomiziWaterScore(
+                        key: const Key('seeker-preview-percent'),
+                        percent: args.fit.percent,
+                        size: 50,
                       ),
-                      SizedBox(width: 4),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: homiziText(context, firstName)),
+                      if (rest.isNotEmpty)
+                        TextSpan(
+                          text: ' $rest',
+                          style: Hz.serif.copyWith(
+                            fontSize: 25,
+                            color: const Color(0xFFFFE6DA),
+                          ),
+                        ),
+                      if (profile.age != null) TextSpan(text: ', ${profile.age}'),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Hz.display.copyWith(fontSize: 24, color: Colors.white),
+                ),
+              ),
+              if (profile.verified) ...[
+                const SizedBox(width: 6),
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.verified_user_outlined,
+                    size: 15,
+                    color: Color(0xFF1E6B3A),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (line.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              homiziText(context, line),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13.5, color: Color(0xEBFFFFFF)),
+            ),
+          ],
+          if (traits.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                for (final trait in traits)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HzArt(trait.$1, size: 26),
+                      const SizedBox(width: 5),
                       Text(
-                        'Verified Seeker',
-                        style: TextStyle(
-                          color: HomiziColors.success,
+                        homiziText(context, trait.$2),
+                        style: const TextStyle(
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
+                          color: Colors.white,
                         ),
                       ),
                     ],
                   ),
-                ],
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          _MatchRing(percent: args.fit.percent, reasons: args.fit.topReasons),
-        ],
-      ),
-    );
-  }
-}
-
-class _MatchRing extends StatelessWidget {
-  const _MatchRing({required this.percent, required this.reasons});
-
-  final int percent;
-  final List<String> reasons;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = reasons.take(4).toList();
-    return SizedBox(
-      width: 132,
-      child: Column(
-        children: [
-          SizedBox(
-            width: 74,
-            height: 74,
-            child: CustomPaint(
-              painter: _RingPainter(percent / 100),
-              child: Center(
-                child: Text(
-                  '$percent%',
-                  key: const Key('seeker-preview-percent'),
-                  style: const TextStyle(
-                    color: HomiziColors.success,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            homiziText(context, 'Match for Your Property'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: HomiziColors.success,
-              fontWeight: FontWeight.w800,
-              fontSize: 11,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          for (final reason in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle,
-                    size: 12,
-                    color: HomiziColors.success,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      homiziText(context, reason),
-                      style: const TextStyle(
-                        color: HomiziColors.inkSoft,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter(this.fraction);
-
-  final double fraction;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 5;
-    final track = Paint()
-      ..color = HomiziColors.successWash
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6;
-    final arc = Paint()
-      ..color = HomiziColors.success
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, track);
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      math.pi * 2 * fraction.clamp(0, 1),
-      false,
-      arc,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) {
-    return oldDelegate.fraction != fraction;
-  }
-}
-
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.index, required this.onChanged});
-
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    const labels = [
-      'Requirement Details',
-      'About Seeker',
-      'Compatibility',
-      'Chat',
-    ];
-    const keys = [
-      'seeker-tab-requirements',
-      'seeker-tab-about',
-      'seeker-tab-compatibility',
-      'seeker-tab-chat',
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: glassCardDecoration(radius: 24),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < labels.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: ChoiceChip(
-                  key: Key(keys[i]),
-                  label: Text(homiziText(context, labels[i])),
-                  selected: index == i,
-                  showCheckmark: false,
-                  labelStyle: TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: index == i ? FontWeight.w800 : FontWeight.w500,
-                    fontSize: 12,
-                  ),
-                  selectedColor: HomiziColors.accentWash,
-                  backgroundColor: HomiziColors.white,
-                  side: BorderSide(
-                    color: index == i ? HomiziColors.accent : HomiziColors.line,
-                  ),
-                  onSelected: (_) => onChanged(i),
-                ),
-              ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of pictures with words, for interests and languages.
+class _ArtWords extends StatelessWidget {
+  const _ArtWords({required this.labels});
+
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 14,
+      runSpacing: 8,
+      children: [
+        for (final label in labels.take(6))
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (choicePhotoAsset(label) case final String asset)
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Image.asset(
+                    asset,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              const SizedBox(width: 6),
+              Text(
+                homiziText(context, label),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Hz.ink,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _TabPill extends StatelessWidget {
+  const _TabPill({
+    required this.tabKey,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+
+  final Key tabKey;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: tabKey,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFFFFF1EB) : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          homiziText(context, label),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: on ? const Color(0xFFB3330F) : Hz.muted,
+          ),
         ),
       ),
     );
   }
 }
 
-class _RequirementBody extends StatelessWidget {
-  const _RequirementBody({required this.args});
+/// "Why {name} fits": the budget against the rent, then each reason the
+/// score gave, ticked, and anything that does not fit, plain.
+class _WhyFits extends StatelessWidget {
+  const _WhyFits({required this.args});
+
+  final SeekerPreviewArgs args;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = args.profile;
+    final rent = args.property.rentInr;
+    final low = profile.budgetMinInr;
+    final high = profile.budgetMaxInr;
+    final budget = profile.hasBudget && rent > 0 && high > 0;
+    final fits = budget && rent >= low && rent <= high;
+    return Column(
+      key: const Key('seeker-preview-why'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (budget) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  homiziText(
+                    context,
+                    fits ? 'Budget fits your rent' : 'Budget and your rent',
+                  ),
+                  style: Hz.display.copyWith(fontSize: 15, letterSpacing: 0),
+                ),
+              ),
+              _Tick(on: fits),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _BudgetBar(low: low, high: high, rent: rent),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: Color(0xFFF0EBE6)),
+        ],
+        for (final reason in args.fit.topReasons) ...[
+          _ReasonRow(text: reason, on: true),
+          const Divider(height: 1, color: Color(0xFFF0EBE6)),
+        ],
+        for (final gap in args.fit.missing) ...[
+          _ReasonRow(text: gap, on: false),
+          const Divider(height: 1, color: Color(0xFFF0EBE6)),
+        ],
+      ],
+    );
+  }
+}
+
+class _BudgetBar extends StatelessWidget {
+  const _BudgetBar({required this.low, required this.high, required this.rent});
+
+  final int low;
+  final int high;
+  final int rent;
+
+  @override
+  Widget build(BuildContext context) {
+    final from = (low > 0 ? low : high) * 0.8;
+    final to = high * 1.2;
+    double at(num value) => ((value - from) / (to - from)).clamp(0, 1).toDouble();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        return Column(
+          children: [
+            SizedBox(
+              height: 22,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1ECE8),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * at(low > 0 ? low : high),
+                    width: (width * (at(high) - at(low > 0 ? low : high))).clamp(
+                      0.0,
+                      width,
+                    ),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFAD2C2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: (width * at(rent) - 11).clamp(0.0, width - 22).toDouble(),
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Hz.accent,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 3),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33D63E12),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text(
+                  low > 0 ? formatInr(low) : '',
+                  style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+                Expanded(
+                  child: Text(
+                    '${homiziText(context, 'Your rent')} ${formatInr(rent)}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.accent,
+                    ),
+                  ),
+                ),
+                Text(
+                  formatInr(high),
+                  style: const TextStyle(fontSize: 12, color: Hz.muted),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ReasonRow extends StatelessWidget {
+  const _ReasonRow({required this.text, required this.on});
+
+  final String text;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = choicePhotoAsset(text);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 52,
+            height: 46,
+            child: asset == null
+                ? HzArt(on ? 'scene_verified' : 'step_rules', size: 46)
+                : Image.asset(
+                    asset,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              homiziText(context, text),
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.35,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                color: on ? Hz.ink : Hz.muted,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _Tick(on: on),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tick extends StatelessWidget {
+  const _Tick({required this.on});
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        color: on ? const Color(0xFFE7F5EC) : const Color(0xFFF0EBE6),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        on ? Icons.check_rounded : Icons.remove_rounded,
+        size: 16,
+        color: on ? const Color(0xFF1E6B3A) : Hz.muted,
+      ),
+    );
+  }
+}
+
+/// "{name}'s details": what they are looking for.
+class _Details extends StatelessWidget {
+  const _Details({required this.args});
 
   final SeekerPreviewArgs args;
 
@@ -555,610 +780,60 @@ class _RequirementBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final profile = args.profile;
     final budget = profile.budgetText;
-    final budgetLine = profile.perPerson ? '$budget / person' : budget;
     final where = profile.localities.isEmpty
         ? profile.city
         : profile.localities.join(', ');
+    final rows = <(String, String)>[
+      if (profile.propertyLine.trim().isNotEmpty)
+        ('Looking for', profile.propertyLine),
+      if (profile.hasBudget)
+        ('Budget', profile.perPerson ? '$budget / person' : budget),
+      if (where.trim().isNotEmpty) ('Areas', where),
+      if (profile.moveInLabel.isNotEmpty) ('Moves in', profile.moveInLabel),
+      if (profile.lookingWith.isNotEmpty) ('Moving in with', profile.lookingWith),
+      if (engineShowsDetail(EngineDetail.stayDuration) &&
+          profile.stayLabel.isNotEmpty)
+        ('Stays for', profile.stayLabel),
+      for (final rule in profile.houseRules.take(3)) ('House rule', rule),
+    ];
+    if (rows.isEmpty) {
+      return Text(
+        homiziText(context, 'No details shared yet.'),
+        style: const TextStyle(color: Hz.muted),
+      );
+    }
     return Column(
+      key: const Key('seeker-preview-details'),
       children: [
-        _Section(
-          icon: Icons.home_outlined,
-          title: 'Seeker Requirement',
-          subtitle:
-              "Here's what ${profile.name.split(' ').first} is looking for",
-          child: Column(
-            children: [
-              if (profile.propertyLine.trim().isNotEmpty)
-                _Fact(
-                  icon: Icons.apartment,
-                  label: 'Property Type',
-                  value: profile.propertyLine,
-                ),
-              if (profile.hasBudget)
-                _Fact(
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: 'Budget',
-                  value: budgetLine,
-                ),
-              if (where.trim().isNotEmpty)
-                _Fact(
-                  icon: Icons.place_outlined,
-                  label: 'Preferred Location',
-                  value: where,
-                ),
-              if (profile.moveInLabel.isNotEmpty)
-                _Fact(
-                  icon: Icons.calendar_today_outlined,
-                  label: 'Move-in Date',
-                  value: profile.moveInLabel,
-                ),
-              if (profile.lookingWith.isNotEmpty)
-                _Fact(
-                  icon: Icons.group_outlined,
-                  label: 'Looking With',
-                  value: profile.lookingWith,
-                ),
-              if (engineShowsDetail(EngineDetail.stayDuration) &&
-                  profile.stayLabel.isNotEmpty)
-                _Fact(
-                  icon: Icons.timelapse,
-                  label: 'Stay Duration',
-                  value: profile.stayLabel,
-                ),
-            ],
-          ),
-        ),
-        if (profile.lifestyle.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _Section(
-            icon: Icons.spa_outlined,
-            title: 'Lifestyle & Living Preferences',
-            child: _ChipWrap(labels: profile.lifestyle),
-          ),
-        ],
-        if (profile.houseRules.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _Section(
-            icon: Icons.gavel_outlined,
-            title: 'House Rules Preference',
-            child: _ChipWrap(labels: profile.houseRules),
-          ),
-        ],
-        if (!args.fromEngine) ...[const SizedBox(height: 12), _Why(args: args)],
-        if (profile.languages.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _Info(profile: profile),
-        ],
-        if (engineShowsDetail(EngineDetail.bio) &&
-            profile.about.trim().isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _AboutCard(profile: profile),
-        ],
-      ],
-    );
-  }
-}
-
-class _AboutBody extends StatelessWidget {
-  const _AboutBody({required this.profile});
-
-  final SeekerPublicProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        if (profile.languages.isNotEmpty) _Info(profile: profile),
-        if (engineShowsDetail(EngineDetail.bio) &&
-            profile.about.trim().isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _AboutCard(profile: profile),
-        ],
-      ],
-    );
-  }
-}
-
-class _CompatibilityBody extends StatelessWidget {
-  const _CompatibilityBody({required this.args});
-
-  final SeekerPreviewArgs args;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      icon: Icons.pie_chart_outline,
-      title: 'Compatibility',
-      subtitle: args.fromEngine
-          ? '${args.fit.percent}% is the rules engine score for this person against ${args.property.label}.'
-          : '${args.fit.percent}% is this seeker against your saved host priorities, or against this home when you have not saved a list. A missed must-have keeps the match under 40%: it is left off Interested Seekers, and shown under Other profiles in Top match profiles.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final reason in args.fit.topReasons)
-            _Line(
-              icon: Icons.check_circle,
-              color: HomiziColors.success,
-              text: reason,
-            ),
-          for (final gap in args.fit.missing)
-            _Line(
-              icon: Icons.info_outline,
-              color: HomiziColors.muted,
-              text: gap,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChatBody extends StatelessWidget {
-  const _ChatBody({required this.profile, required this.onOpen});
-
-  final SeekerPublicProfile profile;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      icon: Icons.chat_bubble_outline,
-      title: 'Chat',
-      subtitle:
-          'Messages stay in HOMIZI. Phone numbers, email addresses, and verification documents stay hidden until you both choose to share them.',
-      child: FilledButton(
-        key: const Key('seeker-chat-open'),
-        style: FilledButton.styleFrom(
-          backgroundColor: HomiziColors.accent,
-          foregroundColor: HomiziColors.onPrimary,
-        ),
-        onPressed: onOpen,
-        child: Text(homiziText(context, 'Message & Connect')),
-      ),
-    );
-  }
-}
-
-class _Why extends StatelessWidget {
-  const _Why({required this.args});
-
-  final SeekerPreviewArgs args;
-
-  @override
-  Widget build(BuildContext context) {
-    final reasons = args.fit.topReasons
-        .take(3)
-        .join(args.fromEngine ? '; ' : ', ');
-    final sentence = reasons.isEmpty
-        ? '${args.profile.name} is discoverable for ${args.property.label}.'
-        : 'Matches your ${args.property.label}: $reasons.';
-    return _Section(
-      icon: Icons.home_work_outlined,
-      title: "Why It's a Good Fit for Your Property",
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              args.property.photoAsset,
-              width: 72,
-              height: 72,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 72,
-                height: 72,
-                color: HomiziColors.soft,
-                child: const Icon(
-                  Icons.home_outlined,
-                  color: HomiziColors.muted,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
+        for (final row in rows) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: HomiziColors.success,
-                  size: 18,
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    homiziText(context, row.$1),
+                    style: const TextStyle(fontSize: 13, color: Hz.muted),
+                  ),
                 ),
-                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    homiziText(context, sentence),
+                    homiziText(context, row.$2),
                     style: const TextStyle(
-                      color: HomiziColors.inkSoft,
-                      height: 1.35,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Hz.ink,
                     ),
                   ),
                 ),
               ],
             ),
           ),
+          const Divider(height: 1, color: Color(0xFFF0EBE6)),
         ],
-      ),
-    );
-  }
-}
-
-class _Info extends StatelessWidget {
-  const _Info({required this.profile});
-
-  final SeekerPublicProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      icon: Icons.badge_outlined,
-      title: 'Seeker Info',
-      child: Column(
-        children: [
-          if (profile.languages.isNotEmpty)
-            _Fact(
-              icon: Icons.translate,
-              label: 'Languages',
-              value: profile.languages.join(', '),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AboutCard extends StatelessWidget {
-  const _AboutCard({required this.profile});
-
-  final SeekerPublicProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final first = profile.name.split(' ').first;
-    final body = profile.about.trim().isEmpty
-        ? 'No public note yet.'
-        : '"${profile.about.trim()}"';
-    return _Section(
-      icon: Icons.format_quote,
-      title: 'About $first',
-      child: Text(
-        homiziText(context, body),
-        style: const TextStyle(color: HomiziColors.inkSoft, height: 1.4),
-      ),
-    );
-  }
-}
-
-class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.onNotFit,
-    required this.onLater,
-    required this.onMessage,
-  });
-
-  final VoidCallback onNotFit;
-  final VoidCallback onLater;
-  final VoidCallback onMessage;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: HomiziColors.white,
-      elevation: 8,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: const Key('seeker-not-fit'),
-                  onPressed: onNotFit,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: HomiziColors.ink,
-                    side: const BorderSide(color: HomiziColors.line),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    textStyle: const TextStyle(fontSize: 13),
-                  ),
-                  child: Text(
-                    homiziText(context, 'Not a Fit'),
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('seeker-maybe-later'),
-                  onPressed: onLater,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: HomiziColors.ink,
-                    side: const BorderSide(color: HomiziColors.line),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    textStyle: const TextStyle(fontSize: 12),
-                  ),
-                  icon: const Icon(Icons.star_border, size: 16),
-                  label: Text(
-                    homiziText(context, 'Maybe Later'),
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('seeker-message'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.onPrimary,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    textStyle: const TextStyle(fontSize: 12),
-                  ),
-                  onPressed: onMessage,
-                  child: Text(
-                    homiziText(context, 'Message & Connect'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.icon,
-    required this.title,
-    required this.child,
-    this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: HomiziColors.logoOrange),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  homiziText(context, title),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              homiziText(context, subtitle!),
-              style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
-            ),
-          ],
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, required this.value});
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: HomiziColors.logoOrange),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, label),
-                  style: const TextStyle(
-                    color: HomiziColors.muted,
-                    fontSize: 11,
-                  ),
-                ),
-                Text(
-                  homiziText(context, value),
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontWeight: FontWeight.w700,
-                    color: HomiziColors.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChipWrap extends StatelessWidget {
-  const _ChipWrap({required this.labels});
-
-  final List<String> labels;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final label in labels)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: HomiziColors.successWash,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              homiziText(context, label),
-              style: const TextStyle(
-                color: HomiziColors.success,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-          ),
       ],
     );
   }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: HomiziColors.accentWash,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        homiziText(context, label),
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line({required this.icon, required this.color, required this.text});
-
-  final IconData icon;
-  final Color color;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              homiziText(context, text),
-              style: const TextStyle(color: HomiziColors.inkSoft),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Face extends StatelessWidget {
-  const _Face({required this.profile, required this.size});
-
-  final SeekerPublicProfile profile;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final asset = profile.photoAsset;
-    final initials = _initials(profile.name);
-    return CircleAvatar(
-      radius: size / 2,
-      backgroundColor: HomiziColors.accentWash,
-      backgroundImage: asset.isEmpty ? null : AssetImage(asset),
-      child: asset.isEmpty
-          ? Text(
-              initials,
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
-            )
-          : null,
-    );
-  }
-}
-
-String _initials(String name) {
-  final parts = name.trim().split(RegExp(r'\s+'));
-  if (parts.isEmpty || parts.first.isEmpty) {
-    return '?';
-  }
-  if (parts.length == 1) {
-    return parts.first.substring(0, 1).toUpperCase();
-  }
-  return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
-      .toUpperCase();
-}
-
-BoxDecoration _cardDecoration() {
-  return BoxDecoration(
-    color: HomiziColors.white,
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(color: HomiziColors.line),
-    boxShadow: const [
-      BoxShadow(
-        color: HomiziColors.shadowSoft,
-        blurRadius: 10,
-        offset: Offset(0, 3),
-      ),
-    ],
-  );
 }
