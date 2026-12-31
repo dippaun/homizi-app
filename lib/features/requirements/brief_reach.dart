@@ -95,7 +95,7 @@ Future<BriefReach?> loadBriefReach(
 String briefCityName(String city) => city.split(',').first.trim();
 
 /// The most popular localities of [city] from `public.localities`, at most
-/// ten. Empty when the city is unknown or has none.
+/// six, as on the canvas. Empty when the city is unknown or has none.
 final briefAreasProvider = FutureProvider.autoDispose
     .family<List<String>, String>((ref, city) async {
       final place = briefCityName(city);
@@ -120,7 +120,7 @@ final briefAreasProvider = FutureProvider.autoDispose
           if (name.isNotEmpty && !names.contains(name)) {
             names.add(name);
           }
-          if (names.length == 10) {
+          if (names.length == 6) {
             break;
           }
         }
