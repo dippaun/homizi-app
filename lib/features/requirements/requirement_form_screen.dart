@@ -187,8 +187,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
         'pg' => _Need.pg,
         'private_room' => _Need.privateRoom,
         'shared_room' => _Need.sharedRoom,
-        'apartment' || 'studio' || 'independent_house' || 'villa' =>
-          _Need.flat,
+        'apartment' || 'studio' || 'independent_house' || 'villa' => _Need.flat,
         _ => null,
       };
     }
@@ -692,11 +691,20 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       for (final picked in _localities)
         if (!(areas.asData?.value.contains(picked) ?? false)) picked,
     ];
-    final waiting = areas.isLoading && names.isEmpty;
+    // No city known yet: the cities with localities on file come first.
+    final cities = city.isEmpty
+        ? ref.watch(briefCitiesProvider)
+        : const AsyncValue<List<String>>.data([]);
+    final cityNames = cities.asData?.value ?? const <String>[];
+    final waiting =
+        (areas.isLoading && names.isEmpty) ||
+        (cities.isLoading && cityNames.isEmpty);
     return HzReqSection(
       art: 'step_areas',
       title: 'Where',
-      subtitle: 'Pick one or more areas. No street address needed.',
+      subtitle: city.isEmpty && cityNames.isNotEmpty
+          ? 'Pick your city, then one or more areas.'
+          : 'Pick one or more areas. No street address needed.',
       error: _shownIssue(
         (error) =>
             error.startsWith('Choose a city') ||
@@ -706,6 +714,19 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       children: [
         if (waiting)
           const SizedBox(height: 50)
+        else if (city.isEmpty && cityNames.isNotEmpty)
+          HzReqWrap(
+            key: const Key('requirement-cities'),
+            children: [
+              for (final name in cityNames)
+                HzReqPill(
+                  key: Key('requirement-city-$name'),
+                  label: name,
+                  selected: false,
+                  onTap: () => _edit(() => _city = name),
+                ),
+            ],
+          )
         else if (names.isEmpty) ...[
           // No city or no localities on file: the place search instead.
           const SizedBox(height: 12),
@@ -714,6 +735,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
             localityKey: const Key('requirement-locality'),
             addKey: const Key('requirement-add-locality'),
             city: _city.isEmpty ? city : _city,
+            localitiesOnly: city.isNotEmpty,
             localities: [
               for (final name in _localities) PickedPlace(label: name),
             ],

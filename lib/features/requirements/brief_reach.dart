@@ -129,3 +129,25 @@ final briefAreasProvider = FutureProvider.autoDispose
         return const [];
       }
     });
+
+/// Cities that have localities on file, busiest first. The Where section
+/// offers these when the member's city is not known yet.
+final briefCitiesProvider = FutureProvider.autoDispose<List<String>>((
+  ref,
+) async {
+  final gateway = ref.watch(exploreGatewayProvider);
+  try {
+    final rows = [...await gateway.localities()]
+      ..sort((a, b) => b.popularity.compareTo(a.popularity));
+    final cities = <String>[];
+    for (final row in rows) {
+      final city = row.city.trim();
+      if (city.isNotEmpty && !cities.contains(city)) {
+        cities.add(city);
+      }
+    }
+    return cities;
+  } on Object {
+    return const [];
+  }
+});

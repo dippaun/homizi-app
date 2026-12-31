@@ -20,11 +20,15 @@ class HzReqHead extends StatelessWidget {
           SizedBox(
             width: 46,
             height: 40,
-            child: Image.asset(
-              'assets/images/choice/$art.webp',
-              fit: BoxFit.contain,
-              excludeFromSemantics: true,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            // The repo art has a clear margin the canvas crops away.
+            child: Transform.scale(
+              scale: 1.3,
+              child: Image.asset(
+                'assets/images/choice/$art.webp',
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -317,7 +321,8 @@ class HzReqTile extends StatelessWidget {
                 children: [
                   AnimatedScale(
                     duration: const Duration(milliseconds: 300),
-                    scale: selected ? 1.08 : 1,
+                    // 1.34 crops the art's clear margin, as the canvas does.
+                    scale: selected ? 1.45 : 1.34,
                     child: SizedBox(
                       height: 78,
                       width: double.infinity,
@@ -440,7 +445,6 @@ class HzBriefPart {
   final String text;
   final bool strong;
 }
-
 
 /// `.lb`: the live brief card. The sentence holds only real answers. The
 /// count and bar are the owners and brokers that match ([matching] of the
