@@ -746,9 +746,8 @@ class _ListingCard extends StatelessWidget {
                       left: 12,
                       top: 12,
                       child: HzBkPill(
-                        listing.chip == 'live'
-                            ? '● ${ownerChipLabel(listing.chip)}'
-                            : ownerChipLabel(listing.chip),
+                        ownerChipLabel(listing.chip),
+                        dot: listing.chip == 'live',
                         tone: switch (listing.chip) {
                           'live' => 'ok',
                           'in_review' || 'draft' => 'amber',

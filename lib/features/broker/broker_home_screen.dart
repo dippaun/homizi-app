@@ -613,7 +613,12 @@ class _BriefCard extends StatelessWidget {
     final needs = [
       if (budget.isNotEmpty) ('db_bills', budget),
       if (seeker.profession.trim().isNotEmpty)
-        ('job_working', seeker.profession.trim()),
+        (
+          _jobArts.contains(seeker.profession.trim().toLowerCase())
+              ? 'job_${seeker.profession.trim().toLowerCase()}'
+              : 'job_working',
+          hzBkLabel(seeker.profession),
+        ),
     ];
     return Container(
       key: Key('broker-home-brief-${seeker.requirementId}'),
@@ -696,9 +701,12 @@ class _BriefCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    if (areas.isNotEmpty)
-                      Flexible(
-                        child: Container(
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: areas.isEmpty
+                            ? const SizedBox.shrink()
+                            : Container(
                           height: 32,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
@@ -731,8 +739,8 @@ class _BriefCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      ),
                     const SizedBox(width: 6),
-                    const Spacer(),
                     Container(
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -760,6 +768,15 @@ class _BriefCard extends StatelessWidget {
     );
   }
 }
+
+const _jobArts = {
+  'working',
+  'student',
+  'business',
+  'freelance',
+  'homemaker',
+  'retired',
+};
 
 /// "₹15k–28k" from the brief's budget; empty when there is none.
 String _budget(SeekerMatch seeker) {

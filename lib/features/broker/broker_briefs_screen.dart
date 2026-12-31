@@ -230,6 +230,9 @@ String _topArea(List<SeekerMatch> seekers) {
 /// "2 BHK", "Private room": the first room type on the brief.
 String _briefKind(SeekerMatch seeker) {
   final first = seeker.roomType.split(',').first.trim();
+  if (first == 'private_room' || first == 'shared') {
+    return 'Room';
+  }
   return first.isEmpty ? '' : requirementRoomTypeLabel(first);
 }
 
@@ -340,9 +343,7 @@ class _BriefCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = [
-      if (seeker.profession.trim().isNotEmpty) seeker.profession.trim(),
-    ].join(' · ');
+    final line = hzBkLabel(seeker.profession);
     final budget = _shortBudget(seeker);
     final kind = _briefKind(seeker);
     final areas = seeker.localities.where((a) => a.trim().isNotEmpty).toList();
@@ -647,7 +648,7 @@ class _BriefSummary extends StatelessWidget {
                         context,
                         seeker.profession.trim().isEmpty
                             ? kind
-                            : seeker.profession.trim(),
+                            : hzBkLabel(seeker.profession),
                       ),
                       style: const TextStyle(
                         fontSize: 12.5,
