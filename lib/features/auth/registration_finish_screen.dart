@@ -9,6 +9,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/auth/registration_gate.dart';
+import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/post_property/post_resume.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
@@ -20,6 +21,7 @@ import 'package:homizi/features/seekers/host_seeker_demand_provider.dart';
 import 'package:homizi/features/session/log_out.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 
 enum _FinishPage { roles, done }
@@ -508,12 +510,17 @@ class _RegistrationFinishScreenState
           ],
         ),
         const SizedBox(height: 22),
-        Text(
-          homiziText(context, "You're all set"),
-          key: const Key('registration-success'),
-          style: Hz.serif.copyWith(fontSize: 18),
-        ),
-        const SizedBox(height: 6),
+        // The flatmate canvas opens straight on the headline.
+        if (kind == _DoneKind.flatmate)
+          const SizedBox.shrink(key: Key('registration-success'))
+        else ...[
+          Text(
+            homiziText(context, "You're all set"),
+            key: const Key('registration-success'),
+            style: Hz.serif.copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 6),
+        ],
         Text.rich(
           TextSpan(
             children: [
@@ -537,7 +544,7 @@ class _RegistrationFinishScreenState
           homiziText(context, body),
           style: const TextStyle(fontSize: 14.5, height: 1.45, color: Hz.muted),
         ),
-        if (chips.isNotEmpty)
+        if (chips.isNotEmpty && kind != _DoneKind.flatmate)
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: Wrap(
@@ -547,7 +554,10 @@ class _RegistrationFinishScreenState
             ),
           ),
         const SizedBox(height: 20),
-        _DoneCard(
+        if (kind == _DoneKind.flatmate)
+          _HomiHouseCard(onStart: () => _home(target: HomiHouseRoutes.create))
+        else
+          _DoneCard(
           art: switch (kind) {
             _DoneKind.broker => 'role_broker',
             _DoneKind.flatmate => 'glass_flatmates',
@@ -644,23 +654,6 @@ class _RegistrationFinishScreenState
         label: secondary,
         onPressed: () => _home(target: secondaryTarget),
       ),
-      if (kind == _DoneKind.flatmate)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Center(
-            child: TextButton(
-              key: const Key('registration-priorities-yes'),
-              onPressed: () => _home(target: RoutePaths.priorities),
-              child: Text(
-                homiziText(context, 'Set my priorities first'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: Hz.accent,
-                ),
-              ),
-            ),
-          ),
-        ),
     ];
   }
 }
@@ -778,6 +771,102 @@ class _Pill extends StatelessWidget {
 }
 
 enum _DoneKind { broker, flatmate, pg, owner, tenant }
+
+/// The flatmate canvas card: start a Homi House with your roommate.
+class _HomiHouseCard extends StatelessWidget {
+  const _HomiHouseCard({required this.onStart});
+
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('registration-homi-house'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+      decoration: Hz.card(radius: 22).copyWith(color: Hz.wash),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 26,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE7F5EC),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    homiziText(context, 'Homi House'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF14632F),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  homiziText(context, 'Create a Homi House'),
+                  style: Hz.display.copyWith(fontSize: 17, height: 1.15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  homiziText(context, 'With your roommate · split rent, pick beds'),
+                  style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  key: const Key('registration-homi-start'),
+                  onTap: onStart,
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1EB),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: const BoxDecoration(
+                            color: Hz.accent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          homiziText(context, 'Start one'),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFB3330F),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const FmArt('role_flatmate', size: 120, height: 110),
+        ],
+      ),
+    );
+  }
+}
 
 class _AreaChip extends StatelessWidget {
   const _AreaChip({required this.text});
