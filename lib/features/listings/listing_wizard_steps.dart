@@ -161,10 +161,17 @@ class IntentStep extends StatelessWidget {
           hostPair
               ? _HostIntentPair(draft: draft, onIntent: onIntent)
               : _IntentPictureGrid(
+                  // WizardType order: the whole home first.
                   options: [
-                    for (final option in listingIntentOptions)
-                      if (!(hideSharedSpace && option.$1 == 'shared_space'))
-                        option.$1,
+                    for (final intent in const [
+                      'whole_flat',
+                      'room',
+                      'pg',
+                      'shared_space',
+                    ])
+                      if (listingIntentOptions.any((o) => o.$1 == intent) &&
+                          !(hideSharedSpace && intent == 'shared_space'))
+                        intent,
                   ],
                   selected: draft.listingIntent,
                   onIntent: onIntent,
@@ -193,8 +200,8 @@ class _HostIntentPair extends StatelessWidget {
 
 /// Canvas art, short name and line for each listing type.
 (String, String, String) _intentPicture(String intent) => switch (intent) {
-  'room' => ('home_room', 'Room', 'Single or double sharing'),
-  'whole_flat' => ('home_flat', 'Flat', 'Whole home, 1BHK, 2BHK, etc.'),
+  'room' => ('home_room', 'Room', 'In your home'),
+  'whole_flat' => ('home_flat', 'Flat', 'Whole home'),
   'pg' => ('home_pg', 'PG', 'Beds and meals'),
   'shared_space' => ('home_flatmate', 'Shared space', 'Find a flatmate'),
   _ => ('home_flat', intent, ''),
