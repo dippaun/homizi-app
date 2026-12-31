@@ -354,7 +354,10 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
       _AllSteps(host: host),
       const SizedBox(height: 12),
       Text(
-        homiziText(context, '$host sees your request under Interested seekers.'),
+        homiziText(
+          context,
+          '$host sees your request under Interested seekers.',
+        ),
         key: const Key('join-saved-where'),
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 12.5, color: Hz.muted),

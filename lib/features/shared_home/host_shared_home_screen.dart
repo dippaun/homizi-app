@@ -634,8 +634,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           _DashedRow(
             rowKey: Key('host-free-$i'),
             art: 'who_single',
-            title:
-                'Room ${(_rooms - _vacant + i + 1).clamp(1, 10)} is free',
+            title: 'Room ${(_rooms - _vacant + i + 1).clamp(1, 10)} is free',
             line: 'Your new flatmate goes here',
           ),
         ],
@@ -1470,10 +1469,7 @@ class _DashPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(18),
-        ),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
       );
     final paint = Paint()
       ..style = PaintingStyle.stroke
