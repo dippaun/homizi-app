@@ -427,23 +427,23 @@ class _MatchCard extends StatelessWidget {
           if (factors.isEmpty) ...[
             const SizedBox(height: 12),
             Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Mark(ok: fits),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  homiziText(context, fitLine),
-                  key: const Key('shared-detail-fit'),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Hz.ink,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Mark(ok: fits),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    homiziText(context, fitLine),
+                    key: const Key('shared-detail-fit'),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Hz.ink,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ],
           for (final factor in factors) ...[
             const Divider(height: 20, color: Color(0xFFF5DDD0)),
@@ -793,7 +793,10 @@ class _PostedBy extends StatelessWidget {
       ),
       child: Row(
         children: [
-          ShAvatar(initial: first.isEmpty ? '?' : first[0].toUpperCase(), size: 40),
+          ShAvatar(
+            initial: first.isEmpty ? '?' : first[0].toUpperCase(),
+            size: 40,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

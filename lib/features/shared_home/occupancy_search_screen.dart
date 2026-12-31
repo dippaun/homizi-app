@@ -147,11 +147,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MatchBar(
-            count: n,
-            total: homes.length,
-            summary: _summary(),
-          ),
+          _MatchBar(count: n, total: homes.length, summary: _summary()),
           const SizedBox(height: 12),
           FmCta(
             buttonKey: Key(_roomie ? 'roomie-find' : 'occ-find'),
@@ -322,10 +318,7 @@ class _OccupancySearchScreenState extends ConsumerState<OccupancySearchScreen> {
         DesiredOccupancy.double => 'Double',
         DesiredOccupancy.flexible => 'Any room',
       },
-      if (budget.isNotEmpty)
-        budget.first
-      else
-        budgetLine(_need),
+      if (budget.isNotEmpty) budget.first else budgetLine(_need),
       if (_need.housemateGender == 'female') 'Women',
       if (_need.housemateGender == 'male') 'Men',
     ].join(' · ');
@@ -487,7 +480,11 @@ class _MatchBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              for (final art in const ['bhk_3', 'home_room', 'home_shared_room'])
+              for (final art in const [
+                'bhk_3',
+                'home_room',
+                'home_shared_room',
+              ])
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Container(

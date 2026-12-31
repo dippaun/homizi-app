@@ -417,12 +417,17 @@ class SharedHomeCard extends StatelessWidget {
     final home = row.home;
     final listing = home.listing;
     final free = home.occupancy.freePlaces;
-    final photo = listing.photoAssets.isEmpty ? null : listing.photoAssets.first;
-    final title = listing.title.trim().isEmpty ? home.tag : listing.title.trim();
+    final photo = listing.photoAssets.isEmpty
+        ? null
+        : listing.photoAssets.first;
+    final title = listing.title.trim().isEmpty
+        ? home.tag
+        : listing.title.trim();
     final living = home.occupancy.currentlyLiving;
     final counts = [
       if (living != null && living > 0) '$living living',
-      if (free != null && free > 0) free == 1 ? '1 bed open' : '$free beds open',
+      if (free != null && free > 0)
+        free == 1 ? '1 bed open' : '$free beds open',
     ].join(' · ');
     final tag = _womenOnly(listing)
         ? 'Women only'
@@ -539,9 +544,10 @@ class SharedHomeCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    [listing.locality, if (who.isNotEmpty) who]
-                        .where((part) => part.trim().isNotEmpty)
-                        .join(' · '),
+                    [
+                      listing.locality,
+                      if (who.isNotEmpty) who,
+                    ].where((part) => part.trim().isNotEmpty).join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12.5, color: Hz.muted),
@@ -711,7 +717,9 @@ class _LivingHere extends StatelessWidget {
             faces[i].initial,
             style: Hz.display.copyWith(
               fontSize: 10,
-              color: i.isOdd ? const Color(0xFFB3330F) : const Color(0xFF24408E),
+              color: i.isOdd
+                  ? const Color(0xFFB3330F)
+                  : const Color(0xFF24408E),
             ),
           ),
         ),

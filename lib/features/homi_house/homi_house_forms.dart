@@ -349,60 +349,67 @@ class _HomiHouseJoinScreenState extends ConsumerState<HomiHouseJoinScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: HzBackButton(
-                onPressed: () => HomiziBackButton.leave(context),
-              ),
-            ),
-            const Center(child: FmArt('bhk_3', size: 160, height: 120)),
-            const SizedBox(height: 14),
-            const _HouseHeadline(plain: 'Join a Homi', italic: 'House'),
-            const SizedBox(height: 8),
-            const Text(
-              'Ask a flatmate for the house code. It is in their Homi House.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Hz.muted, fontSize: 14.5, height: 1.45),
-            ),
-            const SizedBox(height: 20),
-            _CodeBoxes(
-              controller: _code,
-              error: _error,
-              onChanged: () => setState(() => _error = null),
-              onSubmitted: () => unawaited(_join()),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    '6 letters and numbers',
-                    style: TextStyle(fontSize: 12.5, color: Hz.muted),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: HzBackButton(
+                      onPressed: () => HomiziBackButton.leave(context),
+                    ),
                   ),
-                ),
-                TextButton.icon(
-                  key: const Key('homi-code-paste'),
-                  onPressed: () => unawaited(_paste()),
-                  style: TextButton.styleFrom(foregroundColor: Hz.ink),
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text(
-                    'Paste code',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  const Center(child: FmArt('bhk_3', size: 160, height: 120)),
+                  const SizedBox(height: 14),
+                  const _HouseHeadline(plain: 'Join a Homi', italic: 'House'),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Ask a flatmate for the house code. It is in their Homi House.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Hz.muted,
+                      fontSize: 14.5,
+                      height: 1.45,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const _HowItWorks(
-              steps: [
-                ('glass_flatmates', 'Enter the code from your flatmate'),
-                (
-                  'share_double',
-                  'Tap your bed on the plan so your face shows there',
-                ),
-                ('scene_chat', 'Say hi to your flatmates in the house chat'),
-              ],
-            ),
+                  const SizedBox(height: 20),
+                  _CodeBoxes(
+                    controller: _code,
+                    error: _error,
+                    onChanged: () => setState(() => _error = null),
+                    onSubmitted: () => unawaited(_join()),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '6 letters and numbers',
+                          style: TextStyle(fontSize: 12.5, color: Hz.muted),
+                        ),
+                      ),
+                      TextButton.icon(
+                        key: const Key('homi-code-paste'),
+                        onPressed: () => unawaited(_paste()),
+                        style: TextButton.styleFrom(foregroundColor: Hz.ink),
+                        icon: const Icon(Icons.copy_rounded, size: 16),
+                        label: const Text(
+                          'Paste code',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const _HowItWorks(
+                    steps: [
+                      ('glass_flatmates', 'Enter the code from your flatmate'),
+                      (
+                        'share_double',
+                        'Tap your bed on the plan so your face shows there',
+                      ),
+                      (
+                        'scene_chat',
+                        'Say hi to your flatmates in the house chat',
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -1557,9 +1564,7 @@ class _PlanTile extends StatelessWidget {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < copies; i++) FmArt(art, size: 26),
-              ],
+              children: [for (var i = 0; i < copies; i++) FmArt(art, size: 26)],
             ),
             const SizedBox(height: 6),
             Text(

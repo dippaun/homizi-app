@@ -102,7 +102,8 @@ class FmHeadline extends StatelessWidget {
               text: homiziText(context, italic),
               style: Hz.serif.copyWith(fontSize: size + 1),
             ),
-          if (after.isNotEmpty) TextSpan(text: ' ${homiziText(context, after)}'),
+          if (after.isNotEmpty)
+            TextSpan(text: ' ${homiziText(context, after)}'),
         ],
       ),
       textAlign: align,

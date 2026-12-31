@@ -911,7 +911,11 @@ class _HostJoinRequestsScreenState
                           steps: const [
                             ('step_photo', 'Add photos', 'Of the room'),
                             ('step_rules', 'House rules', 'Who fits'),
-                            ('glass_flatmates', 'Get requests', 'Matched people'),
+                            (
+                              'glass_flatmates',
+                              'Get requests',
+                              'Matched people',
+                            ),
                           ],
                           footnote: 'You decide who joins',
                           cta: 'Edit my room',
