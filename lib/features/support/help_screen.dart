@@ -219,7 +219,7 @@ class _Safety extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const HzArt('visit_common', size: 44),
+              const HzArt('visit_common'),
               const SizedBox(width: 12),
               Expanded(
                 child: Text.rich(
