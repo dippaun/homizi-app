@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
@@ -369,7 +368,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final connected = ref.watch(appConfigProvider).connectsToSupabase;
     final name = containsContactText(_otherName) ? 'Match' : _otherName;
     final title = _listingTitle;
     final safeTitle = title != null && !containsContactText(title)
@@ -390,6 +388,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   onChanged: (_) => _signalTyping(),
                   hint: 'Message ${name.split(' ').first}',
                   onSend: _busy ? null : () => unawaited(_send()),
+                  // The canvas "+" asks for a visit.
+                  onPlus: _busy ? null : () => unawaited(_requestVisit()),
                 ),
               ),
         body: Column(
@@ -446,25 +446,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                             const SizedBox(height: 10),
                           ],
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              homiziText(
-                                context,
-                                connected
-                                    ? 'Messages arrive as they are sent. '
-                                          'Phone numbers and emails stay private.'
-                                    : 'This chat stays on the device until you '
-                                          'sign in. Phone numbers and emails are '
-                                          'still refused.',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Hz.muted,
-                              ),
-                            ),
-                          ),
                           if (_note == ThreadCopy.contactRejected)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
@@ -482,13 +463,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                           _VisitPanel(
                             visits: _thread.visits,
-                            counterpart: name,
                             busy: _busy,
-                            onRequest: _requestVisit,
                             onRespond: _respond,
                             onPropose: _propose,
                           ),
-                          const SizedBox(height: 10),
                           if (_thread.messages.isEmpty)
                             const HzEmptyLine(
                               'No messages yet. Say hello without a phone '
@@ -649,17 +627,13 @@ class _ContactWarning extends StatelessWidget {
 class _VisitPanel extends StatelessWidget {
   const _VisitPanel({
     required this.visits,
-    required this.counterpart,
     required this.busy,
-    required this.onRequest,
     required this.onRespond,
     required this.onPropose,
   });
 
   final List<VisitRequest> visits;
-  final String counterpart;
   final bool busy;
-  final Future<void> Function() onRequest;
   final Future<void> Function(String visitId, String status) onRespond;
   final Future<void> Function(String visitId) onPropose;
 
@@ -668,167 +642,217 @@ class _VisitPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (visits.isNotEmpty)
-          HandoffSection(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+        for (final visit in visits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: 0.8,
+                child: _VisitCard(
+                  visit: visit,
+                  busy: busy,
+                  onRespond: onRespond,
+                  onPropose: onPropose,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The canvas visit card: "VISIT *request*", the time, a status pill and
+/// the door picture.
+class _VisitCard extends StatelessWidget {
+  const _VisitCard({
+    required this.visit,
+    required this.busy,
+    required this.onRespond,
+    required this.onPropose,
+  });
+
+  final VisitRequest visit;
+  final bool busy;
+  final Future<void> Function(String visitId, String status) onRespond;
+  final Future<void> Function(String visitId) onPropose;
+
+  @override
+  Widget build(BuildContext context) {
+    final accepted = visit.status == 'accepted' || visit.status == 'completed';
+    Widget small(String key, String label, VoidCallback onTap, {bool hot = false}) {
+      return TextButton(
+        key: Key(key),
+        style: TextButton.styleFrom(
+          foregroundColor: hot ? Hz.accent : Hz.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          minimumSize: const Size(0, 36),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        onPressed: busy ? null : onTap,
+        child: Text(homiziText(context, label)),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF5DDD0)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF1EB), Colors.white],
+          stops: [0, 0.75],
+        ),
+      ),
+      child: Stack(
+        children: [
+          const Positioned(
+            right: -6,
+            top: -1,
+            child: SizedBox(width: 76, height: 64, child: HzArt('visit_yes', size: 76)),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
                   children: [
-                    const Icon(
-                      Icons.calendar_month_outlined,
-                      color: HomiziColors.accent,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            homiziText(
-                              context,
-                              visits.any((visit) => !visit.mine)
-                                  ? '$counterpart offered visit times'
-                                  : 'Visit times',
-                            ),
-                            style: handoffBody.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            homiziText(
-                              context,
-                              'Propose a time. The street address is not part of this request.',
-                            ),
-                            style: handoffLabel,
-                          ),
-                        ],
+                    TextSpan(text: '${homiziText(context, 'VISIT')} '),
+                    TextSpan(
+                      text: homiziText(context, 'request'),
+                      style: Hz.serif.copyWith(
+                        fontSize: 14,
+                        letterSpacing: 0,
+                        color: Hz.orange,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                for (final visit in visits) ...[
-                  Text(
-                    homiziText(context, _statusLabel(visit.status)),
-                    key: Key('visit-status-${visit.id}'),
-                    style: handoffBody.copyWith(fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: Color(0xFFB3330F),
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (final slot in visit.slots)
+                Padding(
+                  padding: const EdgeInsets.only(right: 70, bottom: 2),
+                  child: Text(
+                    homiziText(context, formatVisitSlot(slot)),
+                    style: Hz.display.copyWith(fontSize: 17),
                   ),
-                  for (final slot in visit.slots)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        homiziText(context, formatVisitSlot(slot)),
-                        style: handoffBody,
+                ),
+              const SizedBox(height: 8),
+              Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: accepted
+                      ? const Color(0xFFE7F5EC)
+                      : const Color(0xFFF3EFEA),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: accepted
+                            ? const Color(0xFF1E9E55)
+                            : const Color(0xFFB9B1A9),
+                        shape: BoxShape.circle,
                       ),
                     ),
-                  if (visit.addressLine != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(width: 6),
                     Text(
-                      homiziText(
-                        context,
-                        'Street address, shown only after this visit was accepted.',
+                      homiziText(context, _statusLabel(visit.status)),
+                      key: Key('visit-status-${visit.id}'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: accepted ? const Color(0xFF1E6B3A) : Hz.muted,
                       ),
-                      style: handoffLabel,
-                    ),
-                    Text(
-                      visit.addressLine!,
-                      key: Key('visit-address-${visit.id}'),
-                      style: handoffBody,
                     ),
                   ],
-                  if (visit.status == 'requested' && visit.mine)
-                    TextButton(
-                      key: Key('cancel-visit-${visit.id}'),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(onRespond(visit.id, 'cancelled')),
-                      child: Text(homiziText(context, 'Cancel request')),
-                    ),
-                  if (visit.status == 'requested' && !visit.mine)
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        FilledButton(
-                          key: Key('accept-visit-${visit.id}'),
-                          onPressed: busy
-                              ? null
-                              : () =>
-                                    unawaited(onRespond(visit.id, 'accepted')),
-                          child: Text(homiziText(context, 'Accept')),
-                        ),
-                        OutlinedButton(
-                          key: Key('decline-visit-${visit.id}'),
-                          onPressed: busy
-                              ? null
-                              : () =>
-                                    unawaited(onRespond(visit.id, 'declined')),
-                          child: Text(homiziText(context, 'Decline')),
-                        ),
-                        OutlinedButton(
-                          key: Key('propose-visit-${visit.id}'),
-                          onPressed: busy
-                              ? null
-                              : () => unawaited(onPropose(visit.id)),
-                          child: Text(
-                            homiziText(context, 'Propose another time'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  if (visit.status == 'rescheduled' && visit.mine)
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        FilledButton(
-                          key: Key('accept-visit-${visit.id}'),
-                          onPressed: busy
-                              ? null
-                              : () =>
-                                    unawaited(onRespond(visit.id, 'accepted')),
-                          child: Text(homiziText(context, 'Accept')),
-                        ),
-                        OutlinedButton(
-                          key: Key('decline-visit-${visit.id}'),
-                          onPressed: busy
-                              ? null
-                              : () =>
-                                    unawaited(onRespond(visit.id, 'declined')),
-                          child: Text(homiziText(context, 'Decline')),
-                        ),
-                        TextButton(
-                          key: Key('cancel-visit-${visit.id}'),
-                          onPressed: busy
-                              ? null
-                              : () =>
-                                    unawaited(onRespond(visit.id, 'cancelled')),
-                          child: Text(homiziText(context, 'Cancel request')),
-                        ),
-                      ],
-                    ),
-                  if (visit.status == 'accepted')
-                    TextButton(
-                      key: Key('complete-visit-${visit.id}'),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(onRespond(visit.id, 'completed')),
-                      child: Text(homiziText(context, 'Mark completed')),
-                    ),
-                  const SizedBox(height: 8),
-                ],
+                ),
+              ),
+              if (visit.status == 'requested') ...[
+                const SizedBox(height: 6),
+                Text(
+                  homiziText(
+                    context,
+                    'The street address is not part of this request.',
+                  ),
+                  style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+                ),
               ],
-            ),
+              if (visit.addressLine != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  homiziText(
+                    context,
+                    'Street address, shown only after this visit was accepted.',
+                  ),
+                  style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+                ),
+                Text(
+                  visit.addressLine!,
+                  key: Key('visit-address-${visit.id}'),
+                  style: const TextStyle(fontSize: 13.5, color: Hz.ink),
+                ),
+              ],
+              if (visit.status == 'requested' && visit.mine)
+                small(
+                  'cancel-visit-${visit.id}',
+                  'Cancel request',
+                  () => unawaited(onRespond(visit.id, 'cancelled')),
+                ),
+              if ((visit.status == 'requested' && !visit.mine) ||
+                  (visit.status == 'rescheduled' && visit.mine))
+                Wrap(
+                  children: [
+                    small(
+                      'accept-visit-${visit.id}',
+                      'Accept',
+                      () => unawaited(onRespond(visit.id, 'accepted')),
+                      hot: true,
+                    ),
+                    small(
+                      'decline-visit-${visit.id}',
+                      'Decline',
+                      () => unawaited(onRespond(visit.id, 'declined')),
+                    ),
+                    if (!visit.mine)
+                      small(
+                        'propose-visit-${visit.id}',
+                        'Propose another time',
+                        () => unawaited(onPropose(visit.id)),
+                      )
+                    else
+                      small(
+                        'cancel-visit-${visit.id}',
+                        'Cancel request',
+                        () => unawaited(onRespond(visit.id, 'cancelled')),
+                      ),
+                  ],
+                ),
+              if (visit.status == 'accepted')
+                small(
+                  'complete-visit-${visit.id}',
+                  'Mark completed',
+                  () => unawaited(onRespond(visit.id, 'completed')),
+                ),
+            ],
           ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton(
-            key: const Key('request-visit'),
-            onPressed: busy ? null : () => unawaited(onRequest()),
-            child: Text(homiziText(context, 'Request a visit')),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
