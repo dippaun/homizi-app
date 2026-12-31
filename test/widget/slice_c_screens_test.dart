@@ -218,6 +218,9 @@ void main() {
     );
     await tester.enterText(find.byKey(const Key('receipt-rent')), '28000');
     await tester.enterText(find.byKey(const Key('receipt-pan')), 'abcde1234f');
+    // Close the keyboard and any address suggestions before saving.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('receipt-save')));
     await tester.pump();
     await tester.pumpAndSettle();
