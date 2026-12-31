@@ -377,16 +377,19 @@ class PriAmenityTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    homiziText(context, label),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
+                  Flexible(
+                    child: Text(
+                      homiziText(context, label),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 11,
                       height: 1.2,
                       fontWeight: on ? FontWeight.w700 : FontWeight.w600,
-                      color: on ? const Color(0xFFCC3015) : Hz.ink,
+                        color: on ? const Color(0xFFCC3015) : Hz.ink,
+                      ),
                     ),
                   ),
                 ],

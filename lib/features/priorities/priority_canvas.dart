@@ -107,7 +107,16 @@ String tenantRowLine(SearchPriorities p, PriorityCriterion c) {
 /// Short words under a saved disc, e.g. "Under ₹15k".
 String tenantShortLabel(SearchPriorities p, PriorityCriterion c) {
   if (!priorityCriterionAnswered(p, c)) {
-    return 'Add ${criterionTitle(c).toLowerCase()}';
+    return switch (c) {
+      PriorityCriterion.budget => 'Add budget',
+      PriorityCriterion.location => 'Add area',
+      PriorityCriterion.occupancy => 'Add sharing',
+      PriorityCriterion.propertyType => 'Add home type',
+      PriorityCriterion.moveIn => 'Add move-in',
+      PriorityCriterion.gender => 'Add flatmates',
+      PriorityCriterion.lifestyle => 'Add habits',
+      PriorityCriterion.furnishing => 'Add furnishing',
+    };
   }
   return switch (c) {
     PriorityCriterion.budget => 'Under ${shortInr(p.budgetMaxInr)}',
