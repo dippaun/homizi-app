@@ -136,7 +136,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Enter the code'), findsNothing);
+    expect(find.byKey(const Key('otp-change-number')), findsNothing);
     expect(find.textContaining('No code was sent'), findsWidgets);
   });
 }

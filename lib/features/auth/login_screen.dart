@@ -1039,9 +1039,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             key: const Key('contact-field'),
             controller: _contact,
             focusNode: _contactFocus,
-            keyboardType: _emailTab
-                ? TextInputType.emailAddress
-                : TextInputType.phone,
+            keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
             style: const TextStyle(color: HomiziColors.ink),
             decoration: homiziFieldDecoration(
@@ -1366,23 +1364,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: HomiziColors.muted,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        homiziText(
-                          context,
-                          !_resend.canResend
-                              ? 'Resend in ${otpClock(_resend.remaining)}'
-                              : phone &&
-                                    phoneWhatsappOtp &&
-                                    _phoneChannel == PhoneOtpChannel.whatsapp
-                              ? 'Resend on WhatsApp'
-                              : phone
-                              ? 'Resend by SMS'
-                              : 'Resend code',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: HomiziColors.ink,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          homiziText(
+                            context,
+                            !_resend.canResend
+                                ? 'Resend in ${otpClock(_resend.remaining)}'
+                                : phone &&
+                                      phoneWhatsappOtp &&
+                                      _phoneChannel == PhoneOtpChannel.whatsapp
+                                ? 'Resend on WhatsApp'
+                                : phone
+                                ? 'Resend by SMS'
+                                : 'Resend code',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: HomiziColors.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
