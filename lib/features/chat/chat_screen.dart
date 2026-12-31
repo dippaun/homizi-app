@@ -681,7 +681,12 @@ class _VisitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accepted = visit.status == 'accepted' || visit.status == 'completed';
-    Widget small(String key, String label, VoidCallback onTap, {bool hot = false}) {
+    Widget small(
+      String key,
+      String label,
+      VoidCallback onTap, {
+      bool hot = false,
+    }) {
       return TextButton(
         key: Key(key),
         style: TextButton.styleFrom(
@@ -712,7 +717,11 @@ class _VisitCard extends StatelessWidget {
           const Positioned(
             right: -6,
             top: -1,
-            child: SizedBox(width: 76, height: 64, child: HzArt('visit_yes', size: 76)),
+            child: SizedBox(
+              width: 76,
+              height: 64,
+              child: HzArt('visit_yes', size: 76),
+            ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
