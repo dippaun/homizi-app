@@ -110,7 +110,9 @@ class _ProfileInquiriesScreenState
   Widget build(BuildContext context) {
     final graph = ref.watch(socialGraphProvider).asData?.value;
     final live = graph != null && graph.live;
-    final liked = live ? graph.incomingInterests(ref.watch(feedCityProvider)) : null;
+    final liked = live
+        ? graph.incomingInterests(ref.watch(feedCityProvider))
+        : null;
     final activity = _activity;
     final requests = [
       for (final request in activity?.requests ?? const <ActivityRequest>[])
@@ -118,7 +120,10 @@ class _ProfileInquiriesScreenState
     ];
     final tab = liked == null ? 1 : _tab;
     final nothing =
-        !_loading && _error == null && requests.isEmpty && (liked ?? const []).isEmpty;
+        !_loading &&
+        _error == null &&
+        requests.isEmpty &&
+        (liked ?? const []).isEmpty;
     return Scaffold(
       key: const Key('profile-inquiries-screen'),
       backgroundColor: Colors.white,
@@ -433,11 +438,14 @@ class _PersonCard extends StatelessWidget {
                           ? Image.network(
                               photo,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
                             )
                           : photo.startsWith('assets/')
                           ? Image.asset(photo, fit: BoxFit.cover)
-                          : const Center(child: HzArt('role_flatmate', size: 120)),
+                          : const Center(
+                              child: HzArt('role_flatmate', size: 120),
+                            ),
                     ),
                   ),
                   Positioned(
@@ -452,7 +460,10 @@ class _PersonCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
-                        homiziText(context, 'Liked you ${_ago(row.like.createdAt)}'),
+                        homiziText(
+                          context,
+                          'Liked you ${_ago(row.like.createdAt)}',
+                        ),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
