@@ -10,11 +10,13 @@ import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/fit/why_this_match_sheet.dart';
+import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/roommates/domain/roommate_seeker.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_tenant.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 
@@ -221,7 +223,11 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
             ),
           ),
         ),
-        _SplitRentPrompt(
+        _PromptCard(
+          cardKey: const Key('mutual-split-rent'),
+          art: 'fee_fixed',
+          title: 'Split the rent',
+          line: 'Fairly by room and bathroom',
           onTap: () => context.push(
             Uri(
               path: RoutePaths.rentSplit,
@@ -233,6 +239,14 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
               },
             ).toString(),
           ),
+        ),
+        const SizedBox(height: 12),
+        _PromptCard(
+          cardKey: const Key('mutual-homi-house'),
+          art: 'glass_flatmates',
+          title: 'Start a HOMI house',
+          line: 'Pick who sleeps where and share one code',
+          onTap: () => context.push(HomiHouseRoutes.create),
         ),
       ],
     );
@@ -254,7 +268,9 @@ class _MutualRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final city = seeker.traits.city.trim();
+    // Canvas: "94% HOMIZI Fit · Wadgaon Sheri", the area, else the city.
+    final locality = seeker.localityLabel.trim();
+    final city = locality.isNotEmpty ? locality : seeker.traits.city.trim();
     // flatmate_fit, the one score per pair shown everywhere.
     final fit = watchFlatmateFit(ref, seeker.id);
     final score = fit != null && fit.hasScore ? fit.score : null;
@@ -303,10 +319,9 @@ class _MutualRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            HzChip(
+            HzPeachPill(
               label: 'Say hi',
-              selected: true,
-              chipKey: Key('mutual-say-hi-${seeker.id}'),
+              pillKey: Key('mutual-say-hi-${seeker.id}'),
               onTap: onSayHi,
             ),
           ],
@@ -316,37 +331,47 @@ class _MutualRow extends ConsumerWidget {
   }
 }
 
-/// Moving in with a mutual match? Open the rent split with their names.
-class _SplitRentPrompt extends StatelessWidget {
-  const _SplitRentPrompt({required this.onTap});
+/// A canvas prompt card: art, a bold line, a muted line and a chevron.
+class _PromptCard extends StatelessWidget {
+  const _PromptCard({
+    required this.cardKey,
+    required this.art,
+    required this.title,
+    required this.line,
+    required this.onTap,
+  });
 
+  final Key cardKey;
+  final String art;
+  final String title;
+  final String line;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      key: const Key('mutual-split-rent'),
+      key: cardKey,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: Hz.card(),
         child: Row(
           children: [
-            const HzArt('fee_fixed', size: 50),
+            HzArt(art, size: 50),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    homiziText(context, 'Split the rent'),
+                    homiziText(context, title),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       color: Hz.ink,
                     ),
                   ),
                   Text(
-                    homiziText(context, 'Fairly by room and bathroom'),
+                    homiziText(context, line),
                     style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                   ),
                 ],

@@ -127,10 +127,10 @@ class MatchesScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
                   child: Row(
                     children: [
-                      if (canPop) ...[
+                      if (canPop || !flatmate) ...[
                         HzBackButton(onPressed: () => handoffLeave(context)),
                         const SizedBox(width: 12),
                       ],
@@ -143,7 +143,12 @@ class MatchesScreen extends ConsumerWidget {
                                 context,
                                 flatmate ? 'Chats' : 'Your matches',
                               ),
-                              style: Hz.display.copyWith(fontSize: 22),
+                              style: status == ViewStatus.ready
+                                  ? Hz.serifName.copyWith(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w600,
+                                    )
+                                  : Hz.display.copyWith(fontSize: 21),
                             ),
                             if (status == ViewStatus.ready)
                               Text(
@@ -157,15 +162,6 @@ class MatchesScreen extends ConsumerWidget {
                                 ),
                               ),
                           ],
-                        ),
-                      ),
-                      IconButton(
-                        key: const Key('open-chat-inbox'),
-                        tooltip: homiziText(context, 'Conversations'),
-                        onPressed: () => context.push(RoutePaths.chats),
-                        icon: const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          color: Hz.ink,
                         ),
                       ),
                     ],
@@ -187,7 +183,7 @@ class MatchesScreen extends ConsumerWidget {
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
                           children: [
                             HzEmptyPage(
-                              art: 'home_flat',
+                              art: 'glass_3bhk',
                               badge: 'Matches update daily',
                               title: 'No matches',
                               italic: 'yet',

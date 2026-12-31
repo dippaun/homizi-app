@@ -13,6 +13,7 @@ import 'package:homizi/features/discovery/results_list_card.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
 import 'package:homizi/features/explore/saved_search.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_tenant.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
@@ -49,9 +50,8 @@ class _SavedSearchesScreenState extends ConsumerState<SavedSearchesScreen> {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 110),
                 children: [
-                  HzTitleBar(
-                    plain: 'Saved',
-                    italic: 'searches',
+                  HzPlainTitleBar(
+                    title: 'Saved searches',
                     onBack: () => HomiziBackButton.leave(context),
                   ),
                   Padding(
@@ -91,6 +91,9 @@ class _SavedSearchesScreenState extends ConsumerState<SavedSearchesScreen> {
                 HzTitleBar(
                   plain: 'Saved',
                   italic: 'searches',
+                  subtitle: items.length == 1
+                      ? '1 search'
+                      : '${items.length} searches',
                   onBack: () => HomiziBackButton.leave(context),
                 ),
                 Padding(
