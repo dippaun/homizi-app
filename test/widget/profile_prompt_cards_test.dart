@@ -63,6 +63,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The answers live on the Edit profile page, opened from "finish".
+    await tester.tap(find.byKey(const Key('profile-me-percent')));
+    await tester.pumpAndSettle();
     final card = find.byKey(const Key('profile-prompt-card-sunday_at_home'));
     expect(card, findsOneWidget);
     await tester.ensureVisible(card);
