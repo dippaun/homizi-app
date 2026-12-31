@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/broker/broker_providers.dart';
 import 'package:homizi/features/broker/broker_registration_screen.dart';
 import 'package:homizi/ui/design/hz_final_broker.dart';
@@ -74,18 +73,12 @@ void main() {
         reason: key,
       );
     }
-    // The canvas experience chips, none chosen for a new broker.
-    final years = tester.widget<HzBrokerYears>(
-      find.byKey(const Key('broker-years')),
-    );
-    expect(years.selected, isNull);
-    for (final label in hzBrokerYearChips) {
-      expect(find.text(label), findsOneWidget);
-    }
+    // The canvas broker profile has no experience chips.
+    expect(find.byKey(const Key('broker-years')), findsNothing);
     expect(find.byKey(const Key('broker-avatar')), findsOneWidget);
     expect(find.textContaining('9876543210'), findsNothing);
     expect(find.textContaining('PRM/KA'), findsNothing);
-    expect(find.byType(HomiziBackButton), findsOneWidget);
+    expect(find.byKey(const Key('broker-profile-back')), findsOneWidget);
     expect(find.byKey(const Key('broker-open-home')), findsNothing);
     expect(find.byKey(const Key('broker-open-leads')), findsNothing);
   });
@@ -112,15 +105,6 @@ void main() {
       'Satellite',
     );
     await tester.enterText(find.byKey(const Key('broker-phone')), '9123456780');
-    await tester.ensureVisible(find.byKey(const Key('broker-years-2')));
-    await tester.tap(find.byKey(const Key('broker-years-2')));
-    await tester.pump();
-    expect(
-      tester
-          .widget<HzBrokerYears>(find.byKey(const Key('broker-years')))
-          .selected,
-      2,
-    );
     await tester.ensureVisible(find.byKey(const Key('broker-save')));
     await tester.tap(find.byKey(const Key('broker-save')));
     await tester.pump();
@@ -129,14 +113,14 @@ void main() {
     expect(find.byKey(const Key('broker-registration-done')), findsOneWidget);
     expect(find.text('Your broker profile is saved.'), findsOneWidget);
     expect(find.byKey(const Key('broker-save')), findsNothing);
-    expect(find.byType(HomiziBackButton), findsOneWidget);
+    expect(find.byKey(const Key('broker-profile-back')), findsOneWidget);
     expect(find.byKey(const Key('broker-post-listing')), findsOneWidget);
     expect(find.byKey(const Key('broker-see-seekers')), findsOneWidget);
     final saved = await container.read(brokerGatewayProvider).load();
     expect(saved?.fullName, 'Test Broker');
     expect(saved?.cities, contains('Ahmedabad'));
-    // The 6–10 chip saves a representative 8 years.
-    expect(saved?.yearsExperience, 8);
+    // Years are not asked on the canvas profile; a new broker keeps 0.
+    expect(saved?.yearsExperience, 0);
 
     await tester.ensureVisible(find.byKey(const Key('broker-see-seekers')));
     await tester.tap(find.byKey(const Key('broker-see-seekers')));

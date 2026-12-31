@@ -15,6 +15,7 @@ import 'package:homizi/features/auth/otp/indian_phone.dart';
 import 'package:homizi/features/auth/otp/indian_phone_field.dart';
 import 'package:homizi/features/auth/otp/otp_messages.dart';
 import 'package:homizi/features/listings/photo_file_picker.dart';
+import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/post_property/owner_extras.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
@@ -23,6 +24,7 @@ import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_broker.dart';
 import 'package:homizi/ui/design/hz_batch2.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -568,6 +570,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
   }
 
   Widget _typePage(String selected) {
+    final city = ref.watch(personalizationProvider).city.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -582,15 +585,15 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
           const SizedBox(height: 12),
         ],
         const HzSectionHead('Your partner desk', note: 'Included'),
-        const Row(
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _DeskItem(
+            const _DeskItem(
               art: 'who_friends',
               title: 'Seeker demand',
               line: 'Briefs near you',
             ),
-            _DeskItem(
+            const _DeskItem(
               art: 'scene_chat',
               title: 'Direct chats',
               line: 'No middle step',
@@ -598,15 +601,14 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
             _DeskItem(
               art: 'step_areas',
               title: 'Your areas',
-              line: 'Where you work',
+              line: city.isEmpty ? 'Where you work' : '$city to start',
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        const HzNote(
+        const HzBkNote(
           'We check documents within a day. You can prepare listings '
           'meanwhile.',
-          art: 'step_rules',
+          margin: EdgeInsets.only(top: 18),
         ),
       ],
     );
@@ -881,14 +883,6 @@ const _partnerTypes = [
     art: 'glass_2bhk',
     tags: ['Projects', 'New flats'],
   ),
-  _PartnerType(
-    value: 'pg',
-    title: 'PG owner',
-    short: 'PG owner',
-    detail: 'Run a paying-guest or hostel building',
-    art: 'role_pg',
-    tags: [],
-  ),
 ];
 
 _PartnerType _typeFor(String value) {
@@ -1052,7 +1046,7 @@ class _DeskItem extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          HzArt(art, size: 56),
+          HzArt(art, size: 64),
           const SizedBox(height: 6),
           Text(
             homiziText(context, title),
@@ -1108,15 +1102,15 @@ class _TypeTile extends StatelessWidget {
                     colors: [Color(0xFFFFFAF7), Color(0xFFFFF0E7)],
                   )
                 : null,
-            boxShadow: [
-              BoxShadow(
-                color: selected
-                    ? const Color(0x24D63E12)
-                    : const Color(0x0F172033),
-                blurRadius: selected ? 28 : 16,
-                offset: Offset(0, selected ? 14 : 6),
-              ),
-            ],
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x24D63E12),
+                      blurRadius: 28,
+                      offset: Offset(0, 14),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             children: [
@@ -1124,7 +1118,7 @@ class _TypeTile extends StatelessWidget {
                 duration: const Duration(milliseconds: 400),
                 curve: Curves.easeOutBack,
                 scale: selected ? 1.08 : 1,
-                child: HzArt(type.art, size: 74),
+                child: HzArt(type.art, size: 88),
               ),
               const SizedBox(width: 14),
               Expanded(

@@ -10,6 +10,7 @@ import 'package:homizi/core/widgets/homizi_error_boundary.dart';
 import 'package:homizi/core/widgets/homizi_home_bar.dart';
 import 'package:homizi/features/admin/admin_preview.dart';
 import 'package:homizi/features/admin/official_posts.dart';
+import 'package:homizi/features/broker/broker_home_screen.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/home/home_role_section.dart';
@@ -18,7 +19,6 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
-import 'package:homizi/features/roles/partner_dashboard_screen.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/roommates/roommate_home.dart';
@@ -498,7 +498,7 @@ Widget hostCanvasHome(HomiziRole? role, {required bool pgOwner}) {
     return const PgOwnerHome();
   }
   if (role == HomiziRole.broker) {
-    return const PartnerDashboardScreen();
+    return const BrokerHomeScreen();
   }
   return const OwnerDashboardScreen();
 }

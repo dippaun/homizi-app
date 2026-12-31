@@ -812,7 +812,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
             if (facts.moveIn.isNotEmpty) facts.moveIn,
           ].join(' · '),
           Icons.home_outlined,
-          RoutePaths.priorities,
+          '${RoutePaths.requirement}?kind=tenant',
         ),
       (
         'Payments',

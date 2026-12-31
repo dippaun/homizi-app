@@ -107,7 +107,7 @@ void main() {
         'Chats',
         'Profile',
       ]);
-      expect(pgOwnerDestinations[1].path, '/post-property/pg');
+      expect(pgOwnerDestinations[1].path, '/post-property/pg/seekers');
       expect(pgOwnerDestinations[2].path, '/post-property/pg/enquiries');
     });
 
