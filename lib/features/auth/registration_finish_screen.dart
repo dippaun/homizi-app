@@ -612,43 +612,43 @@ class _RegistrationFinishScreenState
           _TenantMatchCards(homes: homes)
         else
           _DoneCard(
-          art: switch (kind) {
-            _DoneKind.broker => 'role_broker',
-            _DoneKind.flatmate => 'glass_flatmates',
-            _DoneKind.pg => 'glass_pg',
-            _DoneKind.owner => 'role_owner',
-            _DoneKind.tenant => 'role_home',
-          },
-          badge: switch (kind) {
-            _DoneKind.broker => 'Broker desk',
-            _DoneKind.flatmate => 'Flatmates',
-            _DoneKind.pg => 'Your PG',
-            _DoneKind.owner => 'Your home',
-            _DoneKind.tenant => 'Your feed',
-          },
-          title: switch (kind) {
-            _DoneKind.broker => 'Finding deals in your areas',
-            _DoneKind.flatmate => 'Matching you with flatmates',
-            _DoneKind.pg => 'Finding people for your beds',
-            _DoneKind.owner => 'Meet verified tenants',
-            _DoneKind.tenant => 'Homes that fit you',
-          },
-          lines: [
-            if (kind == _DoneKind.flatmate && budget != null)
-              'Your share · $budget a month',
-            if (kind == _DoneKind.tenant && budget != null)
-              'Budget · $budget a month',
-            if (areas.isNotEmpty)
-              areas.length > 2
-                  ? '${areas.take(2).join(', ')} and ${areas.length - 2} more'
-                  : areas.join(' and ')
-            else if (_place.isNotEmpty)
-              _place,
-            if (kind == _DoneKind.broker) 'Your fee shown upfront',
-            if (kind == _DoneKind.pg) 'Seekers who fit your rules',
-            if (kind == _DoneKind.owner) 'Free to list, no brokerage',
-          ],
-        ),
+            art: switch (kind) {
+              _DoneKind.broker => 'role_broker',
+              _DoneKind.flatmate => 'glass_flatmates',
+              _DoneKind.pg => 'glass_pg',
+              _DoneKind.owner => 'role_owner',
+              _DoneKind.tenant => 'role_home',
+            },
+            badge: switch (kind) {
+              _DoneKind.broker => 'Broker desk',
+              _DoneKind.flatmate => 'Flatmates',
+              _DoneKind.pg => 'Your PG',
+              _DoneKind.owner => 'Your home',
+              _DoneKind.tenant => 'Your feed',
+            },
+            title: switch (kind) {
+              _DoneKind.broker => 'Finding deals in your areas',
+              _DoneKind.flatmate => 'Matching you with flatmates',
+              _DoneKind.pg => 'Finding people for your beds',
+              _DoneKind.owner => 'Meet verified tenants',
+              _DoneKind.tenant => 'Homes that fit you',
+            },
+            lines: [
+              if (kind == _DoneKind.flatmate && budget != null)
+                'Your share · $budget a month',
+              if (kind == _DoneKind.tenant && budget != null)
+                'Budget · $budget a month',
+              if (areas.isNotEmpty)
+                areas.length > 2
+                    ? '${areas.take(2).join(', ')} and ${areas.length - 2} more'
+                    : areas.join(' and ')
+              else if (_place.isNotEmpty)
+                _place,
+              if (kind == _DoneKind.broker) 'Your fee shown upfront',
+              if (kind == _DoneKind.pg) 'Seekers who fit your rules',
+              if (kind == _DoneKind.owner) 'Free to list, no brokerage',
+            ],
+          ),
         const SizedBox(height: 24),
         if (kind == _DoneKind.tenant)
           _matchQuestion()
