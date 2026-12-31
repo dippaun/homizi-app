@@ -10,8 +10,9 @@ import 'package:homizi/features/services/service_lead_gateway.dart';
 import 'package:homizi/features/services/service_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch4.dart';
+import 'package:homizi/ui/design/hz_batch8.dart';
+import 'package:homizi/ui/design/hz_everyone2.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
-import 'package:homizi/ui/design/hz_social.dart';
 
 class ServiceRequestScreen extends ConsumerStatefulWidget {
   const ServiceRequestScreen({required this.kind, super.key});
@@ -28,18 +29,11 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
   final _to = TextEditingController();
   final _notes = TextEditingController();
   String _city = serviceCities.first;
-  String _size = homeSizes[2];
+  String _size = _sizes[2];
   DateTime _date = DateTime.now().add(const Duration(days: 7));
   var _consent = false;
   var _busy = false;
   String? _note;
-  List<ServiceLead> _rows = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
 
   @override
   void dispose() {
@@ -47,13 +41,6 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
     _to.dispose();
     _notes.dispose();
     super.dispose();
-  }
-
-  Future<void> _load() async {
-    final rows = await ref.read(serviceLeadGatewayProvider).listMine();
-    if (mounted) {
-      setState(() => _rows = rows);
-    }
   }
 
   Future<void> _pickDate() async {
@@ -111,7 +98,6 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
         () => _note =
             'Request sent. A HOMIZI partner will contact you. This is not a confirmed booking.',
       );
-      await _load();
     } on ServiceLeadFailure catch (error) {
       if (mounted) {
         setState(() => _note = error.message);
@@ -159,20 +145,6 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const HzFieldLabel('City'),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final city in serviceCities)
-                              HzChip(
-                                label: city,
-                                selected: _city == city,
-                                onTap: () => setState(() => _city = city),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -211,7 +183,7 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
                                 mainAxisExtent: 90,
                               ),
                           children: [
-                            for (final size in homeSizes)
+                            for (final size in _sizes)
                               HzPictureTile(
                                 art: _sizeArt(size),
                                 label: size,
@@ -234,6 +206,24 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
                           maxLines: 3,
                         ),
                         const SizedBox(height: 16),
+                        const E2Note(
+                          text:
+                              'This request is not a confirmed booking. No phone number or email is shared.',
+                          art: 'scene_chat',
+                        ),
+                        // Kept from the old form: a partner needs the city,
+                        // and the person must agree to be called.
+                        const SizedBox(height: 16),
+                        HzDropdown<String>(
+                          fieldKey: const Key('service-city'),
+                          label: 'City',
+                          value: _city,
+                          items: [
+                            for (final city in serviceCities) (city, city),
+                          ],
+                          onChanged: (value) => setState(() => _city = value),
+                        ),
+                        const SizedBox(height: 12),
                         _ConsentRow(
                           value: _consent,
                           onChanged: (value) =>
@@ -251,35 +241,6 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 16),
-                        const HzPeachNote(
-                          'This request is not a confirmed booking. No phone number or email is shared.',
-                        ),
-                        const SizedBox(height: 24),
-                        if (_rows.isNotEmpty) ...[
-                          const HzSectionLabel('Your requests'),
-                          const SizedBox(height: 10),
-                          HzCardList(
-                            children: [
-                              for (final row in _rows)
-                                HzRow(
-                                  title: row.kind.label,
-                                  subtitle: '${row.fromLocality}, ${row.city}',
-                                  trailing: HzStatusPill(
-                                    homiziText(context, row.statusLabel),
-                                    good: row.status != 'requested',
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ] else
-                          Text(
-                            homiziText(context, 'No requests yet.'),
-                            style: const TextStyle(
-                              color: Hz.muted,
-                              fontSize: 13,
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -311,8 +272,7 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
       '1 RK' => 'glass_room',
       '1 BHK' => 'bhk_1',
       '2 BHK' => 'bhk_2',
-      '3 BHK' => 'bhk_3',
-      'Villa' => 'home_villa',
+      '3 BHK+' => 'bhk_3',
       _ => 'home_room',
     };
   }
@@ -334,6 +294,9 @@ class _ServiceRequestScreenState extends ConsumerState<ServiceRequestScreen> {
     ][month - 1];
   }
 }
+
+/// The four home sizes on the canvas.
+const _sizes = <String>['1 RK', '1 BHK', '2 BHK', '3 BHK+'];
 
 /// "Packers & Movers": the kind's name with the joining word in orange
 /// italic, and the partner line under it.

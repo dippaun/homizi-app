@@ -245,7 +245,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(_path(container), RoutePaths.ownerDashboard);
-      expect(find.byKey(const Key('owner-dashboard')), findsOneWidget);
+      expect(find.byKey(const Key('owner-listings-screen')), findsOneWidget);
       expect(find.text('My listings'), findsWidgets);
       expect(container.read(sessionProvider).homiziWire, 'host');
       _expectNoLegacyCopy();

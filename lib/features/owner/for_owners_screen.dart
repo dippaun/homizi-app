@@ -4,9 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/ui/design/hz.dart';
-import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
 
 /// "For owners": the canvas page that explains HOMIZI to an owner.
 class ForOwnersScreen extends ConsumerWidget {
@@ -39,11 +38,6 @@ class ForOwnersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final listings = ref.watch(ownerListingsProvider);
-    final hasDraft = listings.maybeWhen(
-      data: (rows) => rows.any((row) => row.chip == 'draft'),
-      orElse: () => false,
-    );
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
@@ -56,11 +50,9 @@ class ForOwnersScreen extends ConsumerWidget {
             children: [
               _Hero(top: top),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 16,
-                  runSpacing: 8,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     for (final perk in _perks)
                       Row(
@@ -71,7 +63,7 @@ class ForOwnersScreen extends ConsumerWidget {
                           Text(
                             homiziText(context, perk.$2),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFFB3330F),
                             ),
@@ -82,12 +74,12 @@ class ForOwnersScreen extends ConsumerWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Column(
                   children: [
                     for (var i = 0; i < _features.length; i += 2)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 22),
+                        padding: const EdgeInsets.only(bottom: 16),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -102,21 +94,6 @@ class ForOwnersScreen extends ConsumerWidget {
                         ),
                       ),
                   ],
-                ),
-              ),
-              Center(
-                child: TextButton(
-                  key: const Key('for-owners-dashboard'),
-                  onPressed: () => context.push(RoutePaths.ownerDashboard),
-                  child: Text(
-                    homiziText(context, 'My listings'),
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Hz.accent,
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -140,19 +117,11 @@ class ForOwnersScreen extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    HzCta(
+                    HzPlainCta(
                       buttonKey: const Key('for-owners-start'),
                       label: 'List my property',
                       onPressed: () => context.push(RoutePaths.postProperty),
                     ),
-                    if (hasDraft) ...[
-                      const SizedBox(height: 10),
-                      _OutlineButton(
-                        buttonKey: const Key('for-owners-resume'),
-                        label: 'Continue your draft',
-                        onPressed: () => context.push(RoutePaths.listingEditor),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -172,7 +141,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 410 + top * 0.4,
+      height: 430 + top * 0.4,
       child: ClipPath(
         clipper: _WaveClipper(),
         child: Stack(
@@ -238,17 +207,16 @@ class _Hero extends StatelessWidget {
             ),
             Positioned(
               left: 20,
-              right: 20,
-              bottom: 60,
+              bottom: 70,
+              width: 190,
               child: Text(
                 homiziText(
                   context,
                   'Rent to verified tenants, without the spam calls',
                 ),
-                textAlign: TextAlign.center,
                 style: Hz.display.copyWith(
-                  fontSize: 26,
-                  height: 1.15,
+                  fontSize: 27,
+                  height: 1.18,
                   shadows: const [
                     Shadow(color: Color(0xD9FFFFFF), blurRadius: 12),
                   ],
@@ -272,7 +240,7 @@ class _Feature extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
-          height: 76,
+          height: 60,
           child: Stack(
             alignment: Alignment.bottomCenter,
             clipBehavior: Clip.none,
@@ -288,11 +256,11 @@ class _Feature extends StatelessWidget {
                   ),
                 ),
               ),
-              HzArt(row.$1, size: 72),
+              HzArt(row.$1, size: 56),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Text(
           homiziText(context, row.$2),
           textAlign: TextAlign.center,
@@ -319,48 +287,6 @@ class _Feature extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _OutlineButton extends StatelessWidget {
-  const _OutlineButton({
-    required this.buttonKey,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final Key buttonKey;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Hz.line, width: 1.5),
-      ),
-      child: InkWell(
-        key: buttonKey,
-        borderRadius: BorderRadius.circular(16),
-        onTap: onPressed,
-        child: SizedBox(
-          height: 54,
-          child: Center(
-            child: Text(
-              homiziText(context, label),
-              style: const TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Hz.ink,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

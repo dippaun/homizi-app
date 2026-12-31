@@ -2,20 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
-import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/tools/domain/smart_move.dart';
 import 'package:homizi/features/tools/domain/tool_records.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch9.dart';
 import 'package:homizi/ui/design/hz_desk.dart';
 import 'package:homizi/ui/design/hz_social.dart';
-import 'package:homizi/ui/design/hz_wizard.dart';
 
 /// Smart Move: illustrative rent-to-own explainer for growing Indian cities.
 class SmartMoveScreen extends ConsumerStatefulWidget {
@@ -50,6 +46,13 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
   void _calculate() {
     final rent = wholeRupees(_rent.text);
     final years = int.tryParse(_years.text.trim());
+    if (_rent.text.trim().isEmpty || _years.text.trim().isEmpty) {
+      setState(() {
+        _result = null;
+        _calcNote = null;
+      });
+      return;
+    }
     if (rent == null || rent <= 0) {
       setState(() {
         _result = null;
@@ -80,10 +83,56 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
     }
   }
 
-  void _recalculate(String _) {
-    if (_result != null) {
-      _calculate();
-    }
+  void _recalculate(String _) => _calculate();
+
+  StateSetter? _sheetSetter;
+  BuildContext? _sheetContext;
+
+  void _refresh(VoidCallback change) {
+    setState(change);
+    _sheetSetter?.call(() {});
+  }
+
+  Future<void> _openInterest() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheet) {
+          _sheetSetter = setSheet;
+          _sheetContext = sheetContext;
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _interestForm(context),
+                    const SizedBox(height: 16),
+                    HzCta(
+                      buttonKey: const Key('smart-move-send-interest'),
+                      label: _busy ? 'Saving…' : 'Send',
+                      onPressed: () => unawaited(_submitInterest()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    _sheetSetter = null;
+    _sheetContext = null;
   }
 
   Future<void> _submitInterest() async {
@@ -98,11 +147,11 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
       monthlyRentInr: rent,
     );
     if (problem != null) {
-      setState(() => _formNote = problem);
+      _refresh(() => _formNote = problem);
       return;
     }
     final rentInr = rent!;
-    setState(() {
+    _refresh(() {
       _busy = true;
       _formNote = null;
     });
@@ -117,6 +166,10 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
       if (!mounted) {
         return;
       }
+      final sheet = _sheetContext;
+      if (sheet != null && sheet.mounted) {
+        Navigator.of(sheet).pop();
+      }
       openDemoSuccess(
         context,
         title: 'Interest saved',
@@ -126,11 +179,11 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
       );
     } on ArgumentError catch (error) {
       if (mounted) {
-        setState(() => _formNote = error.message?.toString());
+        _refresh(() => _formNote = error.message?.toString());
       }
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        _refresh(() => _busy = false);
       }
     }
   }
@@ -234,59 +287,11 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
                         ),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                    child: result == null
-                        ? HzOutlineButton(
-                            buttonKey: const Key('smart-move-calculate'),
-                            label: 'See rent vs return',
-                            onPressed: _calculate,
-                          )
-                        : _resultCard(context, result),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-                    child: HzWashNote(
-                      'Concept and illustrative numbers only. Not a financial '
-                      'offer, loan, investment product, or guaranteed return. '
-                      'No real payments run through HOMIZI here.',
-                      art: 'paid_tenant',
-                      noteKey: Key('smart-move-disclaimer'),
+                  if (result != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                      child: _resultCard(context, result),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                    child: _interestForm(context),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const HzFormLabel('Book a partner'),
-                        HzCardList(
-                          children: [
-                            for (final kind in const [
-                              ServiceKind.packersMovers,
-                              ServiceKind.cleaning,
-                            ])
-                              HzRow(
-                                title: kind.label,
-                                art: kind == ServiceKind.packersMovers
-                                    ? 'bhk_2'
-                                    : 'am_maid',
-                                subtitle: kind == ServiceKind.packersMovers
-                                    ? 'Quote in 10 minutes'
-                                    : 'Before you move in',
-                                onTap: () => context.push(
-                                  '${RoutePaths.serviceRequest}?kind=${kind.wire}',
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -295,7 +300,7 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
               child: HzCta(
                 buttonKey: const Key('smart-move-interest'),
                 label: 'I am interested',
-                onPressed: () => unawaited(_submitInterest()),
+                onPressed: () => unawaited(_openInterest()),
               ),
             ),
           ],
@@ -320,41 +325,57 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
         children: [
           HzBackButton(onPressed: () => HomiziBackButton.leave(context)),
           const SizedBox(height: 18),
-          Container(
-            height: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF1EB),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              homiziText(context, 'Concept · illustrative'),
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFFB3330F),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text:
-                      '${homiziText(context, 'Live now. Move later. Keep more of your')} ',
-                ),
-                TextSpan(
-                  text: homiziText(context, 'rent.'),
-                  style: Hz.serif.copyWith(fontSize: 27),
-                ),
-              ],
-            ),
-            style: Hz.display.copyWith(fontSize: 27, height: 1.15),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _heroText(context)),
+              const SizedBox(width: 8),
+              const HzArt('hero_glass_city', size: 120),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _heroText(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF1EB),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            homiziText(context, 'Concept · illustrative'),
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFB3330F),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text:
+                    '${homiziText(context, 'Live now. Move later. Keep more of your')} ',
+              ),
+              TextSpan(
+                text: homiziText(context, 'rent.'),
+                style: Hz.serif.copyWith(fontSize: 27, color: Hz.orange),
+              ),
+            ],
+          ),
+          style: Hz.display.copyWith(fontSize: 27, height: 1.15),
+        ),
+      ],
     );
   }
 
@@ -389,32 +410,6 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
               const HzArt('paid_tenant', size: 72),
             ],
           ),
-          const SizedBox(height: 12),
-          _StatRow(
-            label: 'Rent paid over ${result.years} years',
-            value: formatInr(result.totalRentPaidInr),
-            valueKey: 'smart-move-paid',
-          ),
-          const SizedBox(height: 8),
-          _StatRow(
-            label: 'Still depreciated (about 30%)',
-            value: formatInr(result.depreciatedInr),
-            valueKey: 'smart-move-lost',
-          ),
-          const SizedBox(height: 10),
-          Text(
-            homiziText(
-              context,
-              'Ordinary rent is usually 100% lost. This sketch keeps '
-              'about 70% countable if you move within HOMIZI’s concept '
-              'for flats around ₹${smartMoveFlatMinLakh}L–₹${smartMoveFlatMaxLakh}L.',
-            ),
-            style: const TextStyle(
-              fontSize: 12.5,
-              height: 1.45,
-              color: Hz.muted,
-            ),
-          ),
         ],
       ),
     );
@@ -425,6 +420,14 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const HzFormLabel("I'm interested"),
+        const HzWashNote(
+          'Concept and illustrative numbers only. Not a financial '
+          'offer, loan, investment product, or guaranteed return. '
+          'No real payments run through HOMIZI here.',
+          art: 'paid_tenant',
+          noteKey: Key('smart-move-disclaimer'),
+        ),
+        const SizedBox(height: 12),
         Text(
           homiziText(
             context,
@@ -457,7 +460,7 @@ class _SmartMoveScreenState extends ConsumerState<SmartMoveScreen> {
               HzChip(
                 label: city,
                 selected: _city == city,
-                onTap: () => setState(() => _city = city),
+                onTap: () => _refresh(() => _city = city),
               ),
           ],
         ),
@@ -526,43 +529,6 @@ class _Step extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _StatRow extends StatelessWidget {
-  const _StatRow({
-    required this.label,
-    required this.value,
-    required this.valueKey,
-  });
-
-  final String label;
-  final String value;
-  final String valueKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            homiziText(context, label),
-            style: const TextStyle(fontSize: 13, color: Hz.muted),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          value,
-          key: Key(valueKey),
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: Hz.ink,
-          ),
-        ),
-      ],
     );
   }
 }

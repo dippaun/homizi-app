@@ -135,6 +135,7 @@ String moreRequestLabel(String kind) {
   return switch (kind) {
     'appliance' => 'Appliance service',
     'pest' => 'Pest control',
+    'locksmith' => 'Locksmith',
     'residential' => 'Residential plan',
     'commercial' => 'Commercial plan',
     _ => kind,
