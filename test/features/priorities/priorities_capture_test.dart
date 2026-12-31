@@ -80,15 +80,21 @@ void main() {
 
     await open();
     await shoot('01-tenant-priorities');
-    await tester.scrollUntilVisible(find.text('How It Works'), 500);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('priority-amenities')),
+      500,
+    );
     await tester.pump(const Duration(milliseconds: 50));
-    await shoot('02-tenant-how-it-works');
+    await shoot('02-tenant-amenities');
 
     await open(role: HomiziRole.host);
     await shoot('03-host-priorities');
-    await tester.scrollUntilVisible(find.text('How It Works'), 500);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('priority-add-more')),
+      500,
+    );
     await tester.pump(const Duration(milliseconds: 50));
-    await shoot('04-host-how-it-works');
+    await shoot('04-host-add-more');
 
     await open(role: HomiziRole.broker);
     await shoot('05-partner-priorities');

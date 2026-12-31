@@ -5,18 +5,25 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
+import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/format/place_label.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
+import 'package:homizi/core/widgets/water_score.dart';
+import 'package:homizi/features/discovery/discovery_controller.dart';
+import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/fit/fit_result.dart';
 import 'package:homizi/features/priorities/host_priority_providers.dart';
+import 'package:homizi/features/priorities/priority_canvas.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_profile.dart';
 import 'package:homizi/features/priorities/priority_store.dart';
-import 'package:homizi/features/priorities/priority_widgets.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -26,8 +33,8 @@ import 'package:homizi/features/search_properties/search_store.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/seeker_board.dart';
 import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_final_priorities.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
@@ -36,9 +43,13 @@ bool prioritiesAreHost(HomiziRole? role) {
   return role == HomiziRole.host || role == HomiziRole.broker;
 }
 
-/// Set Your Priorities. Tenants and flatmates rank what they need in a
-/// home; hosts rank their preferred tenant profile. Saved priorities feed
-/// the shared scorers, so every card and the screen it opens agree.
+/// Space the fixed back button takes above the page content.
+const _backSpace = 62.0;
+
+/// Set Your Priorities (canvas Priorities.dc.html). Tenants and flatmates
+/// rank what they need in a home; hosts rank their preferred tenant
+/// profile. Saved priorities feed flat_fit / deck_rank, so every card and
+/// the screen it opens agree.
 class PrioritiesScreen extends ConsumerWidget {
   const PrioritiesScreen({
     this.side,
@@ -53,7 +64,8 @@ class PrioritiesScreen extends ConsumerWidget {
   /// Priority field to open, such as `location` or `budget`.
   final String? focus;
 
-  /// True when the person tapped Edit. A saved list stays a summary.
+  /// True when the person tapped Edit. The canvas page always opens the
+  /// ranking itself, saved or not, so this only opens [focus].
   final bool editing;
 
   @override
@@ -70,35 +82,16 @@ class PrioritiesScreen extends ConsumerWidget {
         backgroundColor: Colors.white,
         body: SafeArea(
           bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Tooltip(
-                    message: homiziText(context, 'Back'),
-                    child: HzBackButton(
-                      onPressed: () {
-                        final router = GoRouter.of(context);
-                        if (router.canPop()) {
-                          router.pop();
-                        } else {
-                          router.go(RoutePaths.home);
-                        }
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
+              Positioned.fill(
                 child: switch (state.phase) {
-                  PriorityPhase.loading => const LoadingState(
-                    message: 'Loading your priorities',
+                  PriorityPhase.loading => const Padding(
+                    padding: EdgeInsets.only(top: _backSpace),
+                    child: LoadingState(message: 'Loading your priorities'),
                   ),
                   PriorityPhase.empty => SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                    padding: const EdgeInsets.fromLTRB(20, _backSpace, 20, 110),
                     child: HzEmptyPage(
                       key: const Key('empty-state'),
                       art: 'step_rules',
@@ -117,11 +110,14 @@ class PrioritiesScreen extends ConsumerWidget {
                           .useStartingOrder(host: host),
                     ),
                   ),
-                  PriorityPhase.error => _PriorityError(
-                    message: state.message,
-                    onRetry: () => ref
-                        .read(priorityStateProvider.notifier)
-                        .save(host: host),
+                  PriorityPhase.error => Padding(
+                    padding: const EdgeInsets.only(top: _backSpace),
+                    child: _PriorityError(
+                      message: state.message,
+                      onRetry: () => ref
+                          .read(priorityStateProvider.notifier)
+                          .save(host: host),
+                    ),
                   ),
                   PriorityPhase.ready => _PriorityGate(
                     host: host,
@@ -129,6 +125,23 @@ class PrioritiesScreen extends ConsumerWidget {
                     editing: editing,
                   ),
                 },
+              ),
+              Positioned(
+                left: 20,
+                top: 18,
+                child: Tooltip(
+                  message: homiziText(context, 'Back'),
+                  child: HzBackButton(
+                    onPressed: () {
+                      final router = GoRouter.of(context);
+                      if (router.canPop()) {
+                        router.pop();
+                      } else {
+                        router.go(RoutePaths.home);
+                      }
+                    },
+                  ),
+                ),
               ),
             ],
           ),
@@ -138,96 +151,112 @@ class PrioritiesScreen extends ConsumerWidget {
   }
 }
 
-class _SavedChangePrompt extends StatelessWidget {
-  const _SavedChangePrompt();
+/// `.ph`: glow, clipboard picture, floating tags, "YOUR MATCH RULES",
+/// "What matters most to *you*?" and the line under it.
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.lead,
+    required this.word,
+    required this.body,
+    this.tail = '?',
+    this.tags = const [],
+    this.roleLine,
+  });
+
+  final String lead;
+  final String word;
+  final String tail;
+  final String body;
+  final List<String> tags;
+  final String? roleLine;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        homiziText(context, 'Priorities saved. Want to change them?'),
-        key: const Key('priority-saved-prompt'),
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.title, required this.roleLine});
-
-  final String title;
-  final String roleLine;
-
-  @override
-  Widget build(BuildContext context) {
-    // "What matters most to *you*?": the last word in orange italic serif.
-    final text = homiziText(context, title);
-    final match = RegExp(r'^(.*\s)(\S+?)(\??)$').firstMatch(text);
-    final lead = match?.group(1) ?? '';
-    final word = match?.group(2) ?? text;
-    final tail = match?.group(3) ?? '';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+    // Tag spots from the canvas, measured from the page's right edge.
+    const spots = [(150.0, 52.0), (8.0, 150.0), (118.0, 146.0)];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 212),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           const Positioned(
-            right: -24,
-            top: -58,
-            child: IgnorePointer(child: HzArt('step_rules', size: 150)),
+            right: -80,
+            top: -40,
+            child: PriGlow(width: 260, height: 220),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 110),
+          const Positioned(
+            right: -6,
+            top: 34,
+            child: IgnorePointer(
+              child: PriArt('step_rules', width: 150, height: 110, zoom: 1.3),
+            ),
+          ),
+          for (var i = 0; i < tags.length && i < spots.length; i++)
+            Positioned(
+              right: spots[i].$1 - 20,
+              top: spots[i].$2,
+              child: _Tag(tags[i]),
+            ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.only(top: _backSpace + 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 14),
                 Text(
                   homiziText(context, 'Your match rules').toUpperCase(),
-                  style: Hz.label.copyWith(color: Hz.accent),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.47,
+                    color: Hz.accent,
+                  ),
                 ),
                 const SizedBox(height: 6),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: lead),
-                      TextSpan(
-                        text: word,
-                        style: Hz.serif.copyWith(fontSize: 30),
-                      ),
-                      TextSpan(text: tail),
-                    ],
+                SizedBox(
+                  width: 200,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: homiziText(context, lead)),
+                        TextSpan(
+                          text: homiziText(context, word),
+                          style: Hz.serif.copyWith(fontSize: 30),
+                        ),
+                        TextSpan(text: tail),
+                      ],
+                    ),
+                    key: const Key('priority-title'),
+                    style: Hz.display.copyWith(fontSize: 27, height: 1.15),
                   ),
-                  key: const Key('priority-title'),
-                  style: Hz.display.copyWith(fontSize: 27, height: 1.15),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  homiziText(
-                    context,
-                    'Rank them. Every home and flatmate gets a match score from this.',
-                  ),
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    height: 1.45,
-                    color: Hz.muted,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  homiziText(context, roleLine),
-                  key: const Key('priority-role'),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Hz.muted,
+                SizedBox(
+                  width: 205,
+                  child: Text(
+                    homiziText(context, body),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Hz.muted,
+                    ),
                   ),
                 ),
+                if (roleLine != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    homiziText(context, roleLine!),
+                    key: const Key('priority-role'),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Hz.muted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -237,6 +266,43 @@ class _Header extends StatelessWidget {
   }
 }
 
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: const Color(0xFFFBD3C3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1FD63E12),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Text(
+        homiziText(context, text),
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFCC3015),
+        ),
+      ),
+    );
+  }
+}
+
+/// `.rule` and the "Your ranking" heading.
 class _DragHint extends StatelessWidget {
   const _DragHint();
 
@@ -246,10 +312,11 @@ class _DragHint extends StatelessWidget {
       key: const Key('priority-drag-hint'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           decoration: BoxDecoration(
-            color: Hz.wash,
+            color: const Color(0xFFFFF5F0),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
@@ -283,16 +350,14 @@ class _DragHint extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       TextSpan(
-                        text: homiziText(
-                          context,
-                          ' only nudges the score. Tap a row to change it.',
-                        ),
+                        text: homiziText(context, ' only nudges the score.'),
                       ),
                     ],
                   ),
                   style: const TextStyle(
-                    fontSize: 13.5,
-                    height: 1.45,
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    height: 1.5,
                     color: Hz.ink,
                   ),
                 ),
@@ -304,15 +369,21 @@ class _DragHint extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            Text(
+              homiziText(context, 'Your ranking'),
+              style: Hz.display.copyWith(fontSize: 18),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                homiziText(context, 'Your ranking'),
-                style: Hz.display.copyWith(fontSize: 18),
+                homiziText(context, 'Drag to reorder · 1 is highest'),
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: Hz.muted,
+                ),
               ),
-            ),
-            Text(
-              homiziText(context, 'Drag to reorder · 1 is highest'),
-              style: const TextStyle(fontSize: 12, color: Hz.muted),
             ),
           ],
         ),
@@ -322,20 +393,34 @@ class _DragHint extends StatelessWidget {
   }
 }
 
-const _tenantSteps = <(IconData, String)>[
-  (Icons.assignment_outlined, 'Create Your Profile'),
-  (Icons.swap_vert, 'Set & rank your priorities (must have & flexible)'),
-  (Icons.groups_outlined, 'Get personalised matches'),
-  (Icons.home_outlined, 'Explore properties or roomies'),
-  (Icons.event_available_outlined, 'Shortlist, connect & move in'),
-];
+/// `.tally`: "2 must-haves · 4 flexible".
+class _Tally extends StatelessWidget {
+  const _Tally({required this.must, required this.flexible});
 
-const _hostSteps = <(IconData, String)>[
-  (Icons.home_outlined, 'Post your property'),
-  (Icons.low_priority, 'Set your priorities'),
-  (Icons.groups_outlined, 'Get top match profiles'),
-  (Icons.event_available_outlined, 'Shortlist, connect & rent'),
-];
+  final int must;
+  final int flexible;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        homiziText(
+          context,
+          '$must ${must == 1 ? 'must-have' : 'must-haves'} · $flexible flexible',
+        ),
+        key: const Key('priority-tally'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: Hz.muted,
+        ),
+      ),
+    );
+  }
+}
 
 /// Loads the device copy, then Supabase, before any priority form is built.
 /// How long the priorities page waits for a saved row before it shows the
@@ -357,17 +442,11 @@ class _PriorityGate extends ConsumerStatefulWidget {
 class _PriorityGateState extends ConsumerState<_PriorityGate> {
   var _ready = false;
   var _failed = false;
-  var _editing = false;
-  SearchPriorities? _tenant;
-  HostTenantPriorities? _hostSaved;
-  Map<String, dynamic>? _roleTenant;
-  Map<String, dynamic>? _lifestyle;
+  List<String> _amenities = const [];
 
   @override
   void initState() {
     super.initState();
-    final focus = widget.focus;
-    _editing = widget.editing || (focus != null && focus.isNotEmpty);
     unawaited(_load());
   }
 
@@ -377,22 +456,19 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
     }
     final repo = ref.read(priorityRepositoryProvider);
     SearchPriorities? tenant;
-    HostTenantPriorities? host;
     Map<String, dynamic>? role;
-    Map<String, dynamic>? life;
     try {
       // Any failure or a read that never answers ends in the error state
       // with Retry. The skeleton must never spin forever.
       Future<T> capped<T>(Future<T> future) =>
           future.timeout(prioritiesLoadTimeout);
       tenant = widget.host ? null : await capped(repo.readTenant());
-      host = widget.host ? await capped(repo.readHost()) : null;
+      if (widget.host) {
+        await capped(repo.readHost());
+      }
       role = widget.host
           ? null
           : await capped(RegistrationRepository.ownTenant());
-      life = widget.host
-          ? null
-          : await capped(RegistrationRepository.ownLifestyle());
     } on Object catch (error) {
       debugPrint('priorities load: $error');
       if (mounted) {
@@ -413,79 +489,14 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
             answers: ref.read(priorityProfileProvider).asData?.value,
           );
     }
+    final amenities = mustAmenitiesFrom(role?['wanted_amenities']);
+    if (role != null) {
+      ref.read(mustAmenitiesProvider.notifier).set(amenities);
+    }
     setState(() {
-      _tenant = tenant;
-      _hostSaved = host;
-      _roleTenant = role;
-      _lifestyle = life;
+      _amenities = amenities;
       _ready = true;
     });
-  }
-
-  List<SavedField> _fields() {
-    final tenant = _tenant;
-    if (!widget.host && tenant != null) {
-      void openTenant() => context.push(RoutePaths.tenantProfile);
-      String text(Object? value) => value == null ? '' : '$value'.trim();
-      final areas = _roleTenant?['preferred_localities'];
-      return [
-        if (text(_roleTenant?['budget_min_inr']).isNotEmpty ||
-            text(_roleTenant?['budget_max_inr']).isNotEmpty)
-          SavedField(
-            label: 'Budget',
-            icon: Icons.payments_outlined,
-            value:
-                '${text(_roleTenant?['budget_min_inr'])}–${text(_roleTenant?['budget_max_inr'])}',
-            onAdd: openTenant,
-          ),
-        if (areas is List && areas.isNotEmpty)
-          SavedField(
-            label: 'Areas',
-            icon: Icons.place_outlined,
-            value: areas.join(', '),
-            onAdd: openTenant,
-          ),
-        if (text(_roleTenant?['move_in_date']).isNotEmpty)
-          SavedField(
-            label: 'Move-in',
-            icon: Icons.event_outlined,
-            value: text(_roleTenant?['move_in_date']),
-            onAdd: openTenant,
-          ),
-        if (text(_lifestyle?['food']).isNotEmpty)
-          SavedField(
-            label: 'Food',
-            icon: Icons.restaurant_outlined,
-            value: text(_lifestyle?['food']),
-            onAdd: openTenant,
-          ),
-        for (final criterion in tenant.activeOrdered)
-          SavedField(
-            label: criterionTitle(criterion),
-            icon: savedFieldIcon(criterionTitle(criterion)),
-            value: criterionValue(tenant, criterion),
-            onAdd: () => setState(() => _editing = true),
-          ),
-      ];
-    }
-    final host = _hostSaved;
-    if (host == null) {
-      return const [];
-    }
-    return [
-      if (host.propertyLabel.trim().isNotEmpty)
-        SavedField(
-          label: 'Property',
-          icon: Icons.home_outlined,
-          value: host.propertyLabel,
-        ),
-      SavedField(
-        label: 'Preferred gender',
-        icon: Icons.wc_outlined,
-        value: host.gender,
-        onAdd: () => setState(() => _editing = true),
-      ),
-    ];
   }
 
   @override
@@ -495,32 +506,25 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
       unawaited(_load());
     });
     if (_failed) {
-      return _PriorityError(
-        message:
-            'Your saved priorities could not load. Check your '
-            'connection and try again.',
-        onRetry: () => unawaited(_load()),
+      return Padding(
+        padding: const EdgeInsets.only(top: _backSpace),
+        child: _PriorityError(
+          message:
+              'Your saved priorities could not load. Check your '
+              'connection and try again.',
+          onRetry: () => unawaited(_load()),
+        ),
       );
     }
     if (!_ready) {
-      return const PrefsSkeleton();
-    }
-    final saved = widget.host
-        ? (_hostSaved?.saved ?? false)
-        : (_tenant?.saved ?? false);
-    if (saved && !_editing) {
-      return SavedSummaryCard(
-        title: 'Preferences saved',
-        fill: true,
-        fields: _fields(),
-        onEdit: widget.host
-            ? () => setState(() => _editing = true)
-            : () => context.push(RoutePaths.tenantProfile),
+      return const Padding(
+        padding: EdgeInsets.only(top: _backSpace),
+        child: PrefsSkeleton(),
       );
     }
     return widget.host
         ? const _HostPriorities()
-        : _TenantPriorities(focus: widget.focus);
+        : _TenantPriorities(focus: widget.focus, amenities: _amenities);
   }
 }
 
@@ -529,9 +533,12 @@ class _PriorityGateState extends ConsumerState<_PriorityGate> {
 // ---------------------------------------------------------------------------
 
 class _TenantPriorities extends ConsumerStatefulWidget {
-  const _TenantPriorities({this.focus});
+  const _TenantPriorities({required this.amenities, this.focus});
 
   final String? focus;
+
+  /// Saved must-have amenities (role_tenant.wanted_amenities).
+  final List<String> amenities;
 
   @override
   ConsumerState<_TenantPriorities> createState() => _TenantPrioritiesState();
@@ -540,10 +547,9 @@ class _TenantPriorities extends ConsumerStatefulWidget {
 class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
   SearchPriorities? _draft;
   var _edited = false;
-  var _tab = 0;
   var _busy = false;
   var _openedFocus = false;
-  String? _lifeFocus;
+  late List<String> _amenities = [...widget.amenities];
 
   void _openFocus(SearchPriorities draft) {
     final raw = widget.focus;
@@ -570,10 +576,9 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         return;
       }
       if (habits.contains(raw) || criterion == PriorityCriterion.lifestyle) {
-        setState(() {
-          _tab = 1;
-          _lifeFocus = raw == 'lifestyle' ? 'smoking' : raw;
-        });
+        unawaited(
+          _editLifestyle(draft, focus: raw == 'lifestyle' ? 'smoking' : raw),
+        );
         return;
       }
       unawaited(_edit(draft, criterion!));
@@ -583,6 +588,28 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
   void _update(SearchPriorities next) {
     setState(() {
       _draft = next;
+      _edited = true;
+    });
+  }
+
+  void _toggleAmenity(String key) {
+    final next = [..._amenities];
+    if (next.contains(key)) {
+      next.remove(key);
+    } else if (next.length >= mustAmenitiesMax) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            homiziText(context, 'Pick up to $mustAmenitiesMax amenities.'),
+          ),
+        ),
+      );
+      return;
+    } else {
+      next.add(key);
+    }
+    setState(() {
+      _amenities = next;
       _edited = true;
     });
   }
@@ -614,7 +641,10 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     });
     if (_draft == null) {
       if (profile.isLoading) {
-        return const PrefsSkeleton();
+        return const Padding(
+          padding: EdgeInsets.only(top: _backSpace),
+          child: PrefsSkeleton(),
+        );
       }
       _draft = activateAnsweredPriorities(
         prioritiesWithProfile(
@@ -626,127 +656,113 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     final draft = _draft!;
     _openFocus(draft);
     final ranked = draft.activeOrdered;
-    // A list the person never saved or reordered is shown without P numbers.
+    // A list the person never saved or reordered is shown without rank
+    // numbers, so a starting order is never presented as their choice.
     final showRanks = saved.saved || _edited;
     final hidden = [
       for (final c in draft.ordered)
         if (!draft.isActive(c)) c,
     ];
+    final must = ranked.where(draft.isMustHave).length;
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Header(
-          title: 'What matters most to you?',
-          roleLine: 'Tenant / Flatmate',
+        _Hero(
+          lead: 'What matters most to ',
+          word: 'you',
+          body:
+              'Rank them. Every home and flatmate gets a match score from this.',
+          tags: [for (final c in ranked.take(3)) tenantTag(draft, c)],
         ),
-
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => context.push(RoutePaths.tenantProfile),
-            child: Text(homiziText(context, 'Change my answers')),
-          ),
-        ),
-        if (saved.saved) const _SavedChangePrompt(),
-        PriorityTabs(
-          index: _tab,
-          labels: const [
-            ('Priorities', Icons.gps_fixed, 'priority-tab-ranks'),
-            (
-              'Lifestyle & habits',
-              Icons.eco_outlined,
-              'priority-tab-lifestyle',
-            ),
-          ],
-          onChanged: (value) => setState(() => _tab = value),
-        ),
-        const SizedBox(height: 12),
         if (search != null && searchDiffers(draft, search))
           _SearchBanner(onUse: () => _update(applySearch(draft, search))),
-        if (_tab == 0) const _DragHint(),
+        const _DragHint(),
+        if (ranked.isNotEmpty && !showRanks)
+          Padding(
+            key: const Key('priority-unranked-note'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              homiziText(
+                context,
+                'Not ranked yet. Drag these into your order, then tap Save.',
+              ),
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Hz.muted,
+              ),
+            ),
+          ),
       ],
     );
     return Column(
       children: [
         Expanded(
-          child: _tab == 0
-              ? ReorderableListView(
-                  key: const Key('priority-list-tenant'),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  buildDefaultDragHandles: false,
-                  header: header,
-                  onReorderItem: (oldIndex, newIndex) =>
-                      _update(reorderActive(draft, oldIndex, newIndex)),
-                  footer: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hidden.isNotEmpty)
-                        _AddMoreButton(
-                          onPressed: () => unawaited(_addMore(draft, hidden)),
-                        ),
-                      const SizedBox(height: 16),
-                      const PriorityTypeExplainer(),
-                      const SizedBox(height: 16),
-                      const PriorityHowItWorks(steps: _tenantSteps),
-                    ],
+          child: ReorderableListView(
+            key: const Key('priority-list-tenant'),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            buildDefaultDragHandles: false,
+            header: header,
+            onReorderItem: (oldIndex, newIndex) =>
+                _update(reorderActive(draft, oldIndex, newIndex)),
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (ranked.isNotEmpty)
+                  _Tally(must: must, flexible: ranked.length - must),
+                if (hidden.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _AddMoreButton(
+                    onPressed: () => unawaited(_addMore(draft, hidden)),
                   ),
-                  children: [
-                    if (ranked.isEmpty)
-                      const Padding(
-                        key: Key('priority-empty'),
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'No preferences yet. Tap Add more preferences to start.',
-                        ),
-                      ),
-                    if (ranked.isNotEmpty && !showRanks)
-                      Padding(
-                        key: const Key('priority-unranked-note'),
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          homiziText(
-                            context,
-                            'Not ranked yet. Drag these into your order, then tap Save.',
-                          ),
-                          style: const TextStyle(
-                            color: HomiziColors.inkSoft,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    for (var i = 0; i < ranked.length; i++)
-                      PriorityRankRow(
-                        key: ValueKey(ranked[i]),
-                        wire: criterionWire(ranked[i]),
-                        index: i,
-                        ranked: showRanks,
-                        icon: _tenantIcon(ranked[i]),
-                        title: criterionTitle(ranked[i]),
-                        value: criterionValue(draft, ranked[i]),
-                        mustHave: draft.isMustHave(ranked[i]),
-                        onToggleType: () =>
-                            _update(toggleMustHave(draft, ranked[i])),
-                        onEdit: () => unawaited(_edit(draft, ranked[i])),
-                      ),
-                  ],
-                )
-              : ListView(
-                  key: const Key('priority-lifestyle-tab'),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  children: [
-                    header,
-                    _LifestyleForm(
-                      value: draft,
-                      focus: _lifeFocus,
-                      onChanged: _update,
+                ],
+                _MustAmenities(picked: _amenities, onToggle: _toggleAmenity),
+                _LivePreview(must: must + (_amenities.isEmpty ? 0 : 1)),
+              ],
+            ),
+            children: [
+              if (ranked.isEmpty)
+                Padding(
+                  key: const Key('priority-empty'),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    homiziText(
+                      context,
+                      'No preferences yet. Tap Add more preferences to start.',
                     ),
-                  ],
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      color: Hz.muted,
+                    ),
+                  ),
                 ),
+              for (var i = 0; i < ranked.length; i++)
+                PriRankRow(
+                  key: ValueKey(ranked[i]),
+                  wire: criterionWire(ranked[i]),
+                  index: i,
+                  ranked: showRanks,
+                  weight: showRanks ? priorityWeightShare(i) : null,
+                  art: tenantArt(draft, ranked[i]),
+                  title: tenantRowTitle(draft, ranked[i]),
+                  line: tenantRowLine(draft, ranked[i]),
+                  must: draft.isMustHave(ranked[i]),
+                  onMust: (value) {
+                    if (value != draft.isMustHave(ranked[i])) {
+                      _update(toggleMustHave(draft, ranked[i]));
+                    }
+                  },
+                  onTap: () => unawaited(_edit(draft, ranked[i])),
+                ),
+            ],
+          ),
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(
             20,
-            8,
+            10,
             20,
             16 + MediaQuery.paddingOf(context).bottom,
           ),
@@ -764,19 +780,28 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
   Future<void> _save(SearchPriorities draft) async {
     setState(() => _busy = true);
     final next = draft.copyWith(saved: true);
+    final amenities = [..._amenities];
     // The shared listing scorer (#75) reads this right away.
     ref.read(searchPrioritiesProvider.notifier).replace(next);
     await ref
         .read(priorityStateProvider.notifier)
         .saveOrder(host: false, order: legacyTenantOrder(next));
     final syncs = ref.read(prioritySyncProvider.notifier)..set(null);
-    syncs.set(await ref.read(priorityRepositoryProvider).saveTenant(next));
-    // Every match % comes from flat_fit / flatmate_fit, which read the saved
-    // rows. Refetch so Home and the summary show the new scores.
-    refreshFits(ref.read(fitEpochProvider.notifier));
+    // match_preferences.ranked / must_have: the order here is what flat_fit
+    // and deck_rank weight (26, 22, 18, ...). Ticked amenities rank the
+    // engine's 'amenities' factor as a must-have after the rows.
+    syncs.set(
+      await ref
+          .read(priorityRepositoryProvider)
+          .saveTenant(next, mustAmenities: amenities.isNotEmpty),
+    );
+    await ref.read(mustAmenitiesProvider.notifier).save(amenities);
     try {
       await savePriorityProfile(ref, next);
     } on RegistrationSaveException catch (error) {
+      // Every match % comes from flat_fit / flatmate_fit, which read the
+      // saved rows. Refetch so Home and the summary show the new scores.
+      refreshFits(ref.read(fitEpochProvider.notifier));
       if (!mounted) {
         return;
       }
@@ -786,6 +811,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
       ).showSnackBar(SnackBar(content: Text(error.message)));
       return;
     }
+    refreshFits(ref.read(fitEpochProvider.notifier));
     _mirrorHabits(next);
     if (!mounted) {
       return;
@@ -861,27 +887,17 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     final picked = await showHomiziSheet<PriorityCriterion>(
       context: context,
       backgroundColor: HomiziColors.white,
-      builder: (context) => SafeArea(
-        child: ListView(
-          key: const Key('priority-add-sheet'),
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              homiziText(context, 'Add a preference'),
-              style: Theme.of(context).textTheme.titleMedium,
+      builder: (context) => _AddSheet(
+        rows: [
+          for (final c in hidden)
+            (
+              key: 'priority-add-${criterionWire(c)}',
+              art: tenantArt(draft, c),
+              title: criterionTitle(c),
+              line: criterionValue(draft, c),
+              value: c,
             ),
-            const SizedBox(height: 8),
-            for (final c in hidden)
-              ListTile(
-                key: Key('priority-add-${criterionWire(c)}'),
-                leading: Icon(_tenantIcon(c), color: HomiziColors.logoOrange),
-                title: Text(homiziText(context, criterionTitle(c))),
-                subtitle: Text(homiziText(context, criterionValue(draft, c))),
-                onTap: () => Navigator.of(context).pop(c),
-              ),
-          ],
-        ),
+        ],
       ),
     );
     if (picked != null && mounted) {
@@ -891,7 +907,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
 
   Future<void> _edit(SearchPriorities draft, PriorityCriterion c) async {
     if (c == PriorityCriterion.lifestyle) {
-      setState(() => _tab = 1);
+      await _editLifestyle(draft);
       return;
     }
     final next = await showHomiziSheet<SearchPriorities>(
@@ -908,18 +924,598 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
       _update(next);
     }
   }
+
+  Future<void> _editLifestyle(SearchPriorities draft, {String? focus}) async {
+    final next = await showHomiziSheet<SearchPriorities>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HomiziColors.white,
+      builder: (context) => _LifestyleSheet(
+        value: draft,
+        focus: focus,
+        canRemove:
+            draft.isActive(PriorityCriterion.lifestyle) &&
+            draft.activeOrdered.length > 3,
+      ),
+    );
+    if (next != null && mounted) {
+      _update(next);
+    }
+  }
 }
 
-IconData _tenantIcon(PriorityCriterion c) => switch (c) {
-  PriorityCriterion.budget => Icons.currency_rupee,
-  PriorityCriterion.location => Icons.location_on_outlined,
-  PriorityCriterion.occupancy => Icons.bed_outlined,
-  PriorityCriterion.propertyType => Icons.home_outlined,
-  PriorityCriterion.moveIn => Icons.calendar_month_outlined,
-  PriorityCriterion.gender => Icons.wc_outlined,
-  PriorityCriterion.lifestyle => Icons.spa_outlined,
-  PriorityCriterion.furnishing => Icons.chair_outlined,
-};
+/// "Add a preference": canvas rows with their pictures.
+class _AddSheet<T> extends StatelessWidget {
+  const _AddSheet({required this.rows});
+
+  final List<({String key, String art, String title, String line, T value})>
+  rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        key: const Key('priority-add-sheet'),
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+        children: [
+          Text(
+            homiziText(context, 'Add a preference'),
+            style: Hz.display.copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 12),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: const Color(0xFFF7F4F1),
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  key: Key(row.key),
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => Navigator.of(context).pop(row.value),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Row(
+                      children: [
+                        PriArt(row.art, width: 42, height: 38),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                homiziText(context, row.title),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Hz.ink,
+                                ),
+                              ),
+                              Text(
+                                homiziText(context, row.line),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11.5,
+                                  color: Hz.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.add_rounded, color: Hz.accent),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Must-have amenities": the keys owners, PG owners and brokers tick.
+class _MustAmenities extends StatelessWidget {
+  const _MustAmenities({required this.picked, required this.onToggle});
+
+  final List<String> picked;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget group(String title, List<(String, String, String)> items) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            homiziText(context, title),
+            style: Hz.display.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 8),
+          GridView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 4,
+              mainAxisExtent: 92,
+            ),
+            children: [
+              for (final (key, label, art) in items)
+                PriAmenityTile(
+                  key: Key('priority-amenity-$key'),
+                  art: art,
+                  label: label,
+                  on: picked.contains(key),
+                  onTap: () => onToggle(key),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Padding(
+      key: const Key('priority-amenities'),
+      padding: const EdgeInsets.only(top: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            homiziText(context, 'Must-have amenities'),
+            style: Hz.display.copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            homiziText(
+              context,
+              'Tick what your home must have. We match it against the same list owners, PG owners and brokers fill in.',
+            ),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              height: 1.4,
+              color: Hz.muted,
+            ),
+          ),
+          const SizedBox(height: 12),
+          group('Inside the flat', mustAmenitiesInFlat),
+          const SizedBox(height: 14),
+          group('In the society', mustAmenitiesInSociety),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Live preview · Watch your list re-rank": the person's real top homes,
+/// scored by flat_fit from the saved rules. Hidden until there are scores.
+class _LivePreview extends ConsumerWidget {
+  const _LivePreview({required this.must});
+
+  /// Must-haves set on this page now.
+  final int must;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final discovery = ref.watch(discoveryProvider);
+    final scored = <({Listing listing, FitResult fit})>[
+      for (final listing in discovery.listings)
+        if (watchListingFit(ref, listing.id) case final fit?)
+          if (fit.hasScore) (listing: listing, fit: fit),
+    ];
+    // A home that misses a must-have drops to the bottom, then by %.
+    scored.sort((a, b) {
+      if (a.fit.missesMust != b.fit.missesMust) {
+        return a.fit.missesMust ? 1 : -1;
+      }
+      return (b.fit.score ?? 0).compareTo(a.fit.score ?? 0);
+    });
+    final top = scored.take(3).toList();
+    if (top.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      key: const Key('priority-preview'),
+      margin: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF6F1), Colors.white],
+          stops: [0, 0.75],
+        ),
+        border: Border.all(color: const Color(0xFFF6DDD1)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14D63E12),
+            blurRadius: 28,
+            offset: Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF3BD07A),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          homiziText(context, 'Live preview').toUpperCase(),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.26,
+                            color: Color(0xFFCC3015),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      homiziText(context, 'Watch your list re-rank'),
+                      style: Hz.display.copyWith(fontSize: 18),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                height: 24,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1EB),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${homiziText(context, 'Must-haves')}: $must',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFCC3015),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: homiziText(context, 'Switch any row to ')),
+                TextSpan(
+                  text: homiziText(context, 'Must'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Hz.accent,
+                  ),
+                ),
+                TextSpan(
+                  text: homiziText(
+                    context,
+                    '. Homes that miss a must-have drop to the bottom and get flagged.',
+                  ),
+                ),
+              ],
+            ),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              height: 1.5,
+              color: Hz.muted,
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < top.length; i++)
+            _PreviewHome(
+              listing: top[i].listing,
+              fit: top[i].fit,
+              best: i == 0 && !top[i].fit.missesMust,
+            ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3BD07A),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFD5F5E1), width: 3),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  homiziText(
+                    context,
+                    'Your list re-ranks the moment you save these rules.',
+                  ),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: Hz.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `.hm`: one home in the live preview, with its real photo, rent, place,
+/// the ranked rules it meets, a missed must-have and its flat_fit %.
+class _PreviewHome extends StatelessWidget {
+  const _PreviewHome({
+    required this.listing,
+    required this.fit,
+    required this.best,
+  });
+
+  final Listing listing;
+  final FitResult fit;
+  final bool best;
+
+  @override
+  Widget build(BuildContext context) {
+    final met = [
+      for (final f in fit.factors)
+        if (f.state == 'full' && fitFactorArt(f.key) != null) f,
+    ].take(2).toList();
+    FitFactor? miss;
+    for (final f in fit.factors) {
+      if (f.must && f.state == 'miss' && fitFactorArt(f.key) != null) {
+        miss = f;
+        break;
+      }
+    }
+    final photo = listing.photoAssets.isEmpty
+        ? null
+        : listing.photoAssets.first;
+    final place = listingCardPlaceLine(listing.locality, listing.city);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: fit.missesMust
+                  ? const BorderSide(color: Color(0xFFF04438), width: 2)
+                  : const BorderSide(color: Color(0xFFF0E8E2)),
+            ),
+            shadowColor: const Color(0x24172033),
+            elevation: 3,
+            child: InkWell(
+              key: Key('priority-preview-${listing.id}'),
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => context.push(RoutePaths.listing(listing.id)),
+              child: SizedBox(
+                height: 96,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 10, 10),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: SizedBox(
+                          width: 72,
+                          height: 72,
+                          child: photo == null
+                              ? const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: RadialGradient(
+                                      center: Alignment(0, 0.4),
+                                      colors: [
+                                        Color(0xFFFFE9DF),
+                                        Color(0xFFFFF8F5),
+                                      ],
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: PriArt(
+                                      'glass_2bhk',
+                                      width: 66,
+                                      height: 62,
+                                      zoom: 1,
+                                    ),
+                                  ),
+                                )
+                              : ListingPhoto(asset: photo),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              listing.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Hz.display.copyWith(
+                                fontSize: 13.5,
+                                height: 1.25,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              [
+                                formatInr(listing.rentInr),
+                                if (place.isNotEmpty) place,
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                color: Hz.muted,
+                              ),
+                            ),
+                            if (met.isNotEmpty || miss != null) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  for (final f in met)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: _FactorDot(
+                                        art: fitFactorArt(f.key)!,
+                                        label: '${f.label} met',
+                                      ),
+                                    ),
+                                  if (miss != null)
+                                    _FactorDot(
+                                      art: fitFactorArt(miss.key)!,
+                                      label: 'Misses: ${miss.label}',
+                                      missed: true,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      HomiziWaterScore(
+                        percent: fit.score,
+                        size: 52,
+                        labelKey: Key('priority-preview-match-${listing.id}'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (best)
+            Positioned(
+              right: 10,
+              top: -9,
+              child: Container(
+                height: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: Hz.orange,
+                  borderRadius: BorderRadius.circular(99),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x66F75620),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.workspace_premium_rounded,
+                      size: 11,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      homiziText(context, 'Best match'),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FactorDot extends StatelessWidget {
+  const _FactorDot({
+    required this.art,
+    required this.label,
+    this.missed = false,
+  });
+
+  final String art;
+  final String label;
+  final bool missed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: homiziText(context, label),
+      excludeSemantics: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: missed ? const Color(0xFFFEECEC) : const Color(0xFFEEF8F1),
+              shape: BoxShape.circle,
+              border: missed
+                  ? Border.all(color: const Color(0xFFD92D20), width: 1.5)
+                  : null,
+            ),
+            child: PriArt(art, width: 21, height: 20),
+          ),
+          Positioned(
+            right: -6,
+            top: -6,
+            child: PriTick(
+              size: 14,
+              border: 1.5,
+              cross: missed,
+              color: missed ? const Color(0xFFD92D20) : const Color(0xFF1E6B3A),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _SearchBanner extends StatelessWidget {
   const _SearchBanner({required this.onUse});
@@ -930,30 +1526,38 @@ class _SearchBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const Key('priority-search-banner'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       decoration: BoxDecoration(
-        color: HomiziColors.soft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: HomiziColors.line),
+        color: const Color(0xFFF7F4F1),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, color: HomiziColors.inkSoft),
-          const SizedBox(width: 8),
+          const PriArt('step_areas', width: 34, height: 30),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               homiziText(
                 context,
                 'Your last search asked for a different budget or place.',
               ),
-              style: const TextStyle(color: HomiziColors.ink, fontSize: 13),
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                height: 1.4,
+                color: Hz.ink,
+              ),
             ),
           ),
           TextButton(
             key: const Key('priority-use-search'),
+            style: TextButton.styleFrom(foregroundColor: Hz.accent),
             onPressed: onUse,
-            child: Text(homiziText(context, 'Use it')),
+            child: Text(
+              homiziText(context, 'Use it'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -1033,9 +1637,17 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                homiziText(context, criterionTitle(c)),
-                style: Theme.of(context).textTheme.titleLarge,
+              Row(
+                children: [
+                  PriArt(tenantArt(_value, c), width: 42, height: 38),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      homiziText(context, criterionTitle(c)),
+                      style: Hz.display.copyWith(fontSize: 18),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               ..._fields(c),
@@ -1048,7 +1660,7 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
                 ),
               ],
               const SizedBox(height: 16),
-              ShGradientButton(
+              HzSignupButton(
                 buttonKey: const Key('priority-edit-done'),
                 label: 'Done',
                 onPressed: _done,
@@ -1181,20 +1793,12 @@ class _TenantEditSheetState extends State<_TenantEditSheet> {
         ),
       ],
       PriorityCriterion.moveIn => [
-        ListTile(
-          key: const Key('priority-move-in'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            Icons.calendar_month_outlined,
-            color: HomiziColors.logoOrange,
-          ),
-          title: Text(homiziText(context, 'Move in from')),
-          subtitle: Text(
-            _value.hasMoveIn
-                ? dayLabel(_value.moveIn)
-                : homiziText(context, priorityUnsetLabel),
-          ),
-          trailing: const Icon(Icons.edit_calendar_outlined),
+        _DateRow(
+          rowKey: const Key('priority-move-in'),
+          label: 'Move in from',
+          value: _value.hasMoveIn
+              ? dayLabel(_value.moveIn)
+              : homiziText(context, priorityUnsetLabel),
           onTap: () async {
             final now = DateTime.now();
             final first = DateTime(now.year, now.month, now.day);
@@ -1324,11 +1928,10 @@ class _LifestyleFormState extends State<_LifestyleForm> {
       'occasional': 'Occasional',
       'undisclosed': 'Prefer not to say',
     };
-    return ShSection(
+    return KeyedSubtree(
       key: const Key('priority-lifestyle'),
-      title: 'Lifestyle & habits',
-      icon: Icons.eco_outlined,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           pick(
             'smoking',
@@ -1481,23 +2084,29 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
         Expanded(
           child: ReorderableListView(
             key: const Key('priority-list-host'),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             buildDefaultDragHandles: false,
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Header(
-                  title: 'Set your priorities',
+                _Hero(
+                  lead: 'Set your ',
+                  word: 'priorities',
+                  tail: '',
+                  body:
+                      'Rank your ideal tenant. Every seeker gets a match score from this.',
                   roleLine: 'Preferred tenant profile',
+                  tags: [for (final c in ranked.take(3)) hostCriterionTitle(c)],
                 ),
-                if (saved.saved) const _SavedChangePrompt(),
                 if (property != null && own.isNotEmpty)
-                  _PropertyPicker(
-                    properties: own,
-                    selected: property,
-                    onPick: (next) => _update(_forProperty(draft, next)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: _PropertyPicker(
+                      properties: own,
+                      selected: property,
+                      onPick: (next) => _update(_forProperty(draft, next)),
+                    ),
                   ),
-                const SizedBox(height: 12),
                 const _DragHint(),
               ],
             ),
@@ -1506,37 +2115,53 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
             footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (hidden.isNotEmpty)
+                if (ranked.isNotEmpty)
+                  _Tally(
+                    must: ranked.where(draft.isMustHave).length,
+                    flexible:
+                        ranked.length - ranked.where(draft.isMustHave).length,
+                  ),
+                if (hidden.isNotEmpty) ...[
+                  const SizedBox(height: 12),
                   _AddMoreButton(
                     onPressed: () => unawaited(_addMore(draft, hidden)),
                   ),
-                const SizedBox(height: 16),
-                const PriorityTypeExplainer(),
-                const SizedBox(height: 16),
-                const PriorityHowItWorks(steps: _hostSteps),
+                ],
               ],
             ),
             children: [
               if (ranked.isEmpty)
-                const Padding(
-                  key: Key('priority-empty'),
-                  padding: EdgeInsets.only(bottom: 8),
+                Padding(
+                  key: const Key('priority-empty'),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'No preferences yet. Tap Add more preferences to start.',
+                    homiziText(
+                      context,
+                      'No preferences yet. Tap Add more preferences to start.',
+                    ),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      color: Hz.muted,
+                    ),
                   ),
                 ),
               for (var i = 0; i < ranked.length; i++)
-                PriorityRankRow(
+                PriRankRow(
                   key: ValueKey(ranked[i]),
                   wire: hostCriterionWire(ranked[i]),
                   index: i,
-                  icon: _hostIcon(ranked[i]),
+                  weight: priorityWeightShare(i),
+                  art: hostArt(ranked[i]),
                   title: hostCriterionTitle(ranked[i]),
-                  value: draft.valueLine(ranked[i]),
-                  note: hostCriterionHint(ranked[i]),
-                  mustHave: draft.isMustHave(ranked[i]),
-                  onToggleType: () => _update(draft.toggleMustHave(ranked[i])),
-                  onEdit: () => unawaited(_edit(draft, ranked[i])),
+                  line: draft.valueLine(ranked[i]),
+                  must: draft.isMustHave(ranked[i]),
+                  onMust: (value) {
+                    if (value != draft.isMustHave(ranked[i])) {
+                      _update(draft.toggleMustHave(ranked[i]));
+                    }
+                  },
+                  onTap: () => unawaited(_edit(draft, ranked[i])),
                 ),
             ],
           ),
@@ -1544,7 +2169,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
         Padding(
           padding: EdgeInsets.fromLTRB(
             20,
-            8,
+            10,
             20,
             16 + MediaQuery.paddingOf(context).bottom,
           ),
@@ -1591,27 +2216,17 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
     final picked = await showHomiziSheet<HostCriterion>(
       context: context,
       backgroundColor: HomiziColors.white,
-      builder: (context) => SafeArea(
-        child: ListView(
-          key: const Key('priority-add-sheet'),
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              homiziText(context, 'Add a preference'),
-              style: Theme.of(context).textTheme.titleMedium,
+      builder: (context) => _AddSheet(
+        rows: [
+          for (final c in hidden)
+            (
+              key: 'priority-add-${hostCriterionWire(c)}',
+              art: hostArt(c),
+              title: hostCriterionTitle(c),
+              line: hostCriterionHint(c),
+              value: c,
             ),
-            const SizedBox(height: 8),
-            for (final c in hidden)
-              ListTile(
-                key: Key('priority-add-${hostCriterionWire(c)}'),
-                leading: Icon(_hostIcon(c), color: HomiziColors.logoOrange),
-                title: Text(homiziText(context, hostCriterionTitle(c))),
-                subtitle: Text(homiziText(context, hostCriterionHint(c))),
-                onTap: () => Navigator.of(context).pop(c),
-              ),
-          ],
-        ),
+        ],
       ),
     );
     if (picked != null && mounted) {
@@ -1635,17 +2250,6 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
     }
   }
 }
-
-IconData _hostIcon(HostCriterion c) => switch (c) {
-  HostCriterion.budget => Icons.currency_rupee,
-  HostCriterion.moveIn => Icons.calendar_month_outlined,
-  HostCriterion.workingProfessional => Icons.work_outline,
-  HostCriterion.vegetarian => Icons.eco_outlined,
-  HostCriterion.genderAge => Icons.person_outline,
-  HostCriterion.nonSmoker => Icons.smoke_free,
-  HostCriterion.nonDrinker => Icons.no_drinks_outlined,
-  HostCriterion.longStay => Icons.event_repeat_outlined,
-};
 
 class _PropertyPicker extends StatelessWidget {
   const _PropertyPicker({
@@ -1790,13 +2394,30 @@ class _HostEditSheetState extends State<_HostEditSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                homiziText(context, hostCriterionTitle(c)),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              Text(
-                homiziText(context, hostCriterionHint(c)),
-                style: const TextStyle(color: HomiziColors.muted),
+              Row(
+                children: [
+                  PriArt(hostArt(c), width: 42, height: 38),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          homiziText(context, hostCriterionTitle(c)),
+                          style: Hz.display.copyWith(fontSize: 18),
+                        ),
+                        Text(
+                          homiziText(context, hostCriterionHint(c)),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12.5,
+                            color: Hz.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               ...switch (c) {
@@ -1834,28 +2455,21 @@ class _HostEditSheetState extends State<_HostEditSheet> {
                   ),
                 ],
                 HostCriterion.moveIn => [
-                  ListTile(
-                    key: const Key('priority-move-from'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(homiziText(context, 'Earliest move-in')),
-                    subtitle: Text(
-                      _value.moveInFrom == null
-                          ? homiziText(context, 'Not set')
-                          : dayLabel(_value.moveInFrom!),
-                    ),
-                    trailing: const Icon(Icons.edit_calendar_outlined),
+                  _DateRow(
+                    rowKey: const Key('priority-move-from'),
+                    label: 'Earliest move-in',
+                    value: _value.moveInFrom == null
+                        ? homiziText(context, 'Not set')
+                        : dayLabel(_value.moveInFrom!),
                     onTap: () => unawaited(_pickDate(from: true)),
                   ),
-                  ListTile(
-                    key: const Key('priority-move-to'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(homiziText(context, 'Latest move-in')),
-                    subtitle: Text(
-                      _value.moveInTo == null
-                          ? homiziText(context, 'Not set')
-                          : dayLabel(_value.moveInTo!),
-                    ),
-                    trailing: const Icon(Icons.edit_calendar_outlined),
+                  const SizedBox(height: 8),
+                  _DateRow(
+                    rowKey: const Key('priority-move-to'),
+                    label: 'Latest move-in',
+                    value: _value.moveInTo == null
+                        ? homiziText(context, 'Not set')
+                        : dayLabel(_value.moveInTo!),
                     onTap: () => unawaited(_pickDate(from: false)),
                   ),
                 ],
@@ -1931,7 +2545,7 @@ class _HostEditSheetState extends State<_HostEditSheet> {
                 ),
               ],
               const SizedBox(height: 16),
-              ShGradientButton(
+              HzSignupButton(
                 buttonKey: const Key('priority-edit-done'),
                 label: 'Done',
                 onPressed: _done,
@@ -2034,6 +2648,148 @@ class _AddMoreButton extends StatelessWidget {
                   color: Hz.ink,
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tappable date line inside an edit sheet.
+class _DateRow extends StatelessWidget {
+  const _DateRow({
+    required this.rowKey,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final Key rowKey;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFF7F4F1),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: rowKey,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+          child: Row(
+            children: [
+              const PriArt('fee_days', width: 38, height: 34),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, label),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: Hz.ink,
+                      ),
+                    ),
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: Hz.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.edit_calendar_outlined, color: Hz.accent),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Lifestyle & habits" in a sheet, opened from its row.
+class _LifestyleSheet extends StatefulWidget {
+  const _LifestyleSheet({
+    required this.value,
+    required this.canRemove,
+    this.focus,
+  });
+
+  final SearchPriorities value;
+  final bool canRemove;
+  final String? focus;
+
+  @override
+  State<_LifestyleSheet> createState() => _LifestyleSheetState();
+}
+
+class _LifestyleSheetState extends State<_LifestyleSheet> {
+  late SearchPriorities _value = widget.value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+        ),
+        child: SingleChildScrollView(
+          key: const Key('priority-lifestyle-sheet'),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  PriArt(
+                    tenantArt(_value, PriorityCriterion.lifestyle),
+                    width: 42,
+                    height: 38,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      homiziText(context, 'Lifestyle & habits'),
+                      style: Hz.display.copyWith(fontSize: 18),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _LifestyleForm(
+                value: _value,
+                focus: widget.focus,
+                onChanged: (next) => setState(() => _value = next),
+              ),
+              const SizedBox(height: 16),
+              HzSignupButton(
+                buttonKey: const Key('priority-edit-done'),
+                label: 'Done',
+                onPressed: () => Navigator.of(context).pop(_value),
+              ),
+              if (widget.canRemove)
+                TextButton(
+                  key: const Key('priority-remove'),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pop(removeCriterion(_value, PriorityCriterion.lifestyle)),
+                  child: Text(
+                    homiziText(context, 'Remove from my priorities'),
+                    style: const TextStyle(color: HomiziColors.inkSoft),
+                  ),
+                ),
             ],
           ),
         ),

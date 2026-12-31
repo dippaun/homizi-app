@@ -16,6 +16,7 @@ import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 
@@ -113,12 +114,21 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              HzTitleBar(
-                plain: _head(title).$1,
-                italic: _head(title).$2,
-                subtitle: home == null ? '' : home.place,
-                onBack: _back,
-              ),
+              if (request?.status == JoinStatus.pending)
+                FmTitleBar(
+                  plain: 'Your request',
+                  italic: '',
+                  subtitle:
+                      '${homiziText(context, 'Sent ${_sentWhen(request!.sentAt)}')} · ${request.place}',
+                  onBack: _back,
+                )
+              else
+                FmTitleBar(
+                  plain: _head(title).$1,
+                  italic: _head(title).$2,
+                  subtitle: home == null ? '' : home.place,
+                  onBack: _back,
+                ),
               Expanded(
                 child: request == null
                     ? SingleChildScrollView(
@@ -138,7 +148,12 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
                       )
                     : ListView(
                         key: const Key('join-status-list'),
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          14,
+                          20,
+                          request.status == JoinStatus.pending ? 24 : 110,
+                        ),
                         children: switch (request.status) {
                           JoinStatus.pending => _sent(request, home),
                           JoinStatus.accepted =>
@@ -151,6 +166,40 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
                         },
                       ),
               ),
+              if (request?.status == JoinStatus.pending)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: FmSecondary(
+                            buttonKey: const Key('join-withdraw'),
+                            label: 'Withdraw',
+                            onPressed: _busy
+                                ? null
+                                : () => _run(() async {
+                                    await ref
+                                        .read(joinRequestsProvider.notifier)
+                                        .withdraw(request!.id);
+                                  }),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FmCta(
+                            buttonKey: const Key('join-more-homes'),
+                            label: 'See more homes',
+                            onPressed: () => context.pushReplacement(
+                              SharedHomePaths.results(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -183,22 +232,18 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
     final host = request.hostName.trim().isEmpty
         ? 'the host'
         : request.hostName.split(' ').first;
+    final area = request.place.split(',').first.trim();
     return [
-      HzBox(
+      Container(
+        padding: const EdgeInsets.fromLTRB(8, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFEEE8E2)),
+        ),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 72,
-                height: 60,
-                child: ListingPhoto(
-                  asset: home == null || home.listing.photoAssets.isEmpty
-                      ? null
-                      : home.listing.photoAssets.first,
-                ),
-              ),
-            ),
+            const FmArt('glass_3bhk', size: 76, height: 64),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -208,114 +253,114 @@ class _JoinStatusScreenState extends ConsumerState<JoinStatusScreen> {
                     request.homeTitle.isEmpty
                         ? request.homeTag
                         : request.homeTitle,
-                    style: Hz.display.copyWith(fontSize: 15.5),
+                    style: Hz.display.copyWith(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   Text(
-                    homiziText(context, 'Sent ${_sentWhen(request.sentAt)}'),
+                    [
+                      if (area.isNotEmpty) area,
+                      '${homiziText(context, 'your share')} ${formatInr(request.shareInr)} ${homiziText(context, 'a month')}',
+                    ].join(' · '),
                     style: const TextStyle(fontSize: 12.5, color: Hz.muted),
                   ),
                 ],
               ),
             ),
-            const HzStatusPill(label: 'Waiting', tone: 2),
           ],
         ),
       ),
-      const SizedBox(height: 12),
-      HzBox(
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFEEE8E2)),
+        ),
         child: Column(
           children: [
-            HzStepLine(
-              done: true,
-              index: 1,
-              title: 'Request sent',
-              detail: '$host was notified',
+            Text(
+              homiziText(context, 'STEP 2 OF 4'),
+              style: Hz.label.copyWith(color: const Color(0xFFB3330F)),
             ),
-            HzStepLine(
-              current: true,
-              index: 2,
-              title: 'Waiting for $host',
-              detail: 'We will show the reply here',
+            const SizedBox(height: 8),
+            const FmArt('role_flatmate', size: 150, height: 118),
+            const SizedBox(height: 4),
+            Text(
+              homiziText(context, 'Waiting for $host'),
+              key: const Key('join-sent'),
+              textAlign: TextAlign.center,
+              style: Hz.display.copyWith(fontSize: 19),
             ),
-            const HzStepLine(
-              index: 3,
-              title: 'Visit and move in',
-              detail: 'Chat opens when they agree',
+            const SizedBox(height: 4),
+            Text(
+              homiziText(
+                context,
+                "Your request is with $host. We'll show the reply here the moment $host answers.",
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Hz.muted),
+            ),
+            const SizedBox(height: 14),
+            const _StepBar(done: 1),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: _SoftButton(
+                buttonKey: const Key('join-check'),
+                label: _busy ? 'Checking…' : 'Check for a reply',
+                onTap: _busy
+                    ? null
+                    : () => _run(() async {
+                        await ref.read(discoveryProvider.notifier).refresh();
+                        final next = await notifier.refresh(
+                          request.id,
+                          home: home,
+                        );
+                        if (mounted && next?.status == JoinStatus.pending) {
+                          setState(
+                            () => _note =
+                                'No reply yet. We will show it here when the host answers.',
+                          );
+                        }
+                      }),
+              ),
+            ),
+            _noteText(),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 20, 2, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                homiziText(context, 'All steps'),
+                style: Hz.display.copyWith(fontSize: 15),
+              ),
+            ),
+            Text(
+              homiziText(context, 'Tap a step for details'),
+              style: const TextStyle(fontSize: 12, color: Color(0xFF7A8396)),
             ),
           ],
         ),
       ),
+      _AllSteps(host: host),
       const SizedBox(height: 12),
-      HzNote("We'll notify you the moment $host replies."),
-      const SizedBox(height: 14),
-      Text(
-        homiziText(context, 'Join request sent'),
-        key: const Key('join-sent'),
-        textAlign: TextAlign.center,
-        style: Hz.display.copyWith(fontSize: 22),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        '${homiziText(context, 'Your request to join')} ${request.hostName} ${homiziText(context, 'at')} ${request.place} ${homiziText(context, 'is waiting for a reply.')}',
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 16),
-      _summary(request),
-      const SizedBox(height: 10),
       Text(
         homiziText(
           context,
-          request.sample
-              ? 'This is a sample home. Nothing was sent to a real person.'
-              : request.savedToAccount
-              ? 'Saved to your HOMIZI account. The host also sees your interest under Interested seekers.'
-              : 'The host sees your interest under Interested seekers. The join details are saved on this device.',
+          '$host sees your request under Interested seekers.',
         ),
         key: const Key('join-saved-where'),
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 12.5, color: Hz.muted),
-      ),
-      const SizedBox(height: 18),
-      if (request.sample)
-        HzMainButton(
-          buttonKey: const Key('join-sample-reply'),
-          label: 'See ${request.hostName.split(' ').first}\'s sample reply',
-          busy: _busy,
-          onPressed: () => _run(() async {
-            await notifier.sampleReply(request.id);
-          }),
-        )
-      else
-        HzMainButton(
-          buttonKey: const Key('join-check'),
-          label: 'Check for a reply',
-          busy: _busy,
-          onPressed: () => _run(() async {
-            await ref.read(discoveryProvider.notifier).refresh();
-            final next = await notifier.refresh(request.id, home: home);
-            if (mounted && next?.status == JoinStatus.pending) {
-              setState(
-                () => _note =
-                    'No reply yet. We will show it here when the host answers.',
-              );
-            }
-          }),
-        ),
-      _noteText(),
-      const SizedBox(height: 10),
-      HzOutlineButton(
-        buttonKey: const Key('join-withdraw'),
-        label: 'Withdraw request',
-        onPressed: _busy
-            ? null
-            : () => _run(() async {
-                await notifier.withdraw(request.id);
-              }),
-      ),
-      HzLinkButton(
-        buttonKey: const Key('join-more-homes'),
-        label: 'See more shared homes',
-        onPressed: () => context.pushReplacement(SharedHomePaths.results()),
       ),
     ];
   }
@@ -582,4 +627,227 @@ String _sentWhen(DateTime sent) {
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
   return '${local.day}/${local.month} $hour:$minute';
+}
+
+/// Four bars: green for done steps, orange for the step you are on.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.done});
+
+  final int done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < 4; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Container(
+              height: 6,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                color: i < done
+                    ? const Color(0xFF1E9E55)
+                    : i == done
+                    ? Hz.orange
+                    : const Color(0xFFEEE9E4),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// `.nud`: the 44px peach button inside the step card.
+class _SoftButton extends StatelessWidget {
+  const _SoftButton({
+    required this.buttonKey,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: buttonKey,
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF1EB),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFF2B79F), width: 1.5),
+          ),
+          child: Text(
+            homiziText(context, label),
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFB3330F),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "All steps": four rows; tap one to read what happens there.
+class _AllSteps extends StatefulWidget {
+  const _AllSteps({required this.host});
+
+  final String host;
+
+  @override
+  State<_AllSteps> createState() => _AllStepsState();
+}
+
+class _AllStepsState extends State<_AllSteps> {
+  var _open = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final host = widget.host;
+    final steps = [
+      (
+        'Request sent',
+        '$host was notified',
+        '$host got your profile, your Fit with the home and your name. Nothing else is shared.',
+        'scene_verified',
+      ),
+      (
+        'Waiting for $host',
+        'We will show the reply here',
+        'You see the reply here the moment $host answers.',
+        'role_flatmate',
+      ),
+      (
+        'Chat opens',
+        'Contact stays hidden till then',
+        'Talk in HOMIZI chat. Phone numbers stay hidden until you both choose to share.',
+        'scene_chat',
+      ),
+      (
+        'Visit and move in',
+        'Split the rent fairly by room',
+        'Book a visit together, then split the rent by room size with the Split tool.',
+        'visit_yes',
+      ),
+    ];
+    return Container(
+      key: const Key('join-all-steps'),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEE8E2)),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: Color(0xFFF3EFEB)),
+            InkWell(
+              key: Key('join-step-$i'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => setState(() => _open = _open == i ? -1 : i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 12,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i == 0
+                            ? const Color(0xFF1E9E55)
+                            : i == 1
+                            ? Hz.orange
+                            : Colors.white,
+                        border: Border.all(
+                          color: i == 0
+                              ? const Color(0xFF1E9E55)
+                              : i == 1
+                              ? Hz.orange
+                              : const Color(0xFFD8D1CA),
+                          width: 2,
+                        ),
+                      ),
+                      child: i == 0
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            )
+                          : Text(
+                              '${i + 1}',
+                              style: Hz.display.copyWith(
+                                fontSize: 12,
+                                color: i == 1
+                                    ? Colors.white
+                                    : const Color(0xFF7A8396),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            homiziText(context, steps[i].$1),
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: i > 1 ? const Color(0xFF7A8396) : Hz.ink,
+                            ),
+                          ),
+                          Text(
+                            homiziText(context, steps[i].$2),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Hz.muted,
+                            ),
+                          ),
+                          if (_open == i) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              homiziText(context, steps[i].$3),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                height: 1.5,
+                                color: Color(0xFF4A5262),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (i < 2) ...[
+                      const SizedBox(width: 8),
+                      FmArt(steps[i].$4, height: 38),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

@@ -162,7 +162,7 @@ void main() {
       expect(find.text('Indicative budget'), findsOneWidget);
       expect(find.text('When do you move?'), findsOneWidget);
       expect(find.text('Optional preferences'), findsOneWidget);
-      expect(find.text('Use my location'), findsOneWidget);
+      expect(find.text('Allow location'), findsOneWidget);
       expect(find.byKey(const Key('personalize-skip')), findsNothing);
       _expectNotLegacy(_path(container));
       _expectNoLegacyCopy();

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/flow_accent.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -20,9 +19,9 @@ import 'package:homizi/features/shared_home/shared_home_providers.dart';
 import 'package:homizi/features/shared_home/shared_home_repository.dart';
 import 'package:homizi/features/shared_home/tenant_home_intake.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
-import 'package:homizi/ui/design/hz_roommate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -60,9 +59,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
   final _mateInitial = TextEditingController();
   final _mateAge = TextEditingController();
   final _mateJob = TextEditingController();
-  final _address = TextEditingController();
-  double? _addressLat;
-  double? _addressLng;
   var _mateFood = 'veg';
   var _mateGender = 'male';
   var _mateSmoker = false;
@@ -76,7 +72,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
     _mateInitial.dispose();
     _mateAge.dispose();
     _mateJob.dispose();
-    _address.dispose();
     super.dispose();
   }
 
@@ -86,9 +81,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
     currentlyLiving: _living,
     vacantRooms: _vacant,
     type: _occupancy,
-    address: _address.text.trim(),
-    latitude: _addressLat,
-    longitude: _addressLng,
     housemates: [
       if (_living > 0 && _mateName.text.trim().isNotEmpty)
         Housemate(
@@ -181,7 +173,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           body: _form(rows),
           bottom: widget.postChrome
               ? null
-              : HzMainButton(
+              : FmCta(
                   buttonKey: const Key('host-save'),
                   label: 'Publish room',
                   busy: _busy,
@@ -207,49 +199,348 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
         bottomNavigationBar: footer,
       );
     }
-    return HzPage(
+    return FmPage(
       scaffoldKey: const Key('host-shared-screen'),
-      plain: 'Find a',
-      italic: 'flatmate',
-      subtitle: 'Seekers match on rooms that are actually free',
-      onBack: () => HomiziBackButton.leave(context),
+      title: FmTitleBar(
+        plain: 'Find a',
+        italic: 'flatmate',
+        subtitle: 'Seekers match on rooms that are actually free',
+        onBack: () => HomiziBackButton.leave(context),
+      ),
       bottom: bottom,
       body: body,
     );
   }
 
-  Widget _number({
-    required String key,
-    required String label,
-    required int value,
-    required int min,
-    required int max,
-    required ValueChanged<int> onChanged,
-  }) {
-    return KitChoiceField<int>(
-      key: Key(key),
-      label: label,
-      icon: Icons.bed_outlined,
-      dense: true,
-      selected: value.clamp(min, max),
-      options: [
-        for (var i = min; i <= max; i++)
-          KitOption(value: i, label: '$i', icon: _countIcon(i)),
+  Future<void> _pickListing(List<OwnerListing> rows) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: ListView(
+          key: const Key('host-listing'),
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          children: [
+            Text(
+              homiziText(context, 'Which home?'),
+              style: Hz.display.copyWith(fontSize: 17),
+            ),
+            const SizedBox(height: 8),
+            for (final row in rows)
+              ListTile(
+                key: Key('host-listing-${row.id}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(row.title),
+                subtitle: Text(row.place),
+                trailing: row.id == (_listingId ?? rows.first.id)
+                    ? const Icon(Icons.check_rounded, color: Hz.accent)
+                    : null,
+                onTap: () => Navigator.of(context).pop(row.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _listingId = picked);
+    }
+  }
+
+  /// "From your home details": the flat size and the room counts.
+  Future<void> _editDetails() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, redraw) {
+          void set(VoidCallback change) {
+            setState(() {
+              change();
+              _problem = null;
+            });
+            redraw(() {});
+          }
+
+          Widget stepper(
+            String key,
+            String label,
+            int value,
+            int min,
+            int max,
+            ValueChanged<int> onChanged,
+          ) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                key: Key(key),
+                children: [
+                  Expanded(
+                    child: Text(
+                      homiziText(context, label),
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: Hz.ink,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: Key('$key-minus'),
+                    tooltip: homiziText(context, 'Less'),
+                    onPressed: value > min
+                        ? () => set(() => onChanged(value - 1))
+                        : null,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  SizedBox(
+                    width: 28,
+                    child: Text(
+                      '$value',
+                      textAlign: TextAlign.center,
+                      style: Hz.display.copyWith(fontSize: 17),
+                    ),
+                  ),
+                  IconButton(
+                    key: Key('$key-plus'),
+                    tooltip: homiziText(context, 'More'),
+                    onPressed: value < max
+                        ? () => set(() => onChanged(value + 1))
+                        : null,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    homiziText(context, 'Your home details'),
+                    style: Hz.display.copyWith(fontSize: 17),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    key: const Key('host-type'),
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final type in _propertyTypes)
+                        FmChip(
+                          chipKey: Key('host-type-$type'),
+                          label: type,
+                          selected: _type == type,
+                          onTap: () => set(() {
+                            _type = type;
+                            _rooms = _roomsFor(type);
+                            _vacant = _vacant.clamp(1, _rooms);
+                            _capacity = _capacityFor();
+                          }),
+                        ),
+                    ],
+                  ),
+                  stepper('host-total-rooms', 'Total rooms', _rooms, 1, 6, (v) {
+                    _rooms = v;
+                    _vacant = _vacant.clamp(1, _rooms);
+                    _capacity = _capacityFor();
+                  }),
+                  stepper('host-living', 'Living now', _living, 0, 8, (v) {
+                    _living = v;
+                  }),
+                  stepper('host-vacant', 'Free rooms', _vacant, 0, 6, (v) {
+                    _vacant = v;
+                    _capacity = _capacityFor();
+                  }),
+                  const SizedBox(height: 16),
+                  FmCta(
+                    buttonKey: const Key('host-details-done'),
+                    label: 'Done',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// One person a room, or two people sharing each free room.
+  int _capacityFor() {
+    final living = _rooms - _vacant;
+    final perFree = _occupancy == HostOccupancy.double ? 2 : 1;
+    return (living < 0 ? 0 : living) + _vacant * perFree;
+  }
+
+  /// Who lives with you: first name, initial, age, work, food and gender.
+  Future<void> _editMate() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, redraw) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              child: _mateFields(redraw),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Widget _mateFields(StateSetter redraw) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          homiziText(context, 'Who lives with you'),
+          style: Hz.display.copyWith(fontSize: 17),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: TextField(
+                key: const Key('host-mate-name'),
+                controller: _mateName,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 30,
+                decoration: InputDecoration(
+                  labelText: homiziText(context, 'First name'),
+                  counterText: '',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: TextField(
+                key: const Key('host-mate-initial'),
+                controller: _mateInitial,
+                maxLength: 1,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: homiziText(context, 'Initial'),
+                  counterText: '',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: TextField(
+                key: const Key('host-mate-age'),
+                controller: _mateAge,
+                keyboardType: TextInputType.number,
+                maxLength: 2,
+                decoration: InputDecoration(
+                  labelText: homiziText(context, 'Age'),
+                  counterText: '',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 5,
+              child: TextField(
+                key: const Key('host-mate-job'),
+                controller: _mateJob,
+                maxLength: 40,
+                decoration: InputDecoration(
+                  labelText: homiziText(context, 'Occupation'),
+                  counterText: '',
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          key: const Key('host-mate-food'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final entry in foodOptions.entries)
+              if (entry.key != 'any')
+                FmChip(
+                  label: entry.value,
+                  selected: _mateFood == entry.key,
+                  onTap: () => redraw(() => _mateFood = entry.key),
+                ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          key: const Key('host-mate-gender'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (wire, label) in const [
+              ('female', 'Woman'),
+              ('male', 'Man'),
+            ])
+              FmChip(
+                label: label,
+                selected: _mateGender == wire,
+                onTap: () => redraw(() => _mateGender = wire),
+              ),
+            FmChip(
+              chipKey: const Key('host-mate-smoker'),
+              label: 'Smokes',
+              selected: _mateSmoker,
+              onTap: () => redraw(() => _mateSmoker = !_mateSmoker),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        FmCta(
+          buttonKey: const Key('host-mate-done'),
+          label: 'Done',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ],
-      onChanged: (next) => setState(() {
-        onChanged(next);
-        _problem = null;
-      }),
     );
   }
 
   Widget _form(List<OwnerListing> rows) {
-    final selected = rows.any((row) => row.id == _listingId)
-        ? _listingId!
-        : rows.first.id;
+    final listing = rows.firstWhere(
+      (row) => row.id == _listingId,
+      orElse: () => rows.first,
+    );
+    final mate = _mateName.text.trim();
     return ListView(
       key: const Key('host-shared-list'),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
       children: [
         if (widget.postChrome) ...[
           PostGradientButton(
@@ -259,325 +550,116 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
             onPressed: _busy ? null : () => _save(rows),
           ),
           const SizedBox(height: 12),
-          HzNote(
-            homiziText(
-              context,
-              'Seekers match on the rooms that are actually free, not just BHK.',
-            ),
-          ),
-          const SizedBox(height: 12),
         ],
-        _roomStats(),
+        _HomeHero(
+          title: [
+            _type,
+            if (listing.locality.trim().isNotEmpty) listing.locality.trim(),
+          ].join(' · '),
+          onTap: rows.length > 1 ? () => _pickListing(rows) : null,
+        ),
         const SizedBox(height: 22),
-        Text(
-          homiziText(context, 'Add complete details'),
-          style: Hz.display.copyWith(fontSize: 18),
-        ),
-        const SizedBox(height: 12),
-        HzBox(
-          title: 'Your home',
-          child: Column(
-            children: [
-              KitChoiceField<String>(
-                key: const Key('host-listing'),
-                label: 'Listing',
-                icon: RealLifeIcons.house,
-                dense: true,
-                selected: selected,
-                options: [
-                  for (final row in rows)
-                    KitOption(
-                      value: row.id,
-                      label: '${row.title} · ${row.locality}',
-                      icon: RealLifeIcons.house,
-                    ),
-                ],
-                onChanged: (value) => setState(() => _listingId = value),
+        _roomStats(),
+        const SizedBox(height: 26),
+        const _SectionHead(title: 'The free room is for', hint: 'Tap one'),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _ForPick(
+                pickKey: Key('host-occupancy-${HostOccupancy.separate.wire}'),
+                art: 'who_single',
+                title: 'One person',
+                line: 'Single room',
+                badge: 'Recommended',
+                selected: _occupancy != HostOccupancy.double,
+                onTap: () => setState(() {
+                  _occupancy = HostOccupancy.separate;
+                  _capacity = _capacityFor();
+                }),
               ),
-              const SizedBox(height: 12),
-              PlaceAutocompleteField(
-                controller: _address,
-                fieldKey: const Key('host-shared-address'),
-                labelText: homiziText(context, 'Address'),
-                hintText: homiziText(context, '12th Main, Indiranagar'),
-                textCapitalization: TextCapitalization.sentences,
-                prefixIcon: const Icon(
-                  Icons.signpost_outlined,
-                  color: HomiziColors.logoOrange,
-                ),
-                onSelected: (place) {
-                  setState(() {
-                    _address.text = place.label;
-                    _addressLat = place.latitude;
-                    _addressLng = place.longitude;
-                    _problem = place.label.trim().isEmpty
-                        ? _problem
-                        : '${place.label.trim()} set from maps.';
-                  });
-                },
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: KitChoiceField<String>(
-                      key: const Key('host-type'),
-                      label: 'Property type',
-                      icon: RealLifeIcons.house,
-                      dense: true,
-                      selected: _type,
-                      options: [
-                        for (final type in _propertyTypes)
-                          KitOption(
-                            value: type,
-                            label: type == '1 RK' ? type : '$type Apartment',
-                            icon: RealLifeIcons.house,
-                          ),
-                      ],
-                      onChanged: (value) {
-                        setState(() {
-                          _type = value;
-                          _rooms = _roomsFor(value);
-                          _vacant = _vacant.clamp(1, _rooms);
-                          _capacity = _capacity.clamp(_rooms, _rooms * 2);
-                          _problem = null;
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _number(
-                      key: 'host-total-rooms',
-                      label: 'Total rooms',
-                      value: _rooms,
-                      min: 1,
-                      max: 6,
-                      onChanged: (v) => _rooms = v,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _number(
-                      key: 'host-living',
-                      label: 'Currently living',
-                      value: _living,
-                      min: 0,
-                      max: 8,
-                      onChanged: (v) => _living = v,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _number(
-                      key: 'host-vacant',
-                      label: 'Vacant rooms',
-                      value: _vacant,
-                      min: 0,
-                      max: 6,
-                      onChanged: (v) => _vacant = v,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _number(
-                key: 'host-capacity',
-                label: 'Total capacity (persons)',
-                value: _capacity,
-                min: 1,
-                max: 12,
-                onChanged: (v) => _capacity = v,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        HzBox(
-          title: 'Occupancy type',
-          child: OptionGrid(
-            maxColumns: 1,
-            children: [
-              for (final option in HostOccupancy.values)
-                OptionTile(
-                  key: Key('host-occupancy-${option.wire}'),
-                  label: homiziText(
-                    context,
-                    option == HostOccupancy.separate
-                        ? '${option.label} (recommended)'
-                        : option.label,
-                  ),
-                  subtitle: homiziText(context, option.hint),
-                  icon: RealLifeIcons.privateRoom,
-                  selected: _occupancy == option,
-                  onTap: () => setState(() => _occupancy = option),
-                ),
-            ],
-          ),
-        ),
-        if (_living > 0) ...[
-          const SizedBox(height: 14),
-          HzBox(
-            title: 'Who lives there now',
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        key: const Key('host-mate-name'),
-                        controller: _mateName,
-                        textCapitalization: TextCapitalization.words,
-                        maxLength: 30,
-                        decoration: InputDecoration(
-                          labelText: homiziText(context, 'First name'),
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        key: const Key('host-mate-initial'),
-                        controller: _mateInitial,
-                        maxLength: 1,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: InputDecoration(
-                          labelText: homiziText(context, 'Initial'),
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        key: const Key('host-mate-age'),
-                        controller: _mateAge,
-                        keyboardType: TextInputType.number,
-                        maxLength: 2,
-                        decoration: InputDecoration(
-                          labelText: homiziText(context, 'Age'),
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 5,
-                      child: TextField(
-                        key: const Key('host-mate-job'),
-                        controller: _mateJob,
-                        maxLength: 40,
-                        decoration: InputDecoration(
-                          labelText: homiziText(context, 'Occupation'),
-                          hintText: homiziText(context, 'e.g. IT Professional'),
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: KitChoiceField<String>(
-                        key: const Key('host-mate-food'),
-                        label: 'Food',
-                        icon: RealLifeIcons.veg,
-                        dense: true,
-                        selected: _mateFood,
-                        options: [
-                          for (final entry in foodOptions.entries)
-                            KitOption(
-                              value: entry.key,
-                              label: entry.value,
-                              icon: iconForChoice(entry.value),
-                            ),
-                        ],
-                        onChanged: (value) => setState(() => _mateFood = value),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: KitChoiceField<String>(
-                        key: const Key('host-mate-gender'),
-                        label: 'Gender',
-                        icon: RealLifeIcons.inclusive,
-                        dense: true,
-                        selected: _mateGender,
-                        options: const [
-                          KitOption(
-                            value: 'male',
-                            label: 'Male',
-                            icon: RealLifeIcons.man,
-                          ),
-                          KitOption(
-                            value: 'female',
-                            label: 'Female',
-                            icon: RealLifeIcons.woman,
-                          ),
-                          KitOption(
-                            value: '',
-                            label: 'Prefer not to say',
-                            icon: RealLifeIcons.inclusive,
-                          ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _mateGender = value),
-                      ),
-                    ),
-                  ],
-                ),
-                SwitchListTile(
-                  key: const Key('host-mate-smoker'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(homiziText(context, 'Smoker')),
-                  value: _mateSmoker,
-                  onChanged: (v) => setState(() => _mateSmoker = v),
-                ),
-              ],
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ForPick(
+                pickKey: Key('host-occupancy-${HostOccupancy.double.wire}'),
+                art: 'share_double',
+                title: 'Two people',
+                line: 'Twin sharing',
+                selected: _occupancy == HostOccupancy.double,
+                onTap: () => setState(() {
+                  _occupancy = HostOccupancy.double;
+                  _capacity = _capacityFor();
+                }),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 26),
+        const _SectionHead(
+          title: 'Who lives there now',
+          hint: 'Seekers see this',
+        ),
+        const SizedBox(height: 10),
+        if (_living > 0)
+          const _PersonRow(
+            rowKey: Key('host-you'),
+            initial: 'Y',
+            name: 'You',
+            line: '',
+            room: 'Room 1',
+          ),
+        if (_living > 1 || (_living > 0 && mate.isNotEmpty)) ...[
+          const SizedBox(height: 10),
+          mate.isEmpty
+              ? _DashedRow(
+                  rowKey: const Key('host-add-mate'),
+                  art: 'live_any',
+                  title: 'Add who lives with you',
+                  line: 'First name only. No phone or email.',
+                  onTap: _editMate,
+                )
+              : _PersonRow(
+                  rowKey: const Key('host-mate'),
+                  initial: mate[0].toUpperCase(),
+                  name: mate,
+                  line: [
+                    _mateJob.text.trim(),
+                    _mateAge.text.trim(),
+                  ].where((part) => part.isNotEmpty).join(', '),
+                  room: 'Room 2',
+                  onTap: _editMate,
+                ),
+        ],
+        for (var i = 0; i < _vacant; i++) ...[
+          const SizedBox(height: 10),
+          _DashedRow(
+            rowKey: Key('host-free-$i'),
+            art: 'who_single',
+            title: 'Room ${(_rooms - _vacant + i + 1).clamp(1, 10)} is free',
+            line: 'Your new flatmate goes here',
           ),
         ],
-        const SizedBox(height: 14),
-        _example(),
         if (_problem != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             homiziText(context, _problem!),
             key: const Key('host-problem'),
-            style: const TextStyle(color: HomiziColors.error),
+            style: const TextStyle(color: Hz.danger),
           ),
         ],
-        const SizedBox(height: 8),
-        HzLinkButton(
-          buttonKey: const Key('host-open-requests'),
-          label: 'See join requests',
-          onPressed: () => context.push(SharedHomePaths.hostRequests),
-        ),
       ],
     );
   }
 
-  /// The canvas Rooms row: total, living now and free, from the form.
+  /// The canvas Rooms row: total, living now and free, from the details.
   Widget _roomStats() {
     Widget stat(String art, int value, String label, {bool hot = false}) {
       return Expanded(
         child: Column(
           children: [
-            HzArt(art, size: 48),
+            FmArt(art, size: 48),
             const SizedBox(height: 6),
             Text(
               '$value',
@@ -607,58 +689,33 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
                 style: Hz.display.copyWith(fontSize: 17),
               ),
             ),
-            Text(
-              homiziText(context, 'From your home details'),
-              style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+            GestureDetector(
+              key: const Key('host-edit-details'),
+              onTap: _editDetails,
+              child: Text(
+                homiziText(context, 'From your home details'),
+                style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            stat('home_room', _rooms, 'Total rooms'),
-            stat('who_friends', _living, 'Living now'),
-            stat(
-              'share_single',
-              _vacant,
-              _vacant == 1 ? 'Free room' : 'Free rooms',
-              hot: true,
-            ),
-          ],
+        GestureDetector(
+          onTap: _editDetails,
+          child: Row(
+            children: [
+              stat('home_room', _rooms, 'Total rooms'),
+              stat('who_friends', _living, 'Living now'),
+              stat(
+                'who_single',
+                _vacant,
+                _vacant == 1 ? 'Free room' : 'Free rooms',
+                hot: true,
+              ),
+            ],
+          ),
         ),
       ],
-    );
-  }
-
-  /// "How it works for this example", from the values in the form.
-  Widget _example() {
-    final mate = _mateName.text.trim();
-    final total =
-        _living +
-        (_occupancy == HostOccupancy.double ? (_capacity - _living) : _vacant);
-    final living = _living == 1 ? '1 person' : '$_living persons';
-    final vacant = _vacant == 1 ? '1 vacant room' : '$_vacant vacant rooms';
-    return HzBox(
-      key: const Key('host-example'),
-      title: 'How it works for this home',
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          _Pill(text: '$_type home'),
-          const Icon(Icons.arrow_forward, size: 16),
-          _Pill(
-            text: _living == 0
-                ? 'Nobody living yet'
-                : '$living already living${mate.isEmpty ? '' : ' ($mate)'}',
-          ),
-          const Icon(Icons.add, size: 16),
-          _Pill(text: '$vacant (${_occupancy.label.toLowerCase()})'),
-          const Icon(Icons.arrow_forward, size: 16),
-          _Pill(text: 'Full home match (total $total persons)', green: true),
-        ],
-      ),
     );
   }
 
@@ -736,37 +793,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({required this.text, this.green = false});
-
-  final String text;
-  final bool green;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: green ? HomiziColors.success : HomiziColors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: green ? HomiziColors.success : HomiziColors.line,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        child: Text(
-          homiziText(context, text),
-          style: TextStyle(
-            color: green ? HomiziColors.onSuccess : HomiziColors.ink,
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 final hostJoinRequestsProvider =
     FutureProvider.autoDispose<List<HostJoinRequest>?>((ref) {
       return ref.watch(sharedHomeRepositoryProvider).remote.hostRequests();
@@ -828,11 +854,23 @@ class _HostJoinRequestsScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HzTitleBar(
-              plain: 'Join',
-              italic: 'requests',
-              subtitle: 'For your shared homes',
-              onBack: () => HomiziBackButton.leave(context),
+            Builder(
+              builder: (context) {
+                final list = rows.asData?.value;
+                if (list == null || list.isEmpty) {
+                  return FmTitleBar(
+                    plain: 'Join requests',
+                    italic: '',
+                    onBack: () => HomiziBackButton.leave(context),
+                  );
+                }
+                return FmTitleBar(
+                  plain: 'Join',
+                  italic: 'requests',
+                  subtitle: 'For your shared homes',
+                  onBack: () => HomiziBackButton.leave(context),
+                );
+              },
             ),
             Expanded(
               child: rows.when(
@@ -866,21 +904,25 @@ class _HostJoinRequestsScreenState
                                 ? 'host-requests-unavailable'
                                 : 'host-requests-empty',
                           ),
-                          art: 'glass_room',
+                          art: 'home_master_room',
                           badge: 'Same city only',
-                          title: off ? 'Join requests are' : 'No requests',
-                          italic: off ? 'coming soon' : 'yet',
-                          body: off
-                              ? 'Until the shared-home update is live, seekers who want to join show up as interest under Interested seekers.'
-                              : 'People who want the room in your flat ask to join here. You see how well they fit before you reply.',
+                          title: 'No requests',
+                          italic: 'yet',
+                          body:
+                              'People who want the room in your flat ask to join here. You see how well they fit before you reply.',
                           steps: const [
                             ('step_photo', 'Add photos', 'Of the room'),
                             ('step_rules', 'House rules', 'Who fits'),
-                            ('live_any', 'Get requests', 'Matched people'),
+                            (
+                              'glass_flatmates',
+                              'Get requests',
+                              'Matched people',
+                            ),
                           ],
                           footnote: 'You decide who joins',
-                          cta: 'Open Interested seekers',
-                          onCta: () => context.push(RoutePaths.seekers),
+                          cta: 'Edit my room',
+                          ctaKey: const Key('host-requests-edit-room'),
+                          onCta: () => context.push(SharedHomePaths.host),
                         ),
                       ],
                     );
@@ -1072,19 +1114,379 @@ class _RequestsHero extends StatelessWidget {
               ],
             ),
           ),
-          const HzArt('glass_flatmates', size: 110),
+          const FmArt('home_flatmate', size: 120, height: 100),
         ],
       ),
     );
   }
 }
 
-IconData _countIcon(int count) => switch (count) {
-  1 => Icons.looks_one_outlined,
-  2 => Icons.looks_two_outlined,
-  3 => Icons.looks_3_outlined,
-  4 => Icons.looks_4_outlined,
-  5 => Icons.looks_5_outlined,
-  6 => Icons.looks_6_outlined,
-  _ => Icons.bed_outlined,
-};
+/// The orange "3 BHK · Kharadi / Your home" card with the flatmates art.
+class _HomeHero extends StatelessWidget {
+  const _HomeHero({required this.title, this.onTap});
+
+  final String title;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const Key('host-home-hero'),
+      onTap: onTap,
+      child: Container(
+        height: 190,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFE85A26), Color(0xFFD63E12), Color(0xFFB8350D)],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40D63E12),
+              blurRadius: 24,
+              offset: Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            const Positioned(
+              right: 0,
+              bottom: 0,
+              child: FmArt('home_flatmate', size: 230, height: 180),
+            ),
+            Positioned(
+              left: 14,
+              top: 12,
+              right: 120,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    style: Hz.display.copyWith(
+                      fontSize: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    height: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      homiziText(context, 'Your home'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFB3330F),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A section title with a small grey hint on the right.
+class _SectionHead extends StatelessWidget {
+  const _SectionHead({required this.title, required this.hint});
+
+  final String title;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            homiziText(context, title),
+            style: Hz.display.copyWith(fontSize: 17),
+          ),
+        ),
+        Text(
+          homiziText(context, hint),
+          style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// "One person" or "Two people": a big picture that lifts when picked.
+class _ForPick extends StatelessWidget {
+  const _ForPick({
+    required this.pickKey,
+    required this.art,
+    required this.title,
+    required this.line,
+    required this.selected,
+    required this.onTap,
+    this.badge,
+  });
+
+  final Key pickKey;
+  final String art;
+  final String title;
+  final String line;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        key: pickKey,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: AnimatedScale(
+                scale: selected ? 1.06 : 1,
+                duration: const Duration(milliseconds: 250),
+                child: FmArt(art, size: 120, height: 90),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              homiziText(context, title),
+              style: Hz.display.copyWith(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: selected ? Hz.accent : Hz.ink,
+              ),
+            ),
+            Text(
+              homiziText(context, line),
+              style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+            ),
+            if (badge != null) ...[
+              const SizedBox(height: 6),
+              Container(
+                height: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE7F5EC),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  homiziText(context, badge!),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E6B3A),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A person who lives there, with their room on the right.
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({
+    required this.rowKey,
+    required this.initial,
+    required this.name,
+    required this.line,
+    required this.room,
+    this.onTap,
+  });
+
+  final Key rowKey;
+  final String initial;
+  final String name;
+  final String line;
+  final String room;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: rowKey,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFEEE8E2)),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: const Color(0xFFE8EEF9),
+              child: Text(
+                initial,
+                style: Hz.display.copyWith(
+                  fontSize: 14,
+                  color: const Color(0xFF24408E),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    homiziText(context, name),
+                    style: Hz.display.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (line.isNotEmpty)
+                    Text(
+                      line,
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                ],
+              ),
+            ),
+            Container(
+              height: 30,
+              padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3EFEA),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const FmArt('home_room', size: 22),
+                  const SizedBox(width: 4),
+                  Text(
+                    homiziText(context, room),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4A5262),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A dashed peach row: a free room, or a person still to add.
+class _DashedRow extends StatelessWidget {
+  const _DashedRow({
+    required this.rowKey,
+    required this.art,
+    required this.title,
+    required this.line,
+    this.onTap,
+  });
+
+  final Key rowKey;
+  final String art;
+  final String title;
+  final String line;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: rowKey,
+      onTap: onTap,
+      child: CustomPaint(
+        painter: const _DashPainter(),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBF8),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFF1EB),
+                  shape: BoxShape.circle,
+                ),
+                child: FmArt(art, size: 32),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      homiziText(context, title),
+                      style: Hz.display.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      homiziText(context, line),
+                      style: const TextStyle(fontSize: 12.5, color: Hz.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashPainter extends CustomPainter {
+  const _DashPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)),
+      );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0xFFF2B79F);
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+        d += 9;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter oldDelegate) => false;
+}

@@ -298,7 +298,8 @@ const pgOwnerDestinations = <ShellDestination>[
     label: 'My PG',
     icon: Icons.meeting_room_outlined,
     selectedIcon: Icons.meeting_room,
-    path: RoutePaths.postPg,
+    // Canvas: My PG is "People looking near you"; Home is the PG desk.
+    path: RoutePaths.pgSeekers,
   ),
   ShellDestination(
     label: 'Enquiries',
