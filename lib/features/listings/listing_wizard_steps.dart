@@ -234,6 +234,53 @@ class _IntentPictureGrid extends StatelessWidget {
   }
 }
 
+/// "Size": 1 RK to 4 BHK as pictures, the chosen one underlined.
+class ListingSizePicker extends StatelessWidget {
+  const ListingSizePicker({
+    required this.draft,
+    required this.onConfiguration,
+    super.key,
+  });
+
+  final ListingDraft draft;
+  final ValueChanged<String> onConfiguration;
+
+  @override
+  Widget build(BuildContext context) {
+    return wizardAnchor(
+      context,
+      'configuration',
+      Column(
+        key: const Key('listing-configuration'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HzFormLabel('Size'),
+          HzPickGrid(
+            children: [
+              for (final (value, label) in configurationOptions)
+                HzPickTile(
+                  key: Key('listing-configuration-$value'),
+                  art: switch (value) {
+                    '1rk' => 'bhk_1rk',
+                    '1bhk' => 'bhk_1',
+                    '2bhk' => 'bhk_2',
+                    '3bhk' => 'bhk_3',
+                    _ => 'bhk_4',
+                  },
+                  artSize: 52,
+                  label: label,
+                  underline: true,
+                  selected: draft.configuration == value,
+                  onTap: () => onConfiguration(value),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class LocationStep extends StatelessWidget {
   const LocationStep({
     required this.draft,
@@ -249,6 +296,7 @@ class LocationStep extends StatelessWidget {
     required this.onConfiguration,
     this.hidePlace = false,
     this.hideArea = false,
+    this.hideConfiguration = false,
     this.onShare,
     this.onFlat,
     this.onPlace,
@@ -269,6 +317,9 @@ class LocationStep extends StatelessWidget {
   final ValueChanged<String> onConfiguration;
   final bool hidePlace;
   final bool hideArea;
+
+  /// The size is asked elsewhere (the owner wizard's first page).
+  final bool hideConfiguration;
   final ValueChanged<String>? onShare;
   final ValueChanged<String>? onFlat;
 
@@ -422,40 +473,11 @@ class LocationStep extends StatelessWidget {
             ),
           ),
         ],
-        // A PG is priced per bed, so BHK is not asked.
-        if (!isPgDraft(draft)) ...[
+        // A PG is priced per bed, so BHK is not asked. The owner wizard asks
+        // the size with the property type instead.
+        if (!isPgDraft(draft) && !hideConfiguration) ...[
           const SizedBox(height: 12),
-          wizardAnchor(
-            context,
-            'configuration',
-            Column(
-              key: const Key('listing-configuration'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const HzFormLabel('Size'),
-                HzPickGrid(
-                  children: [
-                    for (final (value, label) in configurationOptions)
-                      HzPickTile(
-                        key: Key('listing-configuration-$value'),
-                        art: switch (value) {
-                          '1rk' => 'bhk_1rk',
-                          '1bhk' => 'bhk_1',
-                          '2bhk' => 'bhk_2',
-                          '3bhk' => 'bhk_3',
-                          _ => 'bhk_4',
-                        },
-                        artSize: 52,
-                        label: label,
-                        underline: true,
-                        selected: draft.configuration == value,
-                        onTap: () => onConfiguration(value),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          ListingSizePicker(draft: draft, onConfiguration: onConfiguration),
         ],
         if (draft.listingIntent == 'shared_space') ...[
           const SizedBox(height: 16),
