@@ -7,7 +7,6 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/host/host_leads_screen.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
-import 'package:homizi/features/pg_manage/pg_manage_gateway.dart';
 import 'package:homizi/features/pg_manage/pg_manage_models.dart';
 import 'package:homizi/features/pg_manage/pg_manage_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -1940,7 +1939,7 @@ class _IssueRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          HzArt(pgIssueArt(issue.title), size: 44),
+          HzArt(pgIssueArt(issue.title)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

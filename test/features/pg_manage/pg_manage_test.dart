@@ -85,7 +85,7 @@ void main() {
     await gateway.allocate(
       bed.id,
       name: 'Divya',
-      moveInOn: DateTime(2026, 12, 1),
+      moveInOn: DateTime(2026, 12),
       depositInr: 16000,
     );
     final occupied = (await gateway.rooms('pg1')).single.beds.first;

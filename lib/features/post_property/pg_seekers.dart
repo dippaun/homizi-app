@@ -351,7 +351,7 @@ class PgSeekersScreen extends ConsumerWidget {
           PgBox(
             child: Row(
               children: [
-                HomiziWaterScore(percent: occupancy.percent, size: 72),
+                HomiziWaterScore(percent: occupancy.percent),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
