@@ -474,7 +474,10 @@ class _DashLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(width: 2, child: CustomPaint(painter: _DashPainter()));
+    return const SizedBox(
+      width: 2,
+      child: CustomPaint(painter: _DashPainter()),
+    );
   }
 }
 
