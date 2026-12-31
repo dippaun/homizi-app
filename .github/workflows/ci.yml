@@ -20,7 +20,6 @@ jobs:
 
       - run: flutter pub get
       - run: dart format . && git diff --exit-code -- '*.dart'
-        continue-on-error: true # TEMP while iterating: analyze and test still run
       - run: flutter analyze
       - run: flutter test
       - run: dart run tool/secret_scan.dart
