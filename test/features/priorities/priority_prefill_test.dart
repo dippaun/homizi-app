@@ -236,9 +236,11 @@ void main() {
     expect(find.text('₹18,000 – ₹28,000'), findsNothing);
 
     // Lifestyle opens from its row, in a sheet.
-    await tester.ensureVisible(find.byKey(const Key('priority-row-lifestyle')));
+    await tester.ensureVisible(
+      find.byKey(const Key('priority-title-lifestyle')),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('priority-row-lifestyle')));
+    await tester.tap(find.byKey(const Key('priority-title-lifestyle')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('priority-lifestyle-sheet')), findsOneWidget);
     expect(_selected(tester, 'life-smoking', 'No'), isTrue);

@@ -96,7 +96,7 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Home hub'), findsNothing);
-    expect(find.text('What matters most to you?'), findsWidgets);
+    expect(find.byKey(const Key('priority-list-tenant')), findsOneWidget);
   });
 
   testWidgets('host role shows the owner list', (tester) async {
