@@ -25,30 +25,6 @@ jobs:
       - run: dart run tool/secret_scan.dart
       - run: dart run tool/dependency_scan.dart
 
-  shots:
-    runs-on: ubuntu-latest
-    env:
-      HOMIZI_TMP_SHOTS: /tmp/shots
-      HOMIZI_PRIORITY_SHOTS: /tmp/shots
-      HOMIZI_DETAIL_SHOTS: /tmp/shots/detail
-      HOMIZI_CAPTURE_DIR: /tmp/shots/ui
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: "3.44.9"
-          cache: true
-      - run: flutter pub get
-      - run: mkdir -p /tmp/shots/detail /tmp/shots/ui
-      - run: flutter test test/widget/tmp_shots_test.dart
-        if: always()
-      - if: always()
-        run: |
-          for f in /tmp/shots/*.png; do
-            echo "SHOT_BEGIN $(basename $f)"; base64 -w 4000 "$f"; echo SHOT_END
-          done
-
   database:
     runs-on: ubuntu-latest
     steps:
