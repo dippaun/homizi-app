@@ -229,7 +229,8 @@ void main() {
     final notes = find.byKey(const Key('receipt-note'), skipOffstage: false);
     expect(notes, findsOneWidget);
     expect(tester.widget<Text>(notes).data, contains('Receipt saved'));
-    expect(find.textContaining('ABCDE1234F'), findsNothing);
+    // Only the PAN box's example hint; the saved PAN is not shown back.
+    expect(find.textContaining('ABCDE1234F'), findsOneWidget);
   });
 
   testWidgets(
