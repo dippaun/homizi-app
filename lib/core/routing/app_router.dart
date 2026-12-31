@@ -75,6 +75,7 @@ import 'package:homizi/features/post_property/room_share_start.dart';
 import 'package:homizi/features/premium/premium_screen.dart';
 import 'package:homizi/features/priorities/priorities_screen.dart';
 import 'package:homizi/features/priorities/priority_routes.dart';
+import 'package:homizi/features/profile/designed_profile_page.dart';
 import 'package:homizi/features/profile/host_profile_screen.dart';
 import 'package:homizi/features/profile/profile_inquiries_screen.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
@@ -89,7 +90,6 @@ import 'package:homizi/features/roles/seeker_matches_screen.dart';
 import 'package:homizi/features/roommates/finder/roommate_routes.dart';
 import 'package:homizi/features/roommates/flatmate_return.dart';
 import 'package:homizi/features/roommates/mutual_interest_screen.dart';
-import 'package:homizi/features/roommates/roommate_detail_screen.dart';
 import 'package:homizi/features/roommates/roommate_screen.dart';
 import 'package:homizi/features/roommates/shared_rooms_screen.dart';
 import 'package:homizi/features/safety/report_block_screen.dart';
@@ -925,7 +925,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/flatmate/person/:id',
         pageBuilder: (context, state) => homiziTransitionPage(
           state,
-          RoommateDetailScreen(seekerId: state.pathParameters['id'] ?? ''),
+          DesignedProfilePage(userId: state.pathParameters['id'] ?? ''),
         ),
       ),
       ...roommateFinderRoutes(),
