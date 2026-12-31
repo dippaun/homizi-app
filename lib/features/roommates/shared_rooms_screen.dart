@@ -430,11 +430,9 @@ class SharedHomeCard extends StatelessWidget {
       if (free != null && free > 0)
         free == 1 ? '1 bed open' : '$free beds open',
     ].join(' · ');
-    final tag = _womenOnly(listing)
-        ? 'Women only'
-        : _vegHome(listing)
-        ? 'Veg home'
-        : home.tag;
+    // "Veg home" is not shown as a tag: a listing that never said whether
+    // non-veg is allowed reads the same as a veg-only one.
+    final tag = _womenOnly(listing) ? 'Women only' : home.tag;
     final layout = switch (listing.bedrooms) {
       <= 1 => 'glass_1bhk',
       2 => 'glass_2bhk',
