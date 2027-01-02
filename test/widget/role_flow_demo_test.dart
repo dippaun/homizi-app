@@ -12,6 +12,7 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/matches/matches_screen.dart';
+import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/public_profile.dart';
 import 'package:homizi/features/roommates/roommate_screen.dart';
@@ -208,12 +209,12 @@ void main() {
       expect(find.text('The seeker list could not be loaded.'), findsNothing);
 
       final hostPaths = <(String, Finder)>[
-        (RoutePaths.hostProfile, find.byKey(const Key('host-company'))),
-        (RoutePaths.hostSeekers, find.byKey(const Key('host-match-deck'))),
+        (RoutePaths.hostProfile, find.byType(ProfileMeScreen)),
+        (RoutePaths.hostSeekers, find.byKey(const Key('interested-seekers'))),
         (RoutePaths.listStart, find.byKey(const Key('listing-start'))),
         (RoutePaths.listings, find.byKey(const Key('owner-listings-screen'))),
         (RoutePaths.hostLeads, find.byKey(const Key('host-leads-screen'))),
-        (RoutePaths.photoManager, find.byKey(const Key('add-listing-photo'))),
+        (RoutePaths.photoManager, find.byKey(const Key('listing-flow'))),
         (RoutePaths.hostVisits, find.byKey(const Key('host-visits-screen'))),
         (RoutePaths.verifyIdentity, find.byKey(const Key('kyc-coming-soon'))),
         (RoutePaths.profile, find.byKey(const Key('profile-name'))),

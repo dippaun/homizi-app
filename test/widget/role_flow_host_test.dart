@@ -7,7 +7,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/demo_account_gateway.dart';
 import 'package:homizi/features/host/host_intent.dart';
-import 'package:homizi/features/profile/host_profile_screen.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/public_profile.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -166,21 +165,11 @@ void main() {
 
       await _tap(tester, find.byKey(const Key('role-card-host')));
       await _tap(tester, find.byKey(const Key('role-continue')));
-      expect(find.byType(HostProfileScreen).hitTestable(), findsOneWidget);
+      // The old host profile form is gone: company and owner type are
+      // edited on the canvas profile.
+      _expectPath(container, RoutePaths.profileMe);
       expect(find.textContaining('NoBroker'), findsNothing);
       expect(find.textContaining('99acres'), findsNothing);
-
-      await tester.enterText(
-        find.byKey(const Key('host-company')),
-        'Sharma Homes',
-      );
-      await _tap(tester, find.byKey(const Key('save-host-profile')));
-      expect(find.byKey(const Key('host-profile-note')), findsOneWidget);
-      expect((await accounts.loadHostProfile()).companyName, 'Sharma Homes');
-
-      await _tap(tester, find.byKey(const Key('host-profile-back')));
-      expect(find.byKey(const Key('home-screen')), findsOneWidget);
-      _expectPath(container, RoutePaths.home);
     },
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );

@@ -7,7 +7,6 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/seekers/domain/host_property.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
-import 'package:homizi/features/seekers/host_match_deck.dart';
 import 'package:homizi/features/seekers/host_seeker_cards.dart';
 import 'package:homizi/features/seekers/host_seeker_score.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';

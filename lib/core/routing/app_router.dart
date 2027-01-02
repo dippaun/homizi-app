@@ -49,8 +49,8 @@ import 'package:homizi/features/host/host_visits_screen.dart';
 import 'package:homizi/features/host_flow/listing_flow.dart';
 import 'package:homizi/features/legal/public_legal_pages.dart';
 import 'package:homizi/features/likes/tenant_likes_screen.dart';
+import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/listings/listing_preview_screen.dart';
-import 'package:homizi/features/listings/photo_manager_screen.dart';
 import 'package:homizi/features/matches/matches_screen.dart';
 import 'package:homizi/features/matching/match_routes.dart';
 import 'package:homizi/features/moderation/moderation_screen.dart';
@@ -71,13 +71,12 @@ import 'package:homizi/features/post_property/pg_enquiries.dart';
 import 'package:homizi/features/post_property/pg_owner_home.dart';
 import 'package:homizi/features/post_property/pg_seekers.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/post_property/post_otp_screen.dart';
-import 'package:homizi/features/post_property/room_share_start.dart';
 import 'package:homizi/features/premium/premium_screen.dart';
 import 'package:homizi/features/priorities/priorities_screen.dart';
 import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/profile/designed_profile_page.dart';
-import 'package:homizi/features/profile/host_profile_screen.dart';
 import 'package:homizi/features/profile/profile_inquiries_screen.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/profile/tenant_profile_screen.dart';
@@ -98,7 +97,6 @@ import 'package:homizi/features/saved/saved_screen.dart';
 import 'package:homizi/features/search_properties/filters_screen.dart';
 import 'package:homizi/features/search_properties/search_entry.dart';
 import 'package:homizi/features/search_properties/search_properties_screen.dart';
-import 'package:homizi/features/seekers/host_match_deck.dart';
 import 'package:homizi/features/seekers/seeker_preview_screen.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_request_screen.dart';
@@ -108,7 +106,6 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/settings/settings_screen.dart';
-import 'package:homizi/features/shared_home/host_shared_home_screen.dart';
 import 'package:homizi/features/shared_home/occupancy_search_screen.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shared_home/shared_home_routes.dart';
@@ -756,10 +753,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
+      // The old "What do you want to list?" chooser is gone: the canvas
+      // wizard asks it on its first step.
       GoRoute(
         path: RoutePaths.postProperty,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const PostPropertyEntry()),
+        redirect: (context, state) =>
+            postPropertyLocation(ref.read(currentRoleProvider)),
       ),
       GoRoute(
         path: RoutePaths.postOwner,
@@ -897,8 +896,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.postRoom,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const RoomShareStart()),
+        redirect: (context, state) =>
+            postPropertyLocation(ref.read(currentRoleProvider)),
       ),
       GoRoute(
         path: RoutePaths.postRoomList,
@@ -936,10 +935,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.postShared,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          const HostSharedHomeScreen(postChrome: true),
-        ),
+        redirect: (context, state) => SharedHomePaths.host,
       ),
       // Agent F: Set My Priorities. The saved confirmation is in priorityRoutes.
       GoRoute(
@@ -957,12 +953,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.profileRole,
         redirect: (context, state) => RoutePaths.registerFinish,
       ),
+      // Company and owner type are edited on the canvas profile.
       GoRoute(
         path: RoutePaths.hostProfile,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          guardPrivateRoute(state, const HostProfileScreen()),
-        ),
+        redirect: (context, state) => RoutePaths.profileMe,
       ),
       GoRoute(
         path: RoutePaths.hostOnboard,
@@ -1063,10 +1057,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.hostSeekers,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          guardPrivateRoute(state, const HostMatchDeck()),
-        ),
+        redirect: (context, state) => RoutePaths.hostTopMatches,
       ),
       GoRoute(
         path: RoutePaths.hostTopMatches,
@@ -1255,10 +1246,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
+      // Photos are the canvas wizard's photo step (WizardPhotos.dc.html).
       GoRoute(
         path: RoutePaths.photoManager,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const PhotoManagerScreen()),
+        redirect: (context, state) {
+          final id =
+              state.uri.queryParameters['id'] ??
+              ref.read(listingDraftProvider).id;
+          return id == null || id.isEmpty
+              ? '${RoutePaths.listingEditor}?fresh=0'
+              : '${RoutePaths.listingEditor}?id=$id&photos=1';
+        },
       ),
       GoRoute(
         path: RoutePaths.listingPreview,

@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/features/broker/broker_gates.dart';
 import 'package:homizi/features/owner/for_owners_screen.dart';
-import 'package:homizi/features/seekers/seekers_screen.dart';
 
 void main() {
   for (final width in [360.0, 768.0, 1280.0]) {
@@ -19,7 +19,7 @@ void main() {
           ProviderScope(
             child: MaterialApp(
               theme: HomiziTheme.light(),
-              home: const SeekersScreen(),
+              home: const BrokerSeekersGate(),
             ),
           ),
         );

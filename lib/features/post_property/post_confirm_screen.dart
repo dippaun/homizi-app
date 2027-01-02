@@ -10,6 +10,7 @@ import 'package:homizi/features/listings/home_live_view.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/post_property/partner_application.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -323,7 +324,7 @@ class PartnerSuccessScreen extends ConsumerWidget {
                         art: 'step_photo',
                         title: 'Prepare a listing',
                         line: 'Saved as a draft',
-                        onTap: () => context.push(RoutePaths.postProperty),
+                        onTap: () => context.push(postListingPathOf(context)),
                       ),
                       const SizedBox(width: 12),
                       if (!pg)
@@ -358,7 +359,7 @@ class PartnerSuccessScreen extends ConsumerWidget {
                   HzOutlineButton(
                     buttonKey: const Key('post-go-dashboard'),
                     label: 'List a property',
-                    onPressed: () => context.push(RoutePaths.postProperty),
+                    onPressed: () => context.push(postListingPathOf(context)),
                   ),
                 ],
               ),
