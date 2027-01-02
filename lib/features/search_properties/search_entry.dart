@@ -11,6 +11,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Shown when Filters is opened by anyone who is not a tenant: the canvas
 /// empty page with the one step that makes it theirs.
@@ -72,9 +73,11 @@ class SearchTenantPrompt extends ConsumerWidget {
       return;
     }
     if (error != null) {
-      ScaffoldMessenger.of(
+      showHomiziToast(
         context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+        homiziText(context, error),
+        kind: HomiziToastKind.error,
+      );
       return;
     }
     context.go(RoutePaths.filters);

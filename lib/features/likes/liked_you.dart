@@ -9,6 +9,7 @@ import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One person who liked you and is still waiting for your answer.
@@ -177,15 +178,13 @@ class _LikedYouPaneState extends ConsumerState<LikedYouPane> {
     } else {
       setState(() => _answered.remove(person.userId));
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          homiziText(
-            context,
-            error ?? "It's a match with ${person.name}. Say hello in Chats.",
-          ),
-        ),
+    showHomiziToast(
+      context,
+      homiziText(
+        context,
+        error ?? "It's a match with ${person.name}. Say hello in Chats.",
       ),
+      kind: error == null ? null : HomiziToastKind.error,
     );
   }
 

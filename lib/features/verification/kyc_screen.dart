@@ -13,6 +13,7 @@ import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// The steps of the Aadhaar + face check. Only the server (the Digio
 /// webhook) can move anyone to [verified].
@@ -255,10 +256,9 @@ class _KycScreenState extends ConsumerState<KycScreen>
         _error = null;
       });
       _syncPolling();
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(homiziText(context, 'Verification data deleted.')),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'Verification data deleted.'),
       );
     } on KycFailure catch (error) {
       if (mounted) {

@@ -30,6 +30,7 @@ import 'package:homizi/ui/design/hz_final_req.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_wizard.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// The home brief, exactly as the canvas (Requirement.dc.html): the live
 /// brief, Where, What you need, Monthly budget, When you move and Lease
@@ -380,16 +381,13 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
       return;
     }
     if (!skipped) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(
-              context,
-              published
-                  ? 'Your post is live. Here are your matches.'
-                  : 'Saved as a draft. Here are your matches.',
-            ),
-          ),
+      showHomiziToast(
+        context,
+        homiziText(
+          context,
+          published
+              ? 'Your post is live. Here are your matches.'
+              : 'Saved as a draft. Here are your matches.',
         ),
       );
     }

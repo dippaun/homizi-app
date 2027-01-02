@@ -77,9 +77,7 @@ String pgToolUri(String path, String propertyId, String title, {String? bed}) {
 }
 
 void _say(BuildContext context, String message) {
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(homiziText(context, message))));
+  showHomiziToast(context, homiziText(context, message));
 }
 
 void _leave(BuildContext context) {

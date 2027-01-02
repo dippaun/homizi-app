@@ -2518,9 +2518,7 @@ class _PlanStepperState extends State<PlanStepper> {
       }
     }
     if (message.isNotEmpty && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, message))));
+      showHomiziToast(context, homiziText(context, message));
     }
   }
 

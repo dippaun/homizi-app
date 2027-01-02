@@ -19,6 +19,7 @@ import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Visit requests on the host's own homes. The street stays hidden.
 class HostVisitsScreen extends ConsumerStatefulWidget {
@@ -115,8 +116,10 @@ class _HostVisitsScreenState extends ConsumerState<HostVisitsScreen> {
         return;
       }
       setState(() => _show(lead));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {

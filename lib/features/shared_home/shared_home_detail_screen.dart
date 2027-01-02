@@ -18,6 +18,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// "Home & housemate details": rooms, who lives there, the housemate, and
 /// the same match % as the card. The canvas shared home page.
@@ -742,9 +743,7 @@ class _SaveButton extends ConsumerWidget {
               .read(discoveryProvider.notifier)
               .toggleSave(homeId);
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(homiziText(context, notice.message))),
-            );
+            showHomiziToast(context, homiziText(context, notice.message));
           }
         },
         child: Container(

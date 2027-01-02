@@ -124,8 +124,10 @@ class _PgEnquiriesScreenState extends ConsumerState<PgEnquiriesScreen> {
         setState(() => _show(updated));
       } on OwnerFailure catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(homiziText(context, error.message))),
+          showHomiziToast(
+            context,
+            homiziText(context, error.message),
+            kind: HomiziToastKind.error,
           );
         }
         return;

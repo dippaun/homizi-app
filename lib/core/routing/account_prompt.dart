@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 
 /// Sign-in URL that returns to [next] after the session is ready.
 String signInReturn(String next) {
@@ -30,29 +30,19 @@ Future<void> openAccountPath(
   }
   final proceed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      return AlertDialog(
-        key: const Key('sign-in-prompt'),
-        title: Text(homiziText(dialogContext, 'Sign in to continue')),
-        content: Text(
-          homiziText(
-            dialogContext,
-            'This stays on your account. After sign-in you come back to this step.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(homiziText(dialogContext, 'Not now')),
-          ),
-          FilledButton(
-            key: const Key('sign-in-prompt-continue'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(homiziText(dialogContext, 'Sign in')),
-          ),
-        ],
-      );
-    },
+    barrierColor: homiziDialogBarrier,
+    builder: (dialogContext) => const HomiziConfirmDialog(
+      key: Key('sign-in-prompt'),
+      icon: Icons.login_rounded,
+      art: 'role_home',
+      title: 'Sign in to continue',
+      italic: 'continue',
+      body:
+          'This stays on your account. After sign-in you come back to this step.',
+      confirmLabel: 'Sign in',
+      cancelLabel: 'Not now',
+      confirmKey: Key('sign-in-prompt-continue'),
+    ),
   );
   if (proceed == true && context.mounted) {
     unawaited(context.push(signInReturn(path)));

@@ -9,6 +9,7 @@ import 'package:homizi/features/discovery/listing_share_web.dart'
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch6.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Public listing link. Hash routing matches the GitHub Pages app.
@@ -70,9 +71,7 @@ class _ShareSheet extends StatelessWidget {
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(homiziText(context, 'Link copied'))));
+    showHomiziToast(context, homiziText(context, 'Link copied'));
   }
 
   @override

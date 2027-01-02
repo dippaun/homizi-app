@@ -13,7 +13,9 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:homizi/ui/kit/kit_choice.dart';
 
 const _homeOptions = <KitOption<String>>[
@@ -61,29 +63,24 @@ class _AlsoSearchFlatsCardState extends ConsumerState<AlsoSearchFlatsCard> {
   var _busy = false;
 
   void _say(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showHomiziToast(context, message);
   }
 
   Future<void> _ask() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        key: const Key('also-search-flats-dialog'),
-        title: Text(homiziText(dialog, 'Do you want to search for flats too?')),
-        actions: [
-          TextButton(
-            key: const Key('also-search-flats-no'),
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: Text(homiziText(dialog, 'No')),
-          ),
-          TextButton(
-            key: const Key('also-search-flats-yes'),
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text(homiziText(dialog, 'Yes')),
-          ),
-        ],
+      barrierColor: homiziDialogBarrier,
+      builder: (dialog) => const HomiziConfirmDialog(
+        key: Key('also-search-flats-dialog'),
+        icon: Icons.home_outlined,
+        art: 'glass_2bhk',
+        title: 'Do you want to search for flats too?',
+        italic: 'flats',
+        body: 'Flats then show beside flatmates. You can turn it off any time.',
+        confirmLabel: 'Yes',
+        cancelLabel: 'No',
+        confirmKey: Key('also-search-flats-yes'),
+        cancelKey: Key('also-search-flats-no'),
       ),
     );
     if (yes != true || !mounted) {

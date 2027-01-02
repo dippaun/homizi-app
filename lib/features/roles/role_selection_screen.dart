@@ -14,6 +14,7 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roommates/flatmate_return.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 class RoleSelectionScreen extends ConsumerWidget {
   const RoleSelectionScreen({super.key});
@@ -168,9 +169,11 @@ Future<void> _choose(
     return;
   }
   if (error != null) {
-    ScaffoldMessenger.of(
+    showHomiziToast(
       context,
-    ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+      homiziText(context, error),
+      kind: HomiziToastKind.error,
+    );
     return;
   }
   ref.read(flatmateReturnProvider.notifier).clear();

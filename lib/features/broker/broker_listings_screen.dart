@@ -19,6 +19,7 @@ import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 class BrokerListingsScreen extends ConsumerWidget {
   const BrokerListingsScreen({super.key});
@@ -427,8 +428,8 @@ class _DeleteDraftButtonState extends ConsumerState<_DeleteDraftButton> {
       if (!mounted) {
         return;
       }
-      final messenger = ScaffoldMessenger.of(context);
-      final text = homiziText(context, message);
+      // The toast shows first, so it stays on the page that opens next.
+      showHomiziToast(context, homiziText(context, message));
       final router = GoRouter.maybeOf(context);
       ref.invalidate(ownerListingsProvider);
       if (router != null) {
@@ -436,14 +437,15 @@ class _DeleteDraftButtonState extends ConsumerState<_DeleteDraftButton> {
       } else {
         unawaited(Navigator.of(context).maybePop());
       }
-      messenger.showSnackBar(SnackBar(content: Text(text)));
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
       }
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     }
   }

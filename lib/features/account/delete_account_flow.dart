@@ -8,6 +8,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 
 /// Confirms, deletes the signed-in account, then signs out.
 ///
@@ -42,17 +43,15 @@ Future<void> confirmAndDeleteAccount(
     if (context.mounted) {
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          content: Text(
-            homiziText(context, message),
-            key: const Key('account-deletion-note'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(homiziText(context, 'OK')),
-            ),
-          ],
+        barrierColor: homiziDialogBarrier,
+        builder: (context) => HomiziConfirmDialog(
+          key: const Key('account-deletion-note'),
+          icon: Icons.check_rounded,
+          art: 'scene_verified',
+          title: 'Account deleted',
+          italic: 'deleted',
+          body: message,
+          confirmLabel: 'OK',
         ),
       );
     }
@@ -66,14 +65,14 @@ Future<void> confirmAndDeleteAccount(
     }
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        content: Text(homiziText(context, error.message)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(homiziText(context, 'OK')),
-          ),
-        ],
+      barrierColor: homiziDialogBarrier,
+      builder: (context) => HomiziConfirmDialog(
+        icon: Icons.error_outline_rounded,
+        art: 'step_rules',
+        title: 'That did not go through',
+        italic: 'through',
+        body: error.message,
+        confirmLabel: 'OK',
       ),
     );
   } finally {

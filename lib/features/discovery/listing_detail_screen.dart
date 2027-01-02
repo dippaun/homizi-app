@@ -225,19 +225,16 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(homiziText(context, notice.message))),
-    );
+    showHomiziToast(context, homiziText(context, notice.message));
   }
 
   void _toastAndLeave(String message) {
-    final messenger = ScaffoldMessenger.of(context);
-    final text = homiziText(context, message);
+    // The toast shows first, so it stays on the page that opens next.
+    showHomiziToast(context, homiziText(context, message));
     final navigator = Navigator.maybeOf(context);
     if (navigator != null && navigator.canPop()) {
       navigator.pop();
     }
-    messenger.showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// The heart, and Book a visit before a match: sends the same like
@@ -267,17 +264,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       return;
     }
     if (!notice.ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, notice.message))),
-      );
+      showHomiziToast(context, homiziText(context, notice.message));
       return;
     }
     unawaited(playHomiziAnimation(context, HomiziAnim.likeSent, size: 160));
     // Stay on the home so the person sees the confirmation.
     setState(() => _note = note);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(homiziText(context, 'Interest sent'))),
-    );
+    showHomiziToast(context, homiziText(context, 'Interest sent'));
   }
 
   /// Book a visit: with a match it opens the visit booking. Before a
@@ -297,9 +290,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
     if (ref.read(discoveryProvider).likedIds.contains(listing.id)) {
       setState(() => _note = _bookNote);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, _bookNote))));
+      showHomiziToast(context, homiziText(context, _bookNote));
       return;
     }
     await _like(listing, note: _bookNote);
@@ -325,9 +316,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       return;
     }
     if (!notice.ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, notice.message))),
-      );
+      showHomiziToast(context, homiziText(context, notice.message));
       return;
     }
     _toastAndLeave(notice.message);

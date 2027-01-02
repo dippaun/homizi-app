@@ -19,9 +19,11 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// One Homi House: the plan with a pin on every bed, the code for members,
 /// and bed changes for the person who made it. With no [houseId] it shows
@@ -45,9 +47,7 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
       : ref.watch(homiHouseProvider(widget.houseId!));
 
   void _say(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    showHomiziToast(context, text);
   }
 
   Future<void> _run(Future<HomiHouse?> Function() call, {String? done}) async {
@@ -135,26 +135,19 @@ class _HomiHouseScreenState extends ConsumerState<HomiHouseScreen> {
   Future<void> _leave(HomiHouse house, bool owner) async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(
-          owner ? 'Delete this Homi House?' : 'Leave this Homi House?',
-        ),
-        content: Text(
-          owner
-              ? 'You made this house. Leaving deletes it for everyone in it.'
-              : 'Your bed opens up for someone new.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: const Text('Stay'),
-          ),
-          TextButton(
-            key: const Key('homi-leave-confirm'),
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text(owner ? 'Delete' : 'Leave'),
-          ),
-        ],
+      barrierColor: homiziDialogBarrier,
+      builder: (dialog) => HomiziConfirmDialog(
+        icon: Icons.logout_rounded,
+        art: 'glass_flatmates',
+        title: owner ? 'Delete this Homi House?' : 'Leave this Homi House?',
+        italic: owner ? 'Delete' : 'Leave',
+        body: owner
+            ? 'You made this house. Leaving deletes it for everyone in it.'
+            : 'Your bed opens up for someone new.',
+        confirmLabel: owner ? 'Delete' : 'Leave',
+        cancelLabel: 'Stay',
+        destructive: true,
+        confirmKey: const Key('homi-leave-confirm'),
       ),
     );
     if (yes != true || !mounted) {
