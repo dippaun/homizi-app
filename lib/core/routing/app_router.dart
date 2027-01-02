@@ -8,17 +8,15 @@ import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/homizi_page.dart';
+import 'package:homizi/core/routing/old_addresses.dart';
 import 'package:homizi/core/routing/role_gate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/session_redirect.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/admin/admin_post_screen.dart';
 import 'package:homizi/features/admin/admin_screens.dart';
 import 'package:homizi/features/admin/official_posts.dart';
-import 'package:homizi/features/agreements/agreements_screen.dart';
-import 'package:homizi/features/auth/contact_otp_screen.dart';
 import 'package:homizi/features/auth/login_confirm.dart';
 import 'package:homizi/features/auth/login_screen.dart';
 import 'package:homizi/features/auth/registration_finish_screen.dart';
@@ -52,7 +50,6 @@ import 'package:homizi/features/likes/tenant_likes_screen.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/listings/listing_preview_screen.dart';
 import 'package:homizi/features/matches/matches_screen.dart';
-import 'package:homizi/features/matching/match_routes.dart';
 import 'package:homizi/features/moderation/moderation_screen.dart';
 import 'package:homizi/features/more/more_pages.dart';
 import 'package:homizi/features/more/more_screen.dart';
@@ -79,7 +76,6 @@ import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/profile/designed_profile_page.dart';
 import 'package:homizi/features/profile/profile_inquiries_screen.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
-import 'package:homizi/features/profile/tenant_profile_screen.dart';
 import 'package:homizi/features/registration/plan_stepper.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
 import 'package:homizi/features/roles/flatmate_mode.dart';
@@ -110,9 +106,7 @@ import 'package:homizi/features/shared_home/shared_home_routes.dart';
 import 'package:homizi/features/shell/home_shell.dart';
 import 'package:homizi/features/support/help_screen.dart';
 import 'package:homizi/features/tenant/tenant_intent.dart';
-import 'package:homizi/features/tenant/tenant_search_screen.dart';
 import 'package:homizi/features/tenant/tenant_visits_screen.dart';
-import 'package:homizi/features/tenant_flow/tenant_flow_screen.dart';
 import 'package:homizi/features/tools/agreement_screen.dart';
 import 'package:homizi/features/tools/checklist_screen.dart';
 import 'package:homizi/features/tools/deposit_screen.dart';
@@ -146,6 +140,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     observers: [HomiziToastRouteObserver()],
     redirect: (context, state) {
+      final moved = oldAddressRedirect(state.uri);
+      if (moved != null) {
+        return moved;
+      }
       final session = ref.read(sessionProvider);
       final path = state.uri.path;
       // Looking for a flatmate: pages that list flats open the Roommate page.
@@ -175,8 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // The celebration stays on sign-in until the person leaves it.
       // The registration gate must not replace that screen.
       if (ref.read(loginConfirmHoldProvider) &&
-          (state.uri.path == RoutePaths.login ||
-              state.uri.path == RoutePaths.loginPhone)) {
+          state.uri.path == RoutePaths.login) {
         return null;
       }
       final gate = ref.read(registrationGateProvider);
@@ -193,11 +190,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final remembered =
           signInResumeTarget(state.uri.queryParameters['redirect']) ??
           signInResumeTarget(ref.read(signInReturnPathProvider));
-      const returnFrom = {
-        RoutePaths.login,
-        RoutePaths.loginPhone,
-        RoutePaths.welcome,
-      };
+      const returnFrom = {RoutePaths.login, RoutePaths.welcome};
       if (remembered != null &&
           sessionIsSignedIn(session) &&
           returnFrom.contains(state.uri.path)) {
@@ -291,7 +284,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (target == RoutePaths.login &&
           state.uri.path != RoutePaths.login &&
-          state.uri.path != RoutePaths.loginPhone &&
           (landing == null || !landing.contains('?'))) {
         final safe = signInResumeTarget(state.uri.toString());
         if (safe != null) {
@@ -382,23 +374,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: RoutePaths.loginPhone,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const ContactOtpScreen()),
-      ),
-      GoRoute(
-        path: RoutePaths.verifyContact,
-        pageBuilder: (context, state) {
-          final channel = state.uri.queryParameters['channel'] == 'email'
-              ? ContactChannel.email
-              : ContactChannel.phone;
-          return homiziTransitionPage(
-            state,
-            ContactOtpScreen(channel: channel, link: true),
-          );
-        },
-      ),
-      GoRoute(
         path: RoutePaths.role,
         redirect: (context, state) => RoutePaths.registerFinish,
       ),
@@ -460,16 +435,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.deepSearch,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const ExploreScreen()),
-      ),
-      // Old addresses of the pre-canvas search wizard and matches deck.
-      // Links saved before Jan 2027 open the canvas Filters and Results.
-      GoRoute(
-        path: RoutePaths.searchStart,
-        redirect: (context, state) => RoutePaths.filters,
-      ),
-      GoRoute(
-        path: RoutePaths.searchMatches,
-        redirect: (context, state) => RoutePaths.explore,
       ),
       GoRoute(
         path: RoutePaths.filters,
@@ -662,13 +627,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             homiziTransitionPage(state, const DeleteAccountPage()),
       ),
       GoRoute(
-        path: RoutePaths.tenantProfile,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          guardPrivateRoute(state, const TenantProfileScreen()),
-        ),
-      ),
-      GoRoute(
         path: RoutePaths.tenantSetup,
         redirect: (context, state) => RoutePaths.registerFinish,
       ),
@@ -676,24 +634,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.tenantVisits,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const TenantVisitsScreen()),
-      ),
-      GoRoute(
-        path: RoutePaths.tenantSearch,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const TenantSearchScreen()),
-      ),
-      // Agent B replaces this line with the tenant flow.
-      GoRoute(
-        path: RoutePaths.flowTenant,
-        // This walk-through is built on sample homes and people. A build on
-        // the hosted database shows only real accounts, so it opens Search.
-        redirect: (context, state) =>
-            ref.read(appConfigProvider).connectsToSupabase &&
-                !ref.read(forceDemoModeProvider)
-            ? RoutePaths.tenantSearch
-            : null,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const TenantFlowScreen()),
       ),
       GoRoute(
         path: RoutePaths.flowBroker,
@@ -1008,8 +948,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      // Agent G owns RoutePaths.matchSwipe inside intelligentMatchRoutes.
-      ...intelligentMatchRoutes(),
       GoRoute(
         path: RoutePaths.hostHome,
         redirect: (context, state) => RoutePaths.ownerDashboard,
@@ -1050,10 +988,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             child: HostVisitsScreen(),
           ),
         ),
-      ),
-      GoRoute(
-        path: RoutePaths.hostSeekers,
-        redirect: (context, state) => RoutePaths.hostTopMatches,
       ),
       GoRoute(
         path: RoutePaths.hostTopMatches,
@@ -1339,11 +1273,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.premium,
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const PremiumScreen()),
-      ),
-      GoRoute(
-        path: RoutePaths.agreements,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const AgreementsScreen()),
       ),
       GoRoute(
         path: RoutePaths.verifyIdentity,

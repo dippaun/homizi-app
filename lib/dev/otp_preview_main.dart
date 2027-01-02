@@ -8,7 +8,7 @@ import 'package:homizi/features/auth/auth_provider_settings.dart';
 import 'package:homizi/features/auth/contact_otp_screen.dart';
 import 'package:homizi/features/auth/login_screen.dart';
 import 'package:homizi/features/auth/otp/hcaptcha_field.dart';
-import 'package:homizi/features/profile/profile_hub_screen.dart';
+import 'package:homizi/features/profile/profile_me_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 
@@ -81,7 +81,7 @@ Widget _scene(String scene) {
       previewContact: '+919876543210',
       previewConfirmed: true,
     ),
-    'profile-on' || 'profile-off' => const ProfileHubScreen(),
+    'profile-on' || 'profile-off' => const ProfileMeScreen(),
     'signin-hidden' => const LoginScreen(),
     _ => const LoginScreen(),
   };

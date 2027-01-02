@@ -12,9 +12,6 @@ import 'package:homizi/core/l10n/locale_controller.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/core/widgets/state_views.dart';
-import 'package:homizi/features/account/account_providers.dart';
-import 'package:homizi/features/account/demo_account_gateway.dart';
-import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/analytics/analytics_providers.dart';
 import 'package:homizi/features/analytics/demo_analytics_gateway.dart';
 import 'package:homizi/features/chat/chat_screen.dart';
@@ -35,7 +32,6 @@ import 'package:homizi/features/moderation/domain/moderation_queue.dart';
 import 'package:homizi/features/moderation/moderation_gateway.dart';
 import 'package:homizi/features/moderation/moderation_providers.dart';
 import 'package:homizi/features/moderation/moderation_screen.dart';
-import 'package:homizi/features/profile/tenant_profile_screen.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
@@ -327,7 +323,7 @@ void main() {
 
     GoRouter.of(
       tester.element(find.byType(GlassyNavigationBar)),
-    ).go('/search/start');
+    ).go('/filters');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await shoot(tester, 'explore-filters');
@@ -460,38 +456,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, 'chat');
-  }, timeout: const Timeout(Duration(seconds: 40)));
-
-  testWidgets('capture profile', (tester) async {
-    phone(tester);
-    final accounts = DemoAccountGateway();
-    await accounts.saveTenantProfile(
-      const TenantProfile(
-        displayName: 'Ananya Rao',
-        occupation: 'Product designer',
-        bio:
-            'Looking for a furnished 2 BHK in Koramangala or HSR Layout. I work hybrid and keep weeknights quiet.',
-      ),
-    );
-    await accounts.requestMockVerification();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appConfigProvider.overrideWithValue(config),
-          accountGatewayProvider.overrideWith((ref) => accounts),
-        ],
-        child: frame(
-          MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: HomiziTheme.light(),
-            home: const TenantProfileScreen(),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await shoot(tester, 'profile');
   }, timeout: const Timeout(Duration(seconds: 40)));
 
   testWidgets('capture requirement wizard', (tester) async {
@@ -647,7 +611,7 @@ void main() {
   }, timeout: const Timeout(Duration(seconds: 40)));
 
   testWidgets(
-    'capture swipe, Ahmedabad, and profile photo',
+    'capture swipe, Ahmedabad, and profile',
     (tester) async {
       phone(tester);
       await tester.pumpWidget(
@@ -678,22 +642,12 @@ void main() {
 
       GoRouter.of(
         tester.element(find.text('2 BHK in Satellite')),
-      ).go('/profile/tenant');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('avatar-gallery')), findsOneWidget);
-      await shoot(tester, 'profile-photo');
-
-      GoRouter.of(
-        tester.element(find.byKey(const Key('avatar-gallery'))),
       ).go('/profile');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await shoot(tester, 'profile-hub');
 
-      GoRouter.of(
-        tester.element(find.text('Profile').first),
-      ).go('/search/start');
+      GoRouter.of(tester.element(find.text('Profile').first)).go('/filters');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await shoot(tester, 'filters-spacing');

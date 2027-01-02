@@ -176,7 +176,7 @@ void main() {
     expect(router.state.uri.path, RoutePaths.roommate);
     await tester.tap(find.byKey(const Key('roommate-filters')));
     await _show(tester);
-    expect(find.text('Filter Roommates'), findsOneWidget);
+    expect(find.byKey(const Key('roommate-filters-title')), findsOneWidget);
     Navigator.of(
       tester.element(find.byKey(const Key('roommate-filter-sheet'))),
     ).pop();

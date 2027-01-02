@@ -15,6 +15,7 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/post_property/post_resume.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
@@ -711,9 +712,13 @@ class _RegistrationFinishScreenState
       _DoneKind.pg => (
         'Fill your empty beds',
         'List my PG',
-        RoutePaths.postProperty,
+        '${RoutePaths.postPg}?list=1',
       ),
-      _ => ('Free, no brokerage', 'List my home', RoutePaths.postProperty),
+      _ => (
+        'Free, no brokerage',
+        'List my home',
+        postListingPath(HomiziRole.owner),
+      ),
     };
     final (secondary, secondaryTarget) = switch (kind) {
       _DoneKind.broker => ('Go to my broker dashboard', RoutePaths.brokerHome),

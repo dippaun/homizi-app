@@ -6,9 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
-import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/roles/seeker_matches_screen.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
+
+import '../fixtures/priority_routes.dart';
 
 /// Sample saved preferred tenant profile (test data).
 class _SavedHost extends HostTenantPrioritiesController {
@@ -163,7 +164,7 @@ void main() {
             path: RoutePaths.hostTopMatches,
             builder: (context, state) => const Scaffold(body: Text('Top list')),
           ),
-          ...priorityRoutes(),
+          ...priorityTestRoutes(),
         ],
       );
       addTearDown(router.dispose);

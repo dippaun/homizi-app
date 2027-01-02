@@ -59,7 +59,6 @@ String? hostResumePath(String? raw) {
   const allowed = {
     RoutePaths.home,
     RoutePaths.hostHome,
-    RoutePaths.hostSeekers,
     RoutePaths.hostLeads,
     RoutePaths.hostVisits,
     RoutePaths.hostProfile,
@@ -81,8 +80,6 @@ String? hostResumePath(String? raw) {
     RoutePaths.help,
     RoutePaths.explore,
     RoutePaths.flats,
-    RoutePaths.searchStart,
-    RoutePaths.postProperty,
     RoutePaths.postOwner,
     RoutePaths.postOwnerDone,
     RoutePaths.postPartner,

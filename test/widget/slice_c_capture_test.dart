@@ -8,13 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/demo_account_gateway.dart';
-import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/notifications/demo_notification_gateway.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
 import 'package:homizi/features/notifications/notification_gateway.dart';
 import 'package:homizi/features/notifications/notification_providers.dart';
 import 'package:homizi/features/notifications/notifications_screen.dart';
-import 'package:homizi/features/profile/profile_hub_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/support/help_screen.dart';
@@ -115,27 +113,6 @@ void main() {
 
   testWidgets('capture profile, tools, and help', (tester) async {
     phone(tester);
-    final accounts = DemoAccountGateway();
-    await accounts.saveTenantProfile(
-      const TenantProfile(
-        displayName: 'Ananya Iyer',
-        occupation: 'Product designer',
-        bio: 'Looking for a quiet furnished room in Koramangala.',
-        preferences: TenantPreferences(
-          budgetMinInr: 18000,
-          budgetMaxInr: 28000,
-          localities: ['Koramangala'],
-        ),
-      ),
-    );
-    await tester.pumpWidget(
-      frame('profile', const ProfileHubScreen(), accounts: accounts),
-    );
-    await tester.pumpAndSettle();
-    await shoot(tester, 'profile-hub');
-    await reveal(tester, find.byKey(const Key('profile-activity')));
-    await shoot(tester, 'profile-activity');
-
     final gateway = DemoNotificationGateway();
     gateway.seed(
       InboxNotice(

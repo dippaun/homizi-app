@@ -5,12 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/app.dart';
 import 'package:homizi/core/routing/app_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/account/account_providers.dart';
-import 'package:homizi/features/account/demo_account_gateway.dart';
-import 'package:homizi/features/account/profile_records.dart';
-import 'package:homizi/features/profile/tenant_profile_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/tenant/tenant_intent.dart';
@@ -51,13 +46,6 @@ class _NeedsRole extends SessionController {
       phase: SessionPhase.ready,
     );
     return null;
-  }
-}
-
-class _NeedsSignIn extends DemoAccountGateway {
-  @override
-  Future<TenantProfile> loadTenantProfile() async {
-    throw const AccountFailure('Sign in to create your tenant profile.');
   }
 }
 
@@ -248,56 +236,5 @@ void main() {
     expect(_uri(tester).path, RoutePaths.requirement);
     expect(find.byKey(const Key('sign-in-gate')), findsNothing);
     expect(find.text('Your home brief'), findsOneWidget);
-  });
-
-  testWidgets('the profile sign-in prompt opens login', (tester) async {
-    _phone(tester);
-    final router = GoRouter(
-      initialLocation: RoutePaths.tenantProfile,
-      routes: [
-        GoRoute(
-          path: RoutePaths.tenantProfile,
-          builder: (context, state) => const TenantProfileScreen(),
-        ),
-        GoRoute(
-          path: RoutePaths.login,
-          builder: (context, state) =>
-              const Scaffold(body: Text('Signed-in next')),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    final container = ProviderContainer(
-      overrides: [accountGatewayProvider.overrideWith((ref) => _NeedsSignIn())],
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp.router(
-          theme: HomiziTheme.light(),
-          routerConfig: router,
-        ),
-      ),
-    );
-    await tester.pump();
-    await _until(
-      tester,
-      find.widgetWithText(
-        FilledButton,
-        'Sign in to create your tenant profile.',
-      ),
-    );
-    await tester.tap(
-      find.widgetWithText(
-        FilledButton,
-        'Sign in to create your tenant profile.',
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Signed-in next'), findsOneWidget);
-    expect(container.read(tenantIntentProvider), TenantIntent.profile);
-    expect(router.routeInformationProvider.value.uri.path, RoutePaths.login);
   });
 }

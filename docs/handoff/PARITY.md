@@ -135,7 +135,7 @@ Every app screen below is **layout replaced: yes**. Loops and Main are motion sh
 
 There is no drawer. The avatar (`CurrentUserAvatar`) pushes `/profile`. The Profile tab also opens `/profile`, except PG owner and a live partner, whose tab is `/profile/me`. Both routes render `ProfileMeScreen` once the session is signed in (`ProfileEntry`). `/settings` redirects to `/profile/me`.
 
-`ProfileHubScreen` is not that tab. It is only constructed from `lib/dev/otp_preview_main.dart`.
+The old `ProfileHubScreen` was removed in Jan 2027; the Profile tab is the canvas profile.
 
 ## What this change does not claim
 

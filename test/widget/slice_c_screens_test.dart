@@ -4,16 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/features/account/account_providers.dart';
-import 'package:homizi/features/account/demo_account_gateway.dart';
-import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/notifications/demo_notification_gateway.dart';
 import 'package:homizi/features/notifications/domain/inbox_notice.dart';
 import 'package:homizi/features/notifications/notification_providers.dart';
 import 'package:homizi/features/notifications/notifications_screen.dart';
-import 'package:homizi/features/profile/profile_hub_screen.dart';
-import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/support/help_screen.dart';
 import 'package:homizi/features/support/support_providers.dart';
 import 'package:homizi/features/tools/deposit_screen.dart';
@@ -22,98 +16,8 @@ import 'package:homizi/features/tools/split_screen.dart';
 import 'package:homizi/features/tools/tools_screen.dart';
 import 'package:homizi/l10n/app_localizations.dart';
 
-class _ReadySession extends SessionController {
-  @override
-  SessionState build() {
-    return const SessionState(
-      phase: SessionPhase.ready,
-      contact: 'ananya@example.test',
-      role: AccountRole.tenant,
-      policyVersion: '2026-10-11-draft',
-    );
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  testWidgets(
-    'profile hub shows the meter, activity, and role',
-    (tester) async {
-      final accounts = DemoAccountGateway();
-      await accounts.saveTenantProfile(
-        const TenantProfile(
-          displayName: 'Ananya Iyer',
-          occupation: 'Product designer',
-          bio: 'Looking for a quiet furnished room in Koramangala.',
-          preferences: TenantPreferences(
-            budgetMinInr: 18000,
-            budgetMaxInr: 28000,
-            localities: ['Koramangala'],
-          ),
-        ),
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sessionProvider.overrideWith(_ReadySession.new),
-            accountGatewayProvider.overrideWithValue(accounts),
-          ],
-          child: MaterialApp(
-            theme: HomiziTheme.light(),
-            home: const ProfileHubScreen(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('profile-initials')), findsOneWidget);
-      expect(find.text('AI'), findsNWidgets(2));
-      expect(find.byKey(const Key('public-profile-initials')), findsOneWidget);
-      expect(find.byKey(const Key('public-profile-name')), findsOneWidget);
-      expect(find.text('Profile 6 of 6'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('profile-role')),
-        400,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(find.byKey(const Key('profile-role')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('profile-activity')),
-        400,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(find.text('My activity'), findsOneWidget);
-      expect(find.textContaining('Sunlit 2BHK in Koramangala'), findsNothing);
-      expect(find.text('Recently viewed'), findsOneWidget);
-      expect(find.text('Room in a Bandra West flat'), findsNothing);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('activity-saved'))).data,
-        '2',
-      );
-      expect(
-        tester.widget<Text>(find.byKey(const Key('activity-visits'))).data,
-        '12',
-      );
-      expect(find.text('ananya@example.test'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('profile-phone'))).data,
-        'Not added',
-      );
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
 
   testWidgets('tools grid opens the rent split calculator', (tester) async {
     final router = GoRouter(

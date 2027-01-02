@@ -13,34 +13,17 @@ import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_filters.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
-import 'package:homizi/ui/kit/kit_choice.dart';
 
-const _homeOptions = <KitOption<String>>[
-  KitOption(
-    value: 'entire_home',
-    label: 'A whole home',
-    icon: Icons.home_outlined,
-    key: Key('flat-search-type-entire_home'),
-  ),
-  KitOption(
-    value: 'private_room',
-    label: 'A private room',
-    icon: Icons.bed_outlined,
-    key: Key('flat-search-type-private_room'),
-  ),
-  KitOption(
-    value: 'shared_room',
-    label: 'A shared room',
-    icon: Icons.meeting_room_outlined,
-    key: Key('flat-search-type-shared_room'),
-  ),
-  KitOption(
-    value: 'pg',
-    label: 'A PG',
-    icon: Icons.apartment_outlined,
-    key: Key('flat-search-type-pg'),
-  ),
+/// The four homes, each with its HOMIZI picture.
+const _homeOptions = <(String, String, String)>[
+  ('entire_home', 'home_flat', 'A whole home'),
+  ('private_room', 'home_room', 'A private room'),
+  ('shared_room', 'home_shared_room', 'A shared room'),
+  ('pg', 'home_pg', 'A PG'),
 ];
 
 /// "Search for flats too". Shown on the Roommate page to a person who looks
@@ -69,21 +52,19 @@ class _AlsoSearchFlatsCardState extends ConsumerState<AlsoSearchFlatsCard> {
   Future<void> _ask() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        key: const Key('also-search-flats-dialog'),
-        title: Text(homiziText(dialog, 'Do you want to search for flats too?')),
-        actions: [
-          TextButton(
-            key: const Key('also-search-flats-no'),
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: Text(homiziText(dialog, 'No')),
-          ),
-          TextButton(
-            key: const Key('also-search-flats-yes'),
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: Text(homiziText(dialog, 'Yes')),
-          ),
-        ],
+      builder: (dialog) => const HomiziConfirmDialog(
+        key: Key('also-search-flats-dialog'),
+        icon: Icons.home_rounded,
+        art: 'home_flat',
+        title: 'Do you want to search for flats too?',
+        italic: 'flats',
+        body:
+            'Homes in your city show up next to your flatmate matches. '
+            'Your flatmate search stays as it is.',
+        confirmLabel: 'Yes',
+        cancelLabel: 'No',
+        confirmKey: Key('also-search-flats-yes'),
+        cancelKey: Key('also-search-flats-no'),
       ),
     );
     if (yes != true || !mounted) {
@@ -144,33 +125,33 @@ class _AlsoSearchFlatsCardState extends ConsumerState<AlsoSearchFlatsCard> {
     if (!specFlatmateSearch(ref.watch(ownLookingForProvider).asData?.value)) {
       return const SizedBox.shrink();
     }
+    // The canvas row card: a HOMIZI picture, a bold line and a chevron.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Material(
+      child: Container(
         key: const Key('also-search-flats-card'),
-        color: HomiziColors.accentWash,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          key: const Key('also-search-flats-open'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: _busy ? null : () => unawaited(_ask()),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                const Icon(Icons.home_outlined, color: HomiziColors.logoOrange),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    homiziText(context, 'Search for flats too'),
-                    style: const TextStyle(
-                      color: HomiziColors.ink,
-                      fontWeight: FontWeight.w800,
+        decoration: Hz.card(radius: 18),
+        child: Material(
+          color: HomiziColors.clear,
+          child: InkWell(
+            key: const Key('also-search-flats-open'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: _busy ? null : () => unawaited(_ask()),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
+                children: [
+                  const HzArt('home_flat', size: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      homiziText(context, 'Search for flats too'),
+                      style: Hz.display.copyWith(fontSize: 15),
                     ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, color: HomiziColors.ink),
-              ],
+                  const Icon(Icons.chevron_right_rounded, color: Hz.muted),
+                ],
+              ),
             ),
           ),
         ),
@@ -190,27 +171,80 @@ class _HomeTypeSheet extends StatefulWidget {
 class _HomeTypeSheetState extends State<_HomeTypeSheet> {
   var _picked = <String>{};
 
+  void _toggle(String value) {
+    setState(() {
+      _picked = {..._picked};
+      if (!_picked.remove(value)) {
+        _picked.add(value);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Canvas sheet: the question with its italic word, one line, the home
+    // pictures (tick the ones you want), then Continue.
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
-          20,
+          12,
           20,
           20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KitMultiChoice(
-                label: 'What kind of home are you looking for?',
-                options: _homeOptions,
-                selected: _picked,
-                onChanged: (next) => setState(() => _picked = next),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Hz.line,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ),
+              const SizedBox(height: 16),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${homiziText(context, 'What kind of')} '),
+                    TextSpan(
+                      text: homiziText(context, 'home'),
+                      style: Hz.serif.copyWith(fontSize: 23),
+                    ),
+                    TextSpan(
+                      text: ' ${homiziText(context, 'are you looking for?')}',
+                    ),
+                  ],
+                ),
+                style: Hz.display.copyWith(fontSize: 21),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                homiziText(context, 'Pick one or more.'),
+                style: const TextStyle(fontSize: 14, color: Hz.muted),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  for (final (value, art, label) in _homeOptions)
+                    Expanded(
+                      child: HzArtPick(
+                        pickKey: Key('flat-search-type-$value'),
+                        art: art,
+                        label: label,
+                        selected: _picked.contains(value),
+                        tick: true,
+                        onTap: () => _toggle(value),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 22),
               ShGradientButton(
                 buttonKey: const Key('also-search-flats-confirm'),
                 label: 'Continue',

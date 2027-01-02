@@ -488,6 +488,8 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   }
 }
 
+/// Shown when the person's card is hidden from other flatmates: the
+/// canvas row card with a HOMIZI picture, a line and the orange switch.
 class _OptInCard extends StatelessWidget {
   const _OptInCard({required this.onAllow});
 
@@ -497,40 +499,47 @@ class _OptInCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Material(
+      child: Container(
         key: const Key('roommate-post-opt-in-card'),
-        color: HomiziColors.accentWash,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          child: Row(
-            children: [
-              const Icon(Icons.groups_outlined, color: HomiziColors.logoOrange),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  homiziText(
-                    context,
-                    'Your profile is not listed as a roommate seeker.',
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        decoration: Hz.card(radius: 18),
+        child: Row(
+          children: [
+            const HzArt('glass_flatmates', size: 46),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    homiziText(context, 'Get found by flatmates'),
+                    style: Hz.display.copyWith(fontSize: 15),
                   ),
-                  style: const TextStyle(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 2),
+                  Text(
+                    homiziText(
+                      context,
+                      'Your profile is not listed as a roommate seeker.',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: Hz.muted,
+                    ),
                   ),
-                ),
+                ],
               ),
-              Switch(
-                key: const Key('roommate-post-opt-in'),
-                value: false,
-                activeThumbColor: HomiziColors.logoOrange,
-                onChanged: (value) {
-                  if (value) {
-                    onAllow();
-                  }
-                },
-              ),
-            ],
-          ),
+            ),
+            HzSwitch(
+              key: const Key('roommate-post-opt-in'),
+              value: false,
+              onChanged: (value) {
+                if (value) {
+                  onAllow();
+                }
+              },
+            ),
+          ],
         ),
       ),
     );

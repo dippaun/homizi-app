@@ -26,6 +26,7 @@ import 'package:homizi/features/likes/social_graph_controller.dart';
 import 'package:homizi/features/likes/social_snapshot.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/post_property/pg_owner_mode.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/profile/domain/profile_activity.dart';
 import 'package:homizi/features/profile/photo_editor.dart';
 import 'package:homizi/features/profile/profile_extras.dart';
@@ -3368,16 +3369,13 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     return OutlinedButton.icon(
       key: const Key('profile-add-listing'),
       onPressed: () => context.push(switch (role) {
-        'broker' => '${RoutePaths.postOwner}?broker=1',
+        'broker' => postListingPath(HomiziRole.broker),
         'pg' => '${RoutePaths.postPg}?list=1',
-        _ => RoutePaths.postProperty,
+        _ => postListingPath(HomiziRole.owner),
       }),
       icon: const Icon(Icons.add, color: HomiziColors.logoOrange),
       label: Text(
-        homiziText(
-          context,
-          role == 'pg' ? 'Add a PG' : 'What do you want to list?',
-        ),
+        homiziText(context, role == 'pg' ? 'Add a PG' : 'Start a new listing'),
       ),
     );
   }

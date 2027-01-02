@@ -47,8 +47,6 @@ class ShellDestination {
       'Search' =>
         path == RoutePaths.explore ||
             path == RoutePaths.deepSearch ||
-            path == RoutePaths.searchStart ||
-            path == RoutePaths.searchMatches ||
             path == RoutePaths.filters,
       'Homes' => path == RoutePaths.flats || path == RoutePaths.explore,
       'Roommate' || 'Roommates' =>
@@ -493,7 +491,6 @@ bool showHomiziNav(String path, {bool showThreadNav = false}) {
     RoutePaths.registerFinish,
     RoutePaths.profileCreate,
     RoutePaths.profileRole,
-    RoutePaths.flowTenant,
     RoutePaths.flowHost,
     RoutePaths.flowBroker,
     RoutePaths.flowListing,
@@ -503,7 +500,6 @@ bool showHomiziNav(String path, {bool showThreadNav = false}) {
     RoutePaths.photoManager,
     RoutePaths.hostOnboard,
     RoutePaths.verifyIdentity,
-    RoutePaths.matchSwipe,
     RoutePaths.requirement,
   };
   if (hidden.contains(bare)) {
@@ -518,9 +514,6 @@ bool showHomiziNav(String path, {bool showThreadNav = false}) {
   // Chat threads hide the bar. [showThreadNav] keeps it for seekers, who
   // get the chats bar there.
   if (isChatThreadPath(bare) && !showThreadNav) {
-    return false;
-  }
-  if (bare.startsWith('/match/swipe')) {
     return false;
   }
   return true;
