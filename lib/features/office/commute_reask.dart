@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/storage/member_state_store.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/office/office_repository.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// Per-person flag in member_app_state. The database sets it to 'pending'
 /// for the offices that still held the column defaults (two-wheeler, 30 min)
@@ -26,11 +29,9 @@ Future<void> maybeAskCommuteAgain(BuildContext context, WidgetRef ref) async {
     return;
   }
   _askedThisVisit = true;
-  final saved = await showModalBottomSheet<bool>(
+  final saved = await showHomiziSheet<bool>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: HomiziColors.white,
     builder: (_) => const CommuteReaskSheet(),
   );
   if (saved == true) {
@@ -119,115 +120,123 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
   Widget build(BuildContext context) {
     final ready = _mode != null && _minutes != null && !_saving;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         key: const Key('commute-reask-sheet'),
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              homiziText(context, 'Quick check on your commute'),
-              style: const TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: HomiziColors.ink,
-              ),
+            Row(
+              children: [
+                const HzArt('step_areas'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              '${homiziText(context, 'Quick check on your')} ',
+                          style: Hz.display.copyWith(fontSize: 20, height: 1.2),
+                        ),
+                        TextSpan(
+                          text: homiziText(context, 'commute'),
+                          style: Hz.serif.copyWith(fontSize: 20, height: 1.2),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               homiziText(
                 context,
                 'Tell us how you get to your office or college, so the '
                 'commute on every home is right for you.',
               ),
-              style: const TextStyle(color: HomiziColors.muted, height: 1.35),
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: Hz.muted,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               homiziText(context, 'How do you usually travel?'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: Hz.display.copyWith(fontSize: 16),
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            const SizedBox(height: 10),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 2.6,
               children: [
-                for (final mode in _modes)
-                  ChoiceChip(
-                    key: Key('commute-reask-mode-${mode.$1}'),
-                    avatar: Icon(
-                      mode.$3,
-                      size: 18,
-                      color: _chipInk(_mode == mode.$1),
-                    ),
-                    label: Text(homiziText(context, mode.$2)),
-                    selectedColor: HomiziColors.primary,
-                    backgroundColor: HomiziColors.white,
-                    showCheckmark: false,
-                    labelStyle: _chipLabel(_mode == mode.$1),
-                    selected: _mode == mode.$1,
-                    onSelected: (_) => setState(() => _mode = mode.$1),
+                for (final (wire, label, icon) in _modes)
+                  _ModeTile(
+                    tileKey: Key('commute-reask-mode-$wire'),
+                    label: label,
+                    icon: icon,
+                    selected: _mode == wire,
+                    onTap: () => setState(() => _mode = wire),
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               homiziText(context, 'Longest trip you are happy with'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: Hz.display.copyWith(fontSize: 16),
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            const SizedBox(height: 10),
+            Row(
               children: [
-                for (final minutes in _limits)
-                  ChoiceChip(
-                    key: Key('commute-reask-minutes-$minutes'),
-                    avatar: Icon(
-                      Icons.timer_outlined,
-                      size: 18,
-                      color: _chipInk(_minutes == minutes),
+                for (final minutes in _limits) ...[
+                  if (minutes != _limits.first) const SizedBox(width: 8),
+                  Expanded(
+                    child: HzChip(
+                      chipKey: Key('commute-reask-minutes-$minutes'),
+                      label: '$minutes min',
+                      selected: _minutes == minutes,
+                      onTap: () => setState(() => _minutes = minutes),
                     ),
-                    label: Text('$minutes min'),
-                    selectedColor: HomiziColors.primary,
-                    backgroundColor: HomiziColors.white,
-                    showCheckmark: false,
-                    labelStyle: _chipLabel(_minutes == minutes),
-                    selected: _minutes == minutes,
-                    onSelected: (_) => setState(() => _minutes = minutes),
                   ),
+                ],
               ],
             ),
             if (_error != null) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
                 homiziText(context, _error!),
-                style: const TextStyle(color: HomiziColors.error),
+                style: const TextStyle(color: Hz.danger, fontSize: 13),
               ),
             ],
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                TextButton(
-                  key: const Key('commute-reask-later'),
-                  onPressed: _saving
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: Text(homiziText(context, 'Later')),
+            const SizedBox(height: 20),
+            HzSignupButton(
+              buttonKey: const Key('commute-reask-save'),
+              label: 'Save',
+              busy: _saving,
+              onPressed: ready ? () => unawaited(_save()) : null,
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              key: const Key('commute-reask-later'),
+              onPressed: _saving
+                  ? null
+                  : () => Navigator.of(context).pop(false),
+              child: Text(
+                homiziText(context, 'Later'),
+                style: const TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Hz.ink,
                 ),
-                const Spacer(),
-                FilledButton(
-                  key: const Key('commute-reask-save'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.onPrimary,
-                  ),
-                  onPressed: ready ? () => unawaited(_save()) : null,
-                  child: Text(homiziText(context, 'Save')),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -236,12 +245,77 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
   }
 }
 
-// Selected chips are solid orange with white text; the rest are white with
-// ink text, so a selected chip never shows white text on a pale fill.
-Color _chipInk(bool selected) =>
-    selected ? HomiziColors.onPrimary : HomiziColors.ink;
+/// A travel mode as a canvas option card: the mode in a peach tile and its
+/// name; the chosen one has an ink line and an orange tile.
+class _ModeTile extends StatelessWidget {
+  const _ModeTile({
+    required this.tileKey,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
 
-TextStyle _chipLabel(bool selected) => TextStyle(
-  color: _chipInk(selected),
-  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-);
+  final Key tileKey;
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: homiziText(context, label),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: tileKey,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? Hz.ink : Hz.line,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: selected ? Hz.orange : const Color(0xFFFFF0EA),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: selected ? Colors.white : Hz.accent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  homiziText(context, label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? const Color(0xFFCC3015) : Hz.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

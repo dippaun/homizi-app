@@ -29,7 +29,8 @@ abstract final class RoutePaths {
   static const about = '/about';
   static const explore = '/explore';
 
-  /// Filters and search, opened from the Search tab.
+  /// Search by area or home name, with sort and the map. Opened from the
+  /// Search tab and Likes.
   static const deepSearch = '/search/deep';
 
   /// Tinder deck of published flats. Home's See all and the signed-out
@@ -38,7 +39,12 @@ abstract final class RoutePaths {
   static const filters = '/filters';
   static const office = '/office';
   static const officeSaved = '/office/saved';
+
+  /// Old address of the search wizard. It redirects to [filters].
   static const searchStart = '/search/start';
+
+  /// Old address of the matches deck. It redirects to the Search tab
+  /// ([explore]), the canvas Results.
   static const searchMatches = '/search/matches';
 
   /// List Your Property. Page 7, then the eight steps.

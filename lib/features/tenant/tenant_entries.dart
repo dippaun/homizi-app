@@ -37,7 +37,7 @@ const tenantEntries = <TenantEntry>[
     label: 'Search',
     detail: 'Koramangala, Bandra West, Andheri East',
     icon: Icons.search,
-    location: RoutePaths.searchStart,
+    location: RoutePaths.filters,
     shell: false,
   ),
   TenantEntry(

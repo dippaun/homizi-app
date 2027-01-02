@@ -12,7 +12,10 @@ import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/demo_account_gateway.dart';
 import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/profile/tenant_profile_screen.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
+import 'package:homizi/features/session/session_controller.dart';
+
+import '../fixtures/tenant_session.dart';
 
 void main() {
   final dir = Platform.environment['HOMIZI_CAPTURE_DIR'];
@@ -102,21 +105,26 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appConfigProvider.overrideWithValue(config)],
+        overrides: [
+          appConfigProvider.overrideWithValue(config),
+          sessionProvider.overrideWith(TenantSession.new),
+        ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: HomiziTheme.light(),
           home: const RepaintBoundary(
             key: Key('shot-frame'),
-            child: SearchPropertiesScreen(),
+            child: FiltersScreen(),
           ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('search-budget-value')));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.ensureVisible(find.byKey(const Key('filters-rent-slider')));
+    await tester.pump(const Duration(milliseconds: 300));
     await shoot(tester, 'search-budget-slider');
-    expect(find.text('₹5,000 – ₹15,000'), findsOneWidget);
+    expect(find.byKey(const Key('filters-rent')), findsOneWidget);
   });
 }

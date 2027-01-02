@@ -95,8 +95,6 @@ import 'package:homizi/features/roommates/shared_rooms_screen.dart';
 import 'package:homizi/features/safety/report_block_screen.dart';
 import 'package:homizi/features/saved/saved_screen.dart';
 import 'package:homizi/features/search_properties/filters_screen.dart';
-import 'package:homizi/features/search_properties/search_entry.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
 import 'package:homizi/features/seekers/seeker_preview_screen.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_request_screen.dart';
@@ -463,17 +461,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             homiziTransitionPage(state, const ExploreScreen()),
       ),
+      // Old addresses of the pre-canvas search wizard and matches deck.
+      // Links saved before Jan 2027 open the canvas Filters and Results.
       GoRoute(
         path: RoutePaths.searchStart,
-        pageBuilder: (context, state) => homiziTransitionPage(
-          state,
-          SearchEntry(editing: state.uri.queryParameters['edit'] == '1'),
-        ),
+        redirect: (context, state) => RoutePaths.filters,
       ),
       GoRoute(
         path: RoutePaths.searchMatches,
-        pageBuilder: (context, state) =>
-            homiziTransitionPage(state, const SearchMatchesScreen()),
+        redirect: (context, state) => RoutePaths.explore,
       ),
       GoRoute(
         path: RoutePaths.filters,

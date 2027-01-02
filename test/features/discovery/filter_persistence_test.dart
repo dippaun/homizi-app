@@ -6,17 +6,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/storage/device_string_store.dart';
 import 'package:homizi/core/storage/storage_key.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
 import 'package:homizi/features/search_properties/search_store.dart';
+import 'package:homizi/features/session/session_controller.dart';
 
-import '../../fixtures/search_wizard.dart';
+import '../../fixtures/filters_flow.dart';
+import '../../fixtures/tenant_session.dart';
 
 /// Since #191 (37a1a6b) the device store returns nothing under a test
 /// binding, so the shared_preferences channel is never reached here. This
@@ -57,7 +57,7 @@ void main() {
     overrides: [
       appliedFilterStoreProvider.overrideWithValue(_DiskFilterStore(disk)),
       propertySearchStoreProvider.overrideWithValue(searches),
-      locationServiceProvider.overrideWithValue(WizardPlaces()),
+      sessionProvider.overrideWith(TenantSession.new),
     ],
   );
 
@@ -137,6 +137,9 @@ void main() {
     expect(container.read(listingFilterProvider).isDefault, isTrue);
   });
 
+  // Since Jan 2027 the canvas Filters page writes the applied filters that
+  // the Search tab reads. They survive a new process; Clear all takes the
+  // home type, bedrooms and furnishing off again.
   testWidgets(
     'applied filters survive leaving the screen and a new process, and clear wipes them',
     (tester) async {
@@ -147,40 +150,27 @@ void main() {
       try {
         final first = process();
         addTearDown(first.dispose);
-        final router = _router();
+        final router = filtersRouter();
         addTearDown(router.dispose);
         await _pump(tester, first, router);
-        unawaited(router.push(RoutePaths.searchStart));
-        await tester.pumpAndSettle();
+        unawaited(router.push(RoutePaths.filters));
+        await pumpUntil(tester, find.byKey(const Key('filters-screen')));
 
-        await completeSearchWizard(
-          tester,
-          onLocation: () async {
-            await tester.ensureVisible(
-              find.byKey(const Key('search-area-toggle')),
-            );
-            await tester.tap(find.byKey(const Key('search-area-toggle')));
-            await tester.pump();
-            await pickSearchPlace(tester, 'Kothrud, Pune');
-          },
-        );
-        await tester.ensureVisible(
-          find.byKey(const Key('search-find-matches')),
-        );
-        await tester.tap(find.byKey(const Key('search-find-matches')));
-        // Matching Pune homes fill the deck, whose hint animation loops.
-        for (var i = 0; i < 10; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
+        await tapFilter(tester, const Key('filters-bhk-bhk2'));
+        await tapFilter(tester, const Key('filters-furnishing-semi'));
+        await tapFilter(tester, const Key('filters-rent-20000'));
+        await tapFilter(tester, const Key('filters-show'));
+        await pumpUntil(tester, find.byKey(const Key('results-stub')));
 
-        expect(find.byKey(const Key('search-matches-screen')), findsOneWidget);
-        expect(first.read(listingFilterProvider).city, 'Pune');
-        expect(first.read(listingFilterProvider).locality, 'Kothrud');
+        expect(find.byKey(const Key('results-stub')), findsOneWidget);
+        expect(first.read(listingFilterProvider).bedrooms, 2);
+        expect(first.read(listingFilterProvider).furnishing, 'semi_furnished');
+        expect(first.read(listingFilterProvider).budgetMaxInr, 20000);
         await first.read(listingFilterProvider.notifier).persistence;
 
         final saved = disk[storageKey(appliedFiltersPreferenceKey)]! as String;
-        expect(saved.contains('Pune'), isTrue);
-        expect(saved.contains('Kothrud'), isTrue);
+        expect(saved.contains('semi_furnished'), isTrue);
+        expect(saved.contains('20000'), isTrue);
         expect(saved.contains('landmark'), isFalse);
         expect(saved.contains('phone'), isFalse);
         expect(saved.contains('email'), isFalse);
@@ -188,49 +178,34 @@ void main() {
         final second = process();
         addTearDown(second.dispose);
         await second.read(listingFilterProvider.notifier).persistence;
-        expect(second.read(listingFilterProvider).city, 'Pune');
-        expect(second.read(listingFilterProvider).locality, 'Kothrud');
+        expect(second.read(listingFilterProvider).bedrooms, 2);
+        expect(second.read(listingFilterProvider).furnishing, 'semi_furnished');
         expect(
           second.read(listingFilterProvider).signature,
           first.read(listingFilterProvider).signature,
         );
 
-        final again = _router();
+        final again = filtersRouter();
         addTearDown(again.dispose);
         await _pump(tester, second, again);
-        // Since #149 (2f67434) a saved search opens results; Filters opens
-        // the wizard with ?edit=1, the path tested here.
-        unawaited(again.push('${RoutePaths.searchStart}?edit=1'));
-        await tester.pumpAndSettle();
-        // A restored search unlocks every step, so Location opens directly.
-        await tester.tap(find.byKey(const Key('search-step-1')));
-        await tester.pump();
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('search-area-field')))
-              .controller!
-              .text,
-          'Kothrud, Pune',
-        );
+        unawaited(again.push(RoutePaths.filters));
+        await pumpUntil(tester, find.byKey(const Key('filters-screen')));
+        // The saved search opens Filters with its answers.
+        expect(find.text('Up to ₹20,000'), findsOneWidget);
 
-        await tester.ensureVisible(find.byKey(const Key('search-clear')));
-        await tester.tap(find.byKey(const Key('search-clear')));
-        await tester.pump();
+        await tapFilter(tester, const Key('filters-clear'));
+        await tapFilter(tester, const Key('filters-show'));
+        await pumpUntil(tester, find.byKey(const Key('results-stub')));
         await second.read(listingFilterProvider.notifier).persistence;
 
-        expect(second.read(listingFilterProvider).isDefault, isTrue);
-        expect(
-          disk.containsKey(storageKey(appliedFiltersPreferenceKey)),
-          isFalse,
-        );
-        // Clear starts over on step 1 with the later steps locked again.
-        expect(find.byKey(const Key('search-step-lock-1')), findsOneWidget);
-        expect(find.text('Occupancy Required'), findsOneWidget);
+        expect(second.read(listingFilterProvider).bedrooms, isNull);
+        expect(second.read(listingFilterProvider).furnishing, isNull);
 
         final third = process();
         addTearDown(third.dispose);
         await third.read(listingFilterProvider.notifier).persistence;
-        expect(third.read(listingFilterProvider).isDefault, isTrue);
+        expect(third.read(listingFilterProvider).bedrooms, isNull);
+        expect(third.read(listingFilterProvider).furnishing, isNull);
         expect(tester.takeException(), isNull);
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -255,28 +230,6 @@ List<Object?> _args(Object? message) {
     return List<Object?>.from(message);
   }
   throw StateError('Expected a preferences argument list.');
-}
-
-GoRouter _router() {
-  return GoRouter(
-    initialLocation: '/',
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const Scaffold(body: Text('home')),
-      ),
-      GoRoute(
-        path: RoutePaths.searchStart,
-        builder: (context, state) => SearchPropertiesScreen(
-          editing: state.uri.queryParameters['edit'] == '1',
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.searchMatches,
-        builder: (context, state) => const SearchMatchesScreen(),
-      ),
-    ],
-  );
 }
 
 Future<void> _pump(

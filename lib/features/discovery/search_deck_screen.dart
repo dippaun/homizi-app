@@ -79,7 +79,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
                 'New homes in $where usually arrive within a few days. '
                 "We'll tell you the moment one fits.",
             cta: 'Look in nearby areas',
-            onCta: () => context.push(RoutePaths.searchStart),
+            onCta: () => context.push(RoutePaths.deepSearch),
             secondary: 'Widen my filters',
             onSecondary: () => context.push(RoutePaths.filters),
             onBrief: () => context.push(RoutePaths.requirement),
@@ -101,7 +101,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
             ],
             cta: 'Edit filters',
             ctaKey: const Key('search-empty-edit-filters'),
-            onCta: () => context.push(RoutePaths.searchStart),
+            onCta: () => context.push(RoutePaths.filters),
             footnote: 'Your filters are saved, so nothing is lost',
           )
         : HzSeenAllPage(
@@ -112,7 +112,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
                 'one fits.',
             cta: 'Look in nearby areas',
             ctaKey: const Key('search-empty-edit-filters'),
-            onCta: () => context.push(RoutePaths.searchStart),
+            onCta: () => context.push(RoutePaths.deepSearch),
             secondary: 'Widen my filters',
             onSecondary: () => context.push(RoutePaths.filters),
             onBrief: () => context.push(RoutePaths.requirement),
@@ -464,14 +464,14 @@ class _ResultsHeader extends ConsumerWidget {
                     ? homiziText(context, 'Filters')
                     : '${homiziText(context, 'Filters')} · ${chips.length}',
                 icon: Icons.tune,
-                onTap: () => context.push(RoutePaths.searchStart),
+                onTap: () => context.push(RoutePaths.filters),
               ),
               for (final chip in chips) ...[
                 const SizedBox(width: 8),
                 _FilterChip(
                   label: homiziText(context, chip),
                   on: true,
-                  onTap: () => context.push(RoutePaths.searchStart),
+                  onTap: () => context.push(RoutePaths.filters),
                 ),
               ],
             ],

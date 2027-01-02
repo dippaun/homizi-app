@@ -9,11 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/features/discovery/domain/listing.dart';
-import 'package:homizi/features/matching/match_catalog.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
-import 'package:homizi/features/search_properties/search_rank.dart';
+import 'package:homizi/features/discovery/search_deck_screen.dart';
+import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/shell/homizi_nav.dart';
+
+import '../fixtures/tenant_session.dart';
 
 void main() {
   final dir = Platform.environment['HOMIZI_CAPTURE_DIR'];
@@ -24,6 +24,8 @@ void main() {
     return;
   }
 
+  // The old matches deck (/search/matches) became the canvas Results on the
+  // Search tab in Jan 2027. These shots cover its swipe and list modes.
   testWidgets('best matches swipe screenshots at 390x844', (tester) async {
     await tester.runAsync(_loadFonts);
     tester.view.physicalSize = const Size(390, 844);
@@ -31,42 +33,33 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final bandra = demoHomeById('lst_match_bandra')!;
-    final powai = demoHomeById('lst_match_powai')!;
     final router = GoRouter(
-      initialLocation: RoutePaths.searchMatches,
+      initialLocation: RoutePaths.explore,
       routes: [
         GoRoute(
-          path: RoutePaths.searchMatches,
-          builder: (context, state) => const SearchMatchesScreen(),
-        ),
-        GoRoute(
-          path: RoutePaths.home,
-          builder: (context, state) => const Scaffold(body: Text('home')),
-        ),
-        GoRoute(
-          path: RoutePaths.matches,
-          builder: (context, state) => const Scaffold(body: Text('matches')),
-        ),
-        GoRoute(
-          path: RoutePaths.saved,
-          builder: (context, state) => const Scaffold(body: Text('saved')),
-        ),
-        GoRoute(
           path: RoutePaths.explore,
-          builder: (context, state) => const Scaffold(body: Text('explore')),
+          builder: (context, state) => const SearchDeckScreen(),
         ),
-        GoRoute(
-          path: RoutePaths.profile,
-          builder: (context, state) => const Scaffold(body: Text('profile')),
-        ),
+        for (final path in const [
+          RoutePaths.home,
+          RoutePaths.filters,
+          RoutePaths.deepSearch,
+          RoutePaths.matches,
+          RoutePaths.saved,
+          RoutePaths.profile,
+          RoutePaths.requirement,
+        ])
+          GoRoute(
+            path: path,
+            builder: (context, state) => Scaffold(body: Text(path)),
+          ),
       ],
     );
     addTearDown(router.dispose);
 
-    late ProviderContainer container;
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [sessionProvider.overrideWith(TenantSession.new)],
         child: MaterialApp.router(
           theme: HomiziTheme.light(),
           routerConfig: router,
@@ -76,10 +69,7 @@ void main() {
               child: Column(
                 children: [
                   Expanded(child: child ?? const SizedBox.shrink()),
-                  HomiziBottomNav(
-                    path: RoutePaths.searchMatches,
-                    router: router,
-                  ),
+                  HomiziBottomNav(path: RoutePaths.explore, router: router),
                 ],
               ),
             );
@@ -87,23 +77,13 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
-    container = ProviderScope.containerOf(
-      tester.element(find.byType(SearchMatchesScreen)),
-    );
-    RankedHome rank(Listing listing) {
-      return RankedHome(listing: listing);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
-
-    container.read(rankedHomesProvider.notifier).replace([
-      rank(bandra),
-      rank(powai),
-    ]);
-    await tester.pumpAndSettle();
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 250)),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
 
     Future<void> shoot(String name) async {
       await tester.pump();
@@ -121,48 +101,12 @@ void main() {
     }
 
     await shoot('01-deck');
-
-    final list = find.descendant(
-      of: find.byKey(const Key('best-match-card')),
-      matching: find.byType(ListView),
-    );
-    await tester.drag(list, const Offset(0, -280));
-    await tester.pumpAndSettle();
-    await shoot('02-why-host-nearby');
-    await tester.drag(list, const Offset(0, 280));
-    await tester.pumpAndSettle();
-
-    Future<void> flash(Offset delta, String name) async {
-      final origin = delta.dy == 0
-          ? tester.getTopLeft(list) + const Offset(40, 28)
-          : tester.getCenter(
-              find.byKey(const Key('property-photos-lst_match_bandra')),
-            );
-      final gesture = await tester.startGesture(origin);
-      await gesture.moveBy(delta);
-      await tester.pump();
-      await shoot(name);
-      await gesture.moveBy(Offset(-delta.dx, -delta.dy));
-      await gesture.up();
-      await tester.pumpAndSettle();
+    final list = find.byKey(const Key('search-mode-list'));
+    if (list.evaluate().isNotEmpty) {
+      await tester.tap(list);
+      await tester.pump(const Duration(milliseconds: 300));
+      await shoot('02-list');
     }
-
-    await flash(const Offset(160, 0), '03-interested');
-    await flash(const Offset(-160, 0), '04-skip');
-    await flash(const Offset(0, -160), '05-later');
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 320));
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 320));
-    await tester.pumpAndSettle();
-    await shoot('06-seen-all');
-
-    container.read(rankedHomesProvider.notifier).replace(const []);
-    await tester.pumpAndSettle();
-    await shoot('07-empty');
   });
 }
 

@@ -12,10 +12,13 @@ import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
+import 'package:homizi/features/discovery/search_deck_screen.dart';
 import 'package:homizi/features/office/office_location_screen.dart';
 import 'package:homizi/features/office/office_repository.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
-import 'package:homizi/features/search_properties/search_rank.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
+import 'package:homizi/features/session/session_controller.dart';
+
+import '../fixtures/tenant_session.dart';
 
 void main() {
   final dir = Platform.environment['HOMIZI_CAPTURE_DIR'];
@@ -103,6 +106,7 @@ void main() {
       overrides: [
         officeRepositoryProvider.overrideWithValue(offices),
         discoveryProvider.overrideWith(discovery),
+        sessionProvider.overrideWith(TenantSession.new),
       ],
       child: MaterialApp.router(
         key: ValueKey(router),
@@ -133,12 +137,12 @@ void main() {
         ),
       ),
       GoRoute(
-        path: RoutePaths.searchStart,
-        builder: (context, state) => const SearchPropertiesScreen(),
+        path: RoutePaths.filters,
+        builder: (context, state) => const FiltersScreen(),
       ),
       GoRoute(
-        path: RoutePaths.searchMatches,
-        builder: (context, state) => const SearchMatchesScreen(),
+        path: RoutePaths.explore,
+        builder: (context, state) => const SearchDeckScreen(),
       ),
     ];
   }
@@ -215,75 +219,19 @@ void main() {
       expect(find.text('Powai, Mumbai'), findsWidgets);
       await shoot(tester, 'office-multiple');
 
-      router.go(RoutePaths.searchStart);
+      // The canvas Filters page replaced the old search wizard (Jan 2027).
+      router.go(RoutePaths.filters);
       await tester.pump();
       await tester.pump();
-      await shoot(tester, 'search-progress');
+      await shoot(tester, 'search-filters');
+      await reveal(tester, find.byKey(const Key('filters-amenity-Wi-Fi')));
+      await shoot(tester, 'search-filters-must-haves');
 
-      const sections = <(String, String)>[
-        ('Occupancy Required', 'search-01-occupancy'),
-        ('Property Type', 'search-02-property-type'),
-        ('Monthly Budget', 'search-03-budget'),
-        ('Preferred Location & Workplace', 'search-04-location'),
-        ('Possession Required From', 'search-05-possession'),
-        ('Flatmate / Roommate Gender Preference', 'search-06-gender'),
-        ('Lifestyle Preference', 'search-07-lifestyle'),
-        ('Furnishing Preference', 'search-08-furnishing'),
-        ('Bathroom Preference', 'search-09-bathroom'),
-        ('Essential Amenities', 'search-10-amenities'),
-        ('Property Rules & Restrictions', 'search-11-rules'),
-        ('Suitable For', 'search-12-suitable'),
-      ];
-      for (final (title, name) in sections) {
-        await reveal(tester, find.text(title));
-        await shoot(tester, name);
-      }
-
-      final progress = find.byWidgetPredicate(
-        (widget) =>
-            widget is ListView && widget.scrollDirection == Axis.horizontal,
-      );
-      await tester.drag(progress, const Offset(-360, 0));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('search-step-4')));
-      await settle(tester);
-      await tester.drag(verticalList(), const Offset(0, -80));
-      await settle(tester);
-      await shoot(tester, 'search-progress-confirm');
-
-      await tester.ensureVisible(find.byKey(const Key('search-find-matches')));
-      await tester.tap(find.byKey(const Key('search-find-matches')));
+      await tester.tap(find.byKey(const Key('filters-show')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('search-saved-count')), findsOneWidget);
-      expect(find.byKey(const Key('best-match-hint')), findsOneWidget);
-      expect(find.text('Distance unavailable'), findsNothing);
-      expect(find.text('Open matches'), findsNothing);
-      await shoot(tester, 'search-matches');
-
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(SearchMatchesScreen)),
-      );
-      container.read(rankedHomesProvider.notifier).replace(const []);
-      await tester.pump();
-      expect(find.text('No homes published yet'), findsOneWidget);
-      await shoot(tester, 'search-matches-empty');
-
-      final slow = GoRouter(
-        initialLocation: RoutePaths.searchStart,
-        routes: routes(),
-      );
-      addTearDown(slow.dispose);
-      await tester.pumpWidget(
-        app(router: slow, offices: offices, discovery: _SlowDiscovery.new),
-      );
-      await tester.pump();
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('search-find-matches')));
-      await tester.pump();
-      expect(find.text('Finding homes'), findsOneWidget);
-      await shoot(tester, 'search-loading');
-      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('search-deck-screen')), findsOneWidget);
+      await shoot(tester, 'search-results');
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );
@@ -292,7 +240,7 @@ void main() {
     phone(tester);
     await tester.runAsync(loadFonts);
     final router = GoRouter(
-      initialLocation: RoutePaths.searchStart,
+      initialLocation: RoutePaths.filters,
       routes: routes(),
     );
     addTearDown(router.dispose);
@@ -308,10 +256,10 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.byKey(const Key('search-find-matches')));
+    await tester.tap(find.byKey(const Key('filters-show')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Homes could not be loaded. Try again.'), findsOneWidget);
+    expect(find.byKey(const Key('search-deck-screen')), findsOneWidget);
     await shoot(tester, 'search-error');
   });
 }
@@ -320,17 +268,6 @@ class _ReadyDiscovery extends DiscoveryController {
   @override
   DiscoveryState build() {
     return const DiscoveryState().copyWith(listings: DemoCatalog.listings);
-  }
-}
-
-class _SlowDiscovery extends DiscoveryController {
-  @override
-  DiscoveryState build() => const DiscoveryState(loading: true);
-
-  @override
-  Future<void> refresh() async {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    state = const DiscoveryState().copyWith(listings: DemoCatalog.listings);
   }
 }
 
