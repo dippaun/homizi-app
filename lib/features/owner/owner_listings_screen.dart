@@ -8,6 +8,7 @@ import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_view_weeks.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -77,7 +78,7 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
                 buttonKey: const Key('owner-listings-new'),
                 icon: Icons.add,
                 label: 'New listing',
-                onPressed: () => context.push(RoutePaths.postProperty),
+                onPressed: () => context.push(postListingPathOf(context)),
               ),
             ),
             Expanded(
@@ -132,7 +133,7 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
             ('visit_yes', 'Go live', 'Meet tenants'),
           ],
           cta: 'List my first home',
-          onCta: () => context.push(RoutePaths.postProperty),
+          onCta: () => context.push(postListingPathOf(context)),
           footnote: 'Free to list · verified tenants only',
         ),
       ],
@@ -173,7 +174,7 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
               body:
                   'If you start a listing and leave before it goes live, it waits here so you can finish it.',
               action: 'Start a new listing',
-              onAction: () => context.push(RoutePaths.postProperty),
+              onAction: () => context.push(postListingPathOf(context)),
             ),
             2 => const HzSoftEmpty(
               key: Key('owner-listings-no-rented'),

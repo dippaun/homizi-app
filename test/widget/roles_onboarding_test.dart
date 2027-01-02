@@ -15,10 +15,11 @@ import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/listing_draft_controller.dart';
 import 'package:homizi/features/listings/listing_editor_screen.dart';
-import 'package:homizi/features/post_property/post_property_chooser_screen.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/profile_create/public_profile.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 import 'package:homizi/features/roles/seeker_matches_screen.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
@@ -542,19 +543,9 @@ void main() {
             builder: (context, state) => const ListingFlow(),
           ),
           GoRoute(
-            path: RoutePaths.postProperty,
-            builder: (context, state) => const PostPropertyChooserScreen(),
-          ),
-          GoRoute(
             path: RoutePaths.postOwner,
             builder: (context, state) =>
                 const ListingFlow(postFlow: true, showMarketing: false),
-          ),
-          GoRoute(
-            path: RoutePaths.listingEditor,
-            builder: (context, state) => ListingEditorScreen(
-              fresh: state.uri.queryParameters['fresh'] == '1',
-            ),
           ),
         ],
       );
@@ -584,12 +575,8 @@ void main() {
       expect(find.text('Ananya Iyer'), findsOneWidget);
       expect(find.textContaining('Neelam'), findsNothing);
 
-      router.go(RoutePaths.postProperty);
-      await tester.pump();
-      await tester.pump();
-      expect(find.byKey(const Key('post-property-chooser')), findsOneWidget);
-      expect(find.text('Post as Owner'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('post-property-continue')));
+      // No chooser: the wizard asks "What are you listing?" first.
+      router.go(postListingPath(HomiziRole.host));
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const Key('post-owner-flow')), findsOneWidget);

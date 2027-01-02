@@ -23,6 +23,7 @@ import 'package:homizi/features/matching/match_controller.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
@@ -359,7 +360,7 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                                 : 'Improve my listing',
                             onCta: () => context.push(
                               property == null || _gatewayEmpty
-                                  ? RoutePaths.postProperty
+                                  ? postListingPathOf(context)
                                   : '${RoutePaths.listingEditor}?id=${property.id}',
                             ),
                             footnote: 'We never share your number',
@@ -393,7 +394,8 @@ class _SeekerMatchesScreenState extends ConsumerState<SeekerMatchesScreen> {
                               ),
                             ],
                             cta: 'Post a listing',
-                            onCta: () => context.push(RoutePaths.postProperty),
+                            onCta: () =>
+                                context.push(postListingPathOf(context)),
                             footnote: 'We never share your number',
                           ),
                         ],
