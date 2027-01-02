@@ -7,7 +7,6 @@ import 'package:homizi/core/backend/registration_repository.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/account/account_providers.dart';
 import 'package:homizi/features/account/live_account_sync.dart';
@@ -22,7 +21,6 @@ import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/features/roommates/finder/finder_widgets.dart';
 import 'package:homizi/features/roommates/finder/flatmate_wants_sync.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
-import 'package:homizi/features/roommates/finder/roommate_requirements_board.dart';
 import 'package:homizi/features/roommates/finder/roommate_swipe_deck.dart';
 import 'package:homizi/features/roommates/roommate_gateway.dart';
 import 'package:homizi/features/roommates/roommate_providers.dart';
@@ -30,7 +28,6 @@ import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
-import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
@@ -97,8 +94,6 @@ bool roommatePostTestsSkipPrompt() {
 
 class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   var _askReady = false;
-  var _wants = false;
-  var _editWant = false;
 
   /// Null until the saved answer is read. False only when that answer is no.
   bool? _seeker;
@@ -305,7 +300,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
   bool get _signedIn => ref.watch(signedInProvider);
 
   Widget _page(FinderSnapshot snapshot) {
-    if (_wants || !_askReady) {
+    if (!_askReady) {
       return _loaded(snapshot);
     }
     final loading = snapshot.loading && snapshot.people.isEmpty;
@@ -374,9 +369,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         onRetry: () => ref.read(finderProvider.notifier).load(),
       );
     }
-    if (_wants) {
-      return _preferences(snapshot);
-    }
     return _find(snapshot);
   }
 
@@ -419,10 +411,17 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               ),
               const SizedBox(width: 10),
               HzIconButton(
+                buttonKey: const Key('roommate-filters'),
+                icon: Icons.filter_list_rounded,
+                label: 'Filter Roommates',
+                onPressed: () => unawaited(_filters()),
+              ),
+              const SizedBox(width: 8),
+              HzIconButton(
                 buttonKey: const Key('roommate-preferences'),
                 icon: Icons.tune_rounded,
                 label: 'Priorities',
-                onPressed: () => setState(() => _wants = !_wants),
+                onPressed: () => unawaited(_openPriorities()),
               ),
             ],
           ),
@@ -442,11 +441,7 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
               onInterested: _interested,
               onOpen: (person) => _open(person),
               onReview: () => ref.read(finderProvider.notifier).resetDeck(),
-              // New priorities give a new order.
-              onPreferences: () => setState(() {
-                _wants = true;
-                _shownOrder = null;
-              }),
+              onPreferences: () => unawaited(_openPriorities()),
             ),
           ),
         ),
@@ -454,67 +449,16 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
     );
   }
 
-  Widget _preferences(FinderSnapshot snapshot) {
-    if (!_askReady) {
-      return const PrefsSkeleton();
+  /// The canvas rank page for flatmate priorities. New priorities give a
+  /// new order when the person comes back.
+  Future<void> _openPriorities() async {
+    await context.push(RoutePaths.roommatePriorities);
+    if (mounted) {
+      setState(() => _shownOrder = null);
     }
-    final want = snapshot.ask.want;
-    return Column(
-      children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: HandoffPill(
-            pillKey: const Key('roommate-preferences'),
-            label: homiziText(context, 'Priorities'),
-            icon: Icons.star_outline,
-            onTap: () => setState(() => _wants = false),
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: IconButton(
-            key: const Key('roommate-filters'),
-            tooltip: homiziText(context, 'Filter Roommates'),
-            onPressed: _filters,
-            icon: const Icon(Icons.filter_list, color: HomiziColors.ink),
-          ),
-        ),
-        Expanded(
-          child: want == null || _editWant
-              ? RoommateRequirementsBoard(
-                  initial: want ?? blankWant(snapshot.ask),
-                  saveLabel: 'Save requirements',
-                  showPublish: false,
-                  showBriefLink: false,
-                  catalog: RoommateAsk.wantOrder,
-                  onClose: () => setState(() {
-                    _wants = false;
-                    _editWant = false;
-                  }),
-                  onSave: (next) => _persist(
-                    snapshot.ask.copyWith(want: next),
-                    celebrate: true,
-                  ),
-                )
-              : SavedSummaryCard(
-                  title: 'Roommate preferences',
-                  fill: true,
-                  fields: [
-                    for (final id in RoommateAsk.wantOrder)
-                      SavedField(
-                        label: roommateAskTitle(id),
-                        value: roommateAskValue(want, id),
-                        icon: roommateAskIcon(id),
-                      ),
-                  ],
-                  onEdit: () => setState(() => _editWant = true),
-                ),
-        ),
-      ],
-    );
   }
 
-  Future<void> _persist(RoommateAsk ask, {bool celebrate = false}) async {
+  Future<void> _persist(RoommateAsk ask) async {
     ref.read(finderProvider.notifier).saveAsk(ask);
     await LiveAccountSync.roommateBrief(ask.toJson());
     final want = ask.want;
@@ -540,16 +484,6 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
         return;
       }
       refreshFits(ref.read(fitEpochProvider.notifier));
-    }
-    if (!mounted) {
-      return;
-    }
-    if (celebrate) {
-      setState(() {
-        _wants = false;
-        _editWant = false;
-      });
-      unawaited(context.push(RoutePaths.roommateSaved));
     }
   }
 }

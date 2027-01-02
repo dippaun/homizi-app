@@ -11,6 +11,8 @@ import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/features/priorities/priorities_screen.dart';
 import 'package:homizi/features/priorities/priority_canvas.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
+import 'package:homizi/features/roommates/finder/finder_controller.dart';
+import 'package:homizi/features/roommates/finder/roommate_ask.dart';
 import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -50,24 +52,49 @@ typedef _SavedRule = ({
 /// person's real saved ranking around their photo, then each rule as a
 /// disc with its rank and an orange ring for a must-have.
 class PrioritiesSavedScreen extends ConsumerWidget {
-  const PrioritiesSavedScreen({this.host = false, super.key});
+  const PrioritiesSavedScreen({
+    this.host = false,
+    this.roommate = false,
+    super.key,
+  });
 
   final bool host;
+
+  /// The flatmate priorities saved from the Roommate page.
+  final bool roommate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(prioritySyncProvider);
     // Only a save that did not reach the account, or a demo session's
     // device copy, needs a line. A saved account needs none.
-    final where = switch (sync) {
-      PrioritySync.failed =>
-        'Not saved to your account yet. Go back and tap Save again.',
-      PrioritySync.device =>
-        'Priorities are saved on this device for this demo session.',
-      _ => null,
-    };
+    final where = roommate
+        ? null
+        : switch (sync) {
+            PrioritySync.failed =>
+              'Not saved to your account yet. Go back and tap Save again.',
+            PrioritySync.device =>
+              'Priorities are saved on this device for this demo session.',
+            _ => null,
+          };
     final List<_SavedRule> rules;
-    if (host) {
+    if (roommate) {
+      final ask = ref.watch(finderProvider).ask;
+      final want = ask.want ?? blankWant(ask);
+      rules = [
+        for (final id in want.active)
+          (
+            key: 'ask-${id.name}',
+            art: roommateAskArt(want, id),
+            label: roommateAskShort(want, id),
+            must: want.isMust(id),
+            answered:
+                roommateAskValue(want, id) != 'Not answered' &&
+                roommateAskValue(want, id) != 'Not set',
+            focus: null,
+          ),
+      ];
+    } else if (host) {
       final p = ref.watch(hostTenantPrioritiesProvider);
       rules = [
         for (final c in p.activeOrdered)
@@ -109,7 +136,9 @@ class PrioritiesSavedScreen extends ConsumerWidget {
     }
     final must = rules.where((rule) => rule.must).length;
     void open(String? focus) => context.push(
-      host
+      roommate
+          ? RoutePaths.roommatePriorities
+          : host
           ? '${RoutePaths.priorities}?side=host'
           : focus == null
           ? RoutePaths.priorities
@@ -168,7 +197,9 @@ class PrioritiesSavedScreen extends ConsumerWidget {
                         child: Text(
                           homiziText(
                             context,
-                            host
+                            roommate
+                                ? 'Every flatmate now shows a match % from your ${rules.length} priorities.'
+                                : host
                                 ? 'Every seeker now shows a match % from your ${rules.length} priorities.'
                                 : 'Every home and flatmate now shows a match % from your ${rules.length} priorities.',
                           ),
@@ -223,7 +254,13 @@ class PrioritiesSavedScreen extends ConsumerWidget {
                     const SizedBox(height: 22),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: host
+                      child: roommate
+                          ? HzSignupButton(
+                              buttonKey: const Key('priority-find-flatmates'),
+                              label: 'Show my flatmates',
+                              onPressed: () => context.go(RoutePaths.roommate),
+                            )
+                          : host
                           ? HzSignupButton(
                               buttonKey: const Key('priority-see-top-matches'),
                               label: 'See Top Match Profiles',
@@ -253,7 +290,11 @@ class PrioritiesSavedScreen extends ConsumerWidget {
                                 if (router.canPop()) {
                                   router.pop();
                                 } else {
-                                  router.go(RoutePaths.priorities);
+                                  router.go(
+                                    roommate
+                                        ? RoutePaths.roommatePriorities
+                                        : RoutePaths.priorities,
+                                  );
                                 }
                               },
                             ),

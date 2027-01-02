@@ -10,6 +10,7 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/trust/trust_badge_row.dart';
 import 'package:homizi/features/trust/user_badges.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// The signed-in person's badges. Aadhaar and face appear only when the
 /// server says they are verified.
@@ -81,7 +82,7 @@ class _TrustBadgeSectionState extends ConsumerState<TrustBadgeSection> {
         ),
         const SizedBox(height: 12),
         if (_loading)
-          const LinearProgressIndicator()
+          const Center(child: HomiziLoader(size: 28))
         else
           TrustBadgeRow(badges: _badges),
         if (!_loading && !_badges.anyIdentity) ...[

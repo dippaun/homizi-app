@@ -29,6 +29,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_final_req.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_wizard.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// The home brief, exactly as the canvas (Requirement.dc.html): the live
 /// brief, Where, What you need, Monthly budget, When you move and Lease
@@ -400,9 +401,7 @@ class _RequirementFormScreenState extends ConsumerState<RequirementFormScreen> {
     if (_loading) {
       return const Scaffold(
         backgroundColor: HomiziColors.white,
-        body: Center(
-          child: CircularProgressIndicator(key: Key('requirement-loading')),
-        ),
+        body: Center(child: HomiziLoader(key: Key('requirement-loading'))),
       );
     }
     // The member's city fills in once it loads.

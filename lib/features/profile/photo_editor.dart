@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:image/image.dart' as img;
 
 /// Longest side kept for a stored profile photo. Phone photos are far larger
@@ -334,7 +335,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
       );
     }
     if (working == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: HomiziLoader());
     }
     return Stack(
       children: [
@@ -349,7 +350,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
             baseColor: HomiziColors.ink,
             maskColor: HomiziColors.shadowNight,
             radius: 4,
-            progressIndicator: const CircularProgressIndicator(),
+            progressIndicator: const HomiziLoader(),
             onStatusChanged: _onStatus,
             onCropped: (result) {
               switch (result) {
@@ -374,7 +375,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
           const Positioned.fill(
             child: ColoredBox(
               color: HomiziColors.shadowStrong,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: HomiziLoader()),
             ),
           ),
       ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// Sign-up parts of the Dec 2026 canvas: the gradient button with no arrow,
 /// the step bars, the outlined back button and the round role tick.
@@ -71,10 +72,7 @@ class HzSignupButton extends StatelessWidget {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
+                        child: HomiziLoader(size: 20, color: Colors.white),
                       )
                     : Text(
                         homiziText(context, label),

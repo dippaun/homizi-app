@@ -5,6 +5,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/bootstrap/splash_v4_math.dart';
 import 'package:homizi/features/bootstrap/splash_v4_painter.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// Plays the approved v4 splash, then leaves the welcome choices tappable.
 ///
@@ -601,10 +602,7 @@ class _Restoring extends StatelessWidget {
         SizedBox(
           width: 28,
           height: 28,
-          child: CircularProgressIndicator(
-            strokeWidth: 3,
-            color: HomiziColors.primary,
-          ),
+          child: HomiziLoader(size: 20, color: HomiziColors.primary),
         ),
         SizedBox(height: 14),
         Text('Signing you back in…', style: TextStyle(color: HomiziColors.ink)),

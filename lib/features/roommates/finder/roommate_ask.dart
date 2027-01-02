@@ -949,3 +949,107 @@ class RoommateAskStore {
     }
   }
 }
+
+/// The choice picture for one roommate priority row (assets/images/choice),
+/// picked from the answer when there is one, as on the canvas rank page.
+String roommateAskArt(RoommateAsk ask, RoommateAskId id) {
+  return switch (id) {
+    RoommateAskId.city => 'step_areas',
+    RoommateAskId.budget => 'fee_fixed',
+    RoommateAskId.moveIn => 'fee_days',
+    RoommateAskId.gender => switch (ask.gender) {
+      'women' => 'live_women',
+      'men' => 'live_men',
+      _ => 'live_any',
+    },
+    RoommateAskId.age => 'who_friends',
+    RoommateAskId.occupation => switch (ask.occupation) {
+      'student' => 'job_student',
+      'wfh' => 'work_home',
+      _ => 'job_working',
+    },
+    RoommateAskId.schedule => switch (ask.schedule) {
+      'hybrid' => 'work_hybrid',
+      'home' => 'work_home',
+      _ => 'work_office',
+    },
+    RoommateAskId.food => switch (ask.food) {
+      'veg' || 'jain' => 'food_veg',
+      'eggetarian' => 'food_egg',
+      'non_veg' => 'food_non_veg',
+      _ => 'food_both',
+    },
+    RoommateAskId.cooking => switch (ask.cooking) {
+      'rarely' => 'cook_rarely',
+      'often' => 'cook_myself',
+      _ => 'cook_shared',
+    },
+    RoommateAskId.smoking => switch (ask.smoking) {
+      'sometimes' => 'smoke_occasional',
+      'regularly' => 'smoke_yes',
+      _ => 'smoke_no',
+    },
+    RoommateAskId.drinking => switch (ask.drinking) {
+      'occasional' => 'drink_occasional',
+      'yes' => 'drink_yes',
+      _ => 'drink_no',
+    },
+    RoommateAskId.sleep => switch (ask.sleep) {
+      'early' => 'sleep_early',
+      'night' => 'sleep_night',
+      _ => 'sleep_flexible',
+    },
+    RoommateAskId.cleanliness =>
+      ask.cleanliness >= 4
+          ? 'tidy_very'
+          : ask.cleanliness == 3
+          ? 'tidy_average'
+          : 'tidy_relaxed',
+    RoommateAskId.guests => switch (ask.guests) {
+      'rare' => 'guests_rare',
+      'often' => 'guests_often',
+      _ => 'guests_sometimes',
+    },
+    RoommateAskId.noise => switch (ask.noise) {
+      'quiet' => 'social_quiet',
+      'social' => 'social_outgoing',
+      _ => 'social_balanced',
+    },
+    RoommateAskId.pets => ask.pets == 'none' ? 'pets_none' : 'pets_ok',
+    RoommateAskId.faith => 'who_family',
+    RoommateAskId.languages => switch (ask.languages.firstOrNull) {
+      'Hindi' => 'lang_hindi',
+      'Marathi' => 'lang_marathi',
+      'Tamil' => 'lang_tamil',
+      _ => 'lang_english',
+    },
+    RoommateAskId.hometown => 'step_areas',
+    RoommateAskId.hobbies => 'hob_music',
+    RoommateAskId.chores => 'clean_shared',
+    RoommateAskId.utilities => 'db_bills',
+    RoommateAskId.room =>
+      ask.room == 'shared' ? 'share_double' : 'share_single',
+    RoommateAskId.furnishing => switch (ask.furnishing) {
+      'semi_furnished' => 'semi_furnished',
+      'unfurnished' => 'unfurnished',
+      _ => 'furnished',
+    },
+    RoommateAskId.lease => 'fee_days',
+    RoommateAskId.lookingFor => 'home_flatmate',
+  };
+}
+
+/// A short label for a saved roommate priority disc, such as "Veg" or
+/// "Non-smoker". Falls back to the row title when unanswered.
+String roommateAskShort(RoommateAsk ask, RoommateAskId id) {
+  final value = roommateAskValue(ask, id);
+  if (value == 'Not answered' || value == 'Not set') {
+    return roommateAskTitle(id);
+  }
+  return switch (id) {
+    RoommateAskId.gender => '$value flatmate',
+    RoommateAskId.age => 'Age $value',
+    RoommateAskId.budget => value.replaceAll(' – ', '–'),
+    _ => value,
+  };
+}

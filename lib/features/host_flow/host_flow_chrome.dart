@@ -295,10 +295,7 @@ class FlowContinueButton extends StatelessWidget {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: HomiziColors.ink,
-                        ),
+                        child: HomiziLoader(size: 20),
                       )
                     : Text(
                         homiziText(context, label),
@@ -333,7 +330,7 @@ class FlowContinueButton extends StatelessWidget {
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: HomiziLoader(size: 20),
               )
             : Text(
                 homiziText(context, label),

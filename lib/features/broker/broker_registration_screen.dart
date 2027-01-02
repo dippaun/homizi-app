@@ -24,6 +24,7 @@ import 'package:homizi/ui/design/hz_final_broker.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 class BrokerRegistrationScreen extends ConsumerStatefulWidget {
   const BrokerRegistrationScreen({super.key});
@@ -240,7 +241,7 @@ class _BrokerRegistrationScreenState
     if (_loading) {
       return const Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       );
     }
     final phase = ref.watch(sessionProvider).phase;

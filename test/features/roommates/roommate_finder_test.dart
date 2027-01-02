@@ -163,16 +163,23 @@ void main() {
     // The person's details sit on a frosted glass card over the photo.
     expect(find.byKey(Key('roommate-glass-${aditi.id}')), findsWidgets);
 
+    // Priorities opens the canvas rank page with flatmate factors; its one
+    // Back button returns to the deck.
     await tester.tap(find.byKey(const Key('roommate-preferences')));
     await _show(tester);
+    expect(router.state.uri.path, RoutePaths.roommatePriorities);
+    expect(find.byKey(const Key('roommate-priorities-screen')), findsOneWidget);
+    expect(find.byKey(const Key('priority-drag-hint')), findsOneWidget);
+    expect(find.byKey(const Key('priority-row-ask-gender')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('roommate-wants-back')));
+    await _show(tester);
+    expect(router.state.uri.path, RoutePaths.roommate);
     await tester.tap(find.byKey(const Key('roommate-filters')));
     await _show(tester);
     expect(find.text('Filter Roommates'), findsOneWidget);
     Navigator.of(
       tester.element(find.byKey(const Key('roommate-filter-sheet'))),
     ).pop();
-    await _show(tester);
-    await tester.tap(find.byKey(const Key('roommate-preferences')));
     await _show(tester);
 
     final aditiOpen = find.byKey(Key('roommate-open-${aditi.id}'));

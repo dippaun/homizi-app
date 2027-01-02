@@ -20,8 +20,7 @@ class AdminPostScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(adminAccessProvider);
     return access.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: Center(child: HomiziLoader())),
       error: (_, _) => const AdminDenied(),
       data: (allowed) => allowed ? const _Compose() : const AdminDenied(),
     );

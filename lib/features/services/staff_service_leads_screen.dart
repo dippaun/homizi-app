@@ -112,7 +112,7 @@ class _StaffServiceLeadsScreenState
         leading: const HomiziBackButton(),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: HomiziLoader())
           : Column(
               children: [
                 const ColoredBox(

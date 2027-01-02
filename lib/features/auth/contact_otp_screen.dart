@@ -29,6 +29,7 @@ import 'package:homizi/features/profile/domain/profile_contact.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 enum ContactChannel { email, phone }
 
@@ -501,10 +502,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: HomiziColors.ink,
-                                  ),
+                                  child: HomiziLoader(size: 20),
                                 )
                               : Text(
                                   homiziText(
@@ -527,10 +525,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: HomiziColors.ink,
-                                  ),
+                                  child: HomiziLoader(size: 20),
                                 )
                               : const WhatsAppStyleIcon(),
                           label: Text(
@@ -567,10 +562,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: HomiziColors.ink,
-                                  ),
+                                  child: HomiziLoader(size: 20),
                                 )
                               : Text(
                                   homiziText(
@@ -629,10 +621,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: HomiziColors.ink,
-                                  ),
+                                  child: HomiziLoader(size: 20),
                                 )
                               : Text(
                                   homiziText(context, 'Verify and continue'),

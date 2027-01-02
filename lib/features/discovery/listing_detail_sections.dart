@@ -981,7 +981,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
       return const SizedBox(
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: HomiziLoader(size: 20),
       );
     }
     final line = _line;
@@ -1072,7 +1072,7 @@ class _ListingOfficeCommuteState extends ConsumerState<ListingOfficeCommute> {
       return const SizedBox(
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: HomiziLoader(size: 20),
       );
     }
     return Text(

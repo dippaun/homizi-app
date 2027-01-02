@@ -251,8 +251,8 @@ class PostGradientButton extends StatelessWidget {
                     SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
+                      child: HomiziLoader(
+                        size: 20,
                         color: filled ? HomiziColors.white : HomiziColors.muted,
                       ),
                     )

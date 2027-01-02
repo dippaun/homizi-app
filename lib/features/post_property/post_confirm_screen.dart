@@ -15,6 +15,7 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch2.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 class OwnerPostOutcome {
   const OwnerPostOutcome({
@@ -101,7 +102,7 @@ class OwnerPostedScreen extends ConsumerWidget {
       return const Scaffold(
         key: Key('post-owner-done-redirect'),
         backgroundColor: HomiziColors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       );
     }
     final draft = outcome.draft;

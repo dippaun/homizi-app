@@ -1582,9 +1582,7 @@ class _ListingEditorScreenState extends ConsumerState<ListingEditorScreen> {
                     : pageVariantFor('listing-wizard'),
                 child: _loading
                     ? const Center(
-                        child: CircularProgressIndicator(
-                          key: Key('listing-loading'),
-                        ),
+                        child: HomiziLoader(key: Key('listing-loading')),
                       )
                     : Column(
                         children: [

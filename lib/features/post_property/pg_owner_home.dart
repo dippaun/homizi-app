@@ -17,6 +17,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_final_pg.dart';
 import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// The PG rows of the owner's own listings, drafts included. Only when no
@@ -51,7 +52,7 @@ class PgOwnerHome extends ConsumerWidget {
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: HomiziRefreshIndicator(
           onRefresh: () async {
             ref.invalidate(ownerListingsProvider);
             if (first != null) {

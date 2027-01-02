@@ -76,7 +76,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
             action: 'Try again',
             onAction: () => ref.invalidate(ownerListingsProvider),
           ),
-          data: (rows) => RefreshIndicator(
+          data: (rows) => HomiziRefreshIndicator(
             onRefresh: () async => ref.invalidate(ownerListingsProvider),
             child: rows.isEmpty
                 ? const _OwnerEmptyHome()

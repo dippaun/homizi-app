@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
 import 'package:lottie/lottie.dart';
 
@@ -264,7 +265,7 @@ void main() {
     expect(find.byType(Lottie), findsNothing);
   });
 
-  testWidgets('refresh indicator uses the plain spinner without the file', (
+  testWidgets('refresh indicator shows no Material spinner or Lottie', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -281,12 +282,12 @@ void main() {
     expect(find.byType(Lottie), findsNothing);
   });
 
-  testWidgets('refresh indicator plays pull_refresh while refreshing', (
+  testWidgets('refresh indicator shows the HOMIZI loader while refreshing', (
     tester,
   ) async {
     await tester.pumpWidget(
       _host(
-        _Bundle({'assets/animations/pull_refresh.json': _tiny}),
+        _Bundle({}),
         HomiziRefreshIndicator(
           onRefresh: () => Future<void>.delayed(const Duration(seconds: 1)),
           child: ListView(
@@ -300,9 +301,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     await tester.fling(find.text('row'), const Offset(0, 400), 1000);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(Lottie), findsOneWidget);
+    expect(find.byType(HomiziLoader), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(Lottie), findsNothing);
+    expect(find.byType(HomiziLoader), findsNothing);
   });
 }

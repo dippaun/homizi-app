@@ -1533,10 +1533,7 @@ class _Cta extends StatelessWidget {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
+                        child: HomiziLoader(size: 20, color: Colors.white),
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,

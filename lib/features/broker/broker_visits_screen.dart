@@ -21,6 +21,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_broker.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class _VisitRow {
@@ -220,7 +221,7 @@ class _BrokerVisitsScreenState extends ConsumerState<BrokerVisitsScreen> {
                   if (_loading)
                     const Padding(
                       padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: LinearProgressIndicator(color: Hz.accent),
+                      child: Center(child: HomiziLoader(size: 28)),
                     ),
                   if (_error != null) ...[
                     Padding(

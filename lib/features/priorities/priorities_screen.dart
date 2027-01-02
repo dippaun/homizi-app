@@ -153,14 +153,15 @@ class PrioritiesScreen extends ConsumerWidget {
 
 /// `.ph`: glow, clipboard picture, floating tags, "YOUR MATCH RULES",
 /// "What matters most to *you*?" and the line under it.
-class _Hero extends StatelessWidget {
-  const _Hero({
+class PriorityHero extends StatelessWidget {
+  const PriorityHero({
     required this.lead,
     required this.word,
     required this.body,
     this.tail = '?',
     this.tags = const [],
     this.roleLine,
+    super.key,
   });
 
   final String lead;
@@ -303,8 +304,11 @@ class _Tag extends StatelessWidget {
 }
 
 /// `.rule` and the "Your ranking" heading.
-class _DragHint extends StatelessWidget {
-  const _DragHint();
+class PriorityDragHint extends StatelessWidget {
+  const PriorityDragHint({this.subject = 'home', super.key});
+
+  /// What a missed must-have flags: a home, or a flatmate.
+  final String subject;
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +346,7 @@ class _DragHint extends StatelessWidget {
                       TextSpan(
                         text: homiziText(
                           context,
-                          ' is a hard rule: a home that misses it is flagged. ',
+                          ' is a hard rule: a $subject that misses it is flagged. ',
                         ),
                       ),
                       TextSpan(
@@ -394,8 +398,8 @@ class _DragHint extends StatelessWidget {
 }
 
 /// `.tally`: "2 must-haves · 4 flexible".
-class _Tally extends StatelessWidget {
-  const _Tally({required this.must, required this.flexible});
+class PriorityTally extends StatelessWidget {
+  const PriorityTally({required this.must, required this.flexible, super.key});
 
   final int must;
   final int flexible;
@@ -667,7 +671,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Hero(
+        PriorityHero(
           lead: 'What matters most to ',
           word: 'you',
           body:
@@ -676,7 +680,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         ),
         if (search != null && searchDiffers(draft, search))
           _SearchBanner(onUse: () => _update(applySearch(draft, search))),
-        const _DragHint(),
+        const PriorityDragHint(),
         if (ranked.isNotEmpty && !showRanks)
           Padding(
             key: const Key('priority-unranked-note'),
@@ -710,10 +714,10 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (ranked.isNotEmpty)
-                  _Tally(must: must, flexible: ranked.length - must),
+                  PriorityTally(must: must, flexible: ranked.length - must),
                 if (hidden.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _AddMoreButton(
+                  PriorityAddMoreButton(
                     onPressed: () => unawaited(_addMore(draft, hidden)),
                   ),
                 ],
@@ -887,7 +891,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     final picked = await showHomiziSheet<PriorityCriterion>(
       context: context,
       backgroundColor: HomiziColors.white,
-      builder: (context) => _AddSheet(
+      builder: (context) => PriorityAddSheet(
         rows: [
           for (final c in hidden)
             (
@@ -945,8 +949,8 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
 }
 
 /// "Add a preference": canvas rows with their pictures.
-class _AddSheet<T> extends StatelessWidget {
-  const _AddSheet({required this.rows});
+class PriorityAddSheet<T> extends StatelessWidget {
+  const PriorityAddSheet({required this.rows, super.key});
 
   final List<({String key, String art, String title, String line, T value})>
   rows;
@@ -2089,7 +2093,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Hero(
+                PriorityHero(
                   lead: 'Set your ',
                   word: 'priorities',
                   tail: '',
@@ -2107,7 +2111,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
                       onPick: (next) => _update(_forProperty(draft, next)),
                     ),
                   ),
-                const _DragHint(),
+                const PriorityDragHint(),
               ],
             ),
             onReorderItem: (oldIndex, newIndex) =>
@@ -2116,14 +2120,14 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (ranked.isNotEmpty)
-                  _Tally(
+                  PriorityTally(
                     must: ranked.where(draft.isMustHave).length,
                     flexible:
                         ranked.length - ranked.where(draft.isMustHave).length,
                   ),
                 if (hidden.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _AddMoreButton(
+                  PriorityAddMoreButton(
                     onPressed: () => unawaited(_addMore(draft, hidden)),
                   ),
                 ],
@@ -2216,7 +2220,7 @@ class _HostPrioritiesState extends ConsumerState<_HostPriorities> {
     final picked = await showHomiziSheet<HostCriterion>(
       context: context,
       backgroundColor: HomiziColors.white,
-      builder: (context) => _AddSheet(
+      builder: (context) => PriorityAddSheet(
         rows: [
           for (final c in hidden)
             (
@@ -2618,8 +2622,8 @@ class _PriorityError extends StatelessWidget {
 }
 
 /// "+ Add more preferences": a soft full-width button under the ranking.
-class _AddMoreButton extends StatelessWidget {
-  const _AddMoreButton({required this.onPressed});
+class PriorityAddMoreButton extends StatelessWidget {
+  const PriorityAddMoreButton({required this.onPressed, super.key});
 
   final VoidCallback onPressed;
 

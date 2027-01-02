@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// How long the loader stays up after it appears, so a fast reply does not flash.
 const matchLoaderMin = Duration(milliseconds: 1200);
@@ -110,6 +109,9 @@ class _HomiziAiMatchGateState extends State<HomiziAiMatchGate> {
   }
 }
 
+/// The full-page wait before matches show: the one HOMIZI loader
+/// ([HomiziLoader]), the wordmark and a line that walks through what is
+/// being compared.
 class HomiziAiMatchLoader extends StatefulWidget {
   const HomiziAiMatchLoader({required this.kind, super.key});
 
@@ -120,27 +122,15 @@ class HomiziAiMatchLoader extends StatefulWidget {
 }
 
 class _HomiziAiMatchLoaderState extends State<HomiziAiMatchLoader>
-    with TickerProviderStateMixin {
-  late final AnimationController _orbit;
-  late final AnimationController _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _orbit = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 16),
-    )..repeat();
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-  }
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _steps = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  )..repeat();
 
   @override
   void dispose() {
-    _orbit.dispose();
-    _pulse.dispose();
+    _steps.dispose();
     super.dispose();
   }
 
@@ -164,29 +154,26 @@ class _HomiziAiMatchLoaderState extends State<HomiziAiMatchLoader>
     };
     return ColoredBox(
       key: const Key('homizi-ai-loader'),
-      color: HomiziColors.accentWash,
+      color: HomiziColors.white,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 280,
-                height: 280,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_orbit, _pulse]),
-                  builder: (context, _) {
-                    return _Orbit(
-                      turn: _orbit.value,
-                      pulse: Curves.easeInOut.transform(_pulse.value),
-                    );
-                  },
+              const HomiziLoader(size: 64),
+              const SizedBox(height: 18),
+              const Text(
+                'HOMIZI',
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3.2,
+                  color: HomiziColors.ink,
                 ),
               ),
-              const SizedBox(height: 8),
-              const _Wordmark(),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               Text(
                 homiziText(context, title),
                 key: const Key('homizi-ai-title'),
@@ -199,14 +186,16 @@ class _HomiziAiMatchLoaderState extends State<HomiziAiMatchLoader>
                   color: HomiziColors.ink,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               AnimatedBuilder(
-                animation: _orbit,
+                animation: _steps,
                 builder: (context, _) {
-                  final step = (_orbit.value * 16 / 1.4).floor();
-                  final dots = '.' * (step % 3 + 1);
+                  final step = (_steps.value * lines.length).floor().clamp(
+                    0,
+                    lines.length - 1,
+                  );
                   return Text(
-                    homiziText(context, '${lines[step % lines.length]}$dots'),
+                    homiziText(context, '${lines[step]}…'),
                     key: const Key('homizi-ai-status'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -223,197 +212,5 @@ class _HomiziAiMatchLoaderState extends State<HomiziAiMatchLoader>
         ),
       ),
     );
-  }
-}
-
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  @override
-  Widget build(BuildContext context) {
-    const style = TextStyle(
-      fontFamily: 'PlusJakartaSans',
-      fontSize: 22,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.2,
-    );
-    return Text('HOMIZI', style: style.copyWith(color: HomiziColors.ink));
-  }
-}
-
-class _Orbit extends StatelessWidget {
-  const _Orbit({required this.turn, required this.pulse});
-
-  final double turn;
-  final double pulse;
-
-  static const _icons = <IconData>[
-    Icons.place_outlined,
-    Icons.home_outlined,
-    Icons.apartment_outlined,
-    Icons.tune,
-    Icons.search,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final angle = turn * math.pi * 2;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        CustomPaint(
-          size: const Size(280, 280),
-          painter: _RingPainter(turn: turn),
-        ),
-        Transform.scale(scale: 0.96 + pulse * 0.08, child: const _CentreTile()),
-        for (var i = 0; i < _icons.length; i++)
-          _Satellite(
-            icon: _icons[i],
-            angle: angle + i * math.pi * 2 / _icons.length,
-            radius: i.isEven ? 112 : 86,
-            float: math.sin(angle * 2 + i) * 4,
-          ),
-      ],
-    );
-  }
-}
-
-class _CentreTile extends StatelessWidget {
-  const _CentreTile();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 108,
-      height: 108,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(HomiziColors.logoOrange, HomiziColors.white, 0.18)!,
-            HomiziColors.logoOrange,
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: HomiziColors.logoOrange.withValues(alpha: 0.35),
-            blurRadius: 28,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: const HomiziMark(size: 64, color: HomiziColors.white),
-    );
-  }
-}
-
-class _Satellite extends StatelessWidget {
-  const _Satellite({
-    required this.icon,
-    required this.angle,
-    required this.radius,
-    required this.float,
-  });
-
-  final IconData icon;
-  final double angle;
-  final double radius;
-  final double float;
-
-  @override
-  Widget build(BuildContext context) {
-    final dx = math.cos(angle) * radius;
-    final dy = math.sin(angle) * radius + float;
-    return Transform.translate(
-      offset: Offset(dx, dy),
-      child: Container(
-        width: 42,
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: HomiziColors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: HomiziColors.shadowSoft,
-              blurRadius: 10,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Icon(icon, color: HomiziColors.logoOrange, size: 22),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.turn});
-
-  final double turn;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2 + 8);
-    final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          HomiziColors.logoOrange.withValues(alpha: 0.28),
-          HomiziColors.logoOrange.withValues(alpha: 0),
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: 70));
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: center + const Offset(0, 62),
-        width: 150,
-        height: 36,
-      ),
-      glow,
-    );
-    final paint = Paint()
-      ..color = HomiziColors.logoOrange.withValues(alpha: 0.28)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
-    for (var ring = 0; ring < 3; ring++) {
-      final radius = 78.0 + ring * 28;
-      final direction = ring.isEven ? 1 : -1;
-      _dashedCircle(
-        canvas,
-        center,
-        radius,
-        paint,
-        turn * direction * math.pi * 2 + ring,
-      );
-    }
-  }
-
-  void _dashedCircle(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    Paint paint,
-    double shift,
-  ) {
-    const dashes = 28;
-    const sweep = math.pi * 2 / dashes * 0.45;
-    for (var i = 0; i < dashes; i++) {
-      final start = shift + i * math.pi * 2 / dashes;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        start,
-        sweep,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) {
-    return oldDelegate.turn != turn;
   }
 }
