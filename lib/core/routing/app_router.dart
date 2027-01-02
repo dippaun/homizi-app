@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/backend/registration_codec.dart';
 import 'package:homizi/core/config/app_config_provider.dart';
-import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/homizi_page.dart';
 import 'package:homizi/core/routing/old_addresses.dart';
 import 'package:homizi/core/routing/role_gate.dart';
@@ -117,6 +116,7 @@ import 'package:homizi/features/tools/split_screen.dart';
 import 'package:homizi/features/tools/tools_screen.dart';
 import 'package:homizi/features/verification/kyc_screen.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_error_card.dart';
 
 /// Root navigator. Interest and match dialogs use this so they sit above
 /// the page that is open.
@@ -304,16 +304,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       return landing;
     },
-    errorBuilder: (context, state) => Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Page not available')),
-      ),
-      body: Center(
-        child: Text(
-          homiziText(context, state.error?.toString() ?? 'Unknown route'),
-        ),
+    // Error.dc.html: the centred card with a picture and one way home.
+    errorBuilder: (context, state) => HomiziErrorPage(
+      key: const Key('page-not-available'),
+      back: const HomiziBackButton(),
+      card: HomiziErrorCard(
+        art: 'step_areas',
+        title: 'Page not available',
+        italic: 'available',
+        body:
+            'This link is old or the page has moved. Your homes, likes and chats are safe.',
+        actionLabel: 'Go to Home',
+        actionKey: const Key('page-not-available-home'),
+        onAction: () => GoRouter.of(context).go(RoutePaths.home),
       ),
     ),
     routes: [

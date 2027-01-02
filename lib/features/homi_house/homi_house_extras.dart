@@ -8,6 +8,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// The rent days the HouseEdit canvas offers.
 const homiRentDays = [3, 5, 7, 10];
@@ -281,9 +282,7 @@ class _HomiHouseChatCardState extends ConsumerState<HomiHouseChatCard> {
       ref.invalidate(homiHouseChatProvider(widget.houseId));
     } on HomiHouseFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        showHomiziToast(context, error.message, kind: HomiziToastKind.error);
       }
     } finally {
       if (mounted) {

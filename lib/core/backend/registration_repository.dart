@@ -5,6 +5,7 @@ import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/registration/engine_asked_fields.dart';
 import 'package:homizi/features/registration/registration_plan.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One face from `member_profile`, with a legacy `profiles` fallback.
@@ -834,15 +835,13 @@ abstract final class RegistrationRepository {
     if (context == null || !context.mounted) {
       return;
     }
-    final messenger = ScaffoldMessenger.maybeOf(context);
     final answer = onMissing;
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text('Still needed: ${labels.join(', ')}'),
-        action: answer == null
-            ? null
-            : SnackBarAction(label: 'Answer', onPressed: () => answer(missing)),
-      ),
+    showHomiziToast(
+      context,
+      'Still needed: ${labels.join(', ')}',
+      kind: HomiziToastKind.tip,
+      actionLabel: answer == null ? null : 'Answer',
+      onAction: answer == null ? null : () => answer(missing),
     );
   }
 

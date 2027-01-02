@@ -43,10 +43,12 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart' show handoffMotionOff;
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Why to finish the profile, in the words of the people who read it:
@@ -2534,9 +2536,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return;
     }
     if (error != null) {
-      ScaffoldMessenger.of(
+      showHomiziToast(
         context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+        homiziText(context, error),
+        kind: HomiziToastKind.error,
+      );
       return;
     }
     final likesMe =
@@ -2716,9 +2720,11 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       return;
     }
     if (error != null) {
-      ScaffoldMessenger.of(
+      showHomiziToast(
         context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, error))));
+        homiziText(context, error),
+        kind: HomiziToastKind.error,
+      );
       return;
     }
     // The PG bar follows the saved role only.
@@ -2751,9 +2757,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
     if (message == null || !mounted) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showHomiziToast(context, message);
   }
 
   /// Runs one photo change with a progress bar, then reloads the profile.
@@ -2898,21 +2902,18 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
   ) async {
     final sure = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Delete this photo?'),
-        content: const Text('It is removed from your profile.'),
-        actions: [
-          TextButton(
-            key: const Key('photo-delete-cancel'),
-            onPressed: () => Navigator.of(dialog).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('photo-delete-confirm'),
-            onPressed: () => Navigator.of(dialog).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
+      barrierColor: homiziDialogBarrier,
+      builder: (dialog) => const HomiziConfirmDialog(
+        icon: Icons.delete_outline_rounded,
+        art: 'step_photo',
+        title: 'Delete this photo?',
+        italic: 'photo',
+        body: 'It is removed from your profile.',
+        confirmLabel: 'Delete',
+        cancelLabel: 'Cancel',
+        destructive: true,
+        confirmKey: Key('photo-delete-confirm'),
+        cancelKey: Key('photo-delete-cancel'),
       ),
     );
     if (sure != true || !mounted) {

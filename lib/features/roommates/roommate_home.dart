@@ -25,6 +25,7 @@ import 'package:homizi/features/roommates/same_city.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 const _red = Color(0xFFB3330F);
 
@@ -421,13 +422,10 @@ class _HouseCard extends StatelessWidget {
                           unawaited(
                             Clipboard.setData(ClipboardData(text: code)),
                           );
-                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Code $code copied. Share it with your '
-                                'flatmates.',
-                              ),
-                            ),
+                          showHomiziToast(
+                            context,
+                            'Code $code copied. Share it with your '
+                            'flatmates.',
                           );
                         },
                       ),

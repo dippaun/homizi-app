@@ -497,7 +497,7 @@ class _AdminReviewScreenState extends ConsumerState<AdminReviewScreen> {
       if (!mounted) {
         return;
       }
-      showHomiziToast(context, '$error');
+      showHomiziToast(context, '$error', kind: HomiziToastKind.error);
     }
   }
 

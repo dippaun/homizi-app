@@ -10,6 +10,7 @@ import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/profile/photo_cropper.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Picks a camera or gallery image and lets the person frame a square.
@@ -41,10 +42,9 @@ Future<Uint8List?> pickSquareAvatar(
     return null;
   }
   if (framed.unreadable) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(homiziText(context, 'The photo could not be cropped.')),
-      ),
+    showHomiziToast(
+      context,
+      homiziText(context, 'The photo could not be cropped.'),
     );
     return null;
   }
@@ -265,9 +265,11 @@ Future<void> pickAndSaveProfilePhoto({
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(
+    showHomiziToast(
       context,
-    ).showSnackBar(SnackBar(content: Text(homiziText(context, error.message))));
+      homiziText(context, error.message),
+      kind: HomiziToastKind.error,
+    );
   }
 }
 
@@ -286,9 +288,11 @@ Future<void> removeSavedProfilePhoto({
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(
+    showHomiziToast(
       context,
-    ).showSnackBar(SnackBar(content: Text(homiziText(context, error.message))));
+      homiziText(context, error.message),
+      kind: HomiziToastKind.error,
+    );
   }
 }
 

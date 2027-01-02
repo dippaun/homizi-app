@@ -19,6 +19,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_tenant.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 class MutualInterestScreen extends ConsumerStatefulWidget {
   const MutualInterestScreen({super.key});
@@ -77,12 +78,9 @@ class _MutualInterestScreenState extends ConsumerState<MutualInterestScreen> {
       return;
     }
     if (fit == null || !fit.hasScore) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(context, 'No HOMIZI fit for this person yet.'),
-          ),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'No HOMIZI fit for this person yet.'),
       );
       return;
     }

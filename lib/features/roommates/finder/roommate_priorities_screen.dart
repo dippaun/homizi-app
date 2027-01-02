@@ -21,6 +21,7 @@ import 'package:homizi/ui/design/hz_final_priorities.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Rank your flatmate priorities: the canvas rank page (Priorities.dc.html,
 /// Tenant 13) with flatmate factors. Each row is ranked, Must or Flexible,
@@ -262,14 +263,11 @@ class _RoommatePrioritiesScreenState
     setState(() => _busy = false);
     if (!saved && FlatmateWantsSync.signedIn) {
       // Never show "Priorities saved" for priorities that were not.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(
-              context,
-              'Your priorities were not saved. Check the connection and try again.',
-            ),
-          ),
+      showHomiziToast(
+        context,
+        homiziText(
+          context,
+          'Your priorities were not saved. Check the connection and try again.',
         ),
       );
       return;

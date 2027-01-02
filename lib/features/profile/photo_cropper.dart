@@ -12,6 +12,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch7.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Tappable frame. The label is the chip; the user never types a ratio.
 enum PhotoAspectPreset {
@@ -291,10 +292,9 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
         return;
       }
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(homiziText(context, 'The photo could not be cropped.')),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'The photo could not be cropped.'),
       );
     }
   }

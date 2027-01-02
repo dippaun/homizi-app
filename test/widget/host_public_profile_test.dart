@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
+import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/data/demo_catalog.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/host_public_profile.dart';
@@ -103,131 +102,48 @@ void main() {
   });
 
   testWidgets(
-    'signed-in profile shows stats, qualities, and the photo grid',
+    'a same-city host opens the canvas Person page as a visitor',
     (tester) async {
-      final router = _router();
-      addTearDown(router.dispose);
-      await _pump(tester, router, signedIn: true);
+      await _pump(tester, city: 'Bengaluru', signedIn: true);
 
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('listing-host-page')), findsOneWidget);
-      expect(find.byTooltip('Back'), findsOneWidget);
-      expect(find.text('Rohan M.'), findsWidgets);
-      expect(find.text('Owner'), findsOneWidget);
-      expect(find.text('Product designer'), findsWidgets);
-      expect(find.text('Bengaluru'), findsWidgets);
-      expect(find.byKey(const Key('host-stat-listings')), findsOneWidget);
-      expect(find.text('4'), findsWidgets);
-      expect(find.text('Listings'), findsOneWidget);
-      expect(find.text('4.8'), findsOneWidget);
-      expect(find.text('Rating'), findsOneWidget);
-      expect(find.text('2 hrs'), findsOneWidget);
-      expect(find.text('Replies'), findsOneWidget);
-      expect(find.byKey(const Key('host-profile-verified')), findsOneWidget);
-      expect(find.byKey(const Key('host-profile-bio')), findsOneWidget);
-      expect(find.text('Non-smoker'), findsOneWidget);
-      expect(find.text('Pet friendly'), findsOneWidget);
-      expect(find.text('Working professional'), findsOneWidget);
-      expect(find.byKey(const Key('host-profile-qualities')), findsOneWidget);
-      expect(find.byKey(const Key('host-profile-match')), findsOneWidget);
-      expect(find.text('100%'), findsOneWidget);
-      expect(
-        find.byKey(const Key('host-grid-lst_koramangala')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('host-grid-pin-lst_koramangala')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('listing-person-profile')), findsOneWidget);
+      expect(find.byKey(const Key('profile-visitor')), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
       expect(find.textContaining('+91'), findsNothing);
       expect(find.textContaining('@'), findsNothing);
-
-      await tester.tap(find.byKey(const Key('host-profile-share')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('host-profile-share-dialog')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('+91'), findsNothing);
-      expect(find.textContaining('@'), findsNothing);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(
-        find.byKey(const Key('host-grid-lst_ahd_satellite')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('host-grid-lst_ahd_satellite')));
-      await tester.pumpAndSettle();
-      expect(find.text('Opened lst_ahd_satellite'), findsOneWidget);
-      expect(find.byTooltip('Back'), findsOneWidget);
     },
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
-  testWidgets(
-    'a signed-out viewer does not see a match percent',
-    (tester) async {
-      final router = _router();
-      addTearDown(router.dispose);
-      await _pump(tester, router);
+  testWidgets('a host in another city shows the canvas card, not the profile', (
+    tester,
+  ) async {
+    await _pump(tester, city: 'Mumbai');
 
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('host-profile-qualities')), findsOneWidget);
-      expect(find.byKey(const Key('host-profile-match')), findsNothing);
-      expect(find.text('100%'), findsNothing);
-      expect(find.text('Non-smoker'), findsOneWidget);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const Key('listing-person-outside-city')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('listing-person-profile')), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
+    expect(
+      find.text('HOMIZI shows people from your own city only.'),
+      findsOneWidget,
+    );
+  });
 
-  testWidgets(
-    'about tab shows languages and verification',
-    (tester) async {
-      final router = _router();
-      addTearDown(router.dispose);
-      await _pump(tester, router, signedIn: true);
+  testWidgets('with no feed city the host profile stays hidden', (
+    tester,
+  ) async {
+    await _pump(tester, city: '');
 
-      await tester.tap(find.byKey(const Key('host-profile-tab-about')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 320));
-
-      expect(find.byKey(const Key('host-profile-about')), findsOneWidget);
-      expect(find.text('Languages'), findsOneWidget);
-      expect(find.text('English'), findsOneWidget);
-      expect(find.text('Hindi'), findsOneWidget);
-      expect(find.text('Kannada'), findsOneWidget);
-      expect(find.text('Verified host'), findsOneWidget);
-      expect(find.text('Reviews'), findsOneWidget);
-      expect(find.byKey(const Key('host-profile-grid')), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
-}
-
-GoRouter _router() {
-  final listing = DemoCatalog.byId('lst_koramangala')!;
-  return GoRouter(
-    initialLocation: '/host',
-    routes: [
-      GoRoute(
-        path: '/host',
-        builder: (context, state) => ListingHostPage(listing: listing),
-      ),
-      GoRoute(
-        path: '/listing/:id',
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(leading: const BackButton()),
-          body: Text('Opened ${state.pathParameters['id']}'),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.report,
-        builder: (context, state) => const Scaffold(body: Text('Report')),
-      ),
-    ],
-  );
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('listing-person-unavailable')), findsOneWidget);
+    expect(find.byKey(const Key('listing-person-profile')), findsNothing);
+  });
 }
 
 class _SignedInTenant extends SessionController {
@@ -244,9 +160,10 @@ class _SignedInTenant extends SessionController {
 }
 
 Future<void> _pump(
-  WidgetTester tester,
-  GoRouter router, {
+  WidgetTester tester, {
+  required String city,
   bool signedIn = false,
+  Listing? listing,
 }) async {
   tester.view.physicalSize = const Size(390, 900);
   tester.view.devicePixelRatio = 1;
@@ -255,14 +172,18 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        feedCityProvider.overrideWithValue(city),
         if (signedIn) sessionProvider.overrideWith(_SignedInTenant.new),
       ],
-      child: MaterialApp.router(
+      child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: HomiziTheme.light(),
-        routerConfig: router,
+        home: ListingPersonProfile(
+          listing: listing ?? DemoCatalog.byId('lst_koramangala')!,
+        ),
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
 }

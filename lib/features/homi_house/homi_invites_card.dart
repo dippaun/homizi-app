@@ -10,6 +10,7 @@ import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// "Rohan invited you to Kothrud flat": one card per waiting Homi House
 /// invite, with the plan, Accept and Decline. Shows nothing when there are
@@ -41,15 +42,11 @@ class _HomiInvitesCardState extends ConsumerState<HomiInvitesCard> {
       if (accept) {
         context.go('${HomiHouseRoutes.done}?joined=1');
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('You declined ${invite.house.name}.')),
-        );
+        showHomiziToast(context, 'You declined ${invite.house.name}.');
       }
     } on HomiHouseFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        showHomiziToast(context, error.message, kind: HomiziToastKind.error);
       }
     } finally {
       if (mounted) {

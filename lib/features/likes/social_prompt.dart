@@ -10,6 +10,7 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 
 /// In-app notice for a new interest or a new match.
 class SocialPrompt {
@@ -116,7 +117,7 @@ Future<void> showSocialPrompt(
   BuildContext context,
   WidgetRef ref,
   SocialPrompt prompt,
-) {
+) async {
   if (prompt.match) {
     unawaited(playHomiziAnimation(context, HomiziAnim.itsAMatch, size: 280));
   }
@@ -132,77 +133,132 @@ Future<void> showSocialPrompt(
       : listingId.isEmpty
       ? 'They liked your profile.'
       : 'They are interested in ${listing.isEmpty ? 'your listing' : listing}.';
-  return showDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      return AlertDialog(
-        key: Key(prompt.match ? 'match-popup' : 'interest-popup'),
-        content: Column(
+  // The DialogLogout.dc.html card: the person's photo or initials, a title
+  // with one orange italic word, one line, Message and View.
+  final leading = prompt.match
+      ? Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PersonPhoto(
-              name: prompt.personName,
-              photoRef: prompt.photoRef,
-              diameter: 72,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              homiziText(dialogContext, title),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: HomiziColors.ink,
+            const _YouCircle(),
+            Transform.translate(
+              offset: const Offset(-14, 0),
+              child: _Ring(
+                child: PersonPhoto(
+                  name: prompt.personName,
+                  photoRef: prompt.photoRef,
+                  diameter: 72,
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              homiziText(dialogContext, detail),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: HomiziColors.muted),
-            ),
           ],
-        ),
-        actions: [
-          TextButton(
-            key: const Key('social-prompt-view'),
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              final nav = homiziNavigatorKey.currentContext;
-              if (nav == null) {
-                return;
-              }
-              if (!prompt.match && listingId.isNotEmpty) {
-                GoRouter.of(nav).push(RoutePaths.listing(listingId));
-                return;
-              }
-              GoRouter.of(nav).push(RoutePaths.roommatePerson(prompt.personId));
-            },
-            child: Text(homiziText(dialogContext, 'View')),
+        )
+      : _Ring(
+          child: PersonPhoto(
+            name: prompt.personName,
+            photoRef: prompt.photoRef,
+            diameter: 80,
           ),
-          FilledButton(
-            key: const Key('social-prompt-message'),
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              final nav = homiziNavigatorKey.currentContext;
-              if (nav == null) {
-                return;
-              }
-              openProfileChat(
-                nav,
-                ref,
-                otherUserId: prompt.personId,
-                name: prompt.personName,
-                avatarUrl: prompt.photoRef,
-                listingId: prompt.listingId,
-                listingTitle: prompt.listingTitle,
-                profilePath: RoutePaths.roommatePerson(prompt.personId),
-              );
-            },
-            child: Text(homiziText(dialogContext, 'Message')),
+        );
+  final message = await showDialog<bool>(
+    context: context,
+    barrierColor: homiziDialogBarrier,
+    builder: (dialogContext) => HomiziConfirmDialog(
+      key: Key(prompt.match ? 'match-popup' : 'interest-popup'),
+      icon: Icons.favorite_rounded,
+      leading: leading,
+      title: title,
+      italic: prompt.match ? 'match' : 'interested',
+      body: detail,
+      confirmLabel: 'Message',
+      cancelLabel: 'View',
+      confirmKey: const Key('social-prompt-message'),
+      cancelKey: const Key('social-prompt-view'),
+    ),
+  );
+  if (message == null) {
+    return;
+  }
+  final nav = homiziNavigatorKey.currentContext;
+  if (nav == null || !nav.mounted) {
+    return;
+  }
+  if (!message) {
+    if (!prompt.match && listingId.isNotEmpty) {
+      unawaited(GoRouter.of(nav).push(RoutePaths.listing(listingId)));
+      return;
+    }
+    unawaited(
+      GoRouter.of(nav).push(RoutePaths.roommatePerson(prompt.personId)),
+    );
+    return;
+  }
+  await openProfileChat(
+    nav,
+    ref,
+    otherUserId: prompt.personId,
+    name: prompt.personName,
+    avatarUrl: prompt.photoRef,
+    listingId: prompt.listingId,
+    listingTitle: prompt.listingTitle,
+    profilePath: RoutePaths.roommatePerson(prompt.personId),
+  );
+}
+
+/// White ring round a photo, as on the canvas match avatars.
+class _Ring extends StatelessWidget {
+  const _Ring({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: const BoxDecoration(
+        color: HomiziColors.white,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x24172033),
+            blurRadius: 14,
+            offset: Offset(0, 6),
           ),
         ],
-      );
-    },
-  );
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The "You" initials circle of the canvas match card.
+class _YouCircle extends StatelessWidget {
+  const _YouCircle();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Ring(
+      child: Container(
+        width: 72,
+        height: 72,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            center: Alignment(-0.36, -0.48),
+            colors: [HomiziColors.white, Color(0xFFFFE4D6), Color(0xFFF3E6DE)],
+            stops: [0, 0.7, 1],
+          ),
+        ),
+        child: Text(
+          homiziText(context, 'You'),
+          style: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            color: HomiziColors.ink,
+          ),
+        ),
+      ),
+    );
+  }
 }

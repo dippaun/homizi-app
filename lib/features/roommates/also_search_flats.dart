@@ -17,6 +17,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_filters.dart';
 import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// The four homes, each with its HOMIZI picture.
 const _homeOptions = <(String, String, String)>[
@@ -44,14 +45,13 @@ class _AlsoSearchFlatsCardState extends ConsumerState<AlsoSearchFlatsCard> {
   var _busy = false;
 
   void _say(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showHomiziToast(context, message);
   }
 
   Future<void> _ask() async {
     final yes = await showDialog<bool>(
       context: context,
+      barrierColor: homiziDialogBarrier,
       builder: (dialog) => const HomiziConfirmDialog(
         key: Key('also-search-flats-dialog'),
         icon: Icons.home_rounded,
