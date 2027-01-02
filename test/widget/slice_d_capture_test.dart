@@ -6,13 +6,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/features/agreements/agreements_screen.dart';
 import 'package:homizi/features/discovery/explore_screen.dart';
 import 'package:homizi/features/payments/payments_screen.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_request_screen.dart';
 import 'package:homizi/features/services/services_hub_screen.dart';
 import 'package:homizi/features/services/staff_service_leads_screen.dart';
+import 'package:homizi/features/tools/agreement_screen.dart';
 import 'package:homizi/features/verification/kyc_screen.dart';
 
 void main() {
@@ -68,7 +68,7 @@ void main() {
   });
 
   testWidgets('rent agreement', (tester) async {
-    await frame(tester, const AgreementsScreen());
+    await frame(tester, const AgreementScreen());
     await shoot(tester, 'rent-agreement');
   });
 

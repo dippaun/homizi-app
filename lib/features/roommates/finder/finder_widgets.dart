@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
@@ -10,6 +12,9 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/match_score.dart';
 import 'package:homizi/features/roommates/finder/finder_models.dart';
 import 'package:homizi/shared/widgets/homizi_full_photo_card.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_filters.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 
 String finderHeadline(int? percent) {
   if (percent == null) {
@@ -256,6 +261,12 @@ class RoommateFilterSheet extends StatefulWidget {
   State<RoommateFilterSheet> createState() => _RoommateFilterSheetState();
 }
 
+/// One lifestyle answer as a picture: its wire value, art and label.
+typedef _FilterArt = (String value, String art, String label);
+
+/// The Roommate filter sheet in the canvas Filters look (Filters.dc.html):
+/// a close button, "Filters" and "Clear all", picture picks that lift when
+/// chosen (tap again for any), the budget card, and "Show flatmates".
 class _RoommateFilterSheetState extends State<RoommateFilterSheet> {
   late FinderFilters _draft;
   late final TextEditingController _locality;
@@ -276,10 +287,35 @@ class _RoommateFilterSheetState extends State<RoommateFilterSheet> {
     super.dispose();
   }
 
+  void _clear() {
+    setState(() {
+      _draft = FinderFilters(groups: widget.initial.groups);
+      _locality.clear();
+      _language.clear();
+    });
+  }
+
+  Future<void> _pickMoveIn() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _draft.moveIn ?? DateTime.utc(2026, 11, 30),
+      firstDate: DateTime.utc(2026),
+      lastDate: DateTime.utc(2027, 12, 31),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _draft = _draft.copyWith(
+        moveIn: DateTime.utc(picked.year, picked.month, picked.day),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final height = MediaQuery.sizeOf(context).height;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: RepaintBoundary(
@@ -287,302 +323,392 @@ class _RoommateFilterSheetState extends State<RoommateFilterSheet> {
         child: Material(
           key: const Key('roommate-filter-sheet'),
           color: HomiziColors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
-            shrinkWrap: true,
-            children: [
-              Center(
-                child: Container(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: height * 0.92),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: HomiziColors.line,
+                    color: const Color(0xFFE2DCD6),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                homiziText(context, 'Filter Roommates'),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
+                _header(context),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    children: _sections(context),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                homiziText(context, 'Gender'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: HomiziColors.ink,
+                Container(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
+                  decoration: const BoxDecoration(
+                    color: HomiziColors.white,
+                    border: Border(top: BorderSide(color: Color(0xFFEEE9E4))),
+                  ),
+                  child: HzSignupButton(
+                    buttonKey: const Key('roommate-apply-filters'),
+                    label: 'Show flatmates',
+                    onPressed: () => Navigator.pop(context, _draft),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'any', label: Text('Any')),
-                  ButtonSegment(value: 'man', label: Text('Male')),
-                  ButtonSegment(value: 'woman', label: Text('Female')),
-                ],
-                selected: {_draft.gender},
-                onSelectionChanged: (value) {
-                  setState(() => _draft = _draft.copyWith(gender: value.first));
-                },
-              ),
-              const SizedBox(height: 16),
-              Text(
-                homiziText(context, 'Budget (per person)'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: HomiziColors.ink,
-                ),
-              ),
-              Text(
-                '${formatInr(_draft.budgetMin)} – ${formatInr(_draft.budgetMax)}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: HomiziColors.inkSoft,
-                ),
-              ),
-              RangeSlider(
-                key: const Key('roommate-budget'),
-                min: 5000,
-                max: 30000,
-                divisions: 25,
-                values: RangeValues(
-                  _draft.budgetMin.toDouble().clamp(5000, 30000),
-                  _draft.budgetMax.toDouble().clamp(5000, 30000),
-                ),
-                activeColor: HomiziColors.logoOrange,
-                labels: RangeLabels(
-                  formatInr(_draft.budgetMin),
-                  formatInr(_draft.budgetMax),
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _draft = _draft.copyWith(
-                      budgetMin: value.start.round(),
-                      budgetMax: value.end.round(),
-                    );
-                  });
-                },
-              ),
-              _choice(
-                'Food',
-                _draft.diet,
-                const {'any': 'Any', 'veg': 'Veg', 'non_veg': 'Non-veg'},
-                (value) =>
-                    _draft = _draft.copyWith(diet: value, vegetarian: false),
-              ),
-              _choice(
-                'Smoking',
-                _draft.smoking,
-                const {
-                  'any': 'Any',
-                  'never': 'Non-smoker',
-                  'sometimes': 'Occasionally',
-                  'regularly': 'Regularly',
-                },
-                (value) =>
-                    _draft = _draft.copyWith(smoking: value, nonSmoker: false),
-              ),
-              _choice(
-                'Drinking',
-                _draft.drinking,
-                const {
-                  'any': 'Any',
-                  'no': 'No',
-                  'occasional': 'Occasional',
-                  'yes': 'Yes',
-                },
-                (value) => _draft = _draft.copyWith(
-                  drinking: value,
-                  occasionalDrinking: false,
-                ),
-              ),
-              _choice(
-                'Sleep',
-                _draft.sleep,
-                const {
-                  'any': 'Any',
-                  'early': 'Early',
-                  'flexible': 'Flexible',
-                  'night': 'Night',
-                },
-                (value) => _draft = _draft.copyWith(sleep: value),
-              ),
-              _choice(
-                'Cleanliness',
-                '${_draft.cleanliness}',
-                const {'0': 'Any', '3': '3+', '4': '4+', '5': '5'},
-                (value) =>
-                    _draft = _draft.copyWith(cleanliness: int.parse(value)),
-              ),
-              _choice(
-                'Guests',
-                _draft.guests,
-                const {
-                  'any': 'Any',
-                  'rare': 'Rare',
-                  'sometimes': 'Sometimes',
-                  'often': 'Often',
-                },
-                (value) => _draft = _draft.copyWith(guests: value),
-              ),
-              _choice(
-                'Pets',
-                _draft.petFriendly ? 'ok' : 'any',
-                const {'any': 'Any', 'ok': 'Pet friendly'},
-                (value) => _draft = _draft.copyWith(petFriendly: value == 'ok'),
-              ),
-              _choice(
-                'Work from home',
-                _draft.wfh,
-                const {
-                  'any': 'Any',
-                  'home': 'Home',
-                  'hybrid': 'Hybrid',
-                  'office': 'Office',
-                },
-                (value) => _draft = _draft.copyWith(wfh: value),
-              ),
-              Text(
-                homiziText(
-                  context,
-                  'Age ${_draft.ageMin == 0 ? 'any' : _draft.ageMin}–${_draft.ageMax == 0 ? 'any' : _draft.ageMax}',
-                ),
-                style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              RangeSlider(
-                key: const Key('roommate-age'),
-                min: 18,
-                max: 60,
-                divisions: 42,
-                values: RangeValues(
-                  (_draft.ageMin == 0 ? 21 : _draft.ageMin).toDouble(),
-                  (_draft.ageMax == 0 ? 35 : _draft.ageMax).toDouble(),
-                ),
-                activeColor: HomiziColors.logoOrange,
-                onChanged: (value) {
-                  setState(() {
-                    _draft = _draft.copyWith(
-                      ageMin: value.start.round(),
-                      ageMax: value.end.round(),
-                    );
-                  });
-                },
-              ),
-              TextField(
-                key: const Key('roommate-language'),
-                controller: _language,
-                decoration: InputDecoration(
-                  labelText: homiziText(context, 'Language'),
-                ),
-                onChanged: (value) =>
-                    _draft = _draft.copyWith(language: value.trim()),
-              ),
-              const SizedBox(height: 8),
-              PlaceAutocompleteField(
-                fieldKey: const Key('roommate-preferred-location'),
-                controller: _locality,
-                labelText: homiziText(context, 'Preferred location'),
-                hintText: homiziText(context, 'Search a locality'),
-                includedPrimaryTypes: const ['sublocality', 'neighborhood'],
-                nearbyLocalities: catalogLocalitySuggestions(widget.city),
-                biasPoint: cityCentreFor(widget.city),
-                onSelected: (place) {
-                  final name = pickedLocalityName(place, widget.city);
-                  if (name.isEmpty) {
-                    return;
-                  }
-                  _locality.text = name;
-                  setState(() => _draft = _draft.copyWith(locality: name));
-                },
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  homiziText(context, 'Move-in date'),
-                  style: const TextStyle(color: HomiziColors.ink),
-                ),
-                subtitle: Text(
-                  _draft.moveIn == null
-                      ? homiziText(context, 'Any date')
-                      : finderMoveInLabel(_draft.moveIn),
-                  style: const TextStyle(color: HomiziColors.inkSoft),
-                ),
-                trailing: const Icon(Icons.event, color: HomiziColors.ink),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _draft.moveIn ?? DateTime.utc(2026, 11, 30),
-                    firstDate: DateTime.utc(2026),
-                    lastDate: DateTime.utc(2027, 12, 31),
-                  );
-                  if (picked == null) {
-                    return;
-                  }
-                  setState(() {
-                    _draft = _draft.copyWith(
-                      moveIn: DateTime.utc(
-                        picked.year,
-                        picked.month,
-                        picked.day,
-                      ),
-                    );
-                  });
-                },
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                key: const Key('roommate-apply-filters'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: HomiziColors.primary,
-                  foregroundColor: HomiziColors.onPrimary,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () => Navigator.pop(context, _draft),
-                child: Text(homiziText(context, 'Apply Filters')),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _choice(
-    String label,
+  Widget _header(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: homiziText(context, 'Close'),
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: const Key('roommate-filters-close'),
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFECE6E0)),
+                ),
+                child: const Icon(Icons.close, size: 20, color: Hz.ink),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              homiziText(context, 'Filters'),
+              key: const Key('roommate-filters-title'),
+              style: Hz.display.copyWith(fontSize: 19),
+            ),
+          ),
+          GestureDetector(
+            key: const Key('roommate-filters-clear'),
+            onTap: _clear,
+            child: Text(
+              homiziText(context, 'Clear all'),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Hz.ink,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _sections(BuildContext context) {
+    return [
+      _arts('Gender', 'gender', _draft.gender, const [
+        ('man', 'live_men', 'Male'),
+        ('woman', 'live_women', 'Female'),
+      ], (v) => _draft = _draft.copyWith(gender: v)),
+      const HzFilterHead('Budget per person'),
+      _RangeCard(
+        rangeKey: const Key('roommate-budget'),
+        title:
+            '${formatInr(_draft.budgetMin)} – ${formatInr(_draft.budgetMax)}',
+        min: 5000,
+        max: 30000,
+        divisions: 25,
+        start: _draft.budgetMin.toDouble().clamp(5000, 30000),
+        end: _draft.budgetMax.toDouble().clamp(5000, 30000),
+        lowLabel: formatInr(5000),
+        highLabel: '${formatInrCompact(30000)}+',
+        onChanged: (value) => setState(() {
+          _draft = _draft.copyWith(
+            budgetMin: (value.start / 1000).round() * 1000,
+            budgetMax: (value.end / 1000).round() * 1000,
+          );
+        }),
+      ),
+      _arts(
+        'Food',
+        'diet',
+        _draft.diet,
+        const [
+          ('veg', 'food_veg', 'Veg'),
+          ('non_veg', 'food_non_veg', 'Non-veg'),
+        ],
+        (v) => _draft = _draft.copyWith(diet: v, vegetarian: false),
+      ),
+      _arts(
+        'Smoking',
+        'smoking',
+        _draft.smoking,
+        const [
+          ('never', 'smoke_no', 'Non-smoker'),
+          ('sometimes', 'smoke_occasional', 'Occasionally'),
+          ('regularly', 'smoke_yes', 'Regularly'),
+        ],
+        (v) => _draft = _draft.copyWith(smoking: v, nonSmoker: false),
+      ),
+      _arts(
+        'Drinking',
+        'drinking',
+        _draft.drinking,
+        const [
+          ('no', 'drink_no', 'No'),
+          ('occasional', 'drink_occasional', 'Occasional'),
+          ('yes', 'drink_yes', 'Yes'),
+        ],
+        (v) => _draft = _draft.copyWith(drinking: v, occasionalDrinking: false),
+      ),
+      _arts('Sleep', 'sleep', _draft.sleep, const [
+        ('early', 'sleep_early', 'Early'),
+        ('flexible', 'sleep_flexible', 'Flexible'),
+        ('night', 'sleep_night', 'Night'),
+      ], (v) => _draft = _draft.copyWith(sleep: v)),
+      _arts(
+        'Cleanliness',
+        'clean',
+        '${_draft.cleanliness}',
+        const [
+          ('3', 'tidy_relaxed', '3+'),
+          ('4', 'tidy_average', '4+'),
+          ('5', 'tidy_very', '5'),
+        ],
+        (v) => _draft = _draft.copyWith(
+          cleanliness: v == 'any' ? 0 : int.parse(v),
+        ),
+      ),
+      _arts('Guests', 'guests', _draft.guests, const [
+        ('rare', 'guests_rare', 'Rare'),
+        ('sometimes', 'guests_sometimes', 'Sometimes'),
+        ('often', 'guests_often', 'Often'),
+      ], (v) => _draft = _draft.copyWith(guests: v)),
+      _arts('Work from home', 'wfh', _draft.wfh, const [
+        ('home', 'work_home', 'Home'),
+        ('hybrid', 'work_hybrid', 'Hybrid'),
+        ('office', 'work_office', 'Office'),
+      ], (v) => _draft = _draft.copyWith(wfh: v)),
+      _arts(
+        'Pets',
+        'pets',
+        _draft.petFriendly ? 'ok' : 'any',
+        const [('ok', 'pets_ok', 'Pet friendly')],
+        (v) => _draft = _draft.copyWith(petFriendly: v == 'ok'),
+      ),
+      const HzFilterHead('Age'),
+      _RangeCard(
+        rangeKey: const Key('roommate-age'),
+        title: _draft.ageMin == 0 && _draft.ageMax == 0
+            ? homiziText(context, 'Any age')
+            : '${_draft.ageMin}–${_draft.ageMax} ${homiziText(context, 'years')}',
+        min: 18,
+        max: 60,
+        divisions: 42,
+        start: (_draft.ageMin == 0 ? 21 : _draft.ageMin).toDouble(),
+        end: (_draft.ageMax == 0 ? 35 : _draft.ageMax).toDouble(),
+        lowLabel: '18',
+        highLabel: '60',
+        onChanged: (value) => setState(() {
+          _draft = _draft.copyWith(
+            ageMin: value.start.round(),
+            ageMax: value.end.round(),
+          );
+        }),
+      ),
+      const HzFilterHead('Language'),
+      TextField(
+        key: const Key('roommate-language'),
+        controller: _language,
+        decoration: _fieldDecoration(context, 'Any language'),
+        onChanged: (value) => _draft = _draft.copyWith(language: value.trim()),
+      ),
+      const HzFilterHead('Preferred location'),
+      PlaceAutocompleteField(
+        fieldKey: const Key('roommate-preferred-location'),
+        controller: _locality,
+        labelText: homiziText(context, 'Preferred location'),
+        hintText: homiziText(context, 'Search a locality'),
+        includedPrimaryTypes: const ['sublocality', 'neighborhood'],
+        nearbyLocalities: catalogLocalitySuggestions(widget.city),
+        biasPoint: cityCentreFor(widget.city),
+        onSelected: (place) {
+          final name = pickedLocalityName(place, widget.city);
+          if (name.isEmpty) {
+            return;
+          }
+          _locality.text = name;
+          setState(() => _draft = _draft.copyWith(locality: name));
+        },
+      ),
+      const HzFilterHead('Move-in date'),
+      Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const Key('roommate-move-in'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => unawaited(_pickMoveIn()),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            decoration: Hz.card(radius: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _draft.moveIn == null
+                        ? homiziText(context, 'Any date')
+                        : finderMoveInLabel(_draft.moveIn),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Hz.ink,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 18,
+                  color: Hz.muted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  InputDecoration _fieldDecoration(BuildContext context, String hint) {
+    const border = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(16)),
+      borderSide: BorderSide(color: Color(0xFFE2DCD6)),
+    );
+    return InputDecoration(
+      hintText: homiziText(context, hint),
+      hintStyle: const TextStyle(color: Hz.muted),
+      filled: true,
+      fillColor: HomiziColors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: const BorderSide(color: Hz.orange, width: 1.6),
+      ),
+    );
+  }
+
+  /// A row of picture picks. The picked one lifts; tapping it again means
+  /// any, as on the canvas Filters board.
+  Widget _arts(
+    String title,
+    String keyName,
     String selected,
-    Map<String, String> options,
+    List<_FilterArt> options,
     ValueChanged<String> onChanged,
   ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HzFilterHead(title),
+        Row(
+          children: [
+            for (final (value, art, label) in options)
+              Expanded(
+                child: HzArtPick(
+                  pickKey: Key('roommate-filter-$keyName-$value'),
+                  art: art,
+                  label: label,
+                  selected: selected == value,
+                  onTap: () => setState(
+                    () => onChanged(selected == value ? 'any' : value),
+                  ),
+                ),
+              ),
+            for (var i = options.length; i < 4; i++)
+              const Expanded(child: SizedBox.shrink()),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The canvas budget card, with a range: the chosen span large, the
+/// orange range slider, and its two ends under it.
+class _RangeCard extends StatelessWidget {
+  const _RangeCard({
+    required this.rangeKey,
+    required this.title,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.start,
+    required this.end,
+    required this.lowLabel,
+    required this.highLabel,
+    required this.onChanged,
+  });
+
+  final Key rangeKey;
+  final String title;
+  final double min;
+  final double max;
+  final int divisions;
+  final double start;
+  final double end;
+  final String lowLabel;
+  final String highLabel;
+  final ValueChanged<RangeValues> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: Hz.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: HomiziColors.ink,
-              fontWeight: FontWeight.w700,
+          Text(title, style: Hz.display.copyWith(fontSize: 19)),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: Hz.orange,
+              inactiveTrackColor: const Color(0xFFEEE9E4),
+              thumbColor: HomiziColors.white,
+              overlayColor: const Color(0x22F75620),
+              trackHeight: 4,
+            ),
+            child: RangeSlider(
+              key: rangeKey,
+              min: min,
+              max: max,
+              divisions: divisions,
+              values: RangeValues(start, end),
+              onChanged: onChanged,
             ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
+          Row(
             children: [
-              for (final entry in options.entries)
-                ChoiceChip(
-                  label: Text(entry.value),
-                  selected: selected == entry.key,
-                  onSelected: (_) => setState(() => onChanged(entry.key)),
-                ),
+              Text(
+                lowLabel,
+                style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+              ),
+              const Spacer(),
+              Text(
+                highLabel,
+                style: const TextStyle(fontSize: 11.5, color: Hz.muted),
+              ),
             ],
           ),
         ],

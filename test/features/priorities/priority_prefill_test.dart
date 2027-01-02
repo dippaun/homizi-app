@@ -10,10 +10,11 @@ import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/priority_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/priorities/priority_profile.dart';
-import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/features/roommates/roomie/priority_match.dart';
 import 'package:homizi/ui/kit/option_tile.dart';
+
+import '../../fixtures/priority_routes.dart';
 
 void main() {
   test('signup values map onto priority chips and blanks stay blank', () {
@@ -193,7 +194,7 @@ void main() {
           path: RoutePaths.home,
           builder: (context, state) => const Scaffold(body: Text('Home')),
         ),
-        ...priorityRoutes(),
+        ...priorityTestRoutes(),
       ],
     );
     addTearDown(router.dispose);

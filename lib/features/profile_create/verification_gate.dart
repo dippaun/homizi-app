@@ -11,6 +11,8 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile_create/own_verification.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
 /// True when this person can message, chat, or show interest.
@@ -59,55 +61,9 @@ Future<void> guardVerifiedAction(
   }
   final proceed = await showHomiziSheet<bool>(
     context: context,
-    showDragHandle: true,
+    isScrollControlled: true,
     backgroundColor: HomiziColors.white,
-    builder: (sheetContext) {
-      return SafeArea(
-        child: Padding(
-          key: const Key('verify-to-continue-sheet'),
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                homiziText(sheetContext, 'Verify to continue'),
-                style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                homiziText(
-                  sheetContext,
-                  'Anyone can browse homes and publish a brief or a home. Contacting someone, chatting, or showing interest needs a verified profile.',
-                ),
-                style: Theme.of(
-                  sheetContext,
-                ).textTheme.bodyLarge?.copyWith(color: HomiziColors.ink),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  TextButton(
-                    key: const Key('verify-later'),
-                    onPressed: () => Navigator.pop(sheetContext, false),
-                    child: Text(homiziText(sheetContext, 'Not now')),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    key: const Key('verify-now'),
-                    onPressed: () => Navigator.pop(sheetContext, true),
-                    child: Text(homiziText(sheetContext, 'Verify now')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+    builder: (sheetContext) => const _VerifySheet(),
   );
   if (proceed != true || !context.mounted) {
     return;
@@ -117,5 +73,79 @@ Future<void> guardVerifiedAction(
   if (router != null) {
     await router.push('${RoutePaths.registerPlan}?role=tenant');
     return;
+  }
+}
+
+/// Canvas sheet (Sheet boards): the verified picture, "Verify to
+/// *continue*", one line, then "Verify now" and a quiet "Not now".
+class _VerifySheet extends StatelessWidget {
+  const _VerifySheet();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        key: const Key('verify-to-continue-sheet'),
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: HzArt('scene_verified', size: 96)),
+            const SizedBox(height: 12),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '${homiziText(context, 'Verify to')} '),
+                  TextSpan(
+                    text: homiziText(context, 'continue'),
+                    style: Hz.serif.copyWith(fontSize: 23),
+                  ),
+                ],
+              ),
+              semanticsLabel: homiziText(context, 'Verify to continue'),
+              textAlign: TextAlign.center,
+              style: Hz.display.copyWith(fontSize: 21),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              homiziText(
+                context,
+                'Anyone can browse homes and publish a brief or a home. Contacting someone, chatting, or showing interest needs a verified profile.',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14.5,
+                height: 1.4,
+                color: Hz.muted,
+              ),
+            ),
+            const SizedBox(height: 20),
+            HzSignupButton(
+              buttonKey: const Key('verify-now'),
+              label: 'Verify now',
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 46,
+              child: TextButton(
+                key: const Key('verify-later'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Hz.ink,
+                  textStyle: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(homiziText(context, 'Not now')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

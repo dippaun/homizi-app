@@ -8,7 +8,6 @@ import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/media/photo_source.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
-import 'package:homizi/features/priorities/priorities_screen.dart';
 import 'package:homizi/features/priorities/priority_canvas.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
@@ -18,25 +17,6 @@ import 'package:homizi/features/roommates/roomie/roomie_store.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_final_priorities.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
-
-List<RouteBase> priorityRoutes() {
-  return [
-    GoRoute(
-      path: RoutePaths.priorities,
-      builder: (context, state) => PrioritiesScreen(
-        side: state.uri.queryParameters['side'],
-        focus: state.uri.queryParameters['focus'],
-        editing: state.uri.queryParameters['edit'] == '1',
-      ),
-    ),
-    GoRoute(
-      path: RoutePaths.prioritiesSaved,
-      builder: (context, state) => PrioritiesSavedScreen(
-        host: state.uri.queryParameters['side'] == 'host',
-      ),
-    ),
-  ];
-}
 
 /// One saved rule as a disc: its picture, rank, must-have ring and words.
 typedef _SavedRule = ({

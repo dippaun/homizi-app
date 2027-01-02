@@ -149,7 +149,7 @@ void main() {
     expect(
       sessionRedirect(
         phase: SessionPhase.signedOut,
-        location: RoutePaths.searchStart,
+        location: RoutePaths.filters,
         hasConsent: false,
       ),
       isNull,
@@ -390,7 +390,7 @@ void main() {
     expect(isPrivateScreen(RoutePaths.chats), isTrue);
     expect(isPrivateScreen(RoutePaths.profileInquiries), isTrue);
     expect(isPrivateScreen(RoutePaths.home), isFalse);
-    expect(isPrivateScreen(RoutePaths.searchStart), isFalse);
+    expect(isPrivateScreen(RoutePaths.filters), isFalse);
     expect(isPrivateScreen(RoutePaths.priorities), isFalse);
     expect(isPrivateScreen(RoutePaths.roommate), isFalse);
     expect(isPrivateScreen('/listing/lst_koramangala'), isFalse);

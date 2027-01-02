@@ -5,9 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/matching/priority_keys.dart';
-import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/priorities/priority_store.dart';
 import 'package:homizi/features/roles/role_provider.dart';
+
+import '../../fixtures/priority_routes.dart';
 
 void main() {
   test('nothing is ranked until saved, then reorder moves rows', () async {
@@ -47,7 +48,7 @@ void main() {
           path: RoutePaths.home,
           builder: (context, state) => const Scaffold(body: Text('Home hub')),
         ),
-        ...priorityRoutes(),
+        ...priorityTestRoutes(),
       ],
     );
     addTearDown(router.dispose);
@@ -178,7 +179,7 @@ GoRouter _router() {
         path: RoutePaths.home,
         builder: (context, state) => const Scaffold(body: Text('Home hub')),
       ),
-      ...priorityRoutes(),
+      ...priorityTestRoutes(),
     ],
   );
 }

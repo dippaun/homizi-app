@@ -169,10 +169,6 @@ void main() {
       expect(find.text('What you need'), findsNothing);
 
       final tenantPaths = <(String, Finder)>[
-        (
-          RoutePaths.searchStart,
-          find.byKey(const Key('search-properties-screen')),
-        ),
         (RoutePaths.explore, find.byKey(const Key('group-by-locality'))),
         (RoutePaths.saved, find.byType(SavedScreen)),
         (RoutePaths.matches, find.byType(MatchesScreen)),
@@ -189,7 +185,6 @@ void main() {
 
       await _home(tester, container);
       const services = <(String, String)>[
-        (RoutePaths.agreements, 'agreement-rent'),
         ('${RoutePaths.serviceRequest}?kind=packers_movers', 'service-from'),
         ('${RoutePaths.serviceRequest}?kind=cleaning', 'service-from'),
         ('${RoutePaths.serviceRequest}?kind=ac_repair', 'service-from'),
@@ -210,7 +205,6 @@ void main() {
 
       final hostPaths = <(String, Finder)>[
         (RoutePaths.hostProfile, find.byType(ProfileMeScreen)),
-        (RoutePaths.hostSeekers, find.byKey(const Key('interested-seekers'))),
         (RoutePaths.listStart, find.byKey(const Key('listing-start'))),
         (RoutePaths.listings, find.byKey(const Key('owner-listings-screen'))),
         (RoutePaths.hostLeads, find.byKey(const Key('host-leads-screen'))),
@@ -227,7 +221,6 @@ void main() {
         ),
         (RoutePaths.help, find.byKey(const Key('faq-search'))),
         (RoutePaths.matches, find.byType(MatchesScreen)),
-        (RoutePaths.matchSwipe, find.byKey(const Key('property-swipe-page'))),
       ];
       for (final (path, marker) in hostPaths) {
         await _openPath(tester, container, path, marker);

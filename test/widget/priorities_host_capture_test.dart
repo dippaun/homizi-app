@@ -13,11 +13,12 @@ import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/owner/demo_listing_memory.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
-import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/roles/seeker_matches_screen.dart';
 import 'package:homizi/features/seekers/seeker_preview_screen.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
 import 'package:homizi/l10n/app_localizations.dart';
+
+import '../fixtures/priority_routes.dart';
 
 /// Writes 390x844 (DPR 2) screenshots of Set My Priorities and the host
 /// journey when HOMIZI_CAPTURE_DIR is set. CI skips it.
@@ -121,7 +122,7 @@ void main() {
             );
           },
         ),
-        ...priorityRoutes(),
+        ...priorityTestRoutes(),
       ],
     );
     addTearDown(router.dispose);

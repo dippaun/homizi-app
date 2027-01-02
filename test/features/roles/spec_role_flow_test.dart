@@ -4,7 +4,10 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 
 void main() {
   test('each role ends on the screen from the spec', () {
-    expect(specEndLocation(wire: 'tenant'), RoutePaths.searchMatches);
+    expect(
+      specEndLocation(wire: 'tenant'),
+      '${RoutePaths.registerFinish}?ready=1',
+    );
     expect(
       specEndLocation(wire: 'tenant', flatmate: true),
       RoutePaths.roommate,

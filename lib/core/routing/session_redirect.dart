@@ -30,8 +30,7 @@ String? sessionRedirect({
   bool holdLogin = false,
 }) {
   final path = _pathOnly(location);
-  if (holdLogin &&
-      (path == RoutePaths.login || path == RoutePaths.loginPhone)) {
+  if (holdLogin && path == RoutePaths.login) {
     return null;
   }
   if (RoutePaths.publicLegal.contains(path)) {
@@ -85,9 +84,7 @@ String? sessionRedirect({
       }
       // Terms are recorded on sign-in. Login stays reachable without the
       // welcome checkbox, and every other gated page opens sign-in directly.
-      if (path == RoutePaths.welcome ||
-          path == RoutePaths.login ||
-          path == RoutePaths.loginPhone) {
+      if (path == RoutePaths.welcome || path == RoutePaths.login) {
         return null;
       }
       return RoutePaths.login;
@@ -104,9 +101,7 @@ String? sessionRedirect({
       if (isPublicBrowse(path) || isPrivateScreen(path)) {
         return null;
       }
-      if (path == RoutePaths.welcome ||
-          path == RoutePaths.login ||
-          path == RoutePaths.loginPhone) {
+      if (path == RoutePaths.welcome || path == RoutePaths.login) {
         return null;
       }
       return RoutePaths.login;
@@ -146,9 +141,7 @@ bool isPublicBrowse(String path) {
     RoutePaths.home,
     RoutePaths.explore,
     RoutePaths.flats,
-    RoutePaths.searchStart,
     RoutePaths.deepSearch,
-    RoutePaths.searchMatches,
     RoutePaths.filters,
     RoutePaths.more,
     RoutePaths.about,

@@ -5,7 +5,9 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/admin/admin_access.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/profile/profile_me_screen.dart';
+import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -79,14 +81,15 @@ class MoreScreen extends ConsumerWidget {
                         art: 'role_owner',
                         title: 'Post your property',
                         subtitle: 'Free. Reach verified tenants',
-                        onTap: () => context.push(RoutePaths.postProperty),
+                        onTap: () => context.push(postListingPathOf(context)),
                       ),
                       HzRow(
                         rowKey: const Key('more-post-room'),
                         art: 'role_flatmate',
                         title: 'Host a room in your flat',
                         subtitle: 'Find a flatmate',
-                        onTap: () => context.push(RoutePaths.postRoom),
+                        onTap: () =>
+                            context.push(postListingPath(HomiziRole.roommate)),
                       ),
                     ],
                   ),

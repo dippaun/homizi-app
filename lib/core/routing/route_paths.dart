@@ -2,9 +2,13 @@
 /// S-16, S-17, S-18 and S-21 are intentionally absent (candidates or deferred).
 abstract final class RoutePaths {
   static const splash = '/splash';
+
+  /// Demo confirmation page (canvas NoticeDone look).
   static const demoDone = '/demo/done';
   static const welcome = '/welcome';
   static const login = '/login';
+
+  /// Old address; see `oldAddressTargets`.
   static const loginPhone = '/login/phone';
 
   /// Name, role, and city after OTP for an account that is not finished.
@@ -12,6 +16,8 @@ abstract final class RoutePaths {
 
   /// Sign-up questions from `get_registration_plan`.
   static const registerPlan = '/register/plan';
+
+  /// Old address; see `oldAddressTargets`.
   static const verifyContact = '/account/verify';
   static const personalize = '/personalize';
 
@@ -40,11 +46,11 @@ abstract final class RoutePaths {
   static const office = '/office';
   static const officeSaved = '/office/saved';
 
-  /// Old address of the search wizard. It redirects to [filters].
+  /// Old address of the search wizard. It opens [filters].
   static const searchStart = '/search/start';
 
-  /// Old address of the matches deck. It redirects to the Search tab
-  /// ([explore]), the canvas Results.
+  /// Old address of the matches deck. It opens the Search tab ([explore]),
+  /// the canvas Results.
   static const searchMatches = '/search/matches';
 
   /// List Your Property. Page 7, then the eight steps.
@@ -102,6 +108,8 @@ abstract final class RoutePaths {
   static const matchPriorities = '/match/priorities';
   static const matchPrioritiesSaved = '/match/priorities/saved';
   static const matchFeed = '/match/feed';
+
+  /// Old address of the property swipe deck. It opens [flats].
   static const matchSwipe = '/match/swipe';
   static const matchCommute = '/match/commute';
   static const matchCommuteSaved = '/match/commute/saved';
@@ -186,9 +194,13 @@ abstract final class RoutePaths {
 
   /// Reachable with no session. Play and the web app use these paths.
   static const publicLegal = <String>{privacy, terms, support, deleteAccount};
+
+  /// Old address; see `oldAddressTargets`.
   static const tenantProfile = '/profile/tenant';
   static const tenantSetup = '/tenant/setup';
   static const tenantVisits = '/tenant/visits';
+
+  /// Old addresses; see `oldAddressTargets`.
   static const tenantSearch = '/tenant/search';
   static const flowTenant = '/flow/tenant';
 
@@ -201,6 +213,8 @@ abstract final class RoutePaths {
   static const requirement = '/requirements';
   static const hostHome = '/host';
   static const hostOptions = '/host/options';
+
+  /// Old address of the host deck. It opens [hostTopMatches].
   static const hostSeekers = '/host/seekers';
 
   /// "Top match profiles" for the host's saved preferred tenant profile.
@@ -254,6 +268,8 @@ abstract final class RoutePaths {
   static const plans = '/plans';
   static const payments = '/payments';
   static const premium = '/premium';
+
+  /// Old address of the agreements list. It opens [rentAgreement].
   static const agreements = '/agreements';
   static const verifyIdentity = '/verify';
   static const staffServiceLeads = '/moderation/service-leads';

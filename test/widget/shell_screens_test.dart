@@ -56,9 +56,7 @@ Future<void> _pumpReady(
 }
 
 Future<void> _openDiscover(WidgetTester tester) async {
-  GoRouter.of(
-    tester.element(find.byType(Scaffold).first),
-  ).go(RoutePaths.matchSwipe);
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go(RoutePaths.flats);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }
@@ -113,7 +111,7 @@ void main() {
 
     await _openDiscover(tester);
     expect(find.text('Preview state'), findsNothing);
-    expect(find.byKey(const Key('property-swipe-page')), findsOneWidget);
+    expect(find.byKey(const Key('flats-swipe-screen')), findsOneWidget);
     expect(find.byKey(const Key('discover-like')), findsNothing);
   });
 
@@ -197,7 +195,7 @@ void main() {
       await _openDiscover(tester);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('property-swipe-page')), findsOneWidget);
+      expect(find.byKey(const Key('flats-swipe-screen')), findsOneWidget);
       expect(find.text('Sunlit 2BHK in Koramangala'), findsNothing);
       expect(find.text('No homes match'), findsOneWidget);
     },

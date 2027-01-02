@@ -48,7 +48,11 @@ String specEndLocation({
     case 'sharer':
       return RoutePaths.roommate;
     default:
-      return flatmate ? RoutePaths.roommate : RoutePaths.searchMatches;
+      // A tenant ends on the sign-up confirmation (SignupDone), whose
+      // buttons open their homes.
+      return flatmate
+          ? RoutePaths.roommate
+          : '${RoutePaths.registerFinish}?ready=1';
   }
 }
 

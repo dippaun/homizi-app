@@ -41,14 +41,12 @@ None of these tests is skipped any more. Each one was run alone and checked agai
 | `features/profile_create/owner_registration_fix_test.dart` | registration ends on the confirmation, then opens search | Updated | The session role (tenant) wins over older device answers, so the CTA is "Show my matches" and it opens Explore. |
 | `features/roommates/roomie_priorities_test.dart` | search offers Set Your Priorities | Updated | #193 (541161e): Search is the swipe deck, and Priorities is a tab beside it. |
 | `features/matching/match_scorers_test.dart` | roommate → roommate: the card and the preview share one scorer | Updated | #131 (731d2a7): only saved requirements show a percent. |
-| `features/post_analyzer/property_swipe_test.dart` | the swipe page shows the card, skip, and interest | Updated | #191 (37a1a6b): swipe left to skip, swipe right for interest. #215 (4d907ab) changed the deck order, and no fixed 92% is shown. |
 | `features/matching/match_api_test.dart` | scoreRoommate returns the existing compatibility score | Updated | #171 (88f9536): unanswered rows score 0 of 0, so 95 became 98. |
 | `features/matching/intelligent_match_test.dart` | colour bands are 70, 40, and red below that | Updated | #110 (858dde4): a percent alone no longer claims "top 5 priorities". |
 | `features/inventory/listing_save_rows_test.dart` | a full listing with an address saves without the address_line error | Updated | #141 (e9a33e2): the flat number is a private column too. |
 | `features/inventory/listing_payload_test.dart` | requirement payloads omit status and contact fields | Updated | #171 (88f9536): work_from_home is sent only once answered. |
 | `features/discovery/filter_coverage_test.dart` | every search sheet option matches a published demo home | Updated | The demo catalog and sheet options changed since the skip; each option still has to match at least one published home. |
 | `features/explore/explore_logic_test.dart` | Clear all removes only the homes on Recently viewed | Updated | #186 (b0389de) relabelled the action "Clear" and changed the row text. |
-| `features/tenant_flow/tenant_flow_test.dart` | tenant flow walks explainers, match, chat, and visit booked | Updated | #136 (aff7b54): Start Chat opens the real profile chat, so contact and visit are now tested from the match page. The browse card is centred before the tap because it sat under the 844 px fold. |
 
 ## Review of the logic tests (9 Dec 2026)
 
@@ -112,7 +110,7 @@ Each skipped logic test was run on its own against `main`. **None is a real regr
 - `widget/shell_screens_test.dart`: explore shows loading, empty, and error states; search on explore also filters the discover deck; an offline refresh keeps homes that are already on the phone; listing detail does not render contact details
 - `widget/sign_in_gate_test.dart`: a ready session and the demo session open chats; home, search, priorities, and roommate stay open
 - `widget/signed_out_home_swipe_test.dart`: signed-out flats deck swipes and asks for sign-in
-- `widget/slice_c_screens_test.dart`: profile hub shows the meter, activity, and role; deposit refund updates after a deduction and a reminder; notifications filter by category and dismiss on swipe; help search and a support ticket stay free of contact details
+- `widget/slice_c_screens_test.dart`: deposit refund updates after a deduction and a reminder; notifications filter by category and dismiss on swipe; help search and a support ticket stay free of contact details
 - `widget/smart_tools_test.dart`: Smart Move shows disclaimer, maths, and interest confirm
 
 ### Other assertion (41)
