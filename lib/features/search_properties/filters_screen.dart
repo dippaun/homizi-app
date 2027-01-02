@@ -7,11 +7,14 @@ import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/account/account_providers.dart';
+import 'package:homizi/features/account/profile_records.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/feed_controller.dart';
 import 'package:homizi/features/explore/explore_gateway.dart';
 import 'package:homizi/features/explore/explore_providers.dart';
+import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/search_properties/search_draft.dart';
 import 'package:homizi/features/search_properties/search_entry.dart';
@@ -95,8 +98,8 @@ const _inSociety = <(String, String, String)>[
 
 /// Canvas Filters (Filters.dc.html): home type, bedrooms, rent with a
 /// slider and quick picks, furnishing and must-haves, then "Show N homes".
-/// It edits the saved search, saves it the same way the search wizard
-/// does and opens the best matches.
+/// It edits the saved search, saves it on this device and the account, and
+/// opens the Search tab results.
 class FiltersScreen extends ConsumerStatefulWidget {
   const FiltersScreen({super.key});
 
@@ -107,8 +110,48 @@ class FiltersScreen extends ConsumerStatefulWidget {
 class _FiltersScreenState extends ConsumerState<FiltersScreen> {
   PropertySearch? _draft;
   var _busy = false;
+  var _loading = false;
 
   PropertySearch get draft => _draft ?? const PropertySearch();
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = ref.read(shownPropertySearchProvider);
+  }
+
+  /// The search to edit: this device's copy, else the one saved on the
+  /// account, else one seeded from the sign-up answers. A first search
+  /// starts from the defaults.
+  Future<void> _load() async {
+    _loading = true;
+    PropertySearch? saved;
+    try {
+      saved = await loadEntrySearch(
+        store: ref.read(propertySearchStoreProvider),
+        gateway: _gateway(),
+        personal: ref.read(personalizationProvider),
+        tenant: await _tenantPreferences(),
+      );
+    } on Object {
+      saved = null;
+    }
+    if (!mounted || _draft != null) {
+      return;
+    }
+    setState(() => _draft = saved ?? const PropertySearch());
+  }
+
+  Future<TenantPreferences?> _tenantPreferences() async {
+    try {
+      final profile = await ref
+          .read(accountGatewayProvider)
+          .loadTenantProfile();
+      return profile.preferences;
+    } on Object {
+      return null;
+    }
+  }
 
   void _edit(PropertySearch next) => setState(() => _draft = next);
 
@@ -147,7 +190,8 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
               : rankHomes(listings: listings, search: saved),
         );
     setState(() => _busy = false);
-    context.go(RoutePaths.searchMatches);
+    // The canvas Results (Search tab) show the homes that fit.
+    context.go(RoutePaths.explore);
   }
 
   void _toggleAmenity(String amenity) {
@@ -177,21 +221,16 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
       return const SearchTenantPrompt();
     }
     if (_draft == null) {
-      final shown = ref.watch(shownPropertySearchProvider);
-      final stored = ref.watch(savedPropertySearchProvider);
-      if (shown != null) {
-        _draft = shown;
-      } else if (stored.hasValue) {
-        _draft = stored.value ?? const PropertySearch();
-      } else if (stored.hasError) {
-        _draft = const PropertySearch();
-      } else {
-        return const Scaffold(
-          key: Key('filters-loading'),
-          backgroundColor: Colors.white,
-          body: SafeArea(child: FormSkeleton()),
-        );
+      if (!_loading) {
+        unawaited(_load());
       }
+      // Saved answers are read before any filter shows, so nothing flashes
+      // from the defaults to the saved search.
+      return const Scaffold(
+        key: Key('filters-loading'),
+        backgroundColor: Colors.white,
+        body: SafeArea(child: FormSkeleton()),
+      );
     }
     // The same homes the results deck shows: published, in the viewer's
     // city, not already liked or hidden. Other cities never count.

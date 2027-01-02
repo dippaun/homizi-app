@@ -548,7 +548,7 @@ class OfficeSavedScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   FilledButton(
                     key: const Key('office-continue'),
-                    onPressed: () => context.go(RoutePaths.searchStart),
+                    onPressed: () => context.go(RoutePaths.filters),
                     child: const Text('Search properties'),
                   ),
                   const SizedBox(height: 8),

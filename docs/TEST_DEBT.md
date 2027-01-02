@@ -37,7 +37,7 @@ None of these tests is skipped any more. Each one was run alone and checked agai
 | `features/matching/match_flow_test.dart` | priorities, colour feed, swipe, and a booked visit | Updated | #186 (b0389de) retitled the screens. #217 (d9ef7e9): a new person starts with no rows. |
 | `features/matching/match_flow_test.dart` | commute modes, a second office, and contact consent | Updated | #136 (aff7b54): Start Chat opens the account chat. |
 | `features/discovery/filter_persistence_test.dart` | applied filters survive leaving the screen and a new process, and clear wipes them | Updated | #149 (2f67434): a saved search opens results, and Filters opens the wizard with ?edit=1. |
-| `features/search_properties/search_steps_test.dart` | steps unlock one at a time and Find is only on Confirm | Updated | #146 (81a6f15) added the optional shared-space card, so Property Type is card 3. #120 and #129 also apply. |
+| `features/search_properties/search_steps_test.dart` (now `filters_screen_test.dart`, Jan 2027: the wizard was replaced by the canvas Filters) | steps unlock one at a time and Find is only on Confirm | Updated | #146 (81a6f15) added the optional shared-space card, so Property Type is card 3. #120 and #129 also apply. |
 | `features/profile_create/owner_registration_fix_test.dart` | registration ends on the confirmation, then opens search | Updated | The session role (tenant) wins over older device answers, so the CTA is "Show my matches" and it opens Explore. |
 | `features/roommates/roomie_priorities_test.dart` | search offers Set Your Priorities | Updated | #193 (541161e): Search is the swipe deck, and Priorities is a tab beside it. |
 | `features/matching/match_scorers_test.dart` | roommate → roommate: the card and the preview share one scorer | Updated | #131 (731d2a7): only saved requirements show a percent. |
@@ -147,8 +147,7 @@ Each skipped logic test was run on its own against `main`. **None is a real regr
 
 ### Never settles (a looping animation keeps running) (13)
 
-- `widget/best_matches_swipe_test.dart`: an empty search keeps the empty state (also fails on `main`; it passed once in a full run, so it's flaky)
-- `widget/best_matches_swipe_test.dart`: swipe right, left, and up record interested, skip, and later; arrow keys match the swipe outcomes and a short drag stays; the shared card shows the reference rows and opens nearby
+- `widget/best_matches_swipe_test.dart`: removed in Jan 2027 with the old matches deck (`/search/matches` now opens the canvas Results on the Search tab; its swipes are `FlatsSwipeDeck`, covered by `widget/search_deck_swipe_test.dart`).
 - `widget/find_roomie_flow_test.dart`: connect, match, explore, request, home, then confirm
 - `widget/host_public_profile_test.dart`: signed-in profile shows stats, qualities, and the photo grid; a signed-out viewer does not see a match percent
 - `widget/priorities_host_flow_test.dart`: top match profiles: card % equals profile %, no numbers

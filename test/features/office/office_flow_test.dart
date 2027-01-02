@@ -7,7 +7,10 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/office/office_location_screen.dart';
 import 'package:homizi/features/office/office_repository.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
+import 'package:homizi/features/session/session_controller.dart';
+
+import '../../fixtures/tenant_session.dart';
 
 void main() {
   testWidgets('saving an office keeps the typed place and opens search', (
@@ -37,8 +40,8 @@ void main() {
           ),
         ),
         GoRoute(
-          path: RoutePaths.searchStart,
-          builder: (context, state) => const SearchPropertiesScreen(),
+          path: RoutePaths.filters,
+          builder: (context, state) => const FiltersScreen(),
         ),
       ],
     );
@@ -47,6 +50,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sessionProvider.overrideWith(TenantSession.new),
           officeRepositoryProvider.overrideWithValue(
             OfficeRepository(
               local: memory,
@@ -102,10 +106,8 @@ void main() {
     await tester.tap(find.byKey(const Key('office-continue')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('search-properties-screen')), findsOneWidget);
-    expect(find.text('Occupancy Required'), findsOneWidget);
-    // Steps unlock one at a time, so step 1 shows Continue, not Find.
-    expect(find.byKey(const Key('search-continue')), findsOneWidget);
-    expect(find.text('Find My Best Matches'), findsNothing);
+    // Since Jan 2027 Continue opens the canvas Filters, not the old wizard.
+    expect(find.byType(FiltersScreen), findsOneWidget);
+    expect(find.byKey(const Key('search-tenant-prompt')), findsNothing);
   });
 }

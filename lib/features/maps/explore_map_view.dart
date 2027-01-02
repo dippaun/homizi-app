@@ -9,6 +9,8 @@ import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/maps/domain/geo.dart';
 import 'package:homizi/features/maps/map_pins.dart';
 import 'package:homizi/features/maps/map_runtime.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -82,25 +84,14 @@ class _ExploreMapViewState extends State<ExploreMapView> {
     }
     showHomiziSheet<void>(
       context: context,
-      showDragHandle: true,
-      builder: (context) {
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final pin in group.pins)
-                ListTile(
-                  title: Text(homiziText(context, pin.title)),
-                  subtitle: Text(formatInr(pin.rentInr)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    widget.onOpenListing(pin.listingId);
-                  },
-                ),
-            ],
-          ),
-        );
-      },
+      isScrollControlled: true,
+      builder: (context) => _ClusterSheet(
+        pins: group.pins,
+        onOpen: (id) {
+          Navigator.pop(context);
+          widget.onOpenListing(id);
+        },
+      ),
     );
   }
 
@@ -108,15 +99,13 @@ class _ExploreMapViewState extends State<ExploreMapView> {
   Widget build(BuildContext context) {
     final pins = _pins;
     if (pins.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            homiziText(
-              context,
-              'No homes in this view have a locality point yet.',
-            ),
-            textAlign: TextAlign.center,
+      return const Center(
+        child: SingleChildScrollView(
+          child: HzEmptyLine(
+            'Homes show on the map once their area is set. Switch to the '
+            'list to see them all.',
+            art: 'step_areas',
+            title: 'No homes on the map yet',
           ),
         ),
       );
@@ -266,5 +255,106 @@ class _FallbackMap extends StatelessWidget {
         .reduce((a, b) => a > b ? a : b);
     final span = (max - min).abs() < 0.0001 ? 1.0 : (max - min);
     return 48 + (1 - (point.latitude - min) / span) * (height - 96);
+  }
+}
+
+/// Homes under one cluster pin, as canvas rows: the price in bold and the
+/// home's name, a chevron to open it.
+class _ClusterSheet extends StatelessWidget {
+  const _ClusterSheet({required this.pins, required this.onOpen});
+
+  final List<MapPin> pins;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: ListView(
+          key: const Key('map-cluster-sheet'),
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${pins.length} ',
+                    style: Hz.display.copyWith(fontSize: 21),
+                  ),
+                  TextSpan(
+                    text: homiziText(context, 'homes here'),
+                    style: Hz.serif.copyWith(fontSize: 21),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final pin in pins) ...[
+              Semantics(
+                button: true,
+                child: GestureDetector(
+                  key: Key('map-cluster-${pin.listingId}'),
+                  onTap: () => onOpen(pin.listingId),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                    decoration: Hz.card(radius: 16),
+                    child: Row(
+                      children: [
+                        const HzArt('glass_2bhk', size: 40),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                homiziText(context, pin.title),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Hz.display.copyWith(fontSize: 14.5),
+                              ),
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: formatInr(pin.rentInr),
+                                      style: const TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: Hz.ink,
+                                      ),
+                                    ),
+                                    const TextSpan(
+                                      text: '/mo',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Hz.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Hz.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

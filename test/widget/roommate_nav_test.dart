@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/app.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/search_properties/search_entry.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -112,10 +111,10 @@ void main() {
         final anchor = home.evaluate().isNotEmpty
             ? home
             : find.byType(GlassyNavigationBar);
-        GoRouter.of(tester.element(anchor)).go('/search/start');
+        GoRouter.of(tester.element(anchor)).go('/filters');
         for (var i = 0; i < 20; i++) {
           await tester.pump(const Duration(milliseconds: 50));
-          if (find.byType(SearchPropertiesScreen).evaluate().isNotEmpty ||
+          if (find.byKey(const Key('filters-screen')).evaluate().isNotEmpty ||
               find.byType(SearchTenantPrompt).evaluate().isNotEmpty) {
             return;
           }
@@ -142,7 +141,7 @@ void main() {
       );
       await openSearch();
       expect(find.byType(SearchTenantPrompt), findsOneWidget);
-      expect(find.byType(SearchPropertiesScreen), findsNothing);
+      expect(find.byKey(const Key('filters-screen')), findsNothing);
 
       await _pumpRole(tester, 'tenant');
       await openSearch();
@@ -150,7 +149,7 @@ void main() {
         const ['Home', 'Search', 'Priorities', 'Roommate', 'Likes', 'Profile'],
         const ['Payments', 'Explore', 'Swipe'],
       );
-      expect(find.byType(SearchPropertiesScreen), findsOneWidget);
+      expect(find.byKey(const Key('filters-screen')), findsOneWidget);
       expect(
         tester
             .widget<GlassyNavigationBar>(find.byType(GlassyNavigationBar))

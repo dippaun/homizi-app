@@ -16,9 +16,10 @@ import 'package:homizi/features/owner/demo_listing_memory.dart';
 import 'package:homizi/features/owner/demo_owner_gateway.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
+import 'package:homizi/features/session/session_controller.dart';
 
-import '../fixtures/search_wizard.dart';
+import '../fixtures/tenant_session.dart';
 
 void main() {
   testWidgets('the range keeps the minimum thumb at or below the maximum', (
@@ -88,14 +89,16 @@ void main() {
   });
 
   testWidgets(
-    'the filter sheet uses one rent range and saves both columns',
+    'the filters rent slider saves the highest rent',
     (tester) async {
       tester.view.physicalSize = const Size(900, 2200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [sessionProvider.overrideWith(TenantSession.new)],
+      );
       addTearDown(container.dispose);
       final router = GoRouter(
         initialLocation: '/',
@@ -105,12 +108,13 @@ void main() {
             builder: (context, state) => const Scaffold(body: Text('home')),
           ),
           GoRoute(
-            path: RoutePaths.searchStart,
-            builder: (context, state) => const SearchPropertiesScreen(),
+            path: RoutePaths.filters,
+            builder: (context, state) => const FiltersScreen(),
           ),
           GoRoute(
-            path: RoutePaths.searchMatches,
-            builder: (context, state) => const SearchMatchesScreen(),
+            path: RoutePaths.explore,
+            builder: (context, state) =>
+                const Scaffold(key: Key('results-stub'), body: Text('results')),
           ),
         ],
       );
@@ -125,34 +129,22 @@ void main() {
           ),
         ),
       );
-      unawaited(router.push(RoutePaths.searchStart));
+      unawaited(router.push(RoutePaths.filters));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Slider), findsNothing);
-      expect(find.byType(RangeSlider), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('search-budget-value'))).data,
-        '₹5,000 – ₹15,000',
-      );
-
+      expect(find.byType(RangeSlider), findsNothing);
+      expect(find.byKey(const Key('filters-rent-slider')), findsOneWidget);
       tester
-          .widget<RangeSlider>(find.byKey(const Key('search-budget-slider')))
-          .onChanged!(const RangeValues(35000, 12000));
+          .widget<Slider>(find.byKey(const Key('filters-rent-slider')))
+          .onChanged!(35000);
       await tester.pump();
-      expect(
-        tester.widget<Text>(find.byKey(const Key('search-budget-value'))).data,
-        '₹12,000 – ₹35,000',
-      );
+      expect(find.text('Up to ₹35,000'), findsOneWidget);
 
-      await completeSearchWizard(tester);
-      await tester.ensureVisible(find.byKey(const Key('search-find-matches')));
-      await tester.tap(find.byKey(const Key('search-find-matches')));
+      await tester.tap(find.byKey(const Key('filters-show')));
       await tester.pumpAndSettle();
 
-      final saved = container.read(listingFilterProvider);
-      expect(saved.budgetMinInr, 12000);
-      expect(saved.budgetMaxInr, 35000);
-      expect(saved.budgetMinInr! <= saved.budgetMaxInr!, isTrue);
+      expect(find.byKey(const Key('results-stub')), findsOneWidget);
+      expect(container.read(listingFilterProvider).budgetMaxInr, 35000);
     },
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );

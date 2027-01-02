@@ -6,7 +6,7 @@ import 'package:homizi/app.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/features/post_property/post_property_chooser_screen.dart';
 import 'package:homizi/features/roommates/roommate_screen.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
+import 'package:homizi/features/search_properties/filters_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -111,8 +111,8 @@ void main() {
         tester,
         router,
         const Key('home-card-search'),
-        find.byType(SearchPropertiesScreen),
-        RoutePaths.searchStart,
+        find.byType(FiltersScreen),
+        RoutePaths.filters,
       );
       await _open(
         tester,
@@ -143,9 +143,10 @@ void main() {
       0,
     );
 
+    // Since Jan 2027 the Home search bar opens the canvas Filters page.
     await tester.tap(find.byKey(const Key('home-kit-search')));
-    await _until(tester, find.byType(SearchPropertiesScreen));
-    expect(find.byType(SearchPropertiesScreen), findsOneWidget);
+    await _until(tester, find.byType(FiltersScreen));
+    expect(find.byType(FiltersScreen), findsOneWidget);
     final bar = tester.widget<GlassyNavigationBar>(
       find.byType(GlassyNavigationBar),
     );
