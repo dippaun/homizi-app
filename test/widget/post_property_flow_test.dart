@@ -7,18 +7,15 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/features/host_flow/listing_flow.dart';
-import 'package:homizi/features/inventory/demo_inventory_gateway.dart';
-import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/post_property/post_otp_screen.dart';
 import 'package:homizi/features/post_property/post_property_choice.dart';
-import 'package:homizi/features/post_property/post_property_chooser_screen.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
-import 'package:homizi/features/shared_home/host_shared_home_screen.dart';
+import 'package:homizi/features/shared_home/shared_home_paths.dart';
 
 const _demoConfig = AppConfig(
   environment: AppEnvironment.dev,
@@ -54,110 +51,47 @@ void main() {
       partnerApplicationId(DateTime(2026, 11, 15), 4587),
       'PP20261115-4587',
     );
-    expect(choiceForRole(HomiziRole.host), PostPropertyChoice.owner);
   });
 
-  testWidgets(
-    'chooser routes owner, partner, and shared room',
-    (tester) async {
-      tall(tester);
-      final router = GoRouter(
-        initialLocation: RoutePaths.postProperty,
-        routes: [
-          GoRoute(
-            path: RoutePaths.postProperty,
-            builder: (context, state) => const PostPropertyChooserScreen(),
-          ),
-          GoRoute(
-            path: RoutePaths.postOwner,
-            builder: (context, state) =>
-                const ListingFlow(postFlow: true, showMarketing: false),
-          ),
-          GoRoute(
-            path: RoutePaths.postPartner,
-            builder: (context, state) => const PartnerFlowScreen(),
-          ),
-          GoRoute(
-            path: RoutePaths.postShared,
-            builder: (context, state) =>
-                const HostSharedHomeScreen(postChrome: true),
-          ),
-          GoRoute(
-            path: RoutePaths.home,
-            builder: (context, state) => const Scaffold(body: Text('Home')),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appConfigProvider.overrideWithValue(_demoConfig),
-            inventoryGatewayProvider.overrideWith(
-              (ref) => DemoInventoryGateway(),
-            ),
-          ],
-          child: MaterialApp.router(
-            theme: HomiziTheme.light(),
-            routerConfig: router,
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
+  test('Post Property opens the canvas wizard type step', () {
+    expect(postListingPath(HomiziRole.host), RoutePaths.postOwner);
+    expect(postListingPath(null), RoutePaths.postOwner);
+    expect(
+      postListingPath(HomiziRole.broker),
+      '${RoutePaths.postOwner}?broker=1',
+    );
+    // A room sharer lists the free room in their flat; a tenant picks Room
+    // or Shared space on the wizard's first step.
+    expect(postPropertyLocation(HomiziRole.roommate), SharedHomePaths.host);
+    expect(
+      postListingPath(HomiziRole.roommate),
+      '${RoutePaths.postRoomList}?kind=shared',
+    );
+    expect(postPropertyLocation(HomiziRole.tenant), RoutePaths.postOwner);
+  });
 
-      expect(find.text('Post Property'), findsOneWidget);
-      expect(find.text('Post as Owner'), findsOneWidget);
-      expect(find.text('Post as Property Partner'), findsOneWidget);
-      expect(find.text('Post as Shared Room / Full House'), findsOneWidget);
-      expect(find.byKey(const Key('post-property-continue')), findsOneWidget);
-
-      Future<void> open(Key choice, Key landed) async {
-        router.go(RoutePaths.postProperty);
-        await tester.pump();
-        await tester.pump();
-        await tester.tap(find.byKey(choice));
-        await tester.pump();
-        await tester.tap(find.byKey(const Key('post-property-continue')));
-        await tester.pump();
-        await tester.pump();
-        expect(find.byKey(landed), findsOneWidget);
-      }
-
-      await open(const Key('post-choice-owner'), const Key('post-owner-flow'));
-      expect(find.text('Basic Info'), findsWidgets);
-      expect(find.byKey(const Key('listing-intent-pg')), findsOneWidget);
-      expect(find.text('Send OTP'), findsNothing);
-
-      await open(
-        const Key('post-choice-partner'),
-        const Key('post-partner-type'),
-      );
-      expect(find.text('Select Partner Type'), findsOneWidget);
-
-      await open(
-        const Key('post-choice-shared'),
-        const Key('host-shared-screen'),
-      );
-      expect(find.byKey(const Key('post-property-back')), findsOneWidget);
-      expect(find.byKey(const Key('post-property-home')), findsOneWidget);
-    },
-    skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
-  );
-
-  testWidgets('a host role preselects Post as Owner', (tester) async {
+  testWidgets('a host button opens the wizard, not a chooser', (tester) async {
     tall(tester);
     final router = GoRouter(
-      initialLocation: RoutePaths.postProperty,
+      initialLocation: '/',
       routes: [
         GoRoute(
-          path: RoutePaths.postProperty,
-          builder: (context, state) => const PostPropertyChooserScreen(),
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: TextButton(
+              key: const Key('add-listing'),
+              onPressed: () => context.push(postListingPathOf(context)),
+              child: const Text('Add listing'),
+            ),
+          ),
         ),
         GoRoute(
           path: RoutePaths.postOwner,
-          builder: (context, state) => const Scaffold(
-            body: Text('owner-landed', key: Key('owner-landed')),
+          builder: (context, state) => Scaffold(
+            body: Text(
+              'broker=${state.uri.queryParameters['broker'] ?? ''}',
+              key: const Key('wizard-landed'),
+            ),
           ),
         ),
       ],
@@ -176,10 +110,12 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.byKey(const Key('post-property-continue')));
+    await tester.tap(find.byKey(const Key('add-listing')));
     await tester.pump();
     await tester.pump();
-    expect(find.byKey(const Key('owner-landed')), findsOneWidget);
+    expect(find.byKey(const Key('wizard-landed')), findsOneWidget);
+    expect(find.text('broker='), findsOneWidget);
+    expect(find.text('What do you want to list?'), findsNothing);
   });
 
   testWidgets(
@@ -202,7 +138,7 @@ void main() {
             builder: (context, state) => const PartnerSuccessScreen(),
           ),
           GoRoute(
-            path: RoutePaths.postProperty,
+            path: RoutePaths.postOwner,
             builder: (context, state) =>
                 const Scaffold(body: Text('desk', key: Key('partner-desk'))),
           ),

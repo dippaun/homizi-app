@@ -8,7 +8,6 @@ import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
 import 'package:homizi/features/listings/listing_wizard_steps.dart';
 import 'package:homizi/features/post_property/pg_listing.dart';
-import 'package:homizi/features/post_property/post_property_choice.dart';
 
 void main() {
   test('live rent cost uses Indian grouping and both totals', () {
@@ -50,7 +49,8 @@ void main() {
     expect(again.singlePrice, '9000');
     expect(again.meals, isTrue);
     expect(again.gender, 'girls');
-    expect(PostPropertyChoice.values, contains(PostPropertyChoice.pg));
+    // The wizard's first step offers PG beside Flat and Room.
+    expect(listingIntentOptions.map((option) => option.$1), contains('pg'));
   });
 
   testWidgets('typing rent updates the live cost summary', (tester) async {

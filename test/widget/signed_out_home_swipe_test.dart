@@ -10,7 +10,9 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/app.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
-import 'package:homizi/features/post_property/post_property_chooser_screen.dart';
+import 'package:homizi/features/host_flow/listing_flow.dart';
+import 'package:homizi/features/inventory/demo_inventory_gateway.dart';
+import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/glassy_nav_bar.dart';
@@ -174,28 +176,29 @@ void main() {
     skip: true, // TEST_DEBT: see docs/TEST_DEBT.md
   );
 
-  testWidgets('signed-out Post Property opens the chooser', (tester) async {
+  testWidgets('signed-out Post Property opens the listing wizard', (
+    tester,
+  ) async {
     final router = await _pump(tester);
     // Visitors post a property from the Profile tab.
     router.go(RoutePaths.more);
     await _until(tester, find.byKey(const Key('more-post')));
     await tester.ensureVisible(find.byKey(const Key('more-post')));
     await tester.tap(find.byKey(const Key('more-post')));
-    await _until(tester, find.byKey(const Key('post-property-chooser')));
+    await _until(tester, find.byKey(const Key('listing-flow')));
 
-    expect(find.byKey(const Key('post-property-chooser')), findsOneWidget);
-    expect(find.text('Post as Owner'), findsOneWidget);
-    expect(find.text('Post as Property Partner'), findsOneWidget);
-    expect(find.text('Post as Shared Room / Full House'), findsOneWidget);
+    // No "What do you want to list?" chooser: the wizard's first step asks.
+    expect(find.byKey(const Key('listing-flow')), findsOneWidget);
+    expect(find.text('What do you want to list?'), findsNothing);
     expect(find.byKey(const Key('sign-in-prompt')), findsNothing);
-    expect(find.byKey(const Key('listing-start')), findsNothing);
-    await _shoot(tester, '03-post-chooser');
+    expect(router.state.uri.path, RoutePaths.postOwner);
+    await _shoot(tester, '03-post-wizard-type');
 
-    expect(find.byKey(const Key('post-property-chooser')), findsOneWidget);
+    expect(find.byKey(const Key('listing-flow')), findsOneWidget);
     expect(find.byKey(const Key('sign-in-prompt')), findsNothing);
   });
 
-  testWidgets('host journey Post property opens the chooser while signed out', (
+  testWidgets('host journey Post property opens the wizard while signed out', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 1200);
@@ -203,11 +206,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final router = GoRouter(
-      initialLocation: RoutePaths.postProperty,
+      initialLocation: RoutePaths.postOwner,
       routes: [
         GoRoute(
-          path: RoutePaths.postProperty,
-          builder: (context, state) => const PostPropertyChooserScreen(),
+          path: RoutePaths.postOwner,
+          builder: (context, state) =>
+              const ListingFlow(postFlow: true, showMarketing: false),
         ),
         GoRoute(
           path: RoutePaths.login,
@@ -218,7 +222,12 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [sessionProvider.overrideWith(_SignedOut.new)],
+        overrides: [
+          sessionProvider.overrideWith(_SignedOut.new),
+          inventoryGatewayProvider.overrideWith(
+            (ref) => DemoInventoryGateway(),
+          ),
+        ],
         child: MaterialApp.router(
           theme: HomiziTheme.light(),
           routerConfig: router,
@@ -228,7 +237,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byKey(const Key('post-property-chooser')), findsOneWidget);
+    expect(find.byKey(const Key('listing-flow')), findsOneWidget);
     expect(find.byKey(const Key('sign-in-prompt')), findsNothing);
     expect(find.text('Sign in'), findsNothing);
   });

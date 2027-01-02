@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_owner.dart';
 
@@ -120,7 +120,7 @@ class ForOwnersScreen extends ConsumerWidget {
                     HzPlainCta(
                       buttonKey: const Key('for-owners-start'),
                       label: 'List my property',
-                      onPressed: () => context.push(RoutePaths.postProperty),
+                      onPressed: () => context.push(postListingPathOf(context)),
                     ),
                   ],
                 ),

@@ -196,7 +196,7 @@ class _PartnerFlowScreenState extends ConsumerState<PartnerFlowScreen> {
       context.pop();
       return;
     }
-    context.go(RoutePaths.postProperty);
+    context.go(RoutePaths.home);
   }
 
   void _continueType() {

@@ -1,3 +1,5 @@
+import 'package:homizi/core/format/inr.dart';
+import 'package:homizi/core/ids/uuid_id.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/matching/match_engine.dart';
 import 'package:homizi/features/matching/match_inputs.dart';
@@ -129,4 +131,95 @@ SeekerMatchInput _listingAsk(Listing listing) {
     pets: listing.petsAllowed ? '' : 'avoid',
     food: listing.nonVegAllowed ? '' : 'veg',
   );
+}
+
+/// One live seeker row from `host_live_seekers`. Null when the id is not a
+/// real account or nothing was saved to match on.
+HostLiveSeeker? hostSeekerFromRow({
+  required Map<String, dynamic> requirement,
+  required Map<String, dynamic> profile,
+}) {
+  final id = (profile['user_id'] ?? requirement['user_id'])?.toString() ?? '';
+  if (!isUuid(id)) {
+    return null;
+  }
+  final city = _text(requirement['city']);
+  final localities = _texts(requirement['localities']);
+  final min = _money(requirement['budget_min_inr']);
+  final max = _money(requirement['budget_max_inr']);
+  final types = _texts(requirement['property_types']);
+  final rooms = _texts(requirement['room_type']);
+  final locality = localities.isEmpty ? '' : localities.first;
+  final preferences = SeekerMatchInput(
+    budgetMinInr: min,
+    budgetMaxInr: max,
+    city: city,
+    localities: localities,
+    propertyTypes: types,
+    occupancy: rooms.contains('shared') || types.contains('shared_room')
+        ? 'shared'
+        : '',
+    moveIn: DateTime.tryParse('${requirement['move_in_date']}'),
+  );
+  if (!preferences.isSpecified) {
+    return null;
+  }
+  final budget = min == null && max == null
+      ? 'Budget not set'
+      : min != null && max != null
+      ? '${formatInr(min)}–${formatInr(max)}'
+      : max != null
+      ? 'Up to ${formatInr(max)}'
+      : 'From ${formatInr(min!)}';
+  final midpoint = min != null && max != null
+      ? ((min + max) / 2).round()
+      : (max ?? min ?? 0);
+  return HostLiveSeeker(
+    userId: id,
+    name: _text(profile['display_name']),
+    occupation: _text(profile['occupation']),
+    city: city,
+    locality: locality,
+    budgetLabel: budget,
+    photoRef: _text(profile['avatar_path']),
+    preferences: preferences,
+    asSubject: MatchSubject(
+      rentInr: midpoint,
+      propertyType: types.isEmpty ? '' : types.first,
+      bedrooms: 1,
+      occupancyMax: rooms.contains('shared') ? 2 : 1,
+      city: city,
+      locality: locality,
+    ),
+  );
+}
+
+String _text(Object? value, {String fallback = ''}) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty || text == 'null' ? fallback : text;
+}
+
+List<String> _texts(Object? value) {
+  if (value is List) {
+    return [
+      for (final item in value)
+        if (item.toString().trim().isNotEmpty) item.toString().trim(),
+    ];
+  }
+  final text = value?.toString().trim() ?? '';
+  if (text.isEmpty || text == 'null') {
+    return const [];
+  }
+  return [text];
+}
+
+int? _money(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.round();
+  }
+  final parsed = int.tryParse('$value');
+  return parsed;
 }

@@ -19,7 +19,6 @@ import 'package:homizi/features/post_property/partner_flow_screen.dart';
 import 'package:homizi/features/post_property/pg_listing.dart';
 import 'package:homizi/features/post_property/post_confirm_screen.dart';
 import 'package:homizi/features/post_property/post_contact.dart';
-import 'package:homizi/features/post_property/post_property_chooser_screen.dart';
 import 'package:homizi/features/shared_home/host_shared_home_screen.dart';
 
 const _config = AppConfig(
@@ -146,15 +145,6 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('chooser', (tester) async {
-    phone(tester);
-    await tester.pumpWidget(app(const PostPropertyChooserScreen()));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('post-choice-owner')));
-    await tester.pump();
-    await shoot(tester, '01-chooser');
-  });
-
   testWidgets('owner basic info', (tester) async {
     phone(tester);
     await tester.pumpWidget(
@@ -179,20 +169,8 @@ void main() {
 
   testWidgets('shared room', (tester) async {
     phone(tester);
-    await tester.pumpWidget(app(const HostSharedHomeScreen(postChrome: true)));
+    await tester.pumpWidget(app(const HostSharedHomeScreen()));
     await shoot(tester, '06-shared-room');
-  });
-
-  testWidgets('chooser shows post as PG owner', (tester) async {
-    phone(tester);
-    await tester.pumpWidget(app(const PostPropertyChooserScreen()));
-    await tester.pump();
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('post-choice-pg')),
-      200,
-    );
-    await tester.pump();
-    await shoot(tester, '07-chooser-pg');
   });
 
   testWidgets('pg fields', (tester) async {
