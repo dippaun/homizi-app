@@ -3,14 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/flow_accent.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/owner/owner_dashboard_screen.dart';
 import 'package:homizi/features/owner/owner_models.dart';
-import 'package:homizi/features/post_property/post_property_chrome.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/publish/publish_gate.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/shared_home/domain/occupancy.dart';
@@ -37,10 +34,7 @@ int _roomsFor(String type) => switch (type) {
 /// "Post a shared home – add complete details", for hosts, owners and
 /// existing tenants. Adds occupancy to one of their listings.
 class HostSharedHomeScreen extends ConsumerStatefulWidget {
-  const HostSharedHomeScreen({this.postChrome = false, super.key});
-
-  /// Post Property shared-room path. The host route keeps the previous bar.
-  final bool postChrome;
+  const HostSharedHomeScreen({super.key});
 
   @override
   ConsumerState<HostSharedHomeScreen> createState() =>
@@ -110,7 +104,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
       );
       return;
     }
-    if (widget.postChrome && !await requireSignedInToPublish(context, ref)) {
+    if (!await requireSignedInToPublish(context, ref)) {
       return;
     }
     if (!mounted) {
@@ -161,44 +155,26 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
               message:
                   'Add the home as a listing, then come back to add who lives there and the vacant rooms.',
               actionLabel: 'Post a listing',
-              onAction: () => context.push(
-                widget.postChrome
-                    ? RoutePaths.postOwner
-                    : '${RoutePaths.listingEditor}?fresh=1',
-              ),
+              onAction: () =>
+                  context.push(postListingPath(ref.read(currentRoleProvider))),
             ),
           );
         }
         return _shell(
           body: _form(rows),
-          bottom: widget.postChrome
-              ? null
-              : FmCta(
-                  buttonKey: const Key('host-save'),
-                  label: 'Publish room',
-                  busy: _busy,
-                  onPressed: () => _save(rows),
-                ),
+          bottom: FmCta(
+            buttonKey: const Key('host-save'),
+            label: 'Publish room',
+            busy: _busy,
+            onPressed: () => _save(rows),
+          ),
         );
       },
     );
-    if (!widget.postChrome) {
-      return page;
-    }
-    return FlowAccentScope(child: page);
+    return page;
   }
 
   Widget _shell({required Widget body, Widget? bottom}) {
-    final footer = bottom == null ? null : HandoffBottomBar(child: bottom);
-    if (widget.postChrome) {
-      return Scaffold(
-        key: const Key('host-shared-screen'),
-        backgroundColor: HomiziColors.soft,
-        appBar: const PostPropertyBar(),
-        body: body,
-        bottomNavigationBar: footer,
-      );
-    }
     return FmPage(
       scaffoldKey: const Key('host-shared-screen'),
       title: FmTitleBar(
@@ -542,15 +518,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
       key: const Key('host-shared-list'),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
       children: [
-        if (widget.postChrome) ...[
-          PostGradientButton(
-            buttonKey: const Key('host-save'),
-            label: 'Publish room',
-            busy: _busy,
-            onPressed: _busy ? null : () => _save(rows),
-          ),
-          const SizedBox(height: 12),
-        ],
         _HomeHero(
           title: [
             _type,
@@ -729,12 +696,7 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
         const HzBadgeArt(art: 'home_flatmate'),
         const SizedBox(height: 14),
         Text(
-          homiziText(
-            context,
-            widget.postChrome
-                ? 'Shared listing saved'
-                : 'Shared home details saved',
-          ),
+          homiziText(context, 'Shared home details saved'),
           key: const Key('host-done'),
           textAlign: TextAlign.center,
           style: Hz.display.copyWith(fontSize: 22),
@@ -774,20 +736,6 @@ class _HostSharedHomeScreenState extends ConsumerState<HostSharedHomeScreen> {
           label: 'Done',
           onPressed: () => HomiziBackButton.leave(context),
         ),
-        if (widget.postChrome) ...[
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('post-back-home'),
-            onPressed: () => context.go(RoutePaths.home),
-            child: Text(
-              homiziText(context, 'Back to Home'),
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }

@@ -27,6 +27,7 @@ import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
 import 'package:homizi/features/owner/owner_top_seekers.dart';
 import 'package:homizi/features/owner/owner_view_weeks.dart';
+import 'package:homizi/features/post_property/post_listing_path.dart';
 import 'package:homizi/features/quality/quality_card.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
 import 'package:homizi/ui/design/hz.dart';
@@ -650,7 +651,7 @@ class _OwnerEmptyHome extends StatelessWidget {
           ],
           cta: 'List my first home',
           ctaKey: const Key('owner-new-listing'),
-          onCta: () => context.push(RoutePaths.postProperty),
+          onCta: () => context.push(postListingPathOf(context)),
           footnote: 'Free to list · verified tenants only',
         ),
       ],

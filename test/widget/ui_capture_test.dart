@@ -35,7 +35,6 @@ import 'package:homizi/features/moderation/domain/moderation_queue.dart';
 import 'package:homizi/features/moderation/moderation_gateway.dart';
 import 'package:homizi/features/moderation/moderation_providers.dart';
 import 'package:homizi/features/moderation/moderation_screen.dart';
-import 'package:homizi/features/profile/host_profile_screen.dart';
 import 'package:homizi/features/profile/tenant_profile_screen.dart';
 import 'package:homizi/features/requirements/requirement_form_screen.dart';
 import 'package:homizi/features/session/session_controller.dart';
@@ -493,25 +492,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, 'profile');
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appConfigProvider.overrideWithValue(config),
-          accountGatewayProvider.overrideWith((ref) => accounts),
-        ],
-        child: frame(
-          MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: HomiziTheme.light(),
-            home: const HostProfileScreen(),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await shoot(tester, 'host-profile');
   }, timeout: const Timeout(Duration(seconds: 40)));
 
   testWidgets('capture requirement wizard', (tester) async {
