@@ -6,6 +6,7 @@ import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/ui/kit/handoff_icons.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// Shared phone layout from `docs/handoff/screens/*.html`.
 ///
@@ -852,8 +853,8 @@ class HandoffCta extends StatelessWidget {
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
+                      child: HomiziLoader(
+                        size: 20,
                         color: HomiziColors.onPrimary,
                       ),
                     )

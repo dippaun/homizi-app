@@ -84,20 +84,23 @@
       justify-content: center;
       background: #F75620;
     }
-    #homizi-loader .tile {
-      animation: homizi-pulse 1.2s ease-in-out infinite;
+    /* The one HOMIZI loader (lib/ui/kit/homizi_loader.dart): the mark
+       rolls like a wheel, as the logo does on the canvas splash. */
+    #homizi-loader .mark {
+      animation: homizi-roll 1.4s cubic-bezier(.65, 0, .35, 1) infinite;
+      transform-origin: 50% 50%;
     }
     #homizi-loader .word {
       margin: 0;
       color: #FFFFFF;
       font: 800 20px/1 sans-serif;
-      letter-spacing: 2px;
+      letter-spacing: 4px;
     }
-    @keyframes homizi-pulse {
-      50% { opacity: 0.45; }
+    @keyframes homizi-roll {
+      to { transform: rotate(360deg); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #homizi-loader .tile { animation: none; }
+      #homizi-loader .mark { animation: none; }
     }
     .flutter-loader {
       background: #F75620 !important;
@@ -145,10 +148,9 @@
   <div id="homizi-loader" role="status" aria-label="Loading HOMIZI">
     <!-- Inline SVG and text paint at once, so first contentful paint does
          not wait for the Flutter canvas. -->
-    <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
-      <rect x="1" y="1" width="70" height="70" rx="13.4" fill="#F75620" stroke="rgba(255,255,255,.45)" stroke-width="2"/>
-      <circle cx="36" cy="36" r="19.95" fill="none" stroke="#FFFFFF" stroke-width="2.95"/>
-      <g class="tile"><rect x="25.97" y="25.97" width="8.8" height="8.8" rx="1.9" fill="#FFFFFF"/><circle cx="30.37" cy="30.37" r="1.5" fill="#F75620"/><rect x="37.23" y="25.97" width="8.8" height="8.8" rx="1.9" fill="#FFFFFF"/><circle cx="41.63" cy="30.37" r="1.5" fill="#F75620"/><rect x="25.97" y="37.23" width="8.8" height="8.8" rx="1.9" fill="#FFFFFF"/><circle cx="30.37" cy="41.63" r="1.5" fill="#F75620"/><rect x="37.23" y="37.23" width="8.8" height="8.8" rx="1.9" fill="#FFFFFF"/><circle cx="41.63" cy="41.63" r="1.5" fill="#F75620"/></g>
+    <svg class="mark" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+      <circle cx="36" cy="36" r="31.3" fill="none" stroke="#FFFFFF" stroke-width="3.6"/>
+      <g><rect x="19.87" y="19.87" width="14.4" height="14.4" rx="3.17" fill="#FFFFFF"/><circle cx="27.07" cy="27.07" r="2.3" fill="#F75620"/><rect x="37.73" y="19.87" width="14.4" height="14.4" rx="3.17" fill="#FFFFFF"/><circle cx="44.93" cy="27.07" r="2.3" fill="#F75620"/><rect x="19.87" y="37.73" width="14.4" height="14.4" rx="3.17" fill="#FFFFFF"/><circle cx="27.07" cy="44.93" r="2.3" fill="#F75620"/><rect x="37.73" y="37.73" width="14.4" height="14.4" rx="3.17" fill="#FFFFFF"/><circle cx="44.93" cy="44.93" r="2.3" fill="#F75620"/></g>
     </svg>
     <p class="word" aria-hidden="true">HOMIZI</p>
   </div>

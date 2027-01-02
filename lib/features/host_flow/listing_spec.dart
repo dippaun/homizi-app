@@ -9,6 +9,7 @@ import 'package:homizi/features/host_flow/host_flow_chrome.dart';
 import 'package:homizi/features/inventory/inventory_providers.dart';
 import 'package:homizi/features/listings/domain/listing_draft.dart';
 import 'package:homizi/features/listings/domain/listing_wizard.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// Spec page 4 numbers location and nearby both as 2/8, then living as 4/8.
 const listingFlowBadges = <String>[
@@ -940,11 +941,7 @@ class _ListingSlotImageState extends ConsumerState<ListingSlotImage> {
       return const ColoredBox(
         color: HomiziColors.mist,
         child: Center(
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          child: SizedBox(width: 22, height: 22, child: HomiziLoader(size: 20)),
         ),
       );
     }

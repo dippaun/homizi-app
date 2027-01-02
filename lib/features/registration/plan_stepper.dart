@@ -815,7 +815,7 @@ class _PlanStepperState extends State<PlanStepper> {
       return const Scaffold(
         key: Key('plan-stepper-loading'),
         backgroundColor: HomiziColors.soft,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       );
     }
     if (plan == null) {
@@ -1489,7 +1489,7 @@ class _PlanStepperState extends State<PlanStepper> {
                 ? null
                 : () => unawaited(_pickPhoto(field, ImageSource.gallery)),
             photo: busy
-                ? const CircularProgressIndicator()
+                ? const HomiziLoader()
                 : _photoBytes != null
                 ? PersonPhoto(name: 'You', bytes: _photoBytes, diameter: 166)
                 : has
@@ -1552,9 +1552,7 @@ class _PlanStepperState extends State<PlanStepper> {
                               width: 150,
                               height: 150,
                               child: busy
-                                  ? const Center(
-                                      child: CircularProgressIndicator(),
-                                    )
+                                  ? const Center(child: HomiziLoader())
                                   : _photoBytes != null
                                   ? PersonPhoto(
                                       name: 'You',
@@ -2453,7 +2451,7 @@ class _PlanStepperState extends State<PlanStepper> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: HomiziLoader(size: 20),
                     )
                   : const Icon(Icons.my_location_rounded, size: 18),
               label: Text(homiziText(context, 'Use my current area')),
@@ -2770,7 +2768,7 @@ class RegistrationPlanScreen extends ConsumerWidget {
     final serverCity = ref.watch(ownCityProvider);
     if (serverCity.isLoading &&
         RegistrationRepository.locationCityThisSession == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: HomiziLoader()));
     }
     final savedCity =
         RegistrationRepository.locationCityThisSession ??
@@ -2861,7 +2859,7 @@ class _ProfileCityEditState extends State<ProfileCityEdit> {
             _leave();
           }
         });
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return const Scaffold(body: Center(child: HomiziLoader()));
       },
     );
   }

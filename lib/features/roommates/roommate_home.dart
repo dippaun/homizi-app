@@ -12,12 +12,16 @@ import 'package:homizi/core/media/avatar_ref.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
+import 'package:homizi/core/widgets/water_score.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
 import 'package:homizi/features/home/home_kit.dart';
 import 'package:homizi/features/homi_house/homi_house_models.dart';
 import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/homi_house/homi_invites_card.dart';
 import 'package:homizi/features/roommates/finder/finder_controller.dart';
+import 'package:homizi/features/roommates/finder/finder_models.dart';
+import 'package:homizi/features/roommates/same_city.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
@@ -27,18 +31,46 @@ const _red = Color(0xFFB3330F);
 /// Home for a person who looks for a flatmate only, drawn as the canvas
 /// Landing: their HOMI house (or the empty "No HOMI house yet" page),
 /// invites, open houses in their city and roommates for them. No flats.
-class RoommateHome extends ConsumerWidget {
+class RoommateHome extends ConsumerStatefulWidget {
   const RoommateHome({super.key, this.onNotifications});
 
   final VoidCallback? onNotifications;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RoommateHome> createState() => _RoommateHomeState();
+}
+
+class _RoommateHomeState extends ConsumerState<RoommateHome> {
+  @override
+  void initState() {
+    super.initState();
+    // The Home opens first, before the Roommate tab: fetch this account's
+    // city and the people in it once, so the sections below fill in.
+    Future.microtask(() {
+      if (mounted) {
+        unawaited(ref.read(finderProvider.notifier).ensureLoaded());
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onNotifications = widget.onNotifications;
     final finder = ref.watch(finderProvider);
     final city = finder.city.trim();
     final house = ref.watch(myHomiHouseProvider).asData?.value;
     final me = ref.watch(sessionProvider.select((s) => s.userId));
     final open = ref.watch(openHomiHousesProvider(city)).asData?.value ?? [];
+    // Real people only: sample rows never reach the Home. Same city only
+    // (Deep, 19 Dec 2026). The % on each row is the server's flatmate fit.
+    final flatmates = finder.sample || city.isEmpty
+        ? const <FinderPerson>[]
+        : [
+            for (final person in finder.suggestions)
+              if (person.id != me &&
+                  showFlatmateInCity(city, person.traits.city))
+                person,
+          ].take(3).toList();
     return ListView(
       key: const Key('roommate-home'),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
@@ -92,7 +124,7 @@ class RoommateHome extends ConsumerWidget {
                   style: Hz.display.copyWith(fontSize: 21, height: 1.2),
                 ),
               ),
-              if (onNotifications != null) _Bell(onPressed: onNotifications!),
+              if (onNotifications != null) _Bell(onPressed: onNotifications),
             ],
           ),
           const SizedBox(height: 18),
@@ -115,6 +147,7 @@ class RoommateHome extends ConsumerWidget {
             onCta: () => unawaited(context.push(HomiHouseRoutes.create)),
             footnote: 'Rent is split fairly once everyone joins',
           ),
+          if (flatmates.isNotEmpty) _Flatmates(people: flatmates, city: city),
         ],
         if (house != null) ...[
           _Head(
@@ -144,6 +177,7 @@ class RoommateHome extends ConsumerWidget {
                   ),
               ],
             ),
+          _Flatmates(people: flatmates, city: city),
           const SizedBox(height: 4),
           _StartNewHouse(
             onTap: () => unawaited(context.push(HomiHouseRoutes.create)),
@@ -749,6 +783,119 @@ class _HouseRow extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: _red,
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Flatmates for you": the top people in the viewer's city, each with the
+/// server's flatmate fit in the water circle. An empty city says so.
+class _Flatmates extends StatelessWidget {
+  const _Flatmates({required this.people, required this.city});
+
+  final List<FinderPerson> people;
+  final String city;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('roommate-home-flatmates'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Head(
+          title: 'Flatmates for you',
+          onSeeAll: () => context.go(RoutePaths.roommate),
+        ),
+        if (people.isEmpty)
+          HzNote(
+            city.isEmpty
+                ? 'No flatmates to show yet. Add your city to see people '
+                      'who live like you.'
+                : 'No flatmates in $city yet. New people show up here as '
+                      'they join.',
+            art: 'glass_flatmates',
+          )
+        else
+          for (final person in people)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _FlatmateRow(person: person),
+            ),
+      ],
+    );
+  }
+}
+
+/// `.hc` for a person: photo or initials, name, work and area, and the
+/// fit % in the water circle.
+class _FlatmateRow extends ConsumerWidget {
+  const _FlatmateRow({required this.person});
+
+  final FinderPerson person;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fit = watchFlatmateFit(ref, person.id);
+    final line = [
+      if (person.seeker.profession.trim().isNotEmpty)
+        person.seeker.profession.trim(),
+      if (person.traits.city.trim().isNotEmpty) person.traits.city.trim(),
+    ].join(' · ');
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFEFE8E2)),
+      ),
+      child: InkWell(
+        key: Key('roommate-home-flatmate-${person.id}'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () =>
+            unawaited(context.push(RoutePaths.roommatePerson(person.id))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(
+            children: [
+              PersonPhoto(
+                name: person.name,
+                photoRef: person.seeker.photoRef,
+                diameter: 48,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      person.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: Hz.ink,
+                      ),
+                    ),
+                    if (line.isNotEmpty)
+                      Text(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: Hz.muted),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              HomiziWaterScore(
+                key: Key('roommate-home-fit-${person.id}'),
+                percent: fit != null && fit.hasScore ? fit.score : null,
+                size: 52,
               ),
             ],
           ),

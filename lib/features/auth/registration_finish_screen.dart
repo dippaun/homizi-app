@@ -28,6 +28,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 enum _FinishPage { roles, done }
 
@@ -211,7 +212,7 @@ class _RegistrationFinishScreenState
       return const Scaffold(
         key: Key('registration-skip-complete'),
         backgroundColor: HomiziColors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       );
     }
     final savedRole = wizardRoleForWire(session.homiziWire);
@@ -249,7 +250,7 @@ class _RegistrationFinishScreenState
       return const Scaffold(
         key: Key('registration-resume'),
         backgroundColor: HomiziColors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       );
     }
     if (needsFinish == true && !widget.ready) {
@@ -270,7 +271,7 @@ class _RegistrationFinishScreenState
       }
       return const Scaffold(
         backgroundColor: HomiziColors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       );
     }
     return Scaffold(

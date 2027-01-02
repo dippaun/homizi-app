@@ -255,8 +255,7 @@ void main() {
       await _role(tester, 'roommate', find.byType(RoommateScreen));
       await _until(tester, find.byKey(const Key('roommate-screen')));
       expect(find.byKey(const Key('roommate-tab-requirements')), findsNothing);
-      await tester.tap(find.byKey(const Key('roommate-preferences')));
-      await tester.pump();
+      expect(find.byKey(const Key('roommate-preferences')), findsOneWidget);
       await tester.tap(find.byKey(const Key('roommate-filters')));
       await tester.pump();
       await _until(tester, find.byKey(const Key('roommate-filter-sheet')));

@@ -75,9 +75,14 @@ class HomeScreen extends ConsumerWidget {
         ),
       );
     }
-    // Signed-in seekers get the UI kit Home (Dec 2026). Visitors keep the
-    // hub, drawn in the kit style below.
-    if (signedIn && !host && (role == HomiziRole.tenant || role == null)) {
+    // Signed-in seekers get the UI kit Home (Dec 2026). A roommate account
+    // is a seeker too: it opens the flatmate Home (canvas Landing), never
+    // the visitors' hub. Visitors keep the hub, drawn in the kit style below.
+    final seeker =
+        role == HomiziRole.tenant ||
+        role == HomiziRole.roommate ||
+        role == null;
+    if (signedIn && !host && seeker) {
       return Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

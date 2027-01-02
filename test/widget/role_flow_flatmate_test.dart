@@ -299,7 +299,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      await _tap(tester, find.byKey(const Key('roommate-preferences')));
       await _until(tester, find.byKey(const Key('roommate-filters')));
       await _tap(tester, find.byKey(const Key('roommate-filters')));
       await tester.pump(const Duration(milliseconds: 400));

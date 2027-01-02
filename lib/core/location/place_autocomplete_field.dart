@@ -9,6 +9,7 @@ import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/location_service.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/kit_field.dart';
 
 /// Best catalogue city for typed text, including a short typo.
@@ -428,7 +429,7 @@ class _PlaceAutocompleteFieldState
             child: SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: HomiziLoader(size: 20),
             ),
           )
         : null;

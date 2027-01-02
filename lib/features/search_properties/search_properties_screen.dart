@@ -1012,10 +1012,7 @@ class _SearchPropertiesScreenState
                                     ? const SizedBox(
                                         width: 18,
                                         height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: HomiziColors.ink,
-                                        ),
+                                        child: HomiziLoader(size: 20),
                                       )
                                     : const Icon(
                                         Icons.travel_explore,

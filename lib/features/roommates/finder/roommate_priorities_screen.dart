@@ -2,283 +2,281 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
+import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/features/priorities/priority_widgets.dart';
+import 'package:homizi/features/account/live_account_sync.dart';
+import 'package:homizi/features/fit/fit_providers.dart';
+import 'package:homizi/features/priorities/priorities_screen.dart';
+import 'package:homizi/features/priorities/priority_canvas.dart';
+import 'package:homizi/features/roommates/finder/finder_controller.dart';
+import 'package:homizi/features/roommates/finder/flatmate_wants_sync.dart';
 import 'package:homizi/features/roommates/finder/roommate_ask.dart';
-import 'package:homizi/features/roommates/flatmate_shortcuts.dart';
-import 'package:homizi/features/shared_home/shared_home_widgets.dart';
+import 'package:homizi/features/roommates/finder/roommate_finder_screen.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_final_priorities.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 
-/// Ranked roommate requirements, using the same rows as Set My Priorities.
-class RoommateRequirementsBoard extends StatefulWidget {
-  const RoommateRequirementsBoard({
-    required this.initial,
-    required this.onSave,
-    this.headline = 'I want my roommate to be…',
-    this.saveLabel = 'Save My Requirements',
-    this.showPublish = true,
-    this.showBriefLink = true,
-    this.catalog = RoommateAskId.values,
-    this.onClose,
-    super.key,
-  });
-
-  final RoommateAsk initial;
-  final Future<void> Function(RoommateAsk ask) onSave;
-  final String headline;
-  final String saveLabel;
-  final bool showPublish;
-  final bool showBriefLink;
-  final List<RoommateAskId> catalog;
-  final VoidCallback? onClose;
+/// Rank your flatmate priorities: the canvas rank page (Priorities.dc.html,
+/// Tenant 13) with flatmate factors. Each row is ranked, Must or Flexible,
+/// and opens its answer. Saving writes the same data the finder always
+/// saved (the roommate brief, role_tenant_flatmate_wants and the flatmate
+/// match_preferences), refreshes every flatmate %, then opens the canvas
+/// "Priorities saved" page.
+class RoommatePrioritiesScreen extends ConsumerStatefulWidget {
+  const RoommatePrioritiesScreen({super.key});
 
   @override
-  State<RoommateRequirementsBoard> createState() =>
-      _RoommateRequirementsBoardState();
+  ConsumerState<RoommatePrioritiesScreen> createState() =>
+      _RoommatePrioritiesScreenState();
 }
 
-class _RoommateRequirementsBoardState extends State<RoommateRequirementsBoard> {
-  late RoommateAsk _draft = widget.initial;
+/// Space the fixed back button takes above the page content.
+const _backSpace = 62.0;
+
+class _RoommatePrioritiesScreenState
+    extends ConsumerState<RoommatePrioritiesScreen> {
+  RoommateAsk? _base;
+  RoommateAsk? _draft;
   var _busy = false;
 
   @override
-  void didUpdateWidget(covariant RoommateRequirementsBoard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.initial != widget.initial && !_busy) {
-      _draft = widget.initial;
-    }
-  }
-
-  Future<void> _save() async {
-    setState(() => _busy = true);
-    await widget.onSave(_draft);
-    if (mounted) {
-      setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _add() async {
-    final hidden = [
-      for (final id in widget.catalog)
-        if (!_draft.includes(id)) id,
-    ];
-    if (hidden.isEmpty) {
+  void initState() {
+    super.initState();
+    final current = ref.read(finderProvider).ask;
+    if (roommatePostTestsSkipPrompt()) {
+      _take(current);
       return;
     }
-    final picked = await showHomiziSheet<RoommateAskId>(
-      context: context,
-      backgroundColor: HomiziColors.white,
-      builder: (context) => SafeArea(
-        child: ListView(
-          key: const Key('roommate-add-sheet'),
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              homiziText(context, 'Add a preference'),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final id in hidden)
-              ListTile(
-                key: Key('roommate-add-${id.name}'),
-                leading: Icon(
-                  roommateAskIcon(id),
-                  color: HomiziColors.logoOrange,
-                ),
-                title: Text(homiziText(context, roommateAskTitle(id))),
-                subtitle: Text(
-                  homiziText(context, roommateAskValue(_draft, id)),
-                ),
-                onTap: () => Navigator.of(context).pop(id),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null && mounted) {
-      setState(() => _draft = _draft.added(picked));
-    }
+    Future.microtask(() async {
+      RoommateAsk? saved;
+      try {
+        saved = await RoommateAskStore.read();
+      } on Object {
+        saved = null;
+      }
+      if (!mounted) {
+        return;
+      }
+      setState(() => _take(saved ?? current));
+    });
   }
 
-  Future<void> _edit(RoommateAskId id) async {
-    final next = await showHomiziSheet<RoommateAsk>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: HomiziColors.white,
-      builder: (context) => _AskEditSheet(
-        value: _draft,
-        id: id,
-        canRemove: _draft.order.length > 3,
-      ),
-    );
-    if (next != null && mounted) {
-      setState(() => _draft = next);
+  void _take(RoommateAsk ask) {
+    _base = ask;
+    _draft = ask.want ?? blankWant(ask);
+  }
+
+  void _update(RoommateAsk next) => setState(() => _draft = next);
+
+  void _back() {
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(RoutePaths.roommate);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ranked = _draft.active;
+    final draft = _draft;
+    return RepaintBoundary(
+      key: const Key('roommate-priorities-shot'),
+      child: Scaffold(
+        key: const Key('roommate-priorities-screen'),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: draft == null
+                    ? const Padding(
+                        padding: EdgeInsets.only(top: _backSpace),
+                        child: Center(
+                          child: HomiziLoader(
+                            size: 56,
+                            label: 'Loading your priorities',
+                          ),
+                        ),
+                      )
+                    : _page(draft),
+              ),
+              Positioned(
+                left: 20,
+                top: 18,
+                child: Tooltip(
+                  message: homiziText(context, 'Back'),
+                  child: HzBackButton(
+                    key: const Key('roommate-wants-back'),
+                    onPressed: _back,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _page(RoommateAsk draft) {
+    final ranked = draft.active;
+    final must = ranked.where(draft.isMust).length;
+    final hidden = [
+      for (final id in RoommateAsk.wantOrder)
+        if (!draft.includes(id)) id,
+    ];
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.onClose != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('roommate-wants-back'),
-              onPressed: widget.onClose,
-              icon: const Icon(Icons.arrow_back, color: HomiziColors.ink),
-              label: Text(
-                homiziText(context, 'Your Roommate Profile'),
-                style: const TextStyle(color: HomiziColors.ink),
-              ),
-            ),
-          ),
-        if (widget.showBriefLink)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const Key('flatmate-edit-profile'),
-              onPressed: () => context.push(flatmateProfilePath),
-              child: Text(
-                homiziText(context, 'Edit full roommate brief'),
-                style: const TextStyle(color: HomiziColors.ink),
-              ),
-            ),
-          ),
         Expanded(
           child: ReorderableListView(
             key: const Key('roommate-requirements-list'),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             buildDefaultDragHandles: false,
-            padding: const EdgeInsets.only(bottom: 24),
-            header: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _Hint(headline: widget.headline),
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PriorityHero(
+                  lead: 'What matters in a ',
+                  word: 'flatmate',
+                  body:
+                      'Rank them. Every flatmate gets a match score from this.',
+                  tags: [
+                    for (final id in ranked.take(3))
+                      roommateAskShort(draft, id),
+                  ],
+                ),
+                const PriorityDragHint(subject: 'flatmate'),
+              ],
             ),
+            onReorderItem: (from, to) => _update(draft.moved(from, to)),
             footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 4),
-                OutlinedButton.icon(
-                  key: const Key('roommate-add-preference'),
-                  onPressed: _add,
-                  icon: const Icon(Icons.add, color: HomiziColors.logoOrange),
-                  label: Text(
-                    homiziText(context, 'Add more preferences'),
-                    style: const TextStyle(
-                      color: HomiziColors.logoOrange,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: HomiziColors.logoOrange),
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-                if (widget.showPublish) ...[
+                if (ranked.isNotEmpty)
+                  PriorityTally(must: must, flexible: ranked.length - must),
+                if (hidden.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Material(
-                    color: HomiziColors.accentWash,
-                    borderRadius: BorderRadius.circular(14),
-                    child: SwitchListTile(
-                      key: const Key('roommate-post-profile'),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                      ),
-                      title: Text(
-                        homiziText(context, 'Publish my roommate profile'),
-                        style: const TextStyle(
-                          color: HomiziColors.ink,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      subtitle: Text(
-                        homiziText(
-                          context,
-                          'Others can see you as a roommate seeker in Find Roomie.',
-                        ),
-                        style: const TextStyle(color: HomiziColors.inkSoft),
-                      ),
-                      value: _draft.profilePosted,
-                      activeThumbColor: HomiziColors.logoOrange,
-                      onChanged: (value) => setState(
-                        () => _draft = _draft.copyWith(profilePosted: value),
-                      ),
-                    ),
+                  PriorityAddMoreButton(
+                    onPressed: () => unawaited(_add(draft, hidden)),
                   ),
                 ],
-                const SizedBox(height: 12),
-                const PriorityTypeExplainer(),
-                const SizedBox(height: 16),
-                ShGradientButton(
-                  buttonKey: const Key('roommate-requirements-save'),
-                  label: widget.saveLabel,
-                  busy: _busy,
-                  onPressed: _busy ? null : () => unawaited(_save()),
-                ),
               ],
             ),
-            onReorderItem: (from, to) =>
-                setState(() => _draft = _draft.moved(from, to)),
             children: [
               for (var i = 0; i < ranked.length; i++)
-                PriorityRankRow(
+                PriRankRow(
                   key: ValueKey(ranked[i].name),
                   wire: 'ask-${ranked[i].name}',
                   index: i,
-                  icon: roommateAskIcon(ranked[i]),
+                  weight: priorityWeightShare(i),
+                  art: roommateAskArt(draft, ranked[i]),
                   title: roommateAskTitle(ranked[i]),
-                  value: roommateAskValue(_draft, ranked[i]),
-                  note: roommateAskNote(ranked[i]),
-                  mustHave: _draft.isMust(ranked[i]),
-                  onToggleType: () =>
-                      setState(() => _draft = _draft.toggled(ranked[i])),
-                  onEdit: () => unawaited(_edit(ranked[i])),
+                  line: roommateAskValue(draft, ranked[i]),
+                  must: draft.isMust(ranked[i]),
+                  onMust: (value) {
+                    if (value != draft.isMust(ranked[i])) {
+                      _update(draft.toggled(ranked[i]));
+                    }
+                  },
+                  onTap: () => unawaited(_edit(draft, ranked[i])),
                 ),
             ],
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            10,
+            20,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: HzSignupButton(
+            buttonKey: const Key('roommate-requirements-save'),
+            label: 'Save my priorities',
+            busy: _busy,
+            onPressed: () => unawaited(_save(draft)),
           ),
         ),
       ],
     );
   }
-}
 
-class _Hint extends StatelessWidget {
-  const _Hint({required this.headline});
-
-  final String headline;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: HomiziColors.accentWash,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        homiziText(
-          context,
-          '$headline Drag to rank (P1 is highest). Tap a row to change it. Must have misses stay out of the top match band.',
-        ),
-        style: const TextStyle(
-          color: HomiziColors.ink,
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
+  Future<void> _add(RoommateAsk draft, List<RoommateAskId> hidden) async {
+    final picked = await showHomiziSheet<RoommateAskId>(
+      context: context,
+      backgroundColor: HomiziColors.white,
+      builder: (context) => PriorityAddSheet(
+        rows: [
+          for (final id in hidden)
+            (
+              key: 'roommate-add-${id.name}',
+              art: roommateAskArt(draft, id),
+              title: roommateAskTitle(id),
+              line: roommateAskValue(draft, id),
+              value: id,
+            ),
+        ],
       ),
     );
+    if (picked != null && mounted) {
+      _update(draft.added(picked));
+    }
+  }
+
+  Future<void> _edit(RoommateAsk draft, RoommateAskId id) async {
+    final next = await showHomiziSheet<RoommateAsk>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HomiziColors.white,
+      builder: (context) => _AskEditSheet(
+        value: draft,
+        id: id,
+        canRemove: draft.order.length > 3,
+      ),
+    );
+    if (next != null && mounted) {
+      _update(next);
+    }
+  }
+
+  Future<void> _save(RoommateAsk want) async {
+    setState(() => _busy = true);
+    final base = _base ?? ref.read(finderProvider).ask;
+    final ask = base.copyWith(want: want);
+    ref.read(finderProvider.notifier).saveAsk(ask);
+    await LiveAccountSync.roommateBrief(ask.toJson());
+    // role_tenant_flatmate_wants + match_preferences (flatmate): what
+    // flatmate_fit reads. Refetch every flatmate % afterwards.
+    final saved = await FlatmateWantsSync.save(want);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _busy = false);
+    if (!saved && FlatmateWantsSync.signedIn) {
+      // Never show "Priorities saved" for priorities that were not.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            homiziText(
+              context,
+              'Your priorities were not saved. Check the connection and try again.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    _base = ask;
+    refreshFits(ref.read(fitEpochProvider.notifier));
+    unawaited(context.push(RoutePaths.roommateSaved));
   }
 }
 
@@ -375,12 +373,17 @@ class _AskEditSheetState extends State<_AskEditSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                homiziText(context, roommateAskTitle(id)),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+              Row(
+                children: [
+                  PriArt(roommateAskArt(_value, id), width: 42, height: 38),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      homiziText(context, roommateAskTitle(id)),
+                      style: Hz.display.copyWith(fontSize: 18),
+                    ),
+                  ),
+                ],
               ),
               if (roommateAskNote(id) != null) ...[
                 const SizedBox(height: 6),
@@ -399,7 +402,7 @@ class _AskEditSheetState extends State<_AskEditSheet> {
                 ),
               ],
               const SizedBox(height: 16),
-              ShGradientButton(
+              HzSignupButton(
                 buttonKey: const Key('roommate-ask-done'),
                 label: 'Done',
                 onPressed: _done,
@@ -410,7 +413,7 @@ class _AskEditSheetState extends State<_AskEditSheet> {
                   onPressed: () =>
                       Navigator.of(context).pop(_value.removed(id)),
                   child: Text(
-                    homiziText(context, 'Remove from my requirements'),
+                    homiziText(context, 'Remove from my priorities'),
                     style: const TextStyle(color: HomiziColors.inkSoft),
                   ),
                 ),
@@ -491,10 +494,7 @@ class _AskEditSheetState extends State<_AskEditSheet> {
       return [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            Icons.calendar_month_outlined,
-            color: HomiziColors.logoOrange,
-          ),
+          leading: const PriArt('fee_days', width: 36, height: 32),
           title: Text(homiziText(context, 'Move in from')),
           subtitle: Text(roommateAskValue(_value, id)),
           onTap: () async {
@@ -533,9 +533,9 @@ class _AskEditSheetState extends State<_AskEditSheet> {
         runSpacing: 8,
         children: [
           for (final entry in options.entries)
-            _IconTile(
+            _ArtTile(
               tileKey: Key('roommate-ask-option-${entry.key}'),
-              icon: roommateAskIcon(id),
+              art: roommateAskArt(_pick(id, entry.key, false), id),
               label: entry.value,
               selected: multi
                   ? (id == RoommateAskId.languages
@@ -623,17 +623,17 @@ class _AskEditSheetState extends State<_AskEditSheet> {
   }
 }
 
-class _IconTile extends StatelessWidget {
-  const _IconTile({
+class _ArtTile extends StatelessWidget {
+  const _ArtTile({
     required this.tileKey,
-    required this.icon,
+    required this.art,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final Key tileKey;
-  final IconData icon;
+  final String art;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -641,29 +641,32 @@ class _IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? HomiziColors.accentWash : HomiziColors.white,
+      color: selected ? const Color(0xFFFFF1EB) : const Color(0xFFF7F4F1),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: selected ? HomiziColors.logoOrange : HomiziColors.line,
+          color: selected ? Hz.accent : Colors.transparent,
+          width: 1.5,
         ),
       ),
       child: InkWell(
         key: tileKey,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: HomiziColors.logoOrange),
-              const SizedBox(width: 6),
+              PriArt(art, width: 30, height: 28),
+              const SizedBox(width: 8),
               Text(
-                label,
+                homiziText(context, label),
                 style: const TextStyle(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: Hz.ink,
                 ),
               ),
             ],

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:homizi/core/brand/homizi_mark.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/network/offline_failure.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
@@ -7,6 +6,7 @@ import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/features/demo/demo_copy.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 enum ViewStatus { ready, loading, empty, error }
 
@@ -91,20 +91,8 @@ class LoadingState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const HomiziMark(size: 56),
-              const SizedBox(height: 20),
-              const HomiziAnimation(
-                HomiziAnim.searchingLoader,
-                repeat: true,
-                width: 120,
-                height: 120,
-                fallback: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: CircularProgressIndicator(strokeWidth: 4),
-                ),
-              ),
-              const SizedBox(height: 16),
+              const HomiziLoader(size: 56),
+              const SizedBox(height: 18),
               Text(homiziText(context, message), textAlign: TextAlign.center),
             ],
           ),

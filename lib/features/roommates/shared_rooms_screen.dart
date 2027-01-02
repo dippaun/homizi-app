@@ -22,6 +22,7 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_flatmate.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 bool isSharedRoomListing(Listing listing) => isSharedHomeListing(listing);
 
@@ -213,10 +214,11 @@ class _SharedRoomsScreenState extends ConsumerState<SharedRoomsScreen> {
                           if (state.loading)
                             const Padding(
                               padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
-                              child: LinearProgressIndicator(
-                                key: Key('shared-loading'),
-                                color: Hz.orange,
-                                backgroundColor: Hz.wash,
+                              child: Center(
+                                child: HomiziLoader(
+                                  key: Key('shared-loading'),
+                                  size: 28,
+                                ),
                               ),
                             ),
                           if (state.error != null)

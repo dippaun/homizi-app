@@ -4,8 +4,8 @@ import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/features/priorities/host_seeker_score.dart';
 import 'package:homizi/features/priorities/priority_preferences.dart';
-import 'package:homizi/features/priorities/priority_widgets.dart';
 import 'package:homizi/features/seekers/domain/seeker_profile.dart';
+import 'package:homizi/ui/design/hz_final_priorities.dart';
 
 /// Contact on a seeker card. A seeker's number is never on a public brief:
 /// the server returns it only inside an active match, with no block, after
@@ -110,7 +110,7 @@ class SeekerPriorityBreakdown extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Row(
                 children: [
-                  PriorityBadge(rank: line.rank),
+                  PriRankNumber(rank: line.rank, must: true),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

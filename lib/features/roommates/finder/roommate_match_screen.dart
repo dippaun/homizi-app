@@ -10,7 +10,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/saved_summary.dart';
 import 'package:homizi/core/widgets/water_score.dart';
 import 'package:homizi/features/chat/open_profile_chat.dart';
 import 'package:homizi/features/fit/fit_providers.dart';
@@ -23,7 +22,6 @@ import 'package:homizi/features/shell/min_touch.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_batch6.dart';
 import 'package:homizi/ui/design/hz_social.dart';
-import 'package:homizi/ui/kit/handoff_layout.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart';
 
 /// The person from the live finder list first (real accounts), then the
@@ -736,54 +734,6 @@ class _TuckedCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class RoommateRequirementsSavedScreen extends ConsumerWidget {
-  const RoommateRequirementsSavedScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ask = ref.watch(finderProvider).ask;
-    final city = ask.city.trim();
-    final looking = ask.lookingFor.trim();
-    return MinTouchScope(
-      child: HandoffScaffold(
-        scaffoldKey: const Key('roommate-requirements-saved'),
-        bar: HandoffBar(
-          title: homiziText(context, 'Preferences saved'),
-          leading: const HomiziBackButton(),
-        ),
-        body: SavedSummaryCard(
-          title: 'Preferences saved',
-          fill: true,
-          editLabel: 'Back to Roommate Finder',
-          fields: [
-            if (city.isNotEmpty)
-              SavedField(
-                label: 'City',
-                icon: Icons.place_outlined,
-                value: city,
-              ),
-            if (ask.budgetMax > 0)
-              SavedField(
-                label: 'Budget',
-                icon: Icons.currency_rupee,
-                value: ask.budgetMin > 0
-                    ? '₹${ask.budgetMin} – ₹${ask.budgetMax}'
-                    : 'Up to ₹${ask.budgetMax}',
-              ),
-            if (looking.isNotEmpty)
-              SavedField(
-                label: 'Looking for',
-                icon: Icons.home_outlined,
-                value: looking,
-              ),
-          ],
-          onEdit: () => context.go(RoutePaths.roommate),
-        ),
-      ),
     );
   }
 }

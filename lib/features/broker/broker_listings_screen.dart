@@ -17,6 +17,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_broker.dart';
 import 'package:homizi/ui/design/hz_batch10.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 class BrokerListingsScreen extends ConsumerWidget {
@@ -125,7 +126,7 @@ class BrokerListingScreen extends ConsumerWidget {
       loading: () => const Scaffold(
         key: Key('broker-listing-screen'),
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HomiziLoader()),
       ),
       error: (error, stack) => HzBrokerDetail(
         screenKey: const Key('broker-listing-screen'),

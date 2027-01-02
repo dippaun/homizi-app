@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
 
 /// `.hdr`: back button, a bold title with an italic orange word, a small
 /// grey line and an optional picture on the right.
@@ -790,7 +791,7 @@ class PgPage extends StatelessWidget {
       children: children,
     );
     if (onRefresh != null) {
-      list = RefreshIndicator(onRefresh: onRefresh!, child: list);
+      list = HomiziRefreshIndicator(onRefresh: onRefresh!, child: list);
     }
     return Scaffold(
       key: pageKey,

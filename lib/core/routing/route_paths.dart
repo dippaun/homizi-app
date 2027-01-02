@@ -71,6 +71,10 @@ abstract final class RoutePaths {
 
   /// Tenant Roommate tab. [/roommates] and [/roomie] redirect here.
   static const roommate = '/roommate';
+
+  /// Rank your flatmate priorities (canvas Priorities.dc.html, flatmate
+  /// factors). Saving opens [roommateSaved].
+  static const roommatePriorities = '/roommate/priorities';
   static const roommateSaved = '/roommate/requirements/saved';
   static const flatmateMutual = '/flatmate/mutual';
   static const flatmateRooms = '/flatmate/rooms';

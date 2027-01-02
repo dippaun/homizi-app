@@ -239,10 +239,7 @@ class _ReportBlockScreenState extends ConsumerState<ReportBlockScreen> {
                         ? const SizedBox(
                             width: 22,
                             height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              color: Colors.white,
-                            ),
+                            child: HomiziLoader(size: 20, color: Colors.white),
                           )
                         : Text(homiziText(context, 'Send report')),
                   ),

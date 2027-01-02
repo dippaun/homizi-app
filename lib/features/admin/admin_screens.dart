@@ -267,8 +267,7 @@ class AdminHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(adminAccessProvider);
     return access.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: Center(child: HomiziLoader())),
       error: (_, _) => const AdminDenied(),
       data: (allowed) {
         if (!allowed) {
@@ -365,8 +364,7 @@ class AdminUsersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(adminAccessProvider);
     return access.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: Center(child: HomiziLoader())),
       error: (_, _) => const AdminDenied(),
       data: (allowed) => allowed ? const _PeopleList() : const AdminDenied(),
     );
@@ -392,7 +390,7 @@ class _PeopleList extends StatelessWidget {
         future: _load(),
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: HomiziLoader());
           }
           final rows = snapshot.data ?? const [];
           if (rows.isEmpty) {
@@ -506,7 +504,7 @@ class _AdminReviewScreenState extends ConsumerState<AdminReviewScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: HomiziLoader()));
     }
     if (!_allowed) {
       return const AdminDenied();

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile/square_crop.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/sticky_cta.dart';
 
@@ -399,10 +400,7 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: HomiziColors.ink,
-                      ),
+                      child: HomiziLoader(size: 20),
                     )
                   : Text(homiziText(context, 'Save photo')),
             ),

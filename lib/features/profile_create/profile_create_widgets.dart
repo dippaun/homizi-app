@@ -6,6 +6,7 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile_create/profile_create_draft.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// Success green from the design tokens, used for verified checks.
 const profileVerifiedGreen = HomiziColors.success;
@@ -122,10 +123,7 @@ class ProfileCreateButton extends StatelessWidget {
             ? const SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: HomiziColors.ink,
-                ),
+                child: HomiziLoader(size: 20),
               )
             : Text(homiziText(context, label)),
       ),

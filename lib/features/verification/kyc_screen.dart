@@ -323,12 +323,7 @@ class _KycScreenState extends ConsumerState<KycScreen>
     final text = Theme.of(context).textTheme;
     switch (_phase) {
       case KycPhase.loading:
-        return const [
-          SizedBox(height: 120),
-          Center(
-            child: CircularProgressIndicator(color: HomiziColors.logoOrange),
-          ),
-        ];
+        return const [SizedBox(height: 120), Center(child: HomiziLoader())];
       case KycPhase.comingSoon:
         return [
           const SizedBox(height: 24),
@@ -557,14 +552,7 @@ class _KycScreenState extends ConsumerState<KycScreen>
         return [
           const SizedBox(height: 16),
           const Center(
-            child: SizedBox(
-              width: 72,
-              height: 72,
-              child: CircularProgressIndicator(
-                strokeWidth: 5,
-                color: HomiziColors.logoOrange,
-              ),
-            ),
+            child: SizedBox(width: 72, height: 72, child: HomiziLoader()),
           ),
           const SizedBox(height: 20),
           Text(
@@ -860,8 +848,8 @@ class _GradientCta extends StatelessWidget {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
+                        child: HomiziLoader(
+                          size: 20,
                           color: HomiziColors.white,
                         ),
                       )

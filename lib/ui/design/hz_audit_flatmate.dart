@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// Canvas parts for the flatmate and Homi House pages (Dec 31 audit).
 /// They follow the canvas CSS exactly: the title is Plus Jakarta 800 21px
@@ -211,10 +212,7 @@ class FmCta extends StatelessWidget {
                       child: SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
+                        child: HomiziLoader(size: 20, color: Colors.white),
                       ),
                     )
                   : sub.isNotEmpty

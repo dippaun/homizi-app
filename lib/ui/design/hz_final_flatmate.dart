@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 
 /// Parts of the flatmate sign-up canvas pages (FlatmateRoom and
@@ -521,7 +522,7 @@ class HzPhotoSlot extends StatelessWidget {
                 ? const SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: HomiziLoader(size: 20),
                   )
                 : url != null
                 ? Image.network(

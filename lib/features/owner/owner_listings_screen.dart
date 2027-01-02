@@ -11,6 +11,7 @@ import 'package:homizi/features/owner/owner_view_weeks.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
+import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Views per day over the last seven days of one home, oldest first, from
@@ -101,7 +102,7 @@ class _OwnerListingsScreenState extends ConsumerState<OwnerListingsScreen> {
                     ),
                   ],
                 ),
-                data: (rows) => RefreshIndicator(
+                data: (rows) => HomiziRefreshIndicator(
                   onRefresh: () async => ref.invalidate(ownerListingsProvider),
                   child: rows.isEmpty ? _empty(context) : _list(rows),
                 ),

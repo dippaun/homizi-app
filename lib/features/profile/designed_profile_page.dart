@@ -42,6 +42,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
 import 'package:homizi/ui/kit/handoff_widgets.dart' show handoffMotionOff;
+import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
@@ -3060,9 +3061,8 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
         if (_photoBusy)
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
-            child: LinearProgressIndicator(
-              key: Key('profile-photo-busy'),
-              color: HomiziColors.logoOrange,
+            child: Center(
+              child: HomiziLoader(key: Key('profile-photo-busy'), size: 28),
             ),
           ),
         GridView.count(

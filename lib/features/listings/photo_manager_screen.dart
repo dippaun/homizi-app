@@ -674,7 +674,7 @@ class _OwnedPhotoPreviewState extends ConsumerState<_OwnedPhotoPreview> {
       return const SizedBox(
         width: 48,
         height: 48,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: HomiziLoader(size: 20),
       );
     }
     if (bytes == null) {

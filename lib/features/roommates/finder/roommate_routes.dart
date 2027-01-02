@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
+import 'package:homizi/features/priorities/priority_routes.dart';
 import 'package:homizi/features/profile/designed_profile_page.dart';
 import 'package:homizi/features/roommates/finder/roommate_match_screen.dart';
+import 'package:homizi/features/roommates/finder/roommate_priorities_screen.dart';
 
-/// Preview, match, and the retired /roomie redirects.
+/// Preview, match, flatmate priorities and the retired /roomie redirects.
 ///
 /// The finder itself is the shell branch at [RoutePaths.roommate].
 List<RouteBase> roommateFinderRoutes() {
@@ -36,9 +38,13 @@ List<RouteBase> roommateFinderRoutes() {
       ),
     ),
     GoRoute(
+      path: RoutePaths.roommatePriorities,
+      builder: (context, state) => const RoommatePrioritiesScreen(),
+    ),
+    GoRoute(
       path: RoutePaths.roommateSaved,
       builder: (context, state) =>
-          guardPrivateRoute(state, const RoommateRequirementsSavedScreen()),
+          guardPrivateRoute(state, const PrioritiesSavedScreen(roommate: true)),
     ),
     GoRoute(
       path: RoutePaths.roomie,
@@ -46,7 +52,7 @@ List<RouteBase> roommateFinderRoutes() {
     ),
     GoRoute(
       path: RoutePaths.roomiePreferences,
-      redirect: (context, state) => RoutePaths.roommate,
+      redirect: (context, state) => RoutePaths.roommatePriorities,
     ),
     GoRoute(
       path: RoutePaths.roomieSaved,
@@ -58,7 +64,7 @@ List<RouteBase> roommateFinderRoutes() {
     ),
     GoRoute(
       path: RoutePaths.roomiePriorities,
-      redirect: (context, state) => RoutePaths.roommate,
+      redirect: (context, state) => RoutePaths.roommatePriorities,
     ),
     GoRoute(
       path: '/roomie/person/:id',

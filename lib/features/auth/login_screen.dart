@@ -976,14 +976,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       buttonKey: buttonKey,
       onPressed: onPressed,
       child: spinning
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: HomiziColors.ink,
-              ),
-            )
+          ? const SizedBox(width: 18, height: 18, child: HomiziLoader(size: 20))
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -1137,10 +1130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: HomiziColors.ink,
-                      ),
+                      child: HomiziLoader(size: 20),
                     )
                   : _SendLabel(homiziText(context, 'Send code')),
             )
@@ -1152,10 +1142,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: HomiziColors.ink,
-                      ),
+                      child: HomiziLoader(size: 20),
                     )
                   : _SendLabel(homiziText(context, _sendLabel(reading))),
             ),
@@ -1399,8 +1386,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
+                    child: HomiziLoader(
+                      size: 20,
                       color: HomiziColors.onPrimary,
                     ),
                   )
