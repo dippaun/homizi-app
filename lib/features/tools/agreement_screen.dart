@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/format/inr.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/location_models.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/demo/demo_success.dart';
 import 'package:homizi/features/tools/domain/tool_pdf.dart';
@@ -15,7 +15,12 @@ import 'package:homizi/features/tools/domain/tool_records.dart';
 import 'package:homizi/features/tools/pdf_delivery.dart';
 import 'package:homizi/features/tools/tools_gateway.dart';
 import 'package:homizi/features/tools/tools_providers.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_batch8.dart';
+import 'package:homizi/ui/design/hz_everyone2.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 class AgreementScreen extends ConsumerStatefulWidget {
   const AgreementScreen({super.key});
@@ -159,261 +164,185 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
   @override
   Widget build(BuildContext context) {
     final latest = _saved.isEmpty ? null : _saved.first;
-    return HandoffScaffold(
-      bar: HandoffBar(
-        title: homiziText(context, 'Rent agreement'),
-        leading: const HomiziBackButton(),
-      ),
-      bottom: HandoffBottomBar(
-        child: Column(
-          children: [
-            HandoffCta(
-              buttonKey: const Key('agreement-save'),
-              label: homiziText(context, 'Generate draft PDF'),
-              busy: _busy,
-              onPressed: () => unawaited(_save()),
+    return HzPage(
+      scaffoldKey: const Key('agreement-screen'),
+      plain: 'Rent',
+      italic: 'agreement',
+      subtitle: '11-month leave and licence',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          HzMainButton(
+            buttonKey: const Key('agreement-save'),
+            label: _busy ? 'Preparing…' : 'Generate draft PDF',
+            busy: _busy,
+            onPressed: () => unawaited(_save()),
+          ),
+          if (latest != null) ...[
+            const SizedBox(height: 8),
+            HzOutlineButton(
+              buttonKey: const Key('agreement-read'),
+              label: 'Read full agreement',
+              onPressed: _busy ? null : () => unawaited(_save(again: latest)),
             ),
-            if (latest != null) ...[
-              const SizedBox(height: 10),
-              HandoffSecondaryCta(
-                label: homiziText(context, 'Read full agreement'),
-                onPressed: _busy ? null : () => unawaited(_save(again: latest)),
+          ],
+        ],
+      ),
+      body: ListView(
+        // Build the whole form so every field exists before it is scrolled
+        // to.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 40),
+        children: [
+          const E2Note(
+            key: Key('agreement-watermark'),
+            art: 'step_rules',
+            text: agreementWatermark,
+          ),
+          const SizedBox(height: 14),
+          HzBox(
+            child: Column(
+              children: [
+                HzStepLine(
+                  index: 1,
+                  done: latest != null,
+                  current: latest == null,
+                  title: 'Fill the key terms',
+                  detail: 'Names, address, rent, deposit',
+                ),
+                HzStepLine(
+                  index: 2,
+                  done: latest != null,
+                  title: 'Get the draft PDF',
+                  detail: 'Marked as not stamped or registered',
+                ),
+                HzStepLine(
+                  index: 3,
+                  current: latest != null,
+                  title: 'Review it together',
+                  detail: 'You and the other person read it in full',
+                ),
+                const HzStepLine(
+                  index: 4,
+                  title: 'Stamp and sign it',
+                  detail: 'HOMIZI does not stamp or register it',
+                ),
+              ],
+            ),
+          ),
+          const HzSectionLabel('Key terms'),
+          _field(_licensor, 'Licensor (owner)', 'agreement-licensor'),
+          _field(_licensee, 'Licensee (tenant)', 'agreement-licensee'),
+          _place(
+            _address,
+            'Property address',
+            'agreement-address',
+            city: false,
+          ),
+          _place(_city, 'City', 'agreement-city', city: true),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _field(
+                  _rent,
+                  'Monthly rent',
+                  'agreement-rent',
+                  number: true,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _field(
+                  _deposit,
+                  'Deposit',
+                  'agreement-deposit',
+                  number: true,
+                ),
               ),
             ],
-          ],
-        ),
-      ),
-      body: HandoffPage(
-        children: [
-          Container(
-            key: const Key('agreement-watermark'),
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: HomiziColors.mist,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              homiziText(context, agreementWatermark),
-              textAlign: TextAlign.center,
-              style: handoffBody.copyWith(fontWeight: FontWeight.w700),
-            ),
           ),
-          HandoffSection(
-            child: Column(
-              children: [
-                _step(
-                  done: latest != null,
-                  index: '1',
-                  title: 'Details filled from your profiles',
-                  subtitle: 'Names, address, rent, deposit',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _field(
+                  _maintenance,
+                  'Maintenance',
+                  'agreement-maintenance',
+                  number: true,
                 ),
-                _step(
-                  done: latest != null,
-                  index: '2',
-                  title: 'Review together',
-                  subtitle: 'You and the other person can both comment',
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _field(
+                  _start,
+                  'Start date',
+                  'agreement-start',
+                  hint: 'YYYY-MM-DD',
                 ),
-                _step(
-                  done: false,
-                  index: '3',
-                  title: 'E-sign',
-                  subtitle: 'Aadhaar e-sign, about 2 minutes each',
-                  current: latest != null,
-                ),
-                _step(
-                  done: false,
-                  index: '4',
-                  title: 'Get your copy',
-                  subtitle: 'PDF in your email and here',
-                  muted: true,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          HandoffSection(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(homiziText(context, 'Key terms'), style: handoffTitle),
-                const SizedBox(height: 8),
-                Text(
-                  homiziText(
-                    context,
-                    'An 11-month leave and licence. HOMIZI does not stamp it or register it.',
-                  ),
-                  style: handoffLabel,
-                ),
-                const SizedBox(height: 8),
-                _field(_licensor, 'Licensor (owner)', 'agreement-licensor'),
-                _field(_licensee, 'Licensee (tenant)', 'agreement-licensee'),
-                _place(
-                  _address,
-                  'Property address',
-                  'agreement-address',
-                  city: false,
-                ),
-                _place(_city, 'City', 'agreement-city', city: true),
-                _field(_rent, 'Monthly rent', 'agreement-rent'),
-                _field(_deposit, 'Deposit', 'agreement-deposit'),
-                _field(_maintenance, 'Maintenance', 'agreement-maintenance'),
-                _field(_start, 'Start date', 'agreement-start'),
-              ],
-            ),
-          ),
-          if (latest != null)
-            HandoffSection(
-              padding: EdgeInsets.zero,
+          if (latest != null) ...[
+            const HzSectionLabel('Latest draft'),
+            HzBox(
               child: Column(
                 children: [
-                  _term(
-                    Icons.currency_rupee,
-                    IconTileMeaning.money,
-                    'Monthly rent',
-                    formatInr(latest.monthlyRentInr),
+                  HzInfo(
+                    label: 'Monthly rent',
+                    value: formatInr(latest.monthlyRentInr),
                   ),
-                  _term(
-                    Icons.account_balance_wallet_outlined,
-                    IconTileMeaning.money,
-                    'Deposit',
-                    formatInr(latest.depositInr),
-                  ),
-                  _term(
-                    Icons.calendar_today_outlined,
-                    IconTileMeaning.safety,
-                    'Start date',
-                    _day(latest.startDate),
-                  ),
-                  _term(
-                    Icons.schedule,
-                    IconTileMeaning.alerts,
-                    'Lock-in',
-                    '${latest.termMonths} months',
-                    divider: false,
+                  HzInfo(label: 'Deposit', value: formatInr(latest.depositInr)),
+                  HzInfo(label: 'Start date', value: _day(latest.startDate)),
+                  HzInfo(
+                    label: 'Lock-in',
+                    value: '${latest.termMonths} months',
                   ),
                 ],
               ),
             ),
-          if (_note != null)
+          ],
+          if (_note != null) ...[
+            const SizedBox(height: 12),
             Text(
               homiziText(context, _note!),
               key: const Key('agreement-note'),
-              style: handoffBody,
+              style: const TextStyle(fontSize: 13, height: 1.45, color: Hz.ink),
             ),
-          Text(homiziText(context, 'Saved drafts'), style: handoffSectionTitle),
+          ],
+          const HzSectionLabel('Saved drafts'),
           if (_saved.isEmpty)
-            Text(
-              homiziText(context, 'No drafts yet.'),
-              key: const Key('agreement-empty'),
-              style: handoffLabel,
+            const HzEmptyLine(
+              'No drafts yet.',
+              art: 'step_rules',
+              key: Key('agreement-empty'),
             )
           else
-            HandoffSection(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < _saved.length; i++)
-                    HandoffRow(
-                      title: _saved[i].licenseeName,
-                      subtitle:
-                          '${_saved[i].city} · ${formatInr(_saved[i].monthlyRentInr)} · 11 months',
-                      divider: i < _saved.length - 1,
-                      trailing: IconButton(
-                        tooltip: homiziText(context, 'Download'),
-                        onPressed: _busy
-                            ? null
-                            : () => unawaited(_save(again: _saved[i])),
-                        icon: const Icon(Icons.download_outlined),
+            HzCardList(
+              children: [
+                for (final draft in _saved)
+                  HzRow(
+                    art: 'db_bills',
+                    title: draft.licenseeName,
+                    subtitle:
+                        '${draft.city} · ${formatInr(draft.monthlyRentInr)} · 11 months',
+                    trailing: IconButton(
+                      tooltip: homiziText(context, 'Download'),
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_save(again: draft)),
+                      icon: const Icon(
+                        Icons.download_rounded,
+                        color: Hz.accent,
                       ),
                     ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _step({
-    required bool done,
-    required String index,
-    required String title,
-    required String subtitle,
-    bool current = false,
-    bool muted = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (done)
-            const Icon(
-              Icons.check_circle,
-              color: HomiziColors.success,
-              size: 28,
-            )
-          else
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: current
-                      ? HomiziColors.accent
-                      : const Color(0xFFC9C5BE),
-                  width: 2.5,
-                ),
-              ),
-              child: Text(
-                index,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: current
-                      ? HomiziColors.accent
-                      : const Color(0xFFC9C5BE),
-                ),
-              ),
-            ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  homiziText(context, title),
-                  style: handoffBody.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: muted ? HomiziColors.muted : HomiziColors.ink,
                   ),
-                ),
-                Text(homiziText(context, subtitle), style: handoffLabel),
               ],
             ),
-          ),
         ],
       ),
-    );
-  }
-
-  Widget _term(
-    IconData icon,
-    IconTileMeaning meaning,
-    String label,
-    String value, {
-    bool divider = true,
-  }) {
-    return HandoffRow(
-      title: homiziText(context, label),
-      leading: IconTile(icon: icon, meaning: meaning, label: label),
-      trailing: Text(
-        value,
-        style: handoffBody.copyWith(fontWeight: FontWeight.w700, fontSize: 14),
-      ),
-      divider: divider,
     );
   }
 
@@ -477,22 +406,20 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
     TextEditingController controller,
     String label,
     String key, {
-    int lines = 1,
+    bool number = false,
+    String? hint,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        key: Key(key),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: HzField(
+        fieldKey: Key(key),
         controller: controller,
-        minLines: lines,
-        maxLines: lines,
-        style: handoffBody,
-        decoration: InputDecoration(
-          labelText: homiziText(context, label),
-          filled: true,
-          fillColor: HomiziColors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
+        label: label,
+        hint: number ? '₹' : hint,
+        keyboardType: number ? TextInputType.number : null,
+        textCapitalization: number
+            ? TextCapitalization.none
+            : TextCapitalization.words,
       ),
     );
   }

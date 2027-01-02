@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homizi/core/l10n/translate.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/verification/domain/kyc_rules.dart';
 import 'package:homizi/features/verification/kyc_gateway.dart';
 import 'package:homizi/features/verification/kyc_launcher.dart';
 import 'package:homizi/features/verification/kyc_providers.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
+import 'package:homizi/ui/kit/homizi_confirm_dialog.dart';
+import 'package:homizi/ui/kit/homizi_loader.dart';
 
 /// The steps of the Aadhaar + face check. Only the server (the Digio
 /// webhook) can move anyone to [verified].
@@ -224,20 +227,16 @@ class _KycScreenState extends ConsumerState<KycScreen>
   Future<void> _delete() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(homiziText(context, 'Delete verification data')),
-        content: Text(homiziText(context, kycDeleteCopy)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(homiziText(context, 'Cancel')),
-          ),
-          TextButton(
-            key: const Key('kyc-delete-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(homiziText(context, 'Delete')),
-          ),
-        ],
+      builder: (context) => const HomiziConfirmDialog(
+        icon: Icons.delete_outline_rounded,
+        art: 'scene_verified',
+        title: 'Delete verification data',
+        italic: 'data',
+        body: kycDeleteCopy,
+        confirmLabel: 'Delete',
+        cancelLabel: 'Keep it',
+        confirmKey: Key('kyc-delete-confirm'),
+        destructive: true,
       ),
     );
     if (confirmed != true || !mounted) {
@@ -275,143 +274,143 @@ class _KycScreenState extends ConsumerState<KycScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
-        leading: HomiziBackButton(onPressed: _back),
-        title: Text(homiziText(context, 'Verify your identity')),
-      ),
-      body: PageBackground(
-        variant: pageVariantFor('kyc'),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            key: Key('kyc-phase-${_phase.name}'),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              if (_phase != KycPhase.loading &&
-                  _phase != KycPhase.comingSoon &&
-                  _phase != KycPhase.verified)
-                _Progress(phase: _phase),
-              StepTransition(
-                stepKey: _phase,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _body(context),
-                ),
+      key: const Key('kyc-screen'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: Row(
+                children: [
+                  HzBackButton(key: const Key('kyc-back'), onPressed: _back),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${homiziText(context, 'Verify your')} ',
+                          ),
+                          TextSpan(
+                            text: homiziText(context, 'identity'),
+                            style: Hz.serif.copyWith(fontSize: 21),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Hz.display.copyWith(fontSize: 21, height: 1.2),
+                    ),
+                  ),
+                ],
               ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                _Notice(
-                  key: const Key('kyc-error'),
-                  text: _error!,
-                  color: HomiziColors.error,
-                  wash: HomiziColors.errorWash,
-                  icon: Icons.error_outline,
-                ),
-              ],
-            ],
-          ),
+            ),
+            if (_phase != KycPhase.loading &&
+                _phase != KycPhase.comingSoon &&
+                _phase != KycPhase.verified)
+              _Progress(phase: _phase),
+            Expanded(
+              child: ListView(
+                key: Key('kyc-phase-${_phase.name}'),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    child: Column(
+                      key: ValueKey(_phase),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _body(context),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    _Notice(key: const Key('kyc-error'), text: _error!),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   List<Widget> _body(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     switch (_phase) {
       case KycPhase.loading:
-        return const [SizedBox(height: 120), Center(child: HomiziLoader())];
+        return const [
+          SizedBox(height: 120),
+          Center(child: HomiziLoader(label: 'Checking your verification')),
+        ];
       case KycPhase.comingSoon:
         return [
-          const SizedBox(height: 24),
-          const _Hero(
-            icon: Icons.schedule,
-            color: HomiziColors.logoOrange,
-            wash: HomiziColors.accentWash,
-          ),
-          const SizedBox(height: 20),
-          Text(
-            homiziText(context, 'Verification coming soon'),
-            key: const Key('kyc-coming-soon'),
-            textAlign: TextAlign.center,
-            style: text.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
           const SizedBox(height: 12),
-          Text(
-            homiziText(context, kycComingSoonDetail),
-            textAlign: TextAlign.center,
-            style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
+          const _Hero(art: 'scene_verified'),
+          const SizedBox(height: 16),
+          const _Title(
+            plain: 'Verification coming',
+            italic: 'soon',
+            textKey: Key('kyc-coming-soon'),
+            semantics: 'Verification coming soon',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          const _Lead(kycComingSoonDetail),
+          const SizedBox(height: 20),
           _checks(context),
           const SizedBox(height: 12),
-          Text(
-            homiziText(context, kycComingSoonCopy),
-            key: const Key('kyc-status'),
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: HomiziColors.muted),
-          ),
-          const SizedBox(height: 24),
-          OutlinedButton(
-            key: const Key('kyc-done'),
+          const _Small(kycComingSoonCopy, textKey: Key('kyc-status')),
+          const SizedBox(height: 20),
+          HzOutlineButton(
+            buttonKey: const Key('kyc-done'),
+            label: 'Back to profile',
             onPressed: () => HomiziBackButton.leave(context),
-            child: Text(homiziText(context, 'Back to profile')),
           ),
         ];
       case KycPhase.intro:
         return [
-          const SizedBox(height: 8),
-          const HandoffScanLine(),
+          const SizedBox(height: 4),
+          const _Hero(art: 'scene_verified'),
           const SizedBox(height: 16),
-          const _Hero(
-            icon: Icons.verified_user_outlined,
-            color: HomiziColors.logoOrange,
-            wash: HomiziColors.accentWash,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            homiziText(context, 'Get verified with Aadhaar'),
-            key: const Key('kyc-intro'),
-            textAlign: TextAlign.center,
-            style: text.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
+          const _Title(
+            plain: 'Get verified with',
+            italic: 'Aadhaar',
+            textKey: Key('kyc-intro'),
+            semantics: 'Get verified with Aadhaar',
           ),
           const SizedBox(height: 8),
-          Text(
-            homiziText(
-              context,
-              'Two quick checks through Digio: your Aadhaar, then a live selfie matched to the Aadhaar photo. Verified people get green badges on their profile, listings, and cards.',
-            ),
-            textAlign: TextAlign.center,
-            style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
+          const _Lead(
+            'Two quick checks through Digio: your Aadhaar, then a live selfie matched to the Aadhaar photo. Verified people get green badges on their profile, listings, and cards.',
           ),
           const SizedBox(height: 20),
-          _Card(
+          HzBox(
             title: 'Your privacy',
             child: Column(
               key: const Key('kyc-privacy'),
               children: [
                 for (final note in kycPrivacyNotes)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.lock_outline,
-                          size: 18,
-                          color: HomiziColors.success,
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: HzTick(selected: true),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(homiziText(context, note))),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            homiziText(context, note),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: Hz.ink,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -419,25 +418,19 @@ class _KycScreenState extends ConsumerState<KycScreen>
             ),
           ),
           const SizedBox(height: 20),
-          _GradientCta(
-            ctaKey: const Key('kyc-get-started'),
+          HzMainButton(
+            buttonKey: const Key('kyc-get-started'),
             label: 'Get started',
             onPressed: () => _go(KycPhase.method),
           ),
         ];
       case KycPhase.method:
         return [
-          Text(
-            homiziText(context, 'Choose how to share Aadhaar'),
-            style: text.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-          const SizedBox(height: 12),
+          const _Heading('Choose how to share', 'Aadhaar'),
+          const SizedBox(height: 14),
           _MethodTile(
             tileKey: const Key('kyc-method-digilocker'),
-            icon: Icons.account_balance_wallet_outlined,
+            art: 'scene_verified',
             title: 'DigiLocker',
             detail: kycDigilockerCopy,
             badge: 'Recommended',
@@ -447,103 +440,114 @@ class _KycScreenState extends ConsumerState<KycScreen>
           const SizedBox(height: 10),
           _MethodTile(
             tileKey: const Key('kyc-method-offline'),
-            icon: Icons.description_outlined,
+            art: 'db_bills',
             title: 'Offline Aadhaar',
             detail: kycOfflineCopy,
             selected: _kind == KycDocumentKind.aadhaarOffline,
             onTap: () => setState(() => _kind = KycDocumentKind.aadhaarOffline),
           ),
           const SizedBox(height: 20),
-          _GradientCta(
-            ctaKey: const Key('kyc-method-next'),
+          HzMainButton(
+            buttonKey: const Key('kyc-method-next'),
             label: 'Continue',
             onPressed: () => _go(KycPhase.consent),
           ),
         ];
       case KycPhase.consent:
         return [
-          Text(
-            homiziText(context, 'Your consent'),
-            style: text.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _Card(
+          const _Heading('Your', 'consent'),
+          const SizedBox(height: 14),
+          HzBox(
             child: Text(
               homiziText(context, kycConsentCopy),
               key: const Key('kyc-consent-copy'),
-              style: text.bodyMedium?.copyWith(
-                color: HomiziColors.inkSoft,
-                height: 1.45,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.5,
+                color: Hz.muted,
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          // Its own Material so the tick's ink shows above the page's
-          // coloured background.
-          Material(
-            type: MaterialType.transparency,
-            child: CheckboxListTile(
+          const SizedBox(height: 12),
+          Semantics(
+            checked: _consent,
+            button: true,
+            child: InkWell(
               key: const Key('kyc-consent'),
-              contentPadding: EdgeInsets.zero,
-              activeColor: HomiziColors.logoOrange,
-              value: _consent,
-              onChanged: (value) => setState(() => _consent = value ?? false),
-              title: Text(homiziText(context, kycConsentCheckbox)),
-              controlAffinity: ListTileControlAffinity.leading,
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => setState(() => _consent = !_consent),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  color: _consent ? Hz.wash : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _consent ? Hz.accent : Hz.line,
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    HzTick(selected: _consent),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        homiziText(context, kycConsentCheckbox),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Hz.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          _GradientCta(
-            ctaKey: const Key('kyc-continue'),
+          const SizedBox(height: 16),
+          HzMainButton(
+            buttonKey: const Key('kyc-continue'),
             label: 'I agree, continue',
             onPressed: _consent ? () => _go(KycPhase.face) : null,
           ),
         ];
       case KycPhase.face:
         return [
-          Text(
-            homiziText(context, 'Next: Aadhaar, then a selfie'),
-            style: text.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _Card(
+          const _Heading('Next: Aadhaar, then a', 'selfie'),
+          const SizedBox(height: 14),
+          HzBox(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _StepLine(
-                  number: '1',
-                  text: _kind == KycDocumentKind.digilocker
-                      ? 'Confirm your Aadhaar in DigiLocker.'
-                      : 'Upload your Aadhaar Offline XML and share code.',
+                HzStepLine(
+                  index: 1,
+                  current: true,
+                  title: _kind == KycDocumentKind.digilocker
+                      ? 'Confirm your Aadhaar in DigiLocker'
+                      : 'Upload your Aadhaar Offline XML and share code',
+                  detail: 'On Digio, the secure page that opens next',
                 ),
-                const _StepLine(
-                  number: '2',
-                  text: 'Take a live selfie. Good light, no glasses or mask.',
+                const HzStepLine(
+                  index: 2,
+                  title: 'Take a live selfie',
+                  detail: 'Good light, no glasses or mask',
                 ),
-                const _StepLine(
-                  number: '3',
-                  text:
-                      'Digio matches it to your Aadhaar photo and sends us the result.',
+                const HzStepLine(
+                  index: 3,
+                  title: 'Digio sends us the result',
+                  detail: 'It matches your selfie to your Aadhaar photo',
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            homiziText(context, kycFaceStepCopy),
-            key: const Key('kyc-face-step'),
-            style: text.bodyMedium?.copyWith(color: HomiziColors.muted),
-          ),
+          const _Small(kycFaceStepCopy, textKey: Key('kyc-face-step')),
           const SizedBox(height: 20),
-          _GradientCta(
-            ctaKey: const Key('kyc-open-digio'),
-            label: 'Open secure check',
+          HzMainButton(
+            buttonKey: const Key('kyc-open-digio'),
+            label: _busy ? 'Opening…' : 'Open secure check',
             busy: _busy,
             onPressed: _busy ? null : () => unawaited(_begin()),
           ),
@@ -551,116 +555,79 @@ class _KycScreenState extends ConsumerState<KycScreen>
       case KycPhase.pending:
         return [
           const SizedBox(height: 16),
-          const Center(
-            child: SizedBox(width: 72, height: 72, child: HomiziLoader()),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            homiziText(context, 'Checking with Digio'),
-            key: const Key('kyc-pending'),
-            textAlign: TextAlign.center,
-            style: text.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
+          const Center(child: HomiziLoader(size: 64)),
+          const SizedBox(height: 18),
+          const _Title(
+            plain: 'Checking with',
+            italic: 'Digio',
+            textKey: Key('kyc-pending'),
+            semantics: 'Checking with Digio',
           ),
           const SizedBox(height: 8),
-          Text(
-            homiziText(context, kycPendingCopy),
-            key: const Key('kyc-status'),
-            textAlign: TextAlign.center,
-            style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
-          ),
+          const _Lead(kycPendingCopy, textKey: Key('kyc-status')),
           const SizedBox(height: 20),
           _checks(context),
           const SizedBox(height: 20),
           if (_snapshot.gatewayUrl != null) ...[
-            _GradientCta(
-              ctaKey: const Key('kyc-reopen'),
+            HzMainButton(
+              buttonKey: const Key('kyc-reopen'),
               label: 'Open Digio',
               onPressed: () => unawaited(_openDigio()),
             ),
             const SizedBox(height: 8),
           ],
-          OutlinedButton(
-            key: const Key('kyc-refresh'),
+          HzOutlineButton(
+            buttonKey: const Key('kyc-refresh'),
+            label: 'Check status',
             onPressed: _busy ? null : () => unawaited(_load()),
-            child: Text(homiziText(context, 'Check status')),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           _deleteLink(context),
         ];
       case KycPhase.expired:
       case KycPhase.failed:
         final expired = _phase == KycPhase.expired;
         return [
+          const SizedBox(height: 12),
+          const _Hero(art: 'step_rules'),
           const SizedBox(height: 16),
-          const _Hero(
-            icon: Icons.refresh,
-            color: HomiziColors.error,
-            wash: HomiziColors.errorWash,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            homiziText(
-              context,
-              expired ? 'Link expired' : 'Verification did not finish',
-            ),
-            key: Key(expired ? 'kyc-expired' : 'kyc-failed'),
-            textAlign: TextAlign.center,
-            style: text.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
-            ),
+          _Title(
+            plain: expired ? 'Link' : 'Verification did not',
+            italic: expired ? 'expired' : 'finish',
+            textKey: Key(expired ? 'kyc-expired' : 'kyc-failed'),
+            semantics: expired ? 'Link expired' : 'Verification did not finish',
           ),
           const SizedBox(height: 8),
-          Text(
-            homiziText(
-              context,
-              expired
-                  ? kycExpiredCopy
-                  : 'Digio could not confirm your Aadhaar or the selfie match. This often happens with low light or a mismatch in the photo. Nothing was saved except the result.',
-            ),
-            key: const Key('kyc-status'),
-            textAlign: TextAlign.center,
-            style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
+          _Lead(
+            expired
+                ? kycExpiredCopy
+                : 'Digio could not confirm your Aadhaar or the selfie match. This often happens with low light or a mismatch in the photo. Nothing was saved except the result.',
+            textKey: const Key('kyc-status'),
           ),
           const SizedBox(height: 20),
           _checks(context),
           const SizedBox(height: 20),
-          _GradientCta(
-            ctaKey: const Key('kyc-retry'),
+          HzMainButton(
+            buttonKey: const Key('kyc-retry'),
             label: 'Try again',
             onPressed: () => _go(KycPhase.method),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           _deleteLink(context),
         ];
       case KycPhase.verified:
         return [
-          const SizedBox(height: 24),
-          const _Hero(
-            icon: Icons.verified,
-            color: HomiziColors.success,
-            wash: HomiziColors.successWash,
-          ),
+          const SizedBox(height: 16),
+          const HzBadgeArt(art: 'scene_verified', size: 140),
           const SizedBox(height: 20),
-          Text(
-            homiziText(context, "You're verified"),
-            key: const Key('kyc-success'),
-            textAlign: TextAlign.center,
-            style: text.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.success,
-            ),
+          const _Title(
+            plain: "You're",
+            italic: 'verified',
+            textKey: Key('kyc-success'),
+            semantics: "You're verified",
           ),
           const SizedBox(height: 8),
-          Text(
-            homiziText(context, kycSuccessCopy),
-            key: const Key('kyc-status'),
-            textAlign: TextAlign.center,
-            style: text.bodyLarge?.copyWith(color: HomiziColors.inkSoft),
-          ),
+          const _Lead(kycSuccessCopy, textKey: Key('kyc-status')),
           const SizedBox(height: 20),
           _checks(context),
           if (_snapshot.maskedLast4 != null) ...[
@@ -669,24 +636,16 @@ class _KycScreenState extends ConsumerState<KycScreen>
               '${homiziText(context, 'Aadhaar ending')} ${_snapshot.maskedLast4}',
               key: const Key('kyc-mask'),
               textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: HomiziColors.muted),
+              style: const TextStyle(fontSize: 13, color: Hz.muted),
             ),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
-            key: const Key('kyc-done'),
-            style: FilledButton.styleFrom(
-              backgroundColor: HomiziColors.success,
-              foregroundColor: HomiziColors.onSuccess,
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
+          const SizedBox(height: 22),
+          HzMainButton(
+            buttonKey: const Key('kyc-done'),
+            label: 'Done',
             onPressed: () => HomiziBackButton.leave(context),
-            child: Text(homiziText(context, 'Done')),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           _deleteLink(context),
         ];
     }
@@ -698,37 +657,34 @@ class _KycScreenState extends ConsumerState<KycScreen>
         ? KycCheckState.notStarted
         : _snapshot.aadhaarStatus;
     final face = unavailable ? KycCheckState.notStarted : _snapshot.faceStatus;
-    return _Card(
-      child: Column(
-        children: [
-          _CheckLine(
-            lineKey: const Key('kyc-aadhaar-status'),
-            label: aadhaarStatusLabel(aadhaar),
-            state: aadhaar,
-          ),
-          const Divider(height: 20, color: HomiziColors.line),
-          _CheckLine(
-            lineKey: const Key('kyc-face-status'),
-            label: faceStatusLabel(face),
-            state: face,
-          ),
-        ],
-      ),
+    return HzCardList(
+      children: [
+        _CheckLine(
+          lineKey: const Key('kyc-aadhaar-status'),
+          art: 'scene_verified',
+          label: aadhaarStatusLabel(aadhaar),
+          state: aadhaar,
+        ),
+        _CheckLine(
+          lineKey: const Key('kyc-face-status'),
+          art: 'step_photo',
+          label: faceStatusLabel(face),
+          state: face,
+        ),
+      ],
     );
   }
 
   Widget _deleteLink(BuildContext context) {
-    return Center(
-      child: TextButton(
-        key: const Key('kyc-delete'),
-        style: TextButton.styleFrom(foregroundColor: HomiziColors.muted),
-        onPressed: _busy ? null : () => unawaited(_delete()),
-        child: Text(homiziText(context, 'Delete verification data')),
-      ),
+    return HzLinkButton(
+      buttonKey: const Key('kyc-delete'),
+      label: 'Delete verification data',
+      onPressed: _busy ? null : () => unawaited(_delete()),
     );
   }
 }
 
+/// Five short bars under the title, filled up to the current step.
 class _Progress extends StatelessWidget {
   const _Progress({required this.phase});
 
@@ -744,136 +700,145 @@ class _Progress extends StatelessWidget {
       _ => 5,
     };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: StepHeader(
-        step: step,
-        total: 5,
-        includeLinear: false,
-        progressColor: HomiziColors.logoOrange,
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.icon, required this.color, required this.wash});
-
-  final IconData icon;
-  final Color color;
-  final Color wash;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 88,
-        height: 88,
-        decoration: BoxDecoration(color: wash, shape: BoxShape.circle),
-        child: Icon(icon, size: 46, color: color),
-      ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.child, this.title});
-
-  final Widget child;
-  final String? title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: HomiziColors.white,
-        border: Border.all(color: HomiziColors.line),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null) ...[
-            Text(
-              homiziText(context, title!),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: HomiziColors.ink,
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+      child: Semantics(
+        label: homiziText(context, 'Step $step of 5'),
+        child: Row(
+          children: [
+            for (var i = 1; i <= 5; i++) ...[
+              if (i > 1) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i <= step ? Hz.orange : const Color(0xFFEDE7E1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
+            ],
           ],
-          child,
-        ],
+        ),
       ),
     );
   }
 }
 
-class _GradientCta extends StatelessWidget {
-  const _GradientCta({
-    required this.ctaKey,
-    required this.label,
-    required this.onPressed,
-    this.busy = false,
+/// The big HOMIZI picture at the top of a step, as on the Permission board.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.art});
+
+  final String art;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(child: HzArt(art, size: 140));
+  }
+}
+
+/// A centred Plus Jakarta title with an italic orange word.
+class _Title extends StatelessWidget {
+  const _Title({
+    required this.plain,
+    required this.italic,
+    required this.textKey,
+    required this.semantics,
   });
 
-  final Key ctaKey;
-  final String label;
-  final VoidCallback? onPressed;
-  final bool busy;
+  final String plain;
+  final String italic;
+  final Key textKey;
+
+  /// The whole sentence, for screen readers and tests.
+  final String semantics;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Opacity(
-      opacity: enabled || busy ? 1 : 0.45,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [HomiziColors.accent, HomiziColors.accent],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: ctaKey,
-            borderRadius: BorderRadius.circular(16),
-            onTap: onPressed,
-            child: SizedBox(
-              height: 52,
-              child: Center(
-                child: busy
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: HomiziLoader(
-                          size: 20,
-                          color: HomiziColors.white,
-                        ),
-                      )
-                    : Text(
-                        homiziText(context, label),
-                        style: const TextStyle(
-                          color: HomiziColors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-              ),
+    return Semantics(
+      label: homiziText(context, semantics),
+      excludeSemantics: true,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '${homiziText(context, plain)} '),
+            TextSpan(
+              text: homiziText(context, italic),
+              style: Hz.serif.copyWith(fontSize: 24),
             ),
-          ),
+          ],
         ),
+        key: textKey,
+        textAlign: TextAlign.center,
+        style: Hz.display.copyWith(fontSize: 23, height: 1.25),
       ),
     );
   }
 }
 
+/// A left-aligned step heading with an italic orange word.
+class _Heading extends StatelessWidget {
+  const _Heading(this.plain, this.italic);
+
+  final String plain;
+  final String italic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '${homiziText(context, plain)} '),
+          TextSpan(
+            text: homiziText(context, italic),
+            style: Hz.serif.copyWith(fontSize: 21),
+          ),
+        ],
+      ),
+      style: Hz.display.copyWith(fontSize: 20, height: 1.25),
+    );
+  }
+}
+
+class _Lead extends StatelessWidget {
+  const _Lead(this.text, {this.textKey});
+
+  final String text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      homiziText(context, text),
+      key: textKey,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 14.5, height: 1.45, color: Hz.muted),
+    );
+  }
+}
+
+class _Small extends StatelessWidget {
+  const _Small(this.text, {this.textKey});
+
+  final String text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      homiziText(context, text),
+      key: textKey,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 12.5, height: 1.45, color: Hz.muted),
+    );
+  }
+}
+
+/// `.ro`: a radio card with a picture, orange-washed when chosen.
 class _MethodTile extends StatelessWidget {
   const _MethodTile({
     required this.tileKey,
-    required this.icon,
+    required this.art,
     required this.title,
     required this.detail,
     required this.selected,
@@ -882,7 +847,7 @@ class _MethodTile extends StatelessWidget {
   });
 
   final Key tileKey;
-  final IconData icon;
+  final String art;
   final String title;
   final String detail;
   final String? badge;
@@ -891,7 +856,6 @@ class _MethodTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Semantics(
       selected: selected,
       button: true,
@@ -899,20 +863,20 @@ class _MethodTile extends StatelessWidget {
         key: tileKey,
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
           decoration: BoxDecoration(
-            color: selected ? HomiziColors.accentWash : HomiziColors.white,
-            border: Border.all(
-              color: selected ? HomiziColors.logoOrange : HomiziColors.line,
-              width: selected ? 2 : 1,
-            ),
+            color: selected ? Hz.wash : Colors.white,
             borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? Hz.accent : Hz.line,
+              width: 1.5,
+            ),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: HomiziColors.logoOrange),
+              HzArt(art, size: 52),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -920,30 +884,29 @@ class _MethodTile extends StatelessWidget {
                   children: [
                     Wrap(
                       spacing: 8,
+                      runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           homiziText(context, title),
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: HomiziColors.ink,
-                          ),
+                          style: Hz.display.copyWith(fontSize: 15.5),
                         ),
                         if (badge != null)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
+                              horizontal: 9,
+                              vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: HomiziColors.successWash,
+                              color: const Color(0xFFE7F5EC),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               homiziText(context, badge!),
-                              style: text.labelSmall?.copyWith(
-                                color: HomiziColors.success,
+                              style: const TextStyle(
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E6B3A),
                               ),
                             ),
                           ),
@@ -952,16 +915,38 @@ class _MethodTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       homiziText(context, detail),
-                      style: text.bodyMedium?.copyWith(
-                        color: HomiziColors.inkSoft,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: Hz.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? HomiziColors.logoOrange : HomiziColors.muted,
+              const SizedBox(width: 10),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? Hz.accent : const Color(0xFFD8D1CA),
+                    width: 2,
+                  ),
+                ),
+                child: selected
+                    ? Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: Hz.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : null,
               ),
             ],
           ),
@@ -971,116 +956,99 @@ class _MethodTile extends StatelessWidget {
   }
 }
 
-class _StepLine extends StatelessWidget {
-  const _StepLine({required this.number, required this.text});
-
-  final String number;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 12,
-            backgroundColor: HomiziColors.accentWash,
-            child: Text(
-              number,
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(homiziText(context, text))),
-        ],
-      ),
-    );
-  }
-}
-
+/// One check row: a picture, the status and a coloured pill.
 class _CheckLine extends StatelessWidget {
   const _CheckLine({
     required this.lineKey,
+    required this.art,
     required this.label,
     required this.state,
   });
 
   final Key lineKey;
+  final String art;
   final String label;
   final KycCheckState state;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = switch (state) {
-      KycCheckState.verified => (Icons.check_circle, HomiziColors.success),
-      KycCheckState.failed => (Icons.cancel, HomiziColors.error),
-      KycCheckState.inProgress => (Icons.timelapse, HomiziColors.logoOrange),
+    final (pill, bg, fg) = switch (state) {
+      KycCheckState.verified => (
+        'Done',
+        const Color(0xFFE7F5EC),
+        const Color(0xFF1E6B3A),
+      ),
+      KycCheckState.failed => ('Failed', Hz.dangerWash, Hz.danger),
+      KycCheckState.inProgress => (
+        'Checking',
+        const Color(0xFFFFF1EB),
+        const Color(0xFFB3330F),
+      ),
       KycCheckState.notStarted => (
-        Icons.radio_button_unchecked,
-        HomiziColors.muted,
+        'Not started',
+        const Color(0xFFF0EBE6),
+        const Color(0xFF4A5262),
       ),
     };
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 22),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            homiziText(context, label),
-            key: lineKey,
-            style: TextStyle(
-              color: state == KycCheckState.verified
-                  ? HomiziColors.success
-                  : HomiziColors.ink,
-              fontWeight: FontWeight.w600,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        children: [
+          HzArt(art),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              homiziText(context, label),
+              key: lineKey,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: state == KycCheckState.verified
+                    ? const Color(0xFF1E6B3A)
+                    : Hz.ink,
+              ),
             ),
           ),
-        ),
-      ],
+          Container(
+            height: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              homiziText(context, pill),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
+/// A soft red note for an error from Digio or the network.
 class _Notice extends StatelessWidget {
-  const _Notice({
-    super.key,
-    required this.text,
-    required this.color,
-    required this.wash,
-    required this.icon,
-  });
+  const _Notice({required this.text, super.key});
 
   final String text;
-  final Color color;
-  final Color wash;
-  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: wash,
-        borderRadius: BorderRadius.circular(14),
+        color: Hz.dangerWash,
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              homiziText(context, text),
-              style: TextStyle(color: color),
-            ),
-          ),
-        ],
+      child: Text(
+        homiziText(context, text),
+        style: const TextStyle(fontSize: 13.5, height: 1.4, color: Hz.danger),
       ),
     );
   }

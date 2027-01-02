@@ -7,10 +7,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/office/office_location_screen.dart';
 import 'package:homizi/features/office/office_repository.dart';
-import 'package:homizi/features/search_properties/filters_screen.dart';
-import 'package:homizi/features/session/session_controller.dart';
-
-import '../../fixtures/tenant_session.dart';
 
 void main() {
   testWidgets('saving an office keeps the typed place and opens search', (
@@ -40,8 +36,9 @@ void main() {
           ),
         ),
         GoRoute(
-          path: RoutePaths.filters,
-          builder: (context, state) => const FiltersScreen(),
+          path: RoutePaths.explore,
+          builder: (context, state) =>
+              const Scaffold(key: Key('explore-screen')),
         ),
       ],
     );
@@ -50,7 +47,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          sessionProvider.overrideWith(TenantSession.new),
           officeRepositoryProvider.overrideWithValue(
             OfficeRepository(
               local: memory,
@@ -69,7 +65,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Where do you work or study?'), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('office-search')),
       'Powai, Mumbai',
@@ -106,8 +102,9 @@ void main() {
     await tester.tap(find.byKey(const Key('office-continue')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    // Since Jan 2027 Continue opens the canvas Filters, not the old wizard.
-    expect(find.byType(FiltersScreen), findsOneWidget);
-    expect(find.byKey(const Key('search-tenant-prompt')), findsNothing);
+    // The saved office leads to the Search tab, where homes show the
+    // commute to it.
+    expect(find.byKey(const Key('explore-screen')), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, RoutePaths.explore);
   });
 }

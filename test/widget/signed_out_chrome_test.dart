@@ -97,7 +97,8 @@ void main() {
     expect(find.byKey(const Key('home-initials')), findsNothing);
     expect(find.byKey(const Key('home-profile')), findsNothing);
     expect(find.byType(NavigationDrawer), findsNothing);
-    expect(find.text('HOMIZI'), findsWidgets);
+    // The canvas Home greets visitors by name of the app, not a top bar.
+    expect(find.text('Welcome to HOMIZI'), findsOneWidget);
 
     await tester.tap(_nav('Profile'));
     await tester.pump();

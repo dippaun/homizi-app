@@ -59,12 +59,10 @@ Future<void> _pump(
 
 void _expectHome(WidgetTester tester) {
   expect(find.byKey(const Key('home-screen')), findsOneWidget);
-  // Tenants land on the full-screen feed; other roles keep the hub.
-  expect(
-    find.text('Find a place.').evaluate().length +
-        find.byKey(const Key('home-kit')).evaluate().length,
-    1,
-  );
+  // Every seeker, and a visitor, lands on the canvas Home. The old hub is
+  // gone.
+  expect(find.byKey(const Key('home-kit')), findsOneWidget);
+  expect(find.text('Find a place.'), findsNothing);
   expect(find.text('Create Your Profile'), findsNothing);
   expect(find.text('Explore rentals'), findsNothing);
   expect(find.byKey(const Key('home-rentals')), findsNothing);
@@ -141,7 +139,7 @@ void main() {
     await _pump(tester, _Ready.new);
     await tester.pump(const Duration(milliseconds: 50));
     _expectHome(tester);
-    expect(find.byKey(const Key('home-card-profile')), findsNothing);
+    expect(find.byKey(const Key('home-kit-guest')), findsNothing);
     expect(find.byKey(const Key('home-kit')), findsOneWidget);
   });
 

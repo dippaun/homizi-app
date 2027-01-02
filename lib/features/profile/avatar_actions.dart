@@ -8,6 +8,7 @@ import 'package:homizi/core/widgets/current_user_avatar.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/account/account_gateway.dart';
 import 'package:homizi/features/profile/photo_cropper.dart';
+import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -88,24 +89,23 @@ class ProfilePhotoRow extends StatelessWidget {
           runSpacing: 8,
           children: [
             if (!kIsWeb)
-              OutlinedButton.icon(
-                key: const Key('avatar-camera'),
+              _PillButton(
+                buttonKey: const Key('avatar-camera'),
+                icon: Icons.photo_camera_outlined,
+                label: 'Camera',
                 onPressed: () => unawaited(_pick(context, ImageSource.camera)),
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(homiziText(context, 'Camera')),
               ),
-            OutlinedButton.icon(
-              key: const Key('avatar-gallery'),
+            _PillButton(
+              buttonKey: const Key('avatar-gallery'),
+              icon: Icons.photo_library_outlined,
+              label: kIsWeb ? 'Choose photo' : 'Gallery',
               onPressed: () => unawaited(_pick(context, ImageSource.gallery)),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(
-                homiziText(context, kIsWeb ? 'Choose photo' : 'Gallery'),
-              ),
             ),
             if (photoRef != null && photoRef!.isNotEmpty)
               TextButton(
                 key: const Key('avatar-remove'),
                 onPressed: () => unawaited(_remove(context)),
+                style: TextButton.styleFrom(foregroundColor: Hz.danger),
                 child: Text(homiziText(context, 'Remove photo')),
               ),
           ],
@@ -150,75 +150,95 @@ Future<void> chooseProfilePhoto({
 }) {
   return showHomiziSheet<void>(
     context: context,
-    backgroundColor: HomiziColors.white,
+    backgroundColor: Colors.white,
     showDragHandle: true,
     builder: (sheetContext) {
       final hasPhoto = photoRef != null && photoRef.isNotEmpty;
+      void pick(ImageSource source) {
+        Navigator.pop(sheetContext);
+        unawaited(
+          pickAndSaveProfilePhoto(
+            context: context,
+            gateway: gateway,
+            source: source,
+            onSaved: onSaved,
+          ),
+        );
+      }
+
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!kIsWeb)
-              ListTile(
-                key: const Key('avatar-camera'),
-                leading: const Icon(
-                  Icons.photo_camera_outlined,
-                  color: HomiziColors.ink,
-                ),
-                title: Text(homiziText(sheetContext, 'Camera')),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  unawaited(
-                    pickAndSaveProfilePhoto(
-                      context: context,
-                      gateway: gateway,
-                      source: ImageSource.camera,
-                      onSaved: onSaved,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: HzArt('step_photo', size: 96)),
+              const SizedBox(height: 10),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${homiziText(sheetContext, 'Change')} '),
+                    TextSpan(
+                      text: homiziText(sheetContext, 'photo'),
+                      style: Hz.serif.copyWith(fontSize: 22),
                     ),
-                  );
-                },
+                  ],
+                ),
+                textAlign: TextAlign.center,
+                style: Hz.display.copyWith(fontSize: 21),
               ),
-            ListTile(
-              key: const Key('avatar-gallery'),
-              leading: const Icon(
-                Icons.photo_library_outlined,
-                color: HomiziColors.ink,
+              const SizedBox(height: 4),
+              Text(
+                homiziText(
+                  sheetContext,
+                  'A clear face photo gets 2x more replies',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Hz.muted),
               ),
-              title: Text(
-                homiziText(sheetContext, kIsWeb ? 'Choose photo' : 'Gallery'),
-              ),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                unawaited(
-                  pickAndSaveProfilePhoto(
-                    context: context,
-                    gateway: gateway,
-                    source: ImageSource.gallery,
-                    onSaved: onSaved,
+              const SizedBox(height: 16),
+              HzCardList(
+                children: [
+                  if (!kIsWeb)
+                    HzRow(
+                      rowKey: const Key('avatar-camera'),
+                      leading: const _RoundIcon(Icons.photo_camera_outlined),
+                      title: 'Camera',
+                      subtitle: 'Take a new photo',
+                      onTap: () => pick(ImageSource.camera),
+                    ),
+                  HzRow(
+                    rowKey: const Key('avatar-gallery'),
+                    leading: const _RoundIcon(Icons.photo_library_outlined),
+                    title: kIsWeb ? 'Choose photo' : 'Gallery',
+                    subtitle: 'Pick one you already have',
+                    onTap: () => pick(ImageSource.gallery),
                   ),
-                );
-              },
-            ),
-            if (hasPhoto)
-              ListTile(
-                key: const Key('avatar-remove'),
-                leading: const Icon(
-                  Icons.delete_outline,
-                  color: HomiziColors.ink,
-                ),
-                title: Text(homiziText(sheetContext, 'Remove photo')),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  unawaited(
-                    removeSavedProfilePhoto(
-                      context: context,
-                      gateway: gateway,
-                      onSaved: onSaved,
+                  if (hasPhoto)
+                    HzRow(
+                      rowKey: const Key('avatar-remove'),
+                      leading: const _RoundIcon(
+                        Icons.delete_outline_rounded,
+                        danger: true,
+                      ),
+                      title: 'Remove photo',
+                      titleColor: Hz.danger,
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        unawaited(
+                          removeSavedProfilePhoto(
+                            context: context,
+                            gateway: gateway,
+                            onSaved: onSaved,
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
+                ],
               ),
-          ],
+            ],
+          ),
         ),
       );
     },
@@ -313,23 +333,98 @@ class _CenteredPhoto extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: 0,
-            bottom: 2,
-            child: IconButton(
-              key: const Key('avatar-change'),
-              tooltip: homiziText(context, 'Choose photo'),
-              onPressed: () => unawaited(row._openPhotoMenu(context)),
-              style: IconButton.styleFrom(
-                backgroundColor: HomiziColors.white,
-                foregroundColor: HomiziColors.ink,
-                side: const BorderSide(color: HomiziColors.accent, width: 1.5),
-                minimumSize: const Size(48, 48),
+            right: 2,
+            bottom: 6,
+            child: Semantics(
+              button: true,
+              label: homiziText(context, 'Choose photo'),
+              child: Tooltip(
+                message: homiziText(context, 'Choose photo'),
+                child: InkWell(
+                  key: const Key('avatar-change'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => unawaited(row._openPhotoMenu(context)),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Hz.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33D63E12),
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.photo_camera_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-              icon: const Icon(Icons.photo_camera_outlined),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A 44px peach circle holding a line icon, for the photo menu rows.
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon(this.icon, {this.danger = false});
+
+  final IconData icon;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: danger ? Hz.dangerWash : Hz.wash,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 21, color: danger ? Hz.danger : Hz.accent),
+    );
+  }
+}
+
+/// A white outlined pill with an icon, as the canvas chips.
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.buttonKey,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      key: buttonKey,
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Hz.ink,
+        backgroundColor: Colors.white,
+        minimumSize: const Size(0, 40),
+        side: const BorderSide(color: Hz.line),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+      ),
+      icon: Icon(icon, size: 18, color: Hz.accent),
+      label: Text(homiziText(context, label)),
     );
   }
 }
