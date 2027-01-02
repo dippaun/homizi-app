@@ -12,6 +12,7 @@ import 'package:homizi/features/homi_house/homi_house_routes.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_flatmate.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Create a Homi House: name, size, city and area, rent per bed. Ends on
 /// the confirmation screen with the code.
@@ -1050,9 +1051,7 @@ class _CodeCard extends StatelessWidget {
           TextButton.icon(
             onPressed: () {
               unawaited(Clipboard.setData(ClipboardData(text: code)));
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Code copied.')));
+              showHomiziToast(context, 'Code copied.');
             },
             style: TextButton.styleFrom(
               foregroundColor: Hz.ink,

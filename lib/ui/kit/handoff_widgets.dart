@@ -1,10 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/theme/homizi_motion.dart';
 import 'package:homizi/core/widgets/glass_surface.dart';
 import 'package:homizi/ui/kit/handoff_svg.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
+
+export 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Meaning of a 40×40 gradient icon tile.
 enum IconTileMeaning {
@@ -265,194 +266,22 @@ class InfoNote extends StatelessWidget {
   }
 }
 
-/// Clears a toast when the route changes.
+/// Clears a toast that has been up a while when the route changes.
 class HomiziToastRouteObserver extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    HomiziToast.clear();
+    HomiziToast.clearStale();
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    HomiziToast.clear();
+    HomiziToast.clearStale();
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    HomiziToast.clear();
+    HomiziToast.clearStale();
   }
-}
-
-/// Slide-in notice. It closes itself and also clears when the route changes.
-abstract final class HomiziToast {
-  static OverlayEntry? _entry;
-
-  static void clear() {
-    _entry?.remove();
-    _entry = null;
-  }
-
-  static void show(BuildContext context, String message) {
-    final text = message.trim();
-    final overlay = Overlay.maybeOf(context);
-    if (overlay == null || text.isEmpty) {
-      return;
-    }
-    clear();
-    late final OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (context) => _ToastBanner(
-        message: text,
-        onDone: () {
-          if (identical(_entry, entry)) {
-            clear();
-          }
-        },
-      ),
-    );
-    _entry = entry;
-    overlay.insert(entry);
-  }
-}
-
-class _ToastBanner extends StatefulWidget {
-  const _ToastBanner({required this.message, required this.onDone});
-
-  final String message;
-  final VoidCallback onDone;
-
-  @override
-  State<_ToastBanner> createState() => _ToastBannerState();
-}
-
-class _ToastBannerState extends State<_ToastBanner>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _motion;
-  Timer? _hold;
-
-  @override
-  void initState() {
-    super.initState();
-    _motion = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 280),
-    );
-    _motion.forward();
-    _hold = Timer(const Duration(milliseconds: 2800), () {
-      if (!mounted) {
-        return;
-      }
-      _motion.reverse().whenComplete(widget.onDone);
-    });
-  }
-
-  @override
-  void dispose() {
-    _hold?.cancel();
-    _motion.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    return Positioned(
-      left: 16,
-      right: 16,
-      top: MediaQuery.paddingOf(context).top + 12,
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, child) {
-          final t = still ? 1.0 : _motion.value;
-          return Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(0, (1 - t) * -16),
-              child: child,
-            ),
-          );
-        },
-        child: _ToastCard(message: widget.message),
-      ),
-    );
-  }
-}
-
-/// Saved and Liked show on deep orange with a heart; anything else on the
-/// dark card. Both are rounded with a soft shadow.
-class _ToastCard extends StatelessWidget {
-  const _ToastCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final lower = message.toLowerCase();
-    final liked = lower.startsWith('saved') || lower.startsWith('liked');
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: liked
-            ? const LinearGradient(
-                colors: [
-                  HomiziColors.brandDeepRed,
-                  HomiziColors.brandRedOrange,
-                ],
-              )
-            : null,
-        color: liked ? null : HomiziColors.ink,
-        boxShadow: [
-          BoxShadow(
-            color: liked ? const Color(0x57CC3015) : HomiziColors.shadowStrong,
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-            spreadRadius: -6,
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(
-                  color: Color(0x29FFFFFF),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  liked ? Icons.favorite_rounded : Icons.info_outline_rounded,
-                  size: 17,
-                  color: HomiziColors.white,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: HomiziColors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Slide-in notice used for every "Stays here" result in the screen flow.
-void showHomiziToast(BuildContext context, String message) {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  messenger?.hideCurrentSnackBar();
-  HomiziToast.show(context, message);
 }
 
 /// Handoff `rise`: 12px, 500ms, cubic-bezier(.2,.8,.2,1). Delay is 60ms per section.

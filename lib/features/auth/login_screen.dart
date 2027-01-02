@@ -302,11 +302,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _snack(String message) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.removeCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text(homiziText(context, friendlyAuthCopy(message)))),
-    );
+    showHomiziToast(context, homiziText(context, friendlyAuthCopy(message)));
   }
 
   bool _isStagingTestMailbox(AppConfig config, String email) {
@@ -550,14 +546,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _intentNote =
             'Sign in with your email and the 6-digit code. Your host profile opens next.';
       });
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.removeCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(context, 'Sign in, then your flatmate profile opens.'),
-          ),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'Sign in, then your flatmate profile opens.'),
       );
       return;
     }

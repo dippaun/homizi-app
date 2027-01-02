@@ -775,18 +775,15 @@ class _HostJoinRequestsScreenState
         _decided[request.id] = status;
       }
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          homiziText(
-            context,
-            !ok
-                ? 'That did not save. Try again.'
-                : status == JoinStatus.accepted
-                ? 'Accepted. ${request.firstName} can now confirm the move-in. To chat, accept their interest under Interested seekers.'
-                : 'Declined. ${request.firstName} will see that you chose someone else.',
-          ),
-        ),
+    showHomiziToast(
+      context,
+      homiziText(
+        context,
+        !ok
+            ? 'That did not save. Try again.'
+            : status == JoinStatus.accepted
+            ? 'Accepted. ${request.firstName} can now confirm the move-in. To chat, accept their interest under Interested seekers.'
+            : 'Declined. ${request.firstName} will see that you chose someone else.',
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:homizi/features/homi_house/homi_house_repository.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_audit_flatmate.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Canvas "House chat": everyone in the Homi House, newest at the bottom.
 /// Empty until someone writes; never sample messages.
@@ -46,9 +47,7 @@ class _HomiHouseChatScreenState extends ConsumerState<HomiHouseChatScreen> {
       ref.invalidate(homiHouseChatProvider(widget.houseId));
     } on HomiHouseFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        showHomiziToast(context, error.message, kind: HomiziToastKind.error);
       }
     } finally {
       if (mounted) {

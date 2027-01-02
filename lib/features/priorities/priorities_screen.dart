@@ -601,12 +601,9 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
     if (next.contains(key)) {
       next.remove(key);
     } else if (next.length >= mustAmenitiesMax) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(context, 'Pick up to $mustAmenitiesMax amenities.'),
-          ),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'Pick up to $mustAmenitiesMax amenities.'),
       );
       return;
     } else {
@@ -810,9 +807,7 @@ class _TenantPrioritiesState extends ConsumerState<_TenantPriorities> {
         return;
       }
       setState(() => _busy = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      showHomiziToast(context, error.message, kind: HomiziToastKind.error);
       return;
     }
     refreshFits(ref.read(fitEpochProvider.notifier));

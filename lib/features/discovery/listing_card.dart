@@ -19,6 +19,7 @@ import 'package:homizi/features/listings/domain/poster_kind.dart';
 import 'package:homizi/features/listings/published_search.dart';
 import 'package:homizi/features/office/office_commute.dart';
 import 'package:homizi/shared/widgets/homizi_match_card.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 class ListingCard extends ConsumerWidget {
   const ListingCard({required this.listing, super.key});
@@ -143,9 +144,7 @@ class ListingCard extends ConsumerWidget {
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(homiziText(context, notice.message))),
-    );
+    showHomiziToast(context, homiziText(context, notice.message));
   }
 
   Future<void> _interest(BuildContext context, WidgetRef ref) async {
@@ -153,9 +152,7 @@ class ListingCard extends ConsumerWidget {
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(homiziText(context, notice.message))),
-    );
+    showHomiziToast(context, homiziText(context, notice.message));
   }
 }
 

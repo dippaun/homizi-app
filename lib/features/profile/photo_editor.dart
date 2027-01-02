@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:image/image.dart' as img;
 
 /// Longest side kept for a stored profile photo. Phone photos are far larger
@@ -380,12 +381,9 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
                 case CropFailure():
                   if (mounted) {
                     setState(() => _busy = false);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'That crop could not be made. Try again.',
-                        ),
-                      ),
+                    showHomiziToast(
+                      context,
+                      'That crop could not be made. Try again.',
                     );
                   }
               }

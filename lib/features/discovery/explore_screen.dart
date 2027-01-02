@@ -36,6 +36,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 enum _ExplorePane { homes, tools }
 
@@ -168,15 +169,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, 'Search saved.'))),
-      );
+      showHomiziToast(context, homiziText(context, 'Search saved.'));
     } on ExploreFailure catch (error) {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     }
   }

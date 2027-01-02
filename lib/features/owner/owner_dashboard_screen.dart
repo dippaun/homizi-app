@@ -753,16 +753,16 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, message))));
+      showHomiziToast(context, homiziText(context, message));
       ref.invalidate(ownerListingsProvider);
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {
@@ -836,8 +836,10 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {
@@ -976,8 +978,10 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {
@@ -1035,8 +1039,10 @@ class OwnerListingCardState extends ConsumerState<OwnerListingCard> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {
@@ -1792,9 +1798,7 @@ class _InterestedTenantTile extends ConsumerWidget {
                   return;
                 }
                 if (error != null) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(error)));
+                  showHomiziToast(context, error, kind: HomiziToastKind.error);
                   return;
                 }
                 await openProfileChat(

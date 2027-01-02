@@ -92,7 +92,7 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: HomiziTheme.light(),
-            home: ListingHostPage(listing: listing),
+            home: ListingPersonProfile(listing: listing),
           ),
         ),
       ),
@@ -105,20 +105,13 @@ void main() {
     await open(tester);
     await shoot(tester, '01-profile');
 
-    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    scroll.position.jumpTo(scroll.position.maxScrollExtent);
-    await tester.pump();
-    await shoot(tester, '02-grid');
-
-    scroll.position.jumpTo(0);
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('host-profile-tab-about')));
-    await tester.pump(const Duration(milliseconds: 700));
-    await shoot(tester, '03-about');
-
-    scroll.position.jumpTo(scroll.position.maxScrollExtent);
-    await tester.pump();
-    await shoot(tester, '04-about-reviews');
+    final scroll = find.byType(Scrollable);
+    if (scroll.evaluate().isNotEmpty) {
+      final state = tester.state<ScrollableState>(scroll.first);
+      state.position.jumpTo(state.position.maxScrollExtent);
+      await tester.pump();
+      await shoot(tester, '02-profile-end');
+    }
   }, timeout: const Timeout(Duration(seconds: 60)));
 }
 

@@ -152,8 +152,10 @@ class _HostLeadsScreenState extends ConsumerState<HostLeadsScreen> {
         return;
       }
       setState(() => _show(lead));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {

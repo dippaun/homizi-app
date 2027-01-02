@@ -19,6 +19,7 @@ import 'package:homizi/ui/design/hz_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_refresh_indicator.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// The PG rows of the owner's own listings, drafts included. Only when no
 /// row carries a type at all (the server sent none) are all rows kept, since a
@@ -167,8 +168,10 @@ class _PgDeskState extends ConsumerState<_PgDesk> {
       ref.invalidate(pgBookProvider(_id));
     } on PgManageFailure catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(homiziText(context, error.message))),
+        showHomiziToast(
+          context,
+          homiziText(context, error.message),
+          kind: HomiziToastKind.error,
         );
       }
     } finally {

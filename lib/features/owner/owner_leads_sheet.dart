@@ -9,6 +9,7 @@ import 'package:homizi/features/owner/owner_gateway.dart';
 import 'package:homizi/features/owner/owner_models.dart';
 import 'package:homizi/features/owner/owner_providers.dart';
 import 'package:homizi/features/owner/owner_rules.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Inbox of interests and visit requests. Status is a word. No contact fields.
 class OwnerLeadsSheet extends ConsumerStatefulWidget {
@@ -63,20 +64,19 @@ class _OwnerLeadsSheetState extends ConsumerState<OwnerLeadsSheet> {
         return;
       }
       setState(() => _show(updated));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(context, 'Lead marked ${ownerLeadStatusLabel(status)}.'),
-          ),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'Lead marked ${ownerLeadStatusLabel(status)}.'),
       );
     } on OwnerFailure catch (error) {
       if (!mounted) {
         return;
       }
       setState(() => _show(lead));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     } finally {
       if (mounted) {

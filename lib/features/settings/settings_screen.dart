@@ -81,10 +81,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         return;
       }
       setState(() => _prefs = before);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(homiziText(context, 'That did not save. Try again.')),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'That did not save. Try again.'),
       );
     }
   }

@@ -3,6 +3,10 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
 
+/// The dim behind every HOMIZI dialog (DialogLogout.dc.html): a light ink
+/// wash, never a dark page.
+final homiziDialogBarrier = Hz.ink.withValues(alpha: 0.32);
+
 /// A centred yes-or-no card: a round icon, a bold question, one line on what
 /// happens, a full-width main button and a quiet button to stay.
 ///
@@ -13,12 +17,13 @@ class HomiziConfirmDialog extends StatelessWidget {
     required this.title,
     required this.body,
     required this.confirmLabel,
-    required this.cancelLabel,
+    this.cancelLabel,
     this.confirmKey,
     this.cancelKey,
     this.destructive = false,
     this.art,
     this.italic,
+    this.leading,
     super.key,
   });
 
@@ -26,7 +31,9 @@ class HomiziConfirmDialog extends StatelessWidget {
   final String title;
   final String body;
   final String confirmLabel;
-  final String cancelLabel;
+
+  /// Left out for a notice with one button.
+  final String? cancelLabel;
   final Key? confirmKey;
   final Key? cancelKey;
 
@@ -38,6 +45,9 @@ class HomiziConfirmDialog extends StatelessWidget {
 
   /// A word of [title] set in orange italic serif ("Log *out* of HOMIZI?").
   final String? italic;
+
+  /// Shown in place of [art] and [icon], such as two initials circles.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +68,9 @@ class HomiziConfirmDialog extends StatelessWidget {
               curve: Curves.easeOutBack,
               builder: (context, scale, child) =>
                   Transform.scale(scale: scale, child: child),
-              child: art != null
+              child: leading != null
+                  ? leading!
+                  : art != null
                   ? HzArt(art!, size: 110)
                   : Container(
                       width: 64,
@@ -115,24 +127,26 @@ class HomiziConfirmDialog extends StatelessWidget {
                 label: confirmLabel,
                 onPressed: () => Navigator.pop(context, true),
               ),
-            const SizedBox(height: 4),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: TextButton(
-                key: cancelKey,
-                style: TextButton.styleFrom(
-                  foregroundColor: Hz.ink,
-                  textStyle: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
+            if (cancelLabel != null) ...[
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: TextButton(
+                  key: cancelKey,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Hz.ink,
+                    textStyle: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
                   ),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(homiziText(context, cancelLabel!)),
                 ),
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(homiziText(context, cancelLabel)),
               ),
-            ),
+            ],
           ],
         ),
       ),

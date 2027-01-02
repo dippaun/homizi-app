@@ -100,9 +100,11 @@ class _ProfileInquiriesScreenState
       }
     });
     if (problem != null) {
-      ScaffoldMessenger.of(
+      showHomiziToast(
         context,
-      ).showSnackBar(SnackBar(content: Text(homiziText(context, problem))));
+        homiziText(context, problem),
+        kind: HomiziToastKind.error,
+      );
     }
   }
 

@@ -17,6 +17,7 @@ import 'package:homizi/features/roles/spec_role_flow.dart';
 import 'package:homizi/features/roommates/roommate_home.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// Phone-width column for the landing page on a wide web window.
 const homeHubMaxWidth = 480.0;
@@ -34,9 +35,7 @@ class HomeScreen extends ConsumerWidget {
           return;
         }
         ref.read(publishedNoticeProvider.notifier).clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(homiziText(context, 'Published'))),
-        );
+        showHomiziToast(context, homiziText(context, 'Published'));
       });
     }
     final role = ref.watch(currentRoleProvider);

@@ -7,6 +7,7 @@ import 'package:homizi/features/chat/thread_gateway.dart';
 import 'package:homizi/features/chat/thread_providers.dart';
 import 'package:homizi/features/chat/visit_booking_screen.dart';
 import 'package:homizi/features/chat/visit_from_direct_chat.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 /// A tenant asks the home's owner for a visit through the match they share.
 ///
@@ -55,9 +56,7 @@ Future<void> requestVisitFromMatch(
     final text = error is ThreadFailure
         ? error.message
         : visitOfferError(error);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(homiziText(context, text))));
+    showHomiziToast(context, homiziText(context, text));
     return;
   }
   if (!context.mounted) {

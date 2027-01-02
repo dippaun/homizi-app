@@ -287,12 +287,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
       ),
     );
     if (mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(
-            homiziText(context, 'Summary copied. Paste it in your flat chat.'),
-          ),
-        ),
+      showHomiziToast(
+        context,
+        homiziText(context, 'Summary copied. Paste it in your flat chat.'),
       );
     }
   }
