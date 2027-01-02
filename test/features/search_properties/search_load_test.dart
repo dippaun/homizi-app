@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/discovery/demo_discovery_gateway.dart';
@@ -15,9 +13,12 @@ import 'package:homizi/features/discovery/domain/discovery_parse.dart';
 import 'package:homizi/features/discovery/domain/discovery_state.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
 import 'package:homizi/features/discovery/domain/listing_filters.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
+import 'package:homizi/features/search_properties/search_store.dart';
+import 'package:homizi/features/session/session_controller.dart';
+import 'package:homizi/features/session/session_state.dart';
 
-import '../../fixtures/search_wizard.dart';
+import '../../fixtures/filters_flow.dart';
+import '../../fixtures/tenant_session.dart';
 
 /// What the live Supabase gateway does with no session: every read throws
 /// before any query, because `properties` has no anon read.
@@ -69,6 +70,11 @@ class _SignedOutSupabase implements DiscoveryGateway {
   Future<String> stopSharingOwnContact(String matchId) async => _signIn();
 }
 
+class _Guest extends SessionController {
+  @override
+  SessionState build() => const SessionState(phase: SessionPhase.signedOut);
+}
+
 /// A remote that refuses the full feed but answers the filtered search, the
 /// way published-public homes are readable without a session.
 class _PublicSearchOnly extends _SignedOutSupabase {
@@ -82,25 +88,11 @@ class _PublicSearchOnly extends _SignedOutSupabase {
   }
 }
 
-GoRouter _router() => GoRouter(
-  initialLocation: '/',
-  routes: [
-    GoRoute(
-      path: '/',
-      builder: (context, state) => const Scaffold(body: Text('home')),
-    ),
-    GoRoute(
-      path: RoutePaths.searchStart,
-      builder: (context, state) => const SearchPropertiesScreen(),
-    ),
-    GoRoute(
-      path: RoutePaths.searchMatches,
-      builder: (context, state) => const SearchMatchesScreen(),
-    ),
-  ],
-);
-
-Future<void> _findHomes(WidgetTester tester, DiscoveryGateway gateway) async {
+Future<void> _showHomes(
+  WidgetTester tester,
+  DiscoveryGateway gateway, {
+  SessionController Function() session = TenantSession.new,
+}) async {
   tester.view.physicalSize = const Size(900, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -108,11 +100,12 @@ Future<void> _findHomes(WidgetTester tester, DiscoveryGateway gateway) async {
   final container = ProviderContainer(
     overrides: [
       discoveryGatewayProvider.overrideWithValue(gateway),
-      locationServiceProvider.overrideWithValue(WizardPlaces()),
+      sessionProvider.overrideWith(session),
+      propertySearchStoreProvider.overrideWithValue(MemorySearchStore()),
     ],
   );
   addTearDown(container.dispose);
-  final router = _router();
+  final router = filtersRouter();
   addTearDown(router.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -123,14 +116,17 @@ Future<void> _findHomes(WidgetTester tester, DiscoveryGateway gateway) async {
       ),
     ),
   );
-  unawaited(router.push(RoutePaths.searchStart));
-  await tester.pumpAndSettle();
-  await completeSearchWizard(tester);
-  await tapSearch(tester, find.byKey(const Key('search-find-matches')));
-  // The deck's hint animation loops, so pump a bounded time, not settle.
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
+  unawaited(router.push(RoutePaths.filters));
+  await pumpUntil(
+    tester,
+    find.byKey(const Key('filters-screen')),
+    orElse: find.byKey(const Key('search-tenant-prompt')),
+  );
+  if (find.byKey(const Key('filters-show')).evaluate().isEmpty) {
+    return;
   }
+  await tapFilter(tester, const Key('filters-show'));
+  await pumpUntil(tester, find.byKey(const Key('results-stub')));
 }
 
 void main() {
@@ -184,46 +180,39 @@ void main() {
     expect(remote.loads, 1);
   });
 
-  // #116 (f1f8294) removed the "Homes could not be loaded" banner: Find opens
-  // the matches deck straight away and a failed load ends on the empty state.
-  testWidgets(
-    'a failing gateway opens matches on the empty state, not an error',
-    (tester) async {
-      await _findHomes(tester, _SignedOutSupabase());
-      // No cards, so nothing loops: let the loading gate finish.
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('search-error')), findsNothing);
-      expect(find.textContaining('Homes could not be loaded'), findsNothing);
-      expect(find.byKey(const Key('search-matches-screen')), findsOneWidget);
-      expect(find.text('No homes match your search'), findsOneWidget);
-      expect(find.byKey(const Key('search-saved-count')), findsNothing);
-      expect(find.byKey(const Key('best-match-hint')), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  // #116 (f1f8294) removed the "Homes could not be loaded" banner. Since
+  // Jan 2027 Show homes on the canvas Filters opens the Search tab results
+  // straight away, and a failed load never blocks it with an error.
+  testWidgets('a failing gateway still opens the results, not an error', (
+    tester,
+  ) async {
+    await _showHomes(tester, _SignedOutSupabase());
+    expect(find.byKey(const Key('search-error')), findsNothing);
+    expect(find.textContaining('Homes could not be loaded'), findsNothing);
+    expect(find.byKey(const Key('results-stub')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('a guest finishing the wizard sees matching homes', (
+  // Home search is for tenants. A guest reaching Filters is asked to sign
+  // in as one instead of seeing a search they cannot save.
+  testWidgets('a guest opening Filters is asked to sign in as a tenant', (
     tester,
   ) async {
     final remote = _PublicSearchOnly();
-    await _findHomes(
+    await _showHomes(
       tester,
       GuestBrowseDiscovery(
         remote,
         DemoDiscoveryGateway(),
         signedIn: () => false,
       ),
+      session: _Guest.new,
     );
-    expect(remote.searches, greaterThan(0));
     expect(find.byKey(const Key('search-error')), findsNothing);
-    expect(find.byKey(const Key('search-matches-screen')), findsOneWidget);
-    expect(find.byKey(const Key('search-saved-count')), findsOneWidget);
-    expect(find.text('No homes match your search'), findsNothing);
-    expect(find.byKey(const Key('search-guest-note')), findsNothing);
-    expect(find.byKey(const Key('best-match-hint')), findsOneWidget);
-    expect(find.byKey(const Key('match-skip')), findsNothing);
-    expect(find.byKey(const Key('match-interested')), findsNothing);
-    expect(find.text('Open matches'), findsNothing);
+    expect(find.byKey(const Key('search-tenant-prompt')), findsOneWidget);
+    expect(find.byKey(const Key('search-pick-tenant')), findsOneWidget);
+    expect(find.text('Sign in as a tenant'), findsOneWidget);
+    expect(find.byKey(const Key('results-stub')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

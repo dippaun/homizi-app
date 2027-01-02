@@ -410,7 +410,7 @@ class _SearchRow extends ConsumerWidget {
               child: InkWell(
                 key: const Key('home-kit-search'),
                 borderRadius: BorderRadius.circular(14),
-                onTap: () => unawaited(context.push(RoutePaths.searchStart)),
+                onTap: () => unawaited(context.push(RoutePaths.filters)),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 46),
                   child: Row(
