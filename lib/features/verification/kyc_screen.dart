@@ -994,7 +994,7 @@ class _CheckLine extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
-          HzArt(art, size: 44),
+          HzArt(art),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
