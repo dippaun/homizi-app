@@ -225,7 +225,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final remote = config.connectsToSupabase
         ? ref.watch(remoteSearchProvider).value
         : null;
-    final source = remote ?? ref.watch(locatedListingsProvider);
+    final List<Listing> source;
+    if (remote == null) {
+      source = ref.watch(locatedListingsProvider);
+    } else {
+      source = remote;
+    }
     final views = ref.watch(listingViewCountsProvider).value ?? const {};
     final signedIn = ref.watch(signedInProvider);
     final sort = !signedIn && _sort == ListingSort.bestMatch
@@ -1231,7 +1236,7 @@ class _RowCard extends StatelessWidget {
           decoration: Hz.card(radius: 18),
           child: Row(
             children: [
-              HzArt(art, size: 44),
+              HzArt(art),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

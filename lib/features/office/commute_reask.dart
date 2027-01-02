@@ -129,7 +129,7 @@ class _CommuteReaskSheetState extends State<CommuteReaskSheet> {
           children: [
             Row(
               children: [
-                const HzArt('step_areas', size: 44),
+                const HzArt('step_areas'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text.rich(
