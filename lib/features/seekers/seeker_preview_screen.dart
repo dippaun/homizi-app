@@ -15,6 +15,7 @@ import 'package:homizi/features/seekers/seeker_confirm_screen.dart';
 import 'package:homizi/features/seekers/seeker_score.dart';
 import 'package:homizi/features/seekers/seeker_shortlist.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_app_bar.dart';
 import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/choice_photos.dart';
@@ -272,17 +273,35 @@ class _MissingSeeker extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'Seeker')),
-      ),
+      appBar: const HzAppBar(title: 'Seeker'),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            homiziText(context, 'Open this seeker from Interested Seekers.'),
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/choice/glass_flatmates.webp',
+                width: 170,
+                height: 130,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const SizedBox(height: 130),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                homiziText(
+                  context,
+                  'Open this seeker from Interested Seekers.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: HomiziColors.muted,
+                  fontSize: 15,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ),
         ),
       ),

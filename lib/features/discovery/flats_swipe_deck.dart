@@ -86,7 +86,7 @@ class _FlatsSwipeScreenState extends ConsumerState<FlatsSwipeScreen> {
     );
     return Scaffold(
       key: const Key('flats-swipe-screen'),
-      backgroundColor: listings.isEmpty ? HomiziColors.white : Hz.ink,
+      backgroundColor: HomiziColors.white,
       body: listings.isEmpty
           ? empty
           : Stack(

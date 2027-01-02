@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/roles/role_provider.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
+import 'package:homizi/ui/design/hz_app_bar.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
 
 /// Shows [child] when the current role is allowed. Otherwise an empty state
@@ -47,11 +47,7 @@ class RoleGate extends ConsumerWidget {
     return Scaffold(
       key: const Key('role-gate-blocked'),
       backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(title),
-      ),
+      appBar: const HzAppBar(),
       body: HomiziFrame(
         child: EmptyState(
           title: title,

@@ -20,7 +20,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/routing/sign_in_gate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/current_user_avatar.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/homizi_date_field.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
 import 'package:homizi/features/account/account_gateway.dart';
@@ -39,6 +38,7 @@ import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_app_bar.dart';
 import 'package:homizi/ui/design/hz_batch4.dart';
 import 'package:homizi/ui/design/hz_final_flatmate.dart';
 import 'package:homizi/ui/design/hz_signup.dart';
@@ -831,27 +831,35 @@ class _PlanStepperState extends State<PlanStepper> {
       }
       return Scaffold(
         key: const Key('plan-stepper-error'),
-        backgroundColor: HomiziColors.soft,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.soft,
-          leading: HomiziBackButton(
-            key: const Key('plan-error-back'),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RoutePaths.home);
-              }
-            },
-          ),
+        backgroundColor: HomiziColors.white,
+        appBar: HzAppBar(
+          backKey: const Key('plan-error-back'),
+          onBack: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RoutePaths.home);
+            }
+          },
         ),
         body: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Image.asset(
+                    'assets/images/choice/step_rules.webp',
+                    width: 150,
+                    height: 120,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox(height: 120),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Text(
                   homiziText(
                     context,
@@ -860,27 +868,34 @@ class _PlanStepperState extends State<PlanStepper> {
                         : 'Sign in to answer these questions.',
                   ),
                   textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 20,
+                    height: 1.25,
+                    color: HomiziColors.ink,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
                 if (!signedIn)
-                  FilledButton(
-                    key: const Key('plan-error-sign-in'),
+                  HzSignupButton(
+                    buttonKey: const Key('plan-error-sign-in'),
+                    label: 'Sign in',
                     onPressed: () => context.go(
                       signInGateLogin(
                         returnTo: GoRouterState.of(context).uri.toString(),
                         signup: false,
                       ),
                     ),
-                    child: Text(homiziText(context, 'Sign in')),
                   )
                 else
-                  FilledButton(
-                    key: const Key('plan-error-retry'),
+                  HzSignupButton(
+                    buttonKey: const Key('plan-error-retry'),
+                    label: 'Try again',
                     onPressed: () {
                       setState(() => _loading = true);
                       unawaited(_load(resume: true));
                     },
-                    child: Text(homiziText(context, 'Try again')),
                   ),
               ],
             ),

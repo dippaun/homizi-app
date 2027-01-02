@@ -29,7 +29,9 @@ import 'package:homizi/features/profile/domain/profile_contact.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/session_state.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 enum ContactChannel { email, phone }
 
@@ -76,6 +78,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
   bool _changeContact = false;
   String? _error;
   bool _codeSent = false;
+  PhoneOtpChannel _lastChannel = PhoneOtpChannel.sms;
 
   bool get _email => widget.channel == ContactChannel.email;
 
@@ -167,11 +170,11 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
     });
   }
 
-  void _snack(String message) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.removeCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text(homiziText(context, message))),
+  void _toast(String message, {bool error = false}) {
+    showHomiziToast(
+      context,
+      homiziText(context, message),
+      kind: error ? HomiziToastKind.error : null,
     );
   }
 
@@ -186,12 +189,13 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
     final config = ref.read(appConfigProvider);
     if (config.captchaEnabled && ref.read(captchaTokenProvider).isEmpty) {
       setState(() => _error = captchaRequiredMessage);
-      _snack(captchaRequiredMessage);
+      _toast(captchaRequiredMessage, error: true);
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _lastChannel = channel;
     });
     final error = _email
         ? await ref.read(sessionProvider.notifier).requestEmailCode(_rawContact)
@@ -227,7 +231,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
           config.usesHostedPhoneOtp &&
           !ref.read(forceDemoModeProvider) &&
           ref.read(authProviderSettingsProvider).phone;
-      _snack(
+      _toast(
         _email
             ? 'Code sent.'
             : stagingTest
@@ -239,19 +243,19 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
             : phoneCodesUnavailableMessage,
       );
     } else {
-      _snack(shown ?? error);
+      _toast(shown ?? error, error: true);
     }
   }
 
   Future<void> _verify() async {
     if (_attempts.blocked) {
       setState(() => _error = retryCapMessage);
-      _snack(retryCapMessage);
+      _toast(retryCapMessage, error: true);
       return;
     }
     if (!isSixDigitCode(_code.text)) {
       setState(() => _error = incorrectOtpMessage);
-      _snack(incorrectOtpMessage);
+      _toast(incorrectOtpMessage, error: true);
       return;
     }
     setState(() {
@@ -281,7 +285,7 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
         _busy = false;
         _error = shown;
       });
-      _snack(shown);
+      _toast(shown, error: true);
       return;
     }
     if (widget.link && ref.read(sessionProvider).userId == null) {
@@ -300,7 +304,34 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
       _busy = false;
       _confirmed = true;
     });
-    _snack(_email ? 'Code accepted.' : 'Mobile verified.');
+    _toast(_email ? 'Code accepted.' : 'Mobile verified.');
+  }
+
+  /// Back from the code step goes to the number step. Anywhere else it
+  /// leaves the screen. One Back button on every step.
+  void _onBack() {
+    if (_codeSent && !_confirmed && widget.sendOn == null) {
+      _changeNumber();
+      return;
+    }
+    HomiziBackButton.leave(context);
+  }
+
+  /// Back to the number step. The resend wait keeps running.
+  void _changeNumber() {
+    setState(() {
+      _codeSent = false;
+      _code.clear();
+      _error = null;
+    });
+  }
+
+  String? _fieldError(bool Function(String error) on) {
+    final error = _error;
+    if (error == null || error == phoneTrialUnverifiedMessage || !on(error)) {
+      return null;
+    }
+    return homiziText(context, error);
   }
 
   @override
@@ -314,15 +345,9 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
               phoneE164: session.phoneE164,
               fallback: shownContact(session.contact).phone,
             );
-      return Scaffold(
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.white,
-          leading: const HomiziBackButton(),
-          title: Text(homiziText(context, _email ? 'Email' : 'Mobile')),
-        ),
-        body: SavedSummaryCard(
+      return _OtpPage(
+        onBack: () => HomiziBackButton.leave(context),
+        child: SavedSummaryCard(
           title: _email ? 'Code accepted' : 'Mobile verified',
           fill: true,
           editLabel: 'Change',
@@ -339,317 +364,602 @@ class _ContactOtpScreenState extends ConsumerState<ContactOtpScreen> {
     }
     final config = ref.watch(appConfigProvider);
     final phoneOn = ref.watch(authProviderSettingsProvider).phone;
-    final title = _email
-        ? 'Verify email'
+    final (plain, italic) = _email
+        ? ('Verify ', 'email')
         : widget.link
-        ? 'Verify mobile'
-        : 'Sign in with mobile';
+        ? ('Verify ', 'mobile')
+        : ('Sign in with ', 'mobile');
     if (!_email && !phoneOn && !config.hasPhoneTestNumbers) {
-      return MinTouchScope(
-        child: Scaffold(
-          backgroundColor: HomiziColors.white,
-          appBar: AppBar(
-            backgroundColor: HomiziColors.white,
-            surfaceTintColor: HomiziColors.white,
-            automaticallyImplyLeading: false,
-            leading: const HomiziBackButton(),
-            title: Text(homiziText(context, title)),
-          ),
-          body: Padding(
-            padding: const EdgeInsets.all(HomiziSpace.lg),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(
-                  Icons.phone_outlined,
-                  color: HomiziColors.muted,
-                  size: 40,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  homiziText(context, mobileVerificationSoonMessage),
-                  key: const Key('mobile-verification-soon'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: HomiziColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+      return _OtpPage(
+        onBack: () => HomiziBackButton.leave(context),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          children: [
+            const _OtpArt(),
+            _OtpTitle(plain: plain, italic: italic),
+            const SizedBox(height: 10),
+            Text(
+              homiziText(context, mobileVerificationSoonMessage),
+              key: const Key('mobile-verification-soon'),
+              style: const TextStyle(
+                color: HomiziColors.muted,
+                fontSize: 15,
+                height: 1.45,
+              ),
             ),
-          ),
+          ],
         ),
       );
     }
+    if (_confirmed) {
+      return _OtpPage(
+        onBack: () {
+          ref.read(loginConfirmHoldProvider.notifier).release();
+          HomiziBackButton.leave(context);
+        },
+        child: OtpConfirmation(
+          title: _confirmedTitle(session),
+          detail: _confirmedDetail(session),
+          onContinue: () {
+            ref.read(loginConfirmHoldProvider.notifier).release();
+            HomiziBackButton.leave(context);
+          },
+        ),
+      );
+    }
+    return _OtpPage(
+      onBack: _onBack,
+      bottom: _codeSent
+          ? HzSignupButton(
+              buttonKey: const Key('verify-phone-code'),
+              label: 'Verify',
+              busy: _busy,
+              onPressed: () => unawaited(_verify()),
+            )
+          : null,
+      overlay: _verifying ? const OtpVerifyingVeil() : null,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        children: _codeSent
+            ? _codeStep(config)
+            : _entryStep(config, plain, italic),
+      ),
+    );
+  }
+
+  /// Number (or email) step: picture, title, one line, the field and the
+  /// send button.
+  List<Widget> _entryStep(AppConfig config, String plain, String italic) {
+    return [
+      const _OtpArt(),
+      _OtpTitle(plain: plain, italic: italic),
+      const SizedBox(height: 10),
+      Text(
+        homiziText(
+          context,
+          _email
+              ? 'We email a 6-digit code. It confirms this address on the account you are using.'
+              : widget.link
+              ? (phoneWhatsappOtp
+                    ? 'We send a 6-digit code on WhatsApp. SMS is there if you need it. The number is linked to this account. It does not create a second one.'
+                    : 'We text a 6-digit code. The number is linked to this account. It does not create a second one.')
+              : (phoneWhatsappOtp
+                    ? 'Use a mobile that is already verified on your HOMIZI account. The code arrives on WhatsApp, or by SMS if you choose that.'
+                    : 'Use a mobile that is already verified on your HOMIZI account. We text a 6-digit code.'),
+        ),
+        style: const TextStyle(
+          color: HomiziColors.muted,
+          fontSize: 15,
+          height: 1.45,
+        ),
+      ),
+      const SizedBox(height: 22),
+      if (!_email && widget.link)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            homiziText(context, 'Verify phone').toUpperCase(),
+            key: const Key('verify-phone-prompt'),
+            style: const TextStyle(
+              color: HomiziColors.muted,
+              fontSize: 11.5,
+              letterSpacing: 0.9,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      if (_email)
+        TextField(
+          key: const Key('verify-email-field'),
+          controller: _contact,
+          keyboardType: TextInputType.emailAddress,
+          style: const TextStyle(color: HomiziColors.ink),
+          decoration: homiziFieldDecoration(
+            labelText: homiziText(context, 'Email'),
+            errorText: _fieldError((e) => e.contains('email')),
+          ),
+        )
+      else
+        IndianPhoneField(
+          controller: _contact,
+          errorText: _fieldError(
+            (e) =>
+                e.contains('mobile') ||
+                e.contains('number') ||
+                e.contains('linked'),
+          ),
+        ),
+      if (_error == phoneTrialUnverifiedMessage)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            homiziText(context, _error!),
+            key: const Key('phone-test-note'),
+            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          ),
+        ),
+      if (config.captchaEnabled) ...[
+        const SizedBox(height: 12),
+        HcaptchaField(
+          siteKey: config.hcaptchaSiteKey,
+          onToken: (token) =>
+              ref.read(captchaTokenProvider.notifier).setToken(token),
+        ),
+      ],
+      _otherError(),
+      const SizedBox(height: 20),
+      if (!_email && phoneWhatsappOtp) ...[
+        _WhatsAppButton(
+          buttonKey: const Key('send-phone-code'),
+          busy: _busy,
+          label: !_resend.canResend
+              ? 'Resend in ${otpClock(_resend.remaining)}'
+              : 'Send code on WhatsApp',
+          onPressed: !_resend.canResend
+              ? null
+              : () => unawaited(_send(PhoneOtpChannel.whatsapp)),
+        ),
+        const SizedBox(height: 10),
+        _OutlineAction(
+          buttonKey: const Key('send-phone-sms'),
+          label: 'Send by SMS instead',
+          onPressed: !_resend.canResend || _busy
+              ? null
+              : () => unawaited(_send()),
+        ),
+      ] else
+        HzSignupButton(
+          buttonKey: const Key('send-phone-code'),
+          busy: _busy,
+          label: !_resend.canResend
+              ? 'Resend in ${otpClock(_resend.remaining)}'
+              : _email
+              ? 'Send code'
+              : 'Send code by SMS',
+          onPressed: !_resend.canResend ? null : () => unawaited(_send()),
+        ),
+      if (_email && config.allowsDevOtp && !config.usesHostedEmailOtp) ...[
+        const SizedBox(height: 20),
+        Text(
+          homiziText(
+            context,
+            'Development code: ${AppConfig.devOtp}. Dev and staging only.',
+          ),
+          style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
+        ),
+      ],
+    ];
+  }
+
+  /// Otp.dc.html: picture, "Enter the *code*", "Sent to … · Change", six
+  /// boxes and the resend pill. Verify sits in the bottom bar.
+  List<Widget> _codeStep(AppConfig config) {
+    final whatsapp =
+        !_email && phoneWhatsappOtp && _lastChannel == PhoneOtpChannel.whatsapp;
+    return [
+      const _OtpArt(),
+      const _OtpTitle(plain: 'Enter the ', italic: 'code'),
+      const SizedBox(height: 10),
+      Text.rich(
+        TextSpan(
+          style: const TextStyle(color: HomiziColors.muted, fontSize: 15),
+          children: [
+            TextSpan(text: '${homiziText(context, 'Sent to')} $_rawContact · '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: GestureDetector(
+                key: const Key('otp-change-number'),
+                onTap: _busy ? null : _changeNumber,
+                child: Text(
+                  homiziText(context, 'Change'),
+                  style: const TextStyle(
+                    color: HomiziColors.ink,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+      OtpCodeField(
+        controller: _code,
+        fieldKey: const Key('phone-otp-field'),
+        showBoxes: true,
+        autofocus: true,
+        errorText: _fieldError(
+          (e) =>
+              e.contains('code') ||
+              e.contains('expired') ||
+              e.contains('tries'),
+        ),
+      ),
+      if (_error == phoneTrialUnverifiedMessage)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            homiziText(context, _error!),
+            key: const Key('phone-test-note'),
+            style: const TextStyle(color: HomiziColors.inkSoft, height: 1.35),
+          ),
+        ),
+      _otherError(),
+      const SizedBox(height: 18),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: _ResendPill(
+          buttonKey: const Key('send-phone-code'),
+          label: !_resend.canResend
+              ? 'Resend code in ${otpClock(_resend.remaining)}'
+              : whatsapp
+              ? 'Resend on WhatsApp'
+              : _email
+              ? 'Resend code'
+              : 'Resend by SMS',
+          onPressed: !_resend.canResend || _busy
+              ? null
+              : () => unawaited(
+                  _send(whatsapp ? PhoneOtpChannel.whatsapp : _lastChannel),
+                ),
+        ),
+      ),
+      if (whatsapp) ...[
+        const SizedBox(height: 10),
+        _OutlineAction(
+          buttonKey: const Key('send-phone-sms'),
+          label: 'Send by SMS instead',
+          onPressed: !_resend.canResend || _busy
+              ? null
+              : () => unawaited(_send()),
+        ),
+      ],
+      const SizedBox(height: 12),
+      Text(
+        homiziText(context, otpExpiryHint),
+        key: const Key('otp-expiry-hint'),
+        style: const TextStyle(color: HomiziColors.muted, fontSize: 13),
+      ),
+      if (_email && config.allowsDevOtp && !config.usesHostedEmailOtp) ...[
+        const SizedBox(height: 20),
+        Text(
+          homiziText(
+            context,
+            'Development code: ${AppConfig.devOtp}. Dev and staging only.',
+          ),
+          style: const TextStyle(color: HomiziColors.muted, fontSize: 12),
+        ),
+      ],
+    ];
+  }
+
+  /// An error that belongs to no field, as a line under the fields.
+  Widget _otherError() {
+    final error = _error;
+    if (error == null ||
+        error == phoneTrialUnverifiedMessage ||
+        error.contains('code') ||
+        error.contains('email') ||
+        error.contains('mobile') ||
+        error.contains('number') ||
+        error.contains('expired') ||
+        error.contains('tries') ||
+        error.contains('linked')) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        homiziText(context, error),
+        key: const Key('contact-otp-error'),
+        style: const TextStyle(color: HomiziColors.error, height: 1.35),
+      ),
+    );
+  }
+}
+
+/// White canvas page: the outlined round Back button, the body and, when
+/// given, the main button pinned at the bottom.
+class _OtpPage extends StatelessWidget {
+  const _OtpPage({
+    required this.onBack,
+    required this.child,
+    this.bottom,
+    this.overlay,
+  });
+
+  final VoidCallback onBack;
+  final Widget child;
+  final Widget? bottom;
+  final Widget? overlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = bottom;
+    final veil = overlay;
     return MinTouchScope(
       child: Scaffold(
         backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          backgroundColor: HomiziColors.white,
-          surfaceTintColor: HomiziColors.white,
-          automaticallyImplyLeading: false,
-          leading: const HomiziBackButton(),
-          title: Text(homiziText(context, title)),
-        ),
-        body: _confirmed
-            ? OtpConfirmation(
-                title: _confirmedTitle(ref.watch(sessionProvider)),
-                detail: _confirmedDetail(ref.watch(sessionProvider)),
-                onContinue: () {
-                  ref.read(loginConfirmHoldProvider.notifier).release();
-                  HomiziBackButton.leave(context);
-                },
-              )
-            : Stack(
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ListView(
-                    padding: const EdgeInsets.all(HomiziSpace.lg),
-                    children: [
-                      if (_codeSent) ...[
-                        OtpHeader(
-                          title: _email
-                              ? 'Check your email'
-                              : 'Check your messages',
-                          sentTo: _rawContact,
-                        ),
-                        const SizedBox(height: 20),
-                      ],
-                      Text(
-                        homiziText(
-                          context,
-                          _email
-                              ? 'We email a 6-digit code. It confirms this address on the account you are using.'
-                              : widget.link
-                              ? (phoneWhatsappOtp
-                                    ? 'We send a 6-digit code on WhatsApp. SMS is there if you need it. The number is linked to this account. It does not create a second one.'
-                                    : 'We text a 6-digit code. The number is linked to this account. It does not create a second one.')
-                              : (phoneWhatsappOtp
-                                    ? 'Use a mobile that is already verified on your HOMIZI account. The code arrives on WhatsApp, or by SMS if you choose that.'
-                                    : 'Use a mobile that is already verified on your HOMIZI account. We text a 6-digit code.'),
-                        ),
-                        style: const TextStyle(color: HomiziColors.inkSoft),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: HzOutlineBack(
+                        buttonKey: const Key('contact-otp-back'),
+                        onPressed: onBack,
                       ),
-                      const SizedBox(height: 16),
-                      if (!_email && widget.link)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            homiziText(context, 'Verify phone'),
-                            key: const Key('verify-phone-prompt'),
-                            style: const TextStyle(
-                              color: HomiziColors.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      if (_email)
-                        TextField(
-                          key: const Key('verify-email-field'),
-                          controller: _contact,
-                          keyboardType: TextInputType.emailAddress,
-                          style: const TextStyle(color: HomiziColors.ink),
-                          decoration: homiziFieldDecoration(
-                            labelText: homiziText(context, 'Email'),
-                            errorText:
-                                _error != null && _error!.contains('email')
-                                ? homiziText(context, _error!)
-                                : null,
-                          ),
-                        )
-                      else
-                        IndianPhoneField(
-                          controller: _contact,
-                          errorText:
-                              _error != null &&
-                                  _error != phoneTrialUnverifiedMessage &&
-                                  (_error!.contains('mobile') ||
-                                      _error!.contains('number') ||
-                                      _error!.contains('linked'))
-                              ? homiziText(context, _error!)
-                              : null,
-                        ),
-                      if (_error == phoneTrialUnverifiedMessage)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            homiziText(context, _error!),
-                            key: const Key('phone-test-note'),
-                            style: const TextStyle(
-                              color: HomiziColors.inkSoft,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                      if (config.captchaEnabled && !_codeSent) ...[
-                        const SizedBox(height: 12),
-                        HcaptchaField(
-                          siteKey: config.hcaptchaSiteKey,
-                          onToken: (token) => ref
-                              .read(captchaTokenProvider.notifier)
-                              .setToken(token),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      if (_email)
-                        FilledButton(
-                          key: const Key('send-phone-code'),
-                          style: homiziPrimaryButtonStyle(),
-                          onPressed: !_resend.canResend || _busy
-                              ? null
-                              : () => unawaited(_send()),
-                          child: _busy && !_codeSent
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: HomiziLoader(size: 20),
-                                )
-                              : Text(
-                                  homiziText(
-                                    context,
-                                    !_resend.canResend
-                                        ? 'Resend in ${_resend.remaining}s'
-                                        : 'Send code',
-                                  ),
-                                ),
-                        )
-                      else if (phoneWhatsappOtp) ...[
-                        FilledButton.icon(
-                          key: const Key('send-phone-code'),
-                          style: homiziPrimaryButtonStyle(),
-                          onPressed: !_resend.canResend || _busy
-                              ? null
-                              : () =>
-                                    unawaited(_send(PhoneOtpChannel.whatsapp)),
-                          icon: _busy && !_codeSent
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: HomiziLoader(size: 20),
-                                )
-                              : const WhatsAppStyleIcon(),
-                          label: Text(
-                            homiziText(
-                              context,
-                              !_resend.canResend
-                                  ? 'Resend in ${_resend.remaining}s'
-                                  : _codeSent
-                                  ? 'Resend on WhatsApp'
-                                  : 'Send code on WhatsApp',
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            key: const Key('send-phone-sms'),
-                            onPressed: !_resend.canResend || _busy
-                                ? null
-                                : () => unawaited(_send()),
-                            child: Text(
-                              homiziText(context, 'Send by SMS instead'),
-                            ),
-                          ),
-                        ),
-                      ] else
-                        FilledButton(
-                          key: const Key('send-phone-code'),
-                          style: homiziPrimaryButtonStyle(),
-                          onPressed: !_resend.canResend || _busy
-                              ? null
-                              : () => unawaited(_send()),
-                          child: _busy && !_codeSent
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: HomiziLoader(size: 20),
-                                )
-                              : Text(
-                                  homiziText(
-                                    context,
-                                    !_resend.canResend
-                                        ? 'Resend in ${_resend.remaining}s'
-                                        : _codeSent
-                                        ? 'Resend code'
-                                        : 'Send code by SMS',
-                                  ),
-                                ),
-                        ),
-                      if (_codeSent) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          homiziText(context, otpExpiryHint),
-                          key: const Key('otp-expiry-hint'),
-                          style: const TextStyle(color: HomiziColors.muted),
-                        ),
-                      ],
-                      if (_codeSent) ...[
-                        const SizedBox(height: 16),
-                        OtpCodeField(
-                          controller: _code,
-                          fieldKey: const Key('phone-otp-field'),
-                          showBoxes: true,
-                          errorText:
-                              _error != null &&
-                                  _error != phoneTrialUnverifiedMessage &&
-                                  (_error!.contains('code') ||
-                                      _error!.contains('expired') ||
-                                      _error!.contains('tries'))
-                              ? homiziText(context, _error!)
-                              : null,
-                        ),
-                      ],
-                      if (_error != null &&
-                          _error != phoneTrialUnverifiedMessage &&
-                          !(_error!.contains('code') ||
-                              _error!.contains('email') ||
-                              _error!.contains('mobile') ||
-                              _error!.contains('number')))
-                        Text(
-                          homiziText(context, _error!),
-                          key: const Key('contact-otp-error'),
-                          style: const TextStyle(color: HomiziColors.error),
-                        ),
-                      const SizedBox(height: 12),
-                      if (_codeSent) ...[
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          key: const Key('verify-phone-code'),
-                          style: homiziPrimaryButtonStyle(),
-                          onPressed: _busy ? null : () => unawaited(_verify()),
-                          child: _busy && _codeSent
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: HomiziLoader(size: 20),
-                                )
-                              : Text(
-                                  homiziText(context, 'Verify and continue'),
-                                ),
-                        ),
-                      ],
-                      if (_email &&
-                          config.allowsDevOtp &&
-                          !config.usesHostedEmailOtp) ...[
-                        const SizedBox(height: 20),
-                        Text(
-                          homiziText(
-                            context,
-                            'Development code: ${AppConfig.devOtp}. Dev and staging only.',
-                          ),
-                          style: const TextStyle(
-                            color: HomiziColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                  if (_verifying)
-                    const Positioned.fill(child: OtpVerifyingVeil()),
+                  Expanded(child: child),
+                  if (bar != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                      child: bar,
+                    ),
                 ],
               ),
+            ),
+            if (veil != null) Positioned.fill(child: veil),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// `.otp-art`: the verified phone picture, floating a little.
+class _OtpArt extends StatelessWidget {
+  const _OtpArt();
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Image.asset(
+          'assets/images/choice/scene_verified.webp',
+          width: 176,
+          height: 150,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => const SizedBox(height: 150),
+        ),
+      ),
+    );
+  }
+}
+
+/// 30px Plus Jakarta Sans 800 with the italic Fraunces accent word.
+class _OtpTitle extends StatelessWidget {
+  const _OtpTitle({required this.plain, required this.italic});
+
+  final String plain;
+  final String italic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: homiziText(context, plain)),
+          TextSpan(
+            text: homiziText(context, italic),
+            style: const TextStyle(
+              fontFamily: 'Fraunces',
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w600,
+              color: HomiziColors.primary,
+            ),
+          ),
+        ],
+      ),
+      style: const TextStyle(
+        fontFamily: 'PlusJakartaSans',
+        fontWeight: FontWeight.w800,
+        fontSize: 30,
+        height: 1.15,
+        letterSpacing: -0.5,
+        color: HomiziColors.ink,
+      ),
+    );
+  }
+}
+
+/// `.rs`: peach pill with a clock, "Resend code in 0:24".
+class _ResendPill extends StatelessWidget {
+  const _ResendPill({
+    required this.buttonKey,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFFF6F1),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        key: buttonKey,
+        customBorder: const StadiumBorder(),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 16,
+                color: HomiziColors.muted,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  homiziText(context, label),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: onPressed == null
+                        ? HomiziColors.muted
+                        : HomiziColors.ink,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The gradient main button with the WhatsApp mark.
+class _WhatsAppButton extends StatelessWidget {
+  const _WhatsAppButton({
+    required this.buttonKey,
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !busy;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: homiziText(context, label),
+      child: GestureDetector(
+        key: buttonKey,
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onPressed : null,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: enabled ? 1 : 0.6,
+          child: Container(
+            height: 54,
+            decoration: const BoxDecoration(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFE04A1A),
+                  Color(0xFFD63E12),
+                  Color(0xFFA82F0C),
+                ],
+                stops: [0, 0.45, 1],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x42D63E12),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: busy
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: HomiziLoader(size: 20, color: Colors.white),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const WhatsAppStyleIcon(),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          homiziText(context, label),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `.btn.sec`: white with a hairline border.
+class _OutlineAction extends StatelessWidget {
+  const _OutlineAction({
+    required this.buttonKey,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      key: buttonKey,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: HomiziColors.ink,
+        backgroundColor: HomiziColors.white,
+        minimumSize: const Size.fromHeight(50),
+        side: const BorderSide(color: Color(0xFFE2DCD6), width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
+      ),
+      onPressed: onPressed,
+      child: Text(homiziText(context, label)),
     );
   }
 }

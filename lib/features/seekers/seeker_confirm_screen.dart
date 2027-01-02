@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_app_bar.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/kit/homizi_animation.dart';
 
 /// End of a seeker action. One back control.
@@ -21,33 +23,28 @@ class SeekerConfirmScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final label = actionLabel;
+    final action = onAction;
     return Scaffold(
       key: const Key('seeker-confirm'),
       backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        backgroundColor: HomiziColors.white,
-        foregroundColor: HomiziColors.ink,
-        elevation: 0,
-      ),
+      appBar: const HzAppBar(),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
             children: [
               const Align(
                 alignment: Alignment.centerLeft,
                 child: HomiziAnimation(
                   HomiziAnim.successTick,
-                  width: 72,
-                  height: 72,
+                  width: 88,
+                  height: 88,
                   fallback: Icon(
                     Icons.check_circle,
-                    size: 52,
+                    size: 56,
                     color: HomiziColors.success,
                   ),
                 ),
@@ -55,38 +52,23 @@ class SeekerConfirmScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 homiziText(context, title),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: HomiziColors.ink,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Hz.display.copyWith(fontSize: 28, height: 1.15),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text(
                 homiziText(context, message),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: HomiziColors.inkSoft,
-                  height: 1.4,
+                style: const TextStyle(
+                  color: HomiziColors.muted,
+                  fontSize: 15,
+                  height: 1.45,
                 ),
               ),
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 24),
-                FilledButton(
-                  key: const Key('seeker-confirm-next'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HomiziColors.accent,
-                    foregroundColor: HomiziColors.onPrimary,
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  onPressed: onAction,
-                  child: Text(
-                    homiziText(context, actionLabel!),
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
+              if (label != null && action != null) ...[
+                const SizedBox(height: 28),
+                HzSignupButton(
+                  buttonKey: const Key('seeker-confirm-next'),
+                  label: label,
+                  onPressed: action,
                 ),
               ],
             ],

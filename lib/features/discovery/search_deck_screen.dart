@@ -246,7 +246,7 @@ class _SearchDeckScreenState extends ConsumerState<SearchDeckScreen> {
     final at = (_index + 1).clamp(1, listings.length);
     return Scaffold(
       key: const Key('search-deck-screen'),
-      backgroundColor: HomiziColors.ink,
+      backgroundColor: HomiziColors.white,
       body: HomiziErrorBoundary(
         child: Stack(
           fit: StackFit.expand,
