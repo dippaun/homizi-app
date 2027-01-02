@@ -111,7 +111,7 @@ void main() {
     await shoot(tester, '01-home-signed-out');
 
     await tester.drag(
-      find.byKey(const Key('home-scroll')),
+      find.byKey(const Key('home-kit')),
       const Offset(0, -520),
     );
     await tester.pump();
@@ -124,7 +124,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await shoot(tester, '03-more');
 
-    await tester.tap(find.byKey(const Key('more-services-expand')));
+    await tester.drag(
+      find.byKey(const Key('more-scroll')),
+      const Offset(0, -520),
+    );
     await tester.pump();
     await shoot(tester, '04-more-services');
 

@@ -11,7 +11,6 @@ import 'package:homizi/core/routing/account_prompt.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/listing_widgets.dart';
-import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/browse/browse_place.dart';
 import 'package:homizi/features/discovery/discovery_controller.dart';
 import 'package:homizi/features/discovery/domain/listing.dart';
@@ -27,15 +26,25 @@ import 'package:homizi/features/search_properties/best_matches_deck.dart';
 import 'package:homizi/features/session/session_controller.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/shared/widgets/homizi_property_card.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_final_everyone1.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
-/// Full-screen flats deck. Home's See all and the signed-out Homes tab
-/// both open this. Gestures match the best-matches deck, with no buttons.
-class FlatsSwipeScreen extends ConsumerWidget {
+/// The signed-out Homes tab and Home's See all: the canvas swipe results
+/// (ResultsSwipe.dc.html). One home fills the screen edge to edge, with the
+/// place and the count floating on top. Swiping is the only control.
+class FlatsSwipeScreen extends ConsumerStatefulWidget {
   const FlatsSwipeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FlatsSwipeScreen> createState() => _FlatsSwipeScreenState();
+}
+
+class _FlatsSwipeScreenState extends ConsumerState<FlatsSwipeScreen> {
+  var _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final located = ref.watch(locatedListingsProvider);
     // Homes deck_rank hides (failed the quality check) stay off the deck.
     final hidden = watchHiddenListings(ref, [
@@ -50,19 +59,108 @@ class FlatsSwipeScreen extends ConsumerWidget {
       limit: source.length,
       scores: watchListingOrder(ref, [for (final row in source) row.id]),
     );
-    return FadeUp(
-      child: Scaffold(
-        key: const Key('flats-swipe-screen'),
-        backgroundColor: HomiziColors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: HomiziColors.white,
-          surfaceTintColor: HomiziColors.white,
-          // The Homes tab: no Back arrow.
-          title: Text(homiziText(context, 'Explore rentals')),
+    final city = ref.watch(feedCityProvider).trim();
+    final signedIn = ref.watch(signedInProvider);
+    final at = (_index + 1).clamp(1, listings.isEmpty ? 1 : listings.length);
+    final empty = ColoredBox(
+      color: HomiziColors.white,
+      child: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 120),
+          child: HzEmptyPage(
+            key: const Key('flats-swipe-empty'),
+            art: 'glass_2bhk',
+            badge: 'New homes added daily',
+            title: 'No homes here',
+            italic: 'yet',
+            body:
+                'Homes in your city show up here as soon as owners list them.',
+            steps: const [],
+            cta: 'Change filters',
+            ctaKey: const Key('flats-swipe-empty-filters'),
+            onCta: () => unawaited(context.push(RoutePaths.filters)),
+          ),
         ),
-        body: FlatsSwipeDeck(listings: listings, returnPath: RoutePaths.flats),
       ),
+    );
+    return Scaffold(
+      key: const Key('flats-swipe-screen'),
+      backgroundColor: listings.isEmpty ? HomiziColors.white : Hz.ink,
+      body: listings.isEmpty
+          ? empty
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                FlatsSwipeDeck(
+                  listings: listings,
+                  returnPath: RoutePaths.flats,
+                  padding: EdgeInsets.zero,
+                  showHint: false,
+                  fullScreen: true,
+                  onIndexChanged: (i) => setState(() => _index = i),
+                ),
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 150,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x8C172033), Color(0x00172033)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_index < listings.length)
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 22, 14, 0),
+                      child: IgnorePointer(
+                        child: Column(
+                          key: const Key('flats-swipe-header'),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              city.isEmpty
+                                  ? homiziText(context, 'Homes near you')
+                                  : city,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: HomiziColors.white,
+                              ),
+                            ),
+                            Text(
+                              homiziText(
+                                context,
+                                signedIn
+                                    ? '${listings.length} homes fit you · $at of ${listings.length}'
+                                    : '${listings.length} homes · $at of ${listings.length}',
+                              ),
+                              key: const Key('flats-swipe-count'),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xD9FFFFFF),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }
@@ -776,10 +874,9 @@ class _FlatsSwipeDeckState extends ConsumerState<FlatsSwipeDeck>
           Expanded(
             child: total == 0
                 ? (widget.empty ??
-                      const EmptyState(
+                      const HzEmptyLine(
+                        'Published listings will show up here.',
                         title: 'No homes to show',
-                        animation: HomiziAnim.emptyListings,
-                        message: 'Published listings will show up here.',
                       ))
                 : done
                 ? const _Done()
@@ -1049,55 +1146,30 @@ class _Hint extends StatelessWidget {
   }
 }
 
+/// Every home seen: the canvas "Empty state" (Empty.dc.html).
 class _Done extends StatelessWidget {
   const _Done();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          key: const Key('flats-swipe-done'),
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.check_circle,
-              color: HomiziColors.success,
-              size: 48,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              homiziText(context, 'You have seen these homes'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              homiziText(
-                context,
+    return ColoredBox(
+      color: HomiziColors.white,
+      child: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 120),
+          child: HzSeenAllPage(
+            key: const Key('flats-swipe-done'),
+            title: 'You have seen these homes',
+            body:
                 'New homes in your city show up here. Change your filters to see more now.',
-              ),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: HomiziColors.muted, fontSize: 14),
-            ),
-            const SizedBox(height: 20),
-            HandoffSecondaryCta(
-              buttonKey: const Key('flats-swipe-done-filters'),
-              label: homiziText(context, 'Change filters'),
-              onPressed: () => context.push(RoutePaths.filters),
-            ),
-            const SizedBox(height: 10),
-            HandoffSecondaryCta(
-              buttonKey: const Key('flats-swipe-done-likes'),
-              label: homiziText(context, 'See homes you liked'),
-              onPressed: () => context.go(RoutePaths.likes),
-            ),
-          ],
+            cta: 'Change filters',
+            ctaKey: const Key('flats-swipe-done-filters'),
+            onCta: () => context.push(RoutePaths.filters),
+            secondary: 'See homes you liked',
+            onSecondary: () => context.go(RoutePaths.likes),
+            onBrief: () => context.push(RoutePaths.requirement),
+          ),
         ),
       ),
     );
@@ -1164,25 +1236,42 @@ class _LikedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The canvas pill: orange with white text, popping in.
     return Center(
-      child: HandoffPop(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.8, end: 1),
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutBack,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
         child: DecoratedBox(
           key: const Key('flats-liked-banner'),
           decoration: BoxDecoration(
-            color: HomiziColors.accent,
+            color: Hz.accent,
             borderRadius: BorderRadius.circular(999),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x59F75620),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.favorite, color: HomiziColors.ink, size: 18),
-                SizedBox(width: 6),
+                const Icon(
+                  Icons.favorite_rounded,
+                  color: HomiziColors.white,
+                  size: 18,
+                ),
+                const SizedBox(width: 6),
                 Text(
-                  'Liked',
-                  style: TextStyle(
-                    color: HomiziColors.ink,
+                  homiziText(context, 'Liked'),
+                  style: const TextStyle(
+                    color: HomiziColors.white,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

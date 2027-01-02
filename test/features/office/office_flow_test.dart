@@ -7,7 +7,6 @@ import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_theme.dart';
 import 'package:homizi/features/office/office_location_screen.dart';
 import 'package:homizi/features/office/office_repository.dart';
-import 'package:homizi/features/search_properties/search_properties_screen.dart';
 
 void main() {
   testWidgets('saving an office keeps the typed place and opens search', (
@@ -37,8 +36,9 @@ void main() {
           ),
         ),
         GoRoute(
-          path: RoutePaths.searchStart,
-          builder: (context, state) => const SearchPropertiesScreen(),
+          path: RoutePaths.explore,
+          builder: (context, state) =>
+              const Scaffold(key: Key('explore-screen')),
         ),
       ],
     );
@@ -65,7 +65,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Where do you work or study?'), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('office-search')),
       'Powai, Mumbai',
@@ -102,10 +102,9 @@ void main() {
     await tester.tap(find.byKey(const Key('office-continue')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byKey(const Key('search-properties-screen')), findsOneWidget);
-    expect(find.text('Occupancy Required'), findsOneWidget);
-    // Steps unlock one at a time, so step 1 shows Continue, not Find.
-    expect(find.byKey(const Key('search-continue')), findsOneWidget);
-    expect(find.text('Find My Best Matches'), findsNothing);
+    // The saved office leads to the Search tab, where homes show the
+    // commute to it.
+    expect(find.byKey(const Key('explore-screen')), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, RoutePaths.explore);
   });
 }

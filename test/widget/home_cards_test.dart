@@ -61,7 +61,7 @@ Future<void> _tapCard(WidgetTester tester, Key key) async {
     final barTop = tester.getTopLeft(bar).dy;
     if (rect.center.dy >= barTop - 8) {
       await tester.drag(
-        find.byKey(const Key('home-scroll')),
+        find.byKey(const Key('home-kit')),
         const Offset(0, -220),
       );
       await tester.pump();
@@ -191,8 +191,11 @@ void main() {
     expect(find.text('Explore rentals'), findsNothing);
     expect(find.byKey(const Key('home-rentals')), findsNothing);
     expect(find.byKey(const Key('home-see-all')), findsNothing);
-    expect(find.text('Create Your Profile'), findsOneWidget);
-    expect(find.text('Sign in'), findsNothing);
+    // Visitors get the canvas Home: a welcome line and one Sign in button
+    // in place of the old hub cards.
+    expect(find.byKey(const Key('home-kit-guest')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-sign-in')), findsOneWidget);
+    expect(find.text('Create Your Profile'), findsNothing);
     expect(find.textContaining('% Match'), findsNothing);
   });
 }

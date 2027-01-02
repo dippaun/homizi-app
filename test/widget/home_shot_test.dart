@@ -55,7 +55,7 @@ Future<void> _capture(WidgetTester tester, String dir) async {
   await _write(tester, boundary, File('$dir/home.png'));
 
   await tester.drag(
-    find.byKey(const Key('home-scroll')),
+    find.byKey(const Key('home-kit')),
     const Offset(0, -360),
   );
   await tester.pump();

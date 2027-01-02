@@ -393,7 +393,9 @@ void main() {
 
       await pumpRole(null);
       expect(find.byKey(const Key('home-screen')), findsOneWidget);
-      expect(find.text('Find a place.'), findsOneWidget);
+      // Visitors get the canvas Home with a welcome line, not the old hub.
+      expect(find.byKey(const Key('home-kit-guest')), findsOneWidget);
+      expect(find.text('Find a place.'), findsNothing);
       expect(find.text('Explore rentals'), findsNothing);
       expect(find.byKey(const Key('home-rentals')), findsNothing);
       expect(find.byKey(const Key('home-flats-card')), findsNothing);

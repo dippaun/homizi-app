@@ -3,7 +3,8 @@ import 'dart:typed_data';
 
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:image/image.dart' as img;
 
@@ -260,7 +261,7 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('photo-editor'),
-      backgroundColor: HomiziColors.ink,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -268,7 +269,15 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
             child: Column(
               children: [
                 _bar(),
-                Expanded(child: _canvas()),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: ColoredBox(color: Hz.wash, child: _canvas()),
+                    ),
+                  ),
+                ),
                 if (!_failed) _tools(),
               ],
             ),
@@ -279,25 +288,35 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
   }
 
   Widget _bar() {
-    return SizedBox(
-      height: 52,
+    final title = widget.title.trim();
+    final space = title.lastIndexOf(' ');
+    final plain = space < 0 ? '' : title.substring(0, space);
+    final italic = space < 0 ? title : title.substring(space + 1);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
       child: Row(
         children: [
-          IconButton(
-            key: const Key('photo-editor-cancel'),
-            tooltip: 'Close',
+          HzIconButton(
+            buttonKey: const Key('photo-editor-cancel'),
+            icon: Icons.close_rounded,
+            label: 'Close',
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close, color: HomiziColors.white),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              widget.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: HomiziColors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (plain.isNotEmpty) TextSpan(text: '$plain '),
+                  TextSpan(
+                    text: italic,
+                    style: Hz.serif.copyWith(fontSize: 20),
+                  ),
+                ],
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Hz.display.copyWith(fontSize: 20, height: 1.2),
             ),
           ),
           TextButton(
@@ -305,14 +324,20 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
             onPressed: _failed || _working == null || _busy || !_ready
                 ? null
                 : _done,
-            child: const Text(
-              'Done',
-              style: TextStyle(
-                color: HomiziColors.logoOrange,
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              backgroundColor: Hz.accent,
+              disabledForegroundColor: Colors.white,
+              disabledBackgroundColor: const Color(0xFFF0B9A6),
+              minimumSize: const Size(72, 42),
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
                 fontWeight: FontWeight.w800,
-                fontSize: 16,
+                fontSize: 15,
               ),
             ),
+            child: const Text('Done'),
           ),
         ],
       ),
@@ -323,19 +348,15 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
     final working = _working;
     if (_failed) {
       return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'That file could not be opened as a photo. Pick a JPEG, PNG or '
-            'WebP photo.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: HomiziColors.white),
-          ),
+        child: HzEmptyLine(
+          'That file could not be opened as a photo. Pick a JPEG, PNG or '
+          'WebP photo.',
+          art: 'step_photo',
         ),
       );
     }
     if (working == null) {
-      return const Center(child: HomiziLoader());
+      return const Center(child: HomiziLoader(label: 'Opening your photo'));
     }
     return Stack(
       children: [
@@ -347,8 +368,8 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
             aspectRatio: _ratio.ratio,
             interactive: true,
             withCircleUi: widget.circle,
-            baseColor: HomiziColors.ink,
-            maskColor: HomiziColors.shadowNight,
+            baseColor: Hz.wash,
+            maskColor: Colors.white.withValues(alpha: 0.62),
             radius: 4,
             progressIndicator: const HomiziLoader(),
             onStatusChanged: _onStatus,
@@ -372,10 +393,12 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
           ),
         ),
         if (_busy)
-          const Positioned.fill(
+          Positioned.fill(
             child: ColoredBox(
-              color: HomiziColors.shadowStrong,
-              child: Center(child: HomiziLoader()),
+              color: Colors.white.withValues(alpha: 0.7),
+              child: const Center(
+                child: HomiziLoader(label: 'Saving your photo'),
+              ),
             ),
           ),
       ],
@@ -383,66 +406,78 @@ class _PhotoEditorPageState extends State<PhotoEditorPage> {
   }
 
   Widget _tools() {
+    final off = _busy || !_ready;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
             'Drag the photo, pinch or scroll to zoom, drag the corners to resize',
             textAlign: TextAlign.center,
-            style: TextStyle(color: HomiziColors.white, fontSize: 12),
+            style: TextStyle(color: Hz.muted, fontSize: 12.5),
           ),
-          const SizedBox(height: 10),
-          if (!widget.circle)
+          const SizedBox(height: 12),
+          if (!widget.circle) ...[
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final ratio in photoRatios)
-                  ChoiceChip(
-                    key: Key('photo-ratio-${ratio.label}'),
-                    label: Text(ratio.label),
+                  HzChip(
+                    chipKey: Key('photo-ratio-${ratio.label}'),
+                    label: ratio.label,
                     selected: _ratio.label == ratio.label,
-                    onSelected: (_) => _setRatio(ratio),
-                    showCheckmark: false,
-                    selectedColor: HomiziColors.logoOrange,
-                    labelStyle: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: _ratio.label == ratio.label
-                          ? HomiziColors.white
-                          : HomiziColors.ink,
-                    ),
+                    onTap: () => _setRatio(ratio),
                   ),
               ],
             ),
+            const SizedBox(height: 12),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              IconButton(
-                key: const Key('photo-rotate-left'),
-                tooltip: 'Rotate left',
-                onPressed: _busy || !_ready
-                    ? null
-                    : () => unawaited(_rotate(-1)),
-                icon: const Icon(Icons.rotate_left, color: HomiziColors.white),
+              Opacity(
+                opacity: off ? 0.45 : 1,
+                child: HzIconButton(
+                  buttonKey: const Key('photo-rotate-left'),
+                  icon: Icons.rotate_left_rounded,
+                  label: 'Rotate left',
+                  onPressed: () {
+                    if (!off) {
+                      unawaited(_rotate(-1));
+                    }
+                  },
+                ),
               ),
-              IconButton(
-                key: const Key('photo-rotate-right'),
-                tooltip: 'Rotate right',
-                onPressed: _busy || !_ready
-                    ? null
-                    : () => unawaited(_rotate(1)),
-                icon: const Icon(Icons.rotate_right, color: HomiziColors.white),
+              const SizedBox(width: 12),
+              Opacity(
+                opacity: off ? 0.45 : 1,
+                child: HzIconButton(
+                  buttonKey: const Key('photo-rotate-right'),
+                  icon: Icons.rotate_right_rounded,
+                  label: 'Rotate right',
+                  onPressed: () {
+                    if (!off) {
+                      unawaited(_rotate(1));
+                    }
+                  },
+                ),
               ),
+              const SizedBox(width: 12),
               TextButton.icon(
                 key: const Key('photo-reset'),
-                onPressed: _busy || !_ready ? null : _reset,
-                icon: const Icon(Icons.restart_alt, color: HomiziColors.white),
-                label: const Text(
-                  'Reset',
-                  style: TextStyle(color: HomiziColors.white),
+                onPressed: off ? null : _reset,
+                style: TextButton.styleFrom(
+                  foregroundColor: Hz.ink,
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                icon: const Icon(Icons.restart_alt_rounded, size: 20),
+                label: const Text('Reset'),
               ),
             ],
           ),

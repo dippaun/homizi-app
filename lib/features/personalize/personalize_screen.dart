@@ -7,12 +7,14 @@ import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/location/city_locality_field.dart';
 import 'package:homizi/core/location/location_providers.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/roles/role_flow.dart';
-import 'package:homizi/features/roles/role_onboarding_widgets.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch4.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 /// Short seeker preferences. Role, language, and appearance live elsewhere.
 class PersonalizeScreen extends ConsumerStatefulWidget {
@@ -143,73 +145,69 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
     unawaited(context.push(readyLocation('tenant')));
   }
 
+  Widget _question(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 22, 0, 10),
+      child: Text(
+        homiziText(context, title),
+        style: Hz.display.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _errorLine(String text, Key key) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        homiziText(context, text),
+        key: key,
+        style: const TextStyle(color: Hz.danger, fontSize: 13),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(personalizationProvider);
-    return HandoffScaffold(
+    final notifier = ref.read(personalizationProvider.notifier);
+    return HzPage(
       scaffoldKey: const Key('personalize-screen'),
-      backgroundColor: HomiziColors.white,
-      bar: const HandoffBar(title: 'Almost done', leading: HomiziBackButton()),
-      bottom: HandoffBottomBar(
-        child: HandoffCta(
-          buttonKey: const Key('personalize-save'),
-          label: 'Continue',
-          onPressed: _save,
-        ),
+      plain: 'Almost',
+      italic: 'done',
+      subtitle: 'You can change these anytime in Settings.',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: HzCta(
+        buttonKey: const Key('personalize-save'),
+        label: 'Continue',
+        onPressed: _save,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Text(
-            homiziText(context, 'How should the app look?'),
-            style: handoffHeadline.copyWith(fontSize: 22),
-          ),
-          Text(
-            homiziText(context, 'You can change these anytime in Settings.'),
-            style: handoffLabel,
-          ),
-          const SizedBox(height: 8),
           if (_accepted.isNotEmpty)
-            HandoffSection(
-              child: Row(
-                children: [
-                  const Icon(Icons.apartment, color: HomiziColors.muted),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'City',
-                          style: handoffLabel.copyWith(fontSize: 12.5),
-                        ),
-                        Text(
-                          _accepted,
-                          style: handoffBody.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+            HzCardList(
+              children: [
+                HzRow(
+                  art: 'step_areas',
+                  title: _accepted,
+                  subtitle: 'City from sign-up',
+                  trailing: const Icon(
+                    Icons.verified_rounded,
+                    size: 20,
+                    color: Color(0xFF1E6B3A),
                   ),
-                  const HandoffPill(
-                    label: 'From sign-up',
-                    tone: HandoffTone.success,
-                    icon: Icons.verified_user_outlined,
-                  ),
-                ],
-              ),
+                ),
+              ],
             )
           else ...[
-            const RoleFlowLabel('City'),
-            const SizedBox(height: 8),
+            _question('Preferred city'),
             PlaceAutocompleteField(
               controller: _city,
               fieldKey: const Key('personalize-city'),
               hintText: homiziText(context, 'Search a city'),
               labelText: homiziText(context, 'City'),
               stackedLabel: true,
-              prefixIcon: const Icon(Icons.location_city_outlined),
+              prefixIcon: const Icon(Icons.search_rounded),
               includedPrimaryTypes: const ['locality'],
               nearbyLocalities: catalogCitySuggestions(),
               helperText: homiziText(
@@ -226,227 +224,137 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
               },
             ),
             const SizedBox(height: 12),
-            OptionGrid(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final city in personalCities)
-                  OptionTile(
-                    key: Key('personalize-city-$city'),
-                    label: homiziText(context, city),
-                    icon: _cityIcon(city),
+                  HzChip(
+                    chipKey: Key('personalize-city-$city'),
+                    label: city,
                     selected: _accepted == city,
                     onTap: () => _acceptCity(city),
                   ),
               ],
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              key: const Key('personalize-locate'),
+            const SizedBox(height: 14),
+            HzOutlineButton(
+              buttonKey: const Key('personalize-locate'),
+              icon: Icons.my_location_rounded,
+              label: _locating ? 'Finding you…' : 'Use my location',
               onPressed: _locating ? null : () => unawaited(_locate()),
-              icon: _locating
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: HomiziLoader(size: 20),
-                    )
-                  : const Icon(Icons.my_location_outlined),
-              label: Text(homiziText(context, 'Use my location')),
             ),
             if (prefs.locationNote.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 key: const Key('personalize-location-note'),
                 homiziText(context, prefs.locationNote),
-                style: const TextStyle(color: HomiziColors.inkSoft),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: Hz.muted,
+                ),
               ),
             ],
           ],
-          const SizedBox(height: 16),
-          const Text(
-            'Language',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Row(
+          _question('Language'),
+          Wrap(
+            spacing: 8,
             children: [
-              Expanded(
-                child: HandoffChoice(
-                  choiceKey: const Key('personalize-language-en'),
-                  title: 'English',
-                  subtitle: 'Aa',
-                  selected: prefs.language != 'hi',
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setLanguage('en'),
-                ),
+              HzChip(
+                chipKey: const Key('personalize-language-en'),
+                label: 'English',
+                selected: prefs.language != 'hi',
+                onTap: () => notifier.setLanguage('en'),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: HandoffChoice(
-                  choiceKey: const Key('personalize-language-hi'),
-                  title: 'हिन्दी',
-                  subtitle: 'अ',
-                  selected: prefs.language == 'hi',
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setLanguage('hi'),
-                ),
+              HzChip(
+                chipKey: const Key('personalize-language-hi'),
+                label: 'हिन्दी',
+                selected: prefs.language == 'hi',
+                onTap: () => notifier.setLanguage('hi'),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Theme',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: HandoffChoice(
-                  choiceKey: const Key('personalize-theme-light'),
-                  title: 'Light',
-                  selected: prefs.theme != 'dark',
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setTheme('light'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: HandoffChoice(
-                  choiceKey: const Key('personalize-theme-dark'),
-                  title: 'Dark',
-                  selected: prefs.theme == 'dark',
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setTheme('dark'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          const RoleFlowLabel('What are you looking for?'),
-          const SizedBox(height: 8),
-          OptionGrid(
-            children: [
+          const SizedBox(height: 22),
+          HzArtChoices(
+            title: 'What are you looking for?',
+            options: [
               for (final entry in tenantLookingFor.entries)
-                OptionTile(
+                HzArtOption(
                   key: Key('personalize-looking-${entry.key}'),
-                  label: homiziText(context, entry.value),
-                  icon: _lookingIcon(entry.key),
+                  asset: _choice(_lookingArt(entry.key)),
+                  label: entry.value,
                   selected: prefs.lookingFor == entry.key,
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setLookingFor(entry.key),
+                  onTap: () => notifier.setLookingFor(entry.key),
                 ),
             ],
           ),
-          const SizedBox(height: 20),
-          const RoleFlowLabel('Indicative budget'),
-          const SizedBox(height: 8),
-          OptionGrid(
+          _question('Indicative budget'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final band in personalBudgets)
-                OptionTile(
-                  key: Key('personalize-budget-${band.id}'),
-                  label: homiziText(context, band.label),
-                  icon: _budgetIcon(band.id),
+                HzChip(
+                  chipKey: Key('personalize-budget-${band.id}'),
+                  label: band.label,
                   selected:
                       prefs.budgetMin == band.min &&
                       prefs.budgetMax == band.max,
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setBudget(band.min, band.max),
+                  onTap: () => notifier.setBudget(band.min, band.max),
                 ),
             ],
           ),
-          const SizedBox(height: 20),
-          const RoleFlowLabel('When do you move?'),
-          const SizedBox(height: 8),
-          OptionGrid(
+          _question('When do you move?'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final entry in personalMoveIns.entries)
-                OptionTile(
-                  key: Key('personalize-move-${entry.key}'),
-                  label: homiziText(context, entry.value),
-                  icon: _moveIcon(entry.key),
+                HzChip(
+                  chipKey: Key('personalize-move-${entry.key}'),
+                  label: entry.value,
                   selected: prefs.moveIn == entry.key,
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .setMoveIn(entry.key),
+                  onTap: () => notifier.setMoveIn(entry.key),
                 ),
             ],
           ),
-          const SizedBox(height: 20),
-          const RoleFlowLabel('Optional preferences'),
-          const SizedBox(height: 8),
-          OptionGrid(
-            children: [
+          const SizedBox(height: 22),
+          HzArtChoices(
+            title: 'Optional preferences',
+            options: [
               for (final entry in personalPreferenceChoices.entries)
-                OptionTile(
+                HzArtOption(
                   key: Key('personalize-pref-${entry.key}'),
-                  label: homiziText(context, entry.value),
-                  icon: _preferenceIcon(entry.key),
+                  asset: _choice(_preferenceArt(entry.key)),
+                  label: entry.value,
                   selected: prefs.preferences.contains(entry.key),
-                  onTap: () => ref
-                      .read(personalizationProvider.notifier)
-                      .togglePreference(entry.key),
+                  onTap: () => notifier.togglePreference(entry.key),
                 ),
             ],
           ),
-          RoleFlowError(
-            message: _error,
-            errorKey: const Key('personalize-error'),
-          ),
+          if (_error != null)
+            _errorLine(_error!, const Key('personalize-error')),
         ],
       ),
     );
   }
 }
 
-IconData _cityIcon(String city) => switch (city) {
-  'Ahmedabad' => Icons.temple_hindu,
-  'Mumbai' => Icons.sailing,
-  'Delhi NCR' => Icons.account_balance,
-  'Bengaluru' => Icons.park,
-  'Chennai' => Icons.beach_access,
-  'Hyderabad' => Icons.castle,
-  'Jaipur' => Icons.palette,
-  'Kochi' => Icons.water,
-  'Kolkata' => Icons.directions_boat,
-  'Pune' => Icons.landscape,
-  _ => Icons.location_city,
+String _choice(String name) => 'assets/images/choice/$name.webp';
+
+String _lookingArt(String id) => switch (id) {
+  'home' => 'home_flat',
+  'room' => 'home_room',
+  'flatmate' => 'home_flatmate',
+  _ => 'home_shared_room',
 };
 
-IconData _lookingIcon(String id) => switch (id) {
-  'home' => Icons.house,
-  'room' => Icons.bed,
-  'flatmate' => Icons.groups,
-  _ => Icons.home_work_outlined,
-};
-
-IconData _budgetIcon(String id) => switch (id) {
-  'unsure' => Icons.help_outline,
-  'under15' => Icons.account_balance_wallet_outlined,
-  '15to30' => Icons.currency_rupee,
-  '30to50' => Icons.account_balance_wallet,
-  'over50' => Icons.payments,
-  _ => Icons.currency_rupee,
-};
-
-IconData _moveIcon(String id) => switch (id) {
-  'now' => Icons.bolt,
-  'month' => Icons.calendar_month,
-  'quarter' => Icons.date_range,
-  'flexible' => Icons.schedule,
-  _ => Icons.calendar_today_outlined,
-};
-
-IconData _preferenceIcon(String id) => switch (id) {
-  'furnished' => Icons.chair_outlined,
-  'pets_ok' => Icons.pets,
-  'non_smoker' => Icons.smoke_free,
-  'wfh' => Icons.laptop_mac_outlined,
-  'couple_friendly' => Icons.favorite_border,
-  _ => Icons.interests,
+String _preferenceArt(String id) => switch (id) {
+  'furnished' => 'furnished',
+  'pets_ok' => 'pets_ok',
+  'non_smoker' => 'smoke_no',
+  'wfh' => 'work_home',
+  'couple_friendly' => 'who_couple',
+  _ => 'live_any',
 };

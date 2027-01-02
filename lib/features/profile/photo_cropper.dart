@@ -8,9 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/features/profile/square_crop.dart';
-import 'package:homizi/ui/kit/homizi_loader.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
-import 'package:homizi/ui/kit/sticky_cta.dart';
 
 /// Tappable frame. The label is the chip; the user never types a ratio.
 enum PhotoAspectPreset {
@@ -348,26 +349,55 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
       canPop: !_saving,
       child: Scaffold(
         key: const Key('photo-crop-sheet'),
-        backgroundColor: HomiziColors.white,
+        backgroundColor: Colors.white,
         body: Column(
           children: [
             SafeArea(
               bottom: false,
-              child: SizedBox(
-                height: 48,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
                 child: Row(
                   children: [
-                    TextButton(
-                      key: const Key('photo-crop-cancel'),
-                      onPressed: _saving
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: Text(homiziText(context, 'Cancel')),
+                    Opacity(
+                      opacity: _saving ? 0.45 : 1,
+                      child: HzIconButton(
+                        buttonKey: const Key('photo-crop-cancel'),
+                        icon: Icons.close_rounded,
+                        label: 'Cancel',
+                        onPressed: () {
+                          if (!_saving) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '${homiziText(context, 'Frame')} '),
+                            TextSpan(
+                              text: homiziText(context, 'your photo'),
+                              style: Hz.serif.copyWith(fontSize: 20),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Hz.display.copyWith(fontSize: 20, height: 1.2),
+                      ),
+                    ),
                     TextButton(
                       key: const Key('photo-crop-reset'),
                       onPressed: _saving ? null : _reset,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Hz.accent,
+                        textStyle: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       child: Text(homiziText(context, 'Reset')),
                     ),
                   ],
@@ -376,7 +406,7 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return _stage(constraints.biggest);
@@ -388,21 +418,17 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
             _zoom(context),
           ],
         ),
-        bottomNavigationBar: StickyCta(
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: widget.saveKey,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+            child: HzMainButton(
+              buttonKey: widget.saveKey,
+              label: _saving ? 'Saving…' : 'Save photo',
+              busy: _saving,
               onPressed: _saving || _viewSize == null
                   ? null
                   : () => unawaited(_save()),
-              child: _saving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: HomiziLoader(size: 20),
-                    )
-                  : Text(homiziText(context, 'Save photo')),
             ),
           ),
         ),
@@ -413,7 +439,7 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
   Widget _stage(Size space) {
     final view = _cropWindow(space, _aspect.ratio);
     if (view.width < 2 || view.height < 2) {
-      return const ColoredBox(color: HomiziColors.night);
+      return const ColoredBox(color: Hz.wash);
     }
     final base = _coverSize(widget.image, view);
     if (_viewSize != view || _baseSize != base) {
@@ -432,64 +458,70 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
         });
       }
     }
-    return ColoredBox(
-      color: HomiziColors.night,
-      child: Center(
-        child: MouseRegion(
-          cursor: SystemMouseCursors.grab,
-          child: Listener(
-            onPointerSignal: _onSignal,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onScaleStart: _saving ? null : _onStart,
-              onScaleUpdate: _saving ? null : _onUpdate,
-              onScaleEnd: _saving ? null : _onEnd,
-              child: ClipRect(
-                child: SizedBox(
-                  width: view.width,
-                  height: view.height,
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: _tx,
-                        top: _ty,
-                        width: base.width * _scale,
-                        height: base.height * _scale,
-                        child: RawImage(image: widget.image, fit: BoxFit.fill),
-                      ),
-                      if (widget.circular)
-                        const IgnorePointer(
-                          child: CustomPaint(
-                            painter: _CircleMaskPainter(),
-                            child: SizedBox.expand(),
-                          ),
-                        )
-                      else
-                        const IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              border: Border.fromBorderSide(
-                                BorderSide(color: HomiziColors.white, width: 2),
-                              ),
-                            ),
-                            child: SizedBox.expand(),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: ColoredBox(
+        color: Hz.wash,
+        child: Center(
+          child: MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: Listener(
+              onPointerSignal: _onSignal,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onScaleStart: _saving ? null : _onStart,
+                onScaleUpdate: _saving ? null : _onUpdate,
+                onScaleEnd: _saving ? null : _onEnd,
+                child: ClipRect(
+                  child: SizedBox(
+                    width: view.width,
+                    height: view.height,
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          left: _tx,
+                          top: _ty,
+                          width: base.width * _scale,
+                          height: base.height * _scale,
+                          child: RawImage(
+                            image: widget.image,
+                            fit: BoxFit.fill,
                           ),
                         ),
-                      if (_showGrid)
-                        IgnorePointer(
-                          child: widget.circular
-                              ? const ClipOval(
-                                  child: CustomPaint(
+                        if (widget.circular)
+                          const IgnorePointer(
+                            child: CustomPaint(
+                              painter: _CircleMaskPainter(),
+                              child: SizedBox.expand(),
+                            ),
+                          )
+                        else
+                          const IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.fromBorderSide(
+                                  BorderSide(color: Hz.orange, width: 2),
+                                ),
+                              ),
+                              child: SizedBox.expand(),
+                            ),
+                          ),
+                        if (_showGrid)
+                          IgnorePointer(
+                            child: widget.circular
+                                ? const ClipOval(
+                                    child: CustomPaint(
+                                      painter: _ThirdsGridPainter(),
+                                      child: SizedBox.expand(),
+                                    ),
+                                  )
+                                : const CustomPaint(
                                     painter: _ThirdsGridPainter(),
                                     child: SizedBox.expand(),
                                   ),
-                                )
-                              : const CustomPaint(
-                                  painter: _ThirdsGridPainter(),
-                                  child: SizedBox.expand(),
-                                ),
-                        ),
-                    ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -509,24 +541,15 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
         runSpacing: 8,
         children: [
           for (final aspect in widget.aspects)
-            ChoiceChip(
-              key: Key('photo-crop-aspect-${aspect.name}'),
-              label: Text(aspect.label),
+            HzChip(
+              chipKey: Key('photo-crop-aspect-${aspect.name}'),
+              label: aspect.label,
               selected: aspect == _aspect,
-              showCheckmark: false,
-              onSelected: _saving ? null : (_) => _select(aspect),
-              selectedColor: HomiziColors.logoOrange.withValues(alpha: 0.10),
-              backgroundColor: HomiziColors.white,
-              labelStyle: const TextStyle(
-                color: HomiziColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-              side: BorderSide(
-                color: aspect == _aspect
-                    ? HomiziColors.logoOrange
-                    : HomiziColors.line,
-                width: aspect == _aspect ? 1.5 : 1,
-              ),
+              onTap: () {
+                if (!_saving) {
+                  _select(aspect);
+                }
+              },
             ),
         ],
       ),
@@ -541,14 +564,15 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
         child: Row(
           children: [
-            const Icon(Icons.zoom_out, color: HomiziColors.ink),
+            const Icon(Icons.zoom_out_rounded, color: Hz.muted),
             Expanded(
               child: Slider(
                 key: const Key('photo-crop-zoom'),
                 value: _scale.clamp(1.0, 4.0).toDouble(),
                 min: 1,
                 max: 4,
-                activeColor: HomiziColors.logoOrange,
+                activeColor: Hz.orange,
+                inactiveColor: const Color(0xFFEDE7E1),
                 onChangeStart: _saving
                     ? null
                     : (_) {
@@ -570,7 +594,7 @@ class _PhotoCropSheetState extends State<_PhotoCropSheet> {
                     : (_) => setState(() => _showGrid = false),
               ),
             ),
-            const Icon(Icons.zoom_in, color: HomiziColors.ink),
+            const Icon(Icons.zoom_in_rounded, color: Hz.muted),
           ],
         ),
       ),
@@ -617,14 +641,14 @@ class _CircleMaskPainter extends CustomPainter {
       ..fillType = PathFillType.evenOdd;
     canvas.drawPath(
       shade,
-      Paint()..color = HomiziColors.night.withValues(alpha: 0.55),
+      Paint()..color = Colors.white.withValues(alpha: 0.62),
     );
     canvas.drawOval(
       bounds.deflate(1),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = HomiziColors.white,
+        ..color = Hz.orange,
     );
   }
 
@@ -638,7 +662,7 @@ class _ThirdsGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = HomiziColors.white.withValues(alpha: 0.9)
+      ..color = Hz.orange.withValues(alpha: 0.55)
       ..strokeWidth = 1;
     for (var i = 1; i < 3; i++) {
       final dx = size.width * i / 3;

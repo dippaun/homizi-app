@@ -147,8 +147,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Find a place.'), findsOneWidget);
-    expect(find.text('Create Your Profile'), findsOneWidget);
+    // The canvas Home for visitors: a welcome line and Sign in, no old hub.
+    expect(find.byKey(const Key('home-kit-guest')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-sign-in')), findsOneWidget);
+    expect(find.text('Find a place.'), findsNothing);
+    expect(find.text('Create Your Profile'), findsNothing);
     expect(find.text('Search Properties'), findsNothing);
     expect(find.byKey(const Key('home-card-search')), findsNothing);
     expect(find.text('Priorities'), findsNothing);

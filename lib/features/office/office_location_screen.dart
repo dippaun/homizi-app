@@ -7,7 +7,6 @@ import 'package:homizi/core/config/app_config_provider.dart';
 import 'package:homizi/core/location/location.dart';
 import 'package:homizi/core/location/place_autocomplete_field.dart';
 import 'package:homizi/core/routing/route_paths.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
 import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/core/widgets/state_views.dart';
 import 'package:homizi/features/office/commute_reask.dart';
@@ -16,7 +15,12 @@ import 'package:homizi/features/office/office_repository.dart';
 import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/profile_create/profile_create_store.dart';
 import 'package:homizi/features/session/session_controller.dart';
-import 'package:homizi/ui/kit/kit.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_batch4.dart';
+import 'package:homizi/ui/design/hz_batch7.dart';
+import 'package:homizi/ui/design/hz_batch8.dart';
+import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_social.dart';
 
 /// First page after someone picks Tenant. `/office`.
 class OfficeLocationScreen extends ConsumerStatefulWidget {
@@ -247,16 +251,23 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
     reloadWhenUserChanges(ref, () => unawaited(_load()));
     final maps = ref.watch(locationServiceProvider);
     final offices = ref.watch(officeRepositoryProvider).offices;
-    return Scaffold(
-      key: const Key('office-location-screen'),
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
-        leading: const HomiziBackButton(),
-        title: const Text('Where do you work or study?'),
-      ),
+    final ready = _status == ViewStatus.ready;
+    return HzPage(
+      scaffoldKey: const Key('office-location-screen'),
+      plain: 'Where do you',
+      italic: 'work or study?',
+      subtitle: _hasSaved
+          ? 'Your saved office is filled in'
+          : 'Shorter commute, happier life',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: ready
+          ? HzMainButton(
+              buttonKey: const Key('office-save'),
+              label: _saving ? 'Saving…' : 'Save office',
+              busy: _saving,
+              onPressed: _saving ? null : () => unawaited(_save()),
+            )
+          : null,
       body: _status == ViewStatus.loading
           ? const LoadingState(message: 'Loading your offices')
           : _status == ViewStatus.error
@@ -265,212 +276,195 @@ class _OfficeLocationScreenState extends ConsumerState<OfficeLocationScreen> {
               message: 'Offices could not be loaded.',
               onRetry: _load,
             )
-          : Column(
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
               children: [
-                Expanded(
-                  child: PageBackground(
-                    variant: PageBackgroundVariant.soft,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      children: [
-                        const Text(
-                          'Office or college address',
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: HomiziColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
+                Row(
+                  children: [
+                    const HzArt('work_office', size: 56),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        homiziText(
+                          context,
                           _hasSaved
-                              ? 'Your saved office is filled in. Change a field only if it is wrong.'
-                              : 'Shorter commute, happier life. Save one or more offices.',
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 14,
-                            height: 1.35,
-                            color: HomiziColors.inkSoft,
-                          ),
+                              ? 'Change a field only if it is wrong. Save one or more offices.'
+                              : 'Homes show the commute to the office or college you save here.',
                         ),
-                        const SizedBox(height: 16),
-                        PlaceAutocompleteField(
-                          fieldKey: const Key('office-search'),
-                          controller: _search,
-                          hintText: 'Office, company or area',
-                          prefixIcon: const Icon(
-                            Icons.location_on_outlined,
-                            color: HomiziColors.logoOrange,
-                          ),
-                          busy: _searching,
-                          selected: _place,
-                          manualOption: true,
-                          manualSubtitle: maps.mapsEnabled
-                              ? 'No place match. This address is saved as typed.'
-                              : 'Saved as typed. Distance unavailable until a maps key is set.',
-                          onChanged: _onQuery,
-                          onSelected: _choose,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          height: 1.45,
+                          color: Hz.muted,
                         ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            key: const Key('office-use-location'),
-                            onPressed: _searching
-                                ? null
-                                : () => unawaited(_useMyLocation()),
-                            icon: const Icon(Icons.my_location),
-                            label: const Text('Use my location'),
-                          ),
-                        ),
-                        if (_locationNote != null)
-                          Text(
-                            _locationNote!,
-                            style: const TextStyle(color: HomiziColors.error),
-                          ),
-                        const SizedBox(height: 8),
-                        HomiziMapView(
-                          mapsEnabled: maps.mapsEnabled,
-                          apiKey: ref.watch(appConfigProvider).mapsApiKey,
-                          latitude: _place?.latitude,
-                          longitude: _place?.longitude,
-                          label: (_place?.label ?? '').trim().isEmpty
-                              ? 'My Office'
-                              : _place!.label,
-                        ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'How do you usually travel?',
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontWeight: FontWeight.w800,
-                            color: HomiziColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        OptionGrid(
-                          children: [
-                            for (final mode in TransportMode.values)
-                              OptionTile(
-                                key: Key('office-mode-${mode.wire}'),
-                                label: mode.label,
-                                icon: switch (mode) {
-                                  TransportMode.car => RealLifeIcons.car,
-                                  TransportMode.twoWheeler =>
-                                    RealLifeIcons.bike,
-                                  TransportMode.publicTransport =>
-                                    RealLifeIcons.bus,
-                                  TransportMode.walk => RealLifeIcons.walk,
-                                },
-                                selected: _mode == mode,
-                                onTap: () => setState(() => _mode = mode),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        const Text(
-                          "Longest trip you're happy with",
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontWeight: FontWeight.w800,
-                            color: HomiziColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        OptionGrid(
-                          children: [
-                            for (final minutes in commuteMinuteChoices)
-                              OptionTile(
-                                key: Key('office-minutes-$minutes'),
-                                label: '$minutes min',
-                                icon: RealLifeIcons.calendar,
-                                selected: _minutes == minutes,
-                                onTap: () => setState(() => _minutes = minutes),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        TextField(
-                          key: const Key('office-nearby'),
-                          controller: _nearby,
-                          decoration: InputDecoration(
-                            labelText: maps.mapsEnabled
-                                ? 'Nearby places'
-                                : 'Nearby places (type them)',
-                            hintText: 'Metro, market, park',
-                          ),
-                        ),
-                        if (!maps.mapsEnabled)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 8),
-                            child: Text(
-                              distanceUnavailableLabel,
-                              key: Key('office-distance-unavailable'),
-                              style: TextStyle(
-                                color: HomiziColors.muted,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 18),
-                        if (offices.isEmpty)
-                          const Text(
-                            'No office saved yet.',
-                            key: Key('office-empty'),
-                            style: TextStyle(color: HomiziColors.muted),
-                          )
-                        else
-                          for (final office in offices)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                office.primary
-                                    ? Icons.star
-                                    : Icons.apartment_outlined,
-                                color: HomiziColors.logoOrange,
-                              ),
-                              title: Text(office.label),
-                              subtitle: Text(
-                                '${office.transport.label} · ${office.maxCommuteMinutes} min',
-                              ),
-                              trailing: IconButton(
-                                tooltip: 'Remove office',
-                                onPressed: () async {
-                                  await ref
-                                      .read(officeRepositoryProvider)
-                                      .remove(office.id);
-                                  if (mounted) {
-                                    setState(() {});
-                                  }
-                                },
-                                icon: const Icon(Icons.close),
-                              ),
-                            ),
-                        if (_error != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _error!,
-                            key: const Key('office-error'),
-                            style: const TextStyle(color: HomiziColors.error),
-                          ),
-                        ],
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                PlaceAutocompleteField(
+                  fieldKey: const Key('office-search'),
+                  controller: _search,
+                  labelText: homiziText(context, 'Office or college address'),
+                  stackedLabel: true,
+                  hintText: 'Office, company or area',
+                  prefixIcon: const Icon(
+                    Icons.location_on_outlined,
+                    color: Hz.orange,
+                  ),
+                  busy: _searching,
+                  selected: _place,
+                  manualOption: true,
+                  manualSubtitle: maps.mapsEnabled
+                      ? 'No place match. This address is saved as typed.'
+                      : 'Saved as typed. Distance unavailable until a maps key is set.',
+                  onChanged: _onQuery,
+                  onSelected: _choose,
+                ),
+                const SizedBox(height: 10),
+                HzOutlineButton(
+                  buttonKey: const Key('office-use-location'),
+                  icon: Icons.my_location_rounded,
+                  label: _searching ? 'Finding you…' : 'Use my location',
+                  onPressed: _searching
+                      ? null
+                      : () => unawaited(_useMyLocation()),
+                ),
+                if (_locationNote != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    homiziText(context, _locationNote!),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      height: 1.4,
+                      color: Hz.danger,
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  child: FilledButton(
-                    key: const Key('office-save'),
-                    onPressed: _saving ? null : () => unawaited(_save()),
-                    child: Text(_saving ? 'Saving…' : 'Save Office Location'),
+                ],
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: HomiziMapView(
+                    mapsEnabled: maps.mapsEnabled,
+                    apiKey: ref.watch(appConfigProvider).mapsApiKey,
+                    latitude: _place?.latitude,
+                    longitude: _place?.longitude,
+                    label: (_place?.label ?? '').trim().isEmpty
+                        ? 'My Office'
+                        : _place!.label,
                   ),
                 ),
+                const SizedBox(height: 22),
+                HzArtChoices(
+                  title: 'How do you usually travel?',
+                  options: [
+                    for (final mode in TransportMode.values)
+                      HzArtOption(
+                        key: Key('office-mode-${mode.wire}'),
+                        asset: 'assets/images/choice/${_modeArt(mode)}.webp',
+                        label: mode.label,
+                        selected: _mode == mode,
+                        onTap: () => setState(() => _mode = mode),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  homiziText(context, "Longest trip you're happy with"),
+                  style: Hz.display.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final minutes in commuteMinuteChoices)
+                      HzChip(
+                        chipKey: Key('office-minutes-$minutes'),
+                        label: '$minutes min',
+                        selected: _minutes == minutes,
+                        onTap: () => setState(() => _minutes = minutes),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                HzField(
+                  fieldKey: const Key('office-nearby'),
+                  controller: _nearby,
+                  label: maps.mapsEnabled
+                      ? 'Nearby places'
+                      : 'Nearby places (type them)',
+                  hint: 'Metro, market, park',
+                ),
+                if (!maps.mapsEnabled)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      distanceUnavailableLabel,
+                      key: Key('office-distance-unavailable'),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Hz.muted,
+                      ),
+                    ),
+                  ),
+                const HzSectionLabel('Saved offices'),
+                if (offices.isEmpty)
+                  const HzEmptyLine(
+                    'No office saved yet.',
+                    art: 'work_office',
+                    key: Key('office-empty'),
+                  )
+                else
+                  HzCardList(
+                    children: [
+                      for (final office in offices)
+                        HzRow(
+                          art: office.primary ? 'work_office' : 'work_hybrid',
+                          title: office.label,
+                          subtitle:
+                              '${office.transport.label} · ${office.maxCommuteMinutes} min',
+                          trailing: IconButton(
+                            tooltip: homiziText(context, 'Remove office'),
+                            onPressed: () async {
+                              await ref
+                                  .read(officeRepositoryProvider)
+                                  .remove(office.id);
+                              if (mounted) {
+                                setState(() {});
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: Hz.muted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    homiziText(context, _error!),
+                    key: const Key('office-error'),
+                    style: const TextStyle(fontSize: 13, color: Hz.danger),
+                  ),
+                ],
               ],
             ),
     );
   }
 }
+
+String _modeArt(TransportMode mode) => switch (mode) {
+  TransportMode.car => 'park_car',
+  TransportMode.twoWheeler => 'park_bike',
+  TransportMode.publicTransport => 'hero_glass_city',
+  TransportMode.walk => 'step_areas',
+};
 
 /// Nearby hits worth naming next to an office: transit, malls, hospitals,
 /// groceries. Gyms, cinemas, and the airport stay off this list.
@@ -483,6 +477,8 @@ const officeLandmarkTypes = <String>{
   'supermarket',
 };
 
+/// The office is saved: the canvas confirmation (a picture with a tick,
+/// the place, the trip and the next step).
 class OfficeSavedScreen extends StatelessWidget {
   const OfficeSavedScreen({
     required this.label,
@@ -504,60 +500,75 @@ class OfficeSavedScreen extends StatelessWidget {
     final where = remote
         ? 'Saved on your profile.'
         : 'Saved on this device. It syncs to your profile when the office table is applied.';
-    return Scaffold(
-      key: const Key('office-saved-screen'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: const Text('Office saved'),
-      ),
-      body: Column(
+    return HzPage(
+      scaffoldKey: const Key('office-saved-screen'),
+      plain: 'Office',
+      italic: 'saved',
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: PageBackground(
-              variant: PageBackgroundVariant.skyline,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  const Icon(
-                    Icons.check_circle,
-                    color: HomiziColors.success,
-                    size: 64,
+          HzMainButton(
+            buttonKey: const Key('office-continue'),
+            label: 'See homes near it',
+            onPressed: () => context.go(RoutePaths.explore),
+          ),
+          const SizedBox(height: 8),
+          HzOutlineButton(
+            buttonKey: const Key('office-add-another'),
+            label: 'Add another office',
+            onPressed: () => context.pop(),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+        children: [
+          const HzBadgeArt(art: 'work_office', size: 140),
+          const SizedBox(height: 22),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Hz.display.copyWith(fontSize: 22, height: 1.25),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            homiziText(context, '$mode · $minutes min one way'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: Hz.ink,
+            ),
+          ),
+          const SizedBox(height: 18),
+          HzBox(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  homiziText(context, where),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: Hz.muted,
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: HomiziColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('$mode · $minutes min one way'),
-                  const SizedBox(height: 8),
-                  Text(where),
-                  const SizedBox(height: 8),
-                  Text(
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  homiziText(
+                    context,
                     mapsEnabled
                         ? 'Commute is shown after search, from Google Routes.'
                         : distanceUnavailableLabel,
                   ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('office-continue'),
-                    onPressed: () => context.go(RoutePaths.searchStart),
-                    child: const Text('Search properties'),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: Hz.muted,
                   ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: () => context.pop(),
-                    child: const Text('Add another office'),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],

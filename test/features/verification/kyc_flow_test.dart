@@ -134,7 +134,7 @@ void main() {
         expect(find.byKey(const Key('kyc-consent-copy')), findsNothing);
         expect(find.byKey(const Key('kyc-get-started')), findsNothing);
         expect(find.text('Aadhaar verified'), findsNothing);
-        expect(find.byType(BackButton), findsOneWidget);
+        expect(find.byKey(const Key('kyc-back')), findsOneWidget);
       },
     );
 
@@ -263,8 +263,8 @@ void main() {
       await _tap(tester, 'kyc-get-started');
       await _tap(tester, 'kyc-method-next');
       expect(find.byKey(const Key('kyc-consent-copy')), findsOneWidget);
-      expect(find.byType(BackButton), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
+      expect(find.byKey(const Key('kyc-back')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('kyc-back')));
       await tester.pump();
       expect(find.byKey(const Key('kyc-method-digilocker')), findsOneWidget);
     });

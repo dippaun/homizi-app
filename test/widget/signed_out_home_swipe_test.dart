@@ -60,15 +60,14 @@ void main() {
     await _pump(tester);
 
     expect(find.byKey(const Key('home-screen')), findsOneWidget);
-    expect(find.text('Find a place.'), findsOneWidget);
-    expect(find.text('Find your people.'), findsOneWidget);
-    expect(find.text('Create Your Profile'), findsWidgets);
-    expect(find.text('Post Your Property'), findsOneWidget);
-    expect(find.text('Find Your Roomie'), findsOneWidget);
-    expect(
-      find.text('Connect with like-minded flatmates and search together'),
-      findsOneWidget,
-    );
+    // The canvas Home for visitors: a welcome line, Sign in, the place and
+    // the home kinds. The old hub cards are gone.
+    expect(find.byKey(const Key('home-kit-guest')), findsOneWidget);
+    expect(find.byKey(const Key('home-kit-sign-in')), findsOneWidget);
+    expect(find.text('Find a place.'), findsNothing);
+    expect(find.text('Create Your Profile'), findsNothing);
+    expect(find.text('Post Your Property'), findsNothing);
+    expect(find.text('Find Your Roomie'), findsNothing);
     expect(find.text('Explore rentals'), findsNothing);
     expect(find.text('See all >'), findsNothing);
     expect(find.byKey(const Key('home-see-all')), findsNothing);
@@ -177,8 +176,11 @@ void main() {
 
   testWidgets('signed-out Post Property opens the chooser', (tester) async {
     final router = await _pump(tester);
-    await tester.ensureVisible(find.byKey(const Key('home-card-post')));
-    await tester.tap(find.byKey(const Key('home-card-post')));
+    // Visitors post a property from the Profile tab.
+    router.go(RoutePaths.more);
+    await _until(tester, find.byKey(const Key('more-post')));
+    await tester.ensureVisible(find.byKey(const Key('more-post')));
+    await tester.tap(find.byKey(const Key('more-post')));
     await _until(tester, find.byKey(const Key('post-property-chooser')));
 
     expect(find.byKey(const Key('post-property-chooser')), findsOneWidget);
@@ -189,10 +191,6 @@ void main() {
     expect(find.byKey(const Key('listing-start')), findsNothing);
     await _shoot(tester, '03-post-chooser');
 
-    router.go(RoutePaths.more);
-    await _until(tester, find.byKey(const Key('more-post')));
-    await tester.tap(find.byKey(const Key('more-post')));
-    await _until(tester, find.byKey(const Key('post-property-chooser')));
     expect(find.byKey(const Key('post-property-chooser')), findsOneWidget);
     expect(find.byKey(const Key('sign-in-prompt')), findsNothing);
   });
