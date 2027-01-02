@@ -47,6 +47,7 @@ import 'package:homizi/ui/kit/homizi_loader.dart';
 import 'package:homizi/ui/kit/homizi_reveal.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Why to finish the profile, in the words of the people who read it:
