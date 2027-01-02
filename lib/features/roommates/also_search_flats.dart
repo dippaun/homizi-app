@@ -188,7 +188,7 @@ class _HomeTypeSheetState extends State<_HomeTypeSheet> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
-          12,
+          0,
           20,
           20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
@@ -197,17 +197,6 @@ class _HomeTypeSheetState extends State<_HomeTypeSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Hz.line,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               Text.rich(
                 TextSpan(
                   children: [

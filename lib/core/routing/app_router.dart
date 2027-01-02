@@ -317,6 +317,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ),
     routes: [
+      ...oldAddressRoutes(),
       GoRoute(
         path: RoutePaths.splash,
         pageBuilder: (context, state) =>

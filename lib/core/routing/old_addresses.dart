@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 
 /// Addresses of pre-canvas screens that were removed. A link or bookmark
@@ -31,4 +32,16 @@ String? oldAddressRedirect(Uri uri) {
     return Uri(path: target, queryParameters: uri.queryParameters).toString();
   }
   return target;
+}
+
+/// One route per old address, so each still matches in the router. The
+/// top-level redirect sends it on first; these catch a match made without it.
+List<RouteBase> oldAddressRoutes() {
+  return [
+    for (final path in oldAddressTargets.keys)
+      GoRoute(
+        path: path,
+        redirect: (context, state) => oldAddressRedirect(state.uri),
+      ),
+  ];
 }

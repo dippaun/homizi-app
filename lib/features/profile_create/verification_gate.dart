@@ -61,6 +61,7 @@ Future<void> guardVerifiedAction(
   }
   final proceed = await showHomiziSheet<bool>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: HomiziColors.white,
     builder: (sheetContext) => const _VerifySheet(),
   );
@@ -75,7 +76,7 @@ Future<void> guardVerifiedAction(
   }
 }
 
-/// Canvas sheet (Sheet boards): a handle, the verified picture, "Verify to
+/// Canvas sheet (Sheet boards): the verified picture, "Verify to
 /// *continue*", one line, then "Verify now" and a quiet "Not now".
 class _VerifySheet extends StatelessWidget {
   const _VerifySheet();
@@ -83,25 +84,14 @@ class _VerifySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         key: const Key('verify-to-continue-sheet'),
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Hz.line,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Center(child: HzArt('scene_verified', size: 110)),
+            const Center(child: HzArt('scene_verified', size: 96)),
             const SizedBox(height: 12),
             Text.rich(
               TextSpan(
