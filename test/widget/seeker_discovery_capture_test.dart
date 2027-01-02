@@ -12,6 +12,7 @@ import 'package:homizi/features/roles/demo_seekers.dart';
 import 'package:homizi/features/roles/seeker_match.dart';
 import 'package:homizi/features/roles/seeker_matches_screen.dart';
 import 'package:homizi/features/roles/seeker_providers.dart';
+import 'package:homizi/ui/design/hz.dart';
 
 void main() {
   testWidgets('seeker screenshots at 390x844 scale 2', (tester) async {
@@ -121,13 +122,13 @@ void main() {
     await tester.tap(find.byKey(const Key('seeker-maybe-later')));
     await tester.pumpAndSettle();
     await shoot('confirm-maybe-later');
-    await tester.tap(find.byType(BackButton).last);
+    await tester.tap(find.byType(HzBackButton).last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('seeker-message')));
     await tester.pumpAndSettle();
     await shoot('confirm-message');
-    await tester.tap(find.byType(BackButton).last);
+    await tester.tap(find.byType(HzBackButton).last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('seeker-not-fit')));

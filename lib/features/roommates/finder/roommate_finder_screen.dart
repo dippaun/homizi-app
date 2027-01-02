@@ -30,6 +30,7 @@ import 'package:homizi/ui/design/hz.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/homizi_sheet.dart';
 import 'package:homizi/ui/kit/homizi_skeleton.dart';
+import 'package:homizi/ui/kit/homizi_toast.dart';
 
 class RoommateFinderScreen extends ConsumerStatefulWidget {
   const RoommateFinderScreen({super.key});
@@ -250,8 +251,10 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(homiziText(context, error.message))),
+      showHomiziToast(
+        context,
+        homiziText(context, error.message),
+        kind: HomiziToastKind.error,
       );
     }
   }
@@ -471,15 +474,13 @@ class _RoommateFinderScreenState extends ConsumerState<RoommateFinderScreen> {
       }
       if (!saved && FlatmateWantsSync.signedIn) {
         // Never show "Preferences saved" for preferences that were not.
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              homiziText(
-                context,
-                'Your preferences were not saved. Check the connection and try again.',
-              ),
-            ),
+        showHomiziToast(
+          context,
+          homiziText(
+            context,
+            'Your preferences were not saved. Check the connection and try again.',
           ),
+          kind: HomiziToastKind.error,
         );
         return;
       }

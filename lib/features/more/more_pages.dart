@@ -13,8 +13,10 @@ import 'package:homizi/features/personalize/personalization.dart';
 import 'package:homizi/features/services/domain/service_catalog.dart';
 import 'package:homizi/features/services/service_providers.dart';
 import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/design/hz_everyone2.dart';
 import 'package:homizi/ui/design/hz_roommate.dart';
+import 'package:homizi/ui/design/hz_signup.dart';
 import 'package:homizi/ui/design/hz_social.dart';
 import 'package:homizi/ui/kit/kit.dart';
 
@@ -100,14 +102,20 @@ class _ServiceInfoScreenState extends ConsumerState<ServiceInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: Key('service-info-${widget.id}'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, _title)),
-      ),
+    final (plain, italic) = _splitTitle(homiziText(context, _title));
+    return HzPage(
+      scaffoldKey: Key('service-info-${widget.id}'),
+      plain: plain,
+      italic: italic,
+      onBack: () => HomiziBackButton.leave(context),
+      bottom: _saved
+          ? null
+          : HzSignupButton(
+              buttonKey: const Key('service-info-submit'),
+              label: 'Send request',
+              busy: _busy,
+              onPressed: () => unawaited(_submit()),
+            ),
       body: ContentBody(
         pageId: 'service-${widget.id}',
         child: _saved
@@ -115,7 +123,14 @@ class _ServiceInfoScreenState extends ConsumerState<ServiceInfoScreen> {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                 children: [
-                  Text(homiziText(context, _body)),
+                  Text(
+                    homiziText(context, _body),
+                    style: const TextStyle(
+                      color: HomiziColors.muted,
+                      fontSize: 15,
+                      height: 1.45,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   CityLocalityField(
                     cityKey: const Key('service-info-city'),
@@ -142,16 +157,33 @@ class _ServiceInfoScreenState extends ConsumerState<ServiceInfoScreen> {
                     icon: RealLifeIcons.cleaning,
                     maxLines: 3,
                   ),
-                  CheckboxListTile(
-                    key: const Key('service-info-consent'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _consent,
-                    onChanged: (value) =>
-                        setState(() => _consent = value ?? false),
-                    title: Text(
-                      homiziText(
-                        context,
-                        'A HOMIZI partner may contact me about this request.',
+                  Semantics(
+                    checked: _consent,
+                    child: GestureDetector(
+                      key: const Key('service-info-consent'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _consent = !_consent),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          children: [
+                            HzTick(selected: _consent),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                homiziText(
+                                  context,
+                                  'A HOMIZI partner may contact me about this request.',
+                                ),
+                                style: const TextStyle(
+                                  color: HomiziColors.ink,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -161,14 +193,6 @@ class _ServiceInfoScreenState extends ConsumerState<ServiceInfoScreen> {
                       homiziText(context, _error!),
                       style: const TextStyle(color: HomiziColors.error),
                     ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    key: const Key('service-info-submit'),
-                    onPressed: _busy ? null : () => unawaited(_submit()),
-                    child: Text(
-                      homiziText(context, _busy ? 'Sending…' : 'Send request'),
-                    ),
-                  ),
                 ],
               ),
       ),
@@ -176,6 +200,7 @@ class _ServiceInfoScreenState extends ConsumerState<ServiceInfoScreen> {
   }
 }
 
+/// The flow's end: the request is saved.
 class _Confirm extends StatelessWidget {
   const _Confirm({required this.title});
 
@@ -185,32 +210,61 @@ class _Confirm extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const Key('service-info-saved'),
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
       children: [
-        const Icon(Icons.check_circle, color: HomiziColors.success, size: 48),
-        const SizedBox(height: 16),
-        Text(
-          homiziText(context, 'Request sent'),
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: HomiziColors.ink,
+        Center(
+          child: Image.asset(
+            'assets/images/choice/scene_verified.webp',
+            width: 176,
+            height: 150,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox(height: 150),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: homiziText(context, 'Request ')),
+              TextSpan(text: homiziText(context, 'sent'), style: Hz.serif),
+            ],
+          ),
+          textAlign: TextAlign.center,
+          style: Hz.display.copyWith(fontSize: 28, height: 1.15),
+        ),
+        const SizedBox(height: 10),
         Text(
           homiziText(
             context,
             'Your $title request is saved on this device. A partner confirms the scope. No fee was quoted.',
           ),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: HomiziColors.muted,
+            fontSize: 15,
+            height: 1.45,
+          ),
         ),
-        const SizedBox(height: 24),
-        FilledButton(
+        const SizedBox(height: 28),
+        HzSignupButton(
+          buttonKey: const Key('service-info-done'),
+          label: 'Back to More',
           onPressed: () => context.go(RoutePaths.more),
-          child: Text(homiziText(context, 'Back to More')),
         ),
       ],
     );
   }
+}
+
+/// "Pest control" → ("Pest", "control"): the last word is the italic accent.
+(String, String) _splitTitle(String title) {
+  final shown = title.trim();
+  final cut = shown.lastIndexOf(' ');
+  if (cut < 0) {
+    return ('', shown);
+  }
+  return (shown.substring(0, cut), shown.substring(cut + 1));
 }
 
 class MyServicesScreen extends ConsumerStatefulWidget {
@@ -466,30 +520,46 @@ class AboutHomiziScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const Key('about-homizi'),
-      backgroundColor: HomiziColors.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const HomiziBackButton(),
-        title: Text(homiziText(context, 'About HOMIZI')),
-      ),
+    const body = TextStyle(
+      color: HomiziColors.muted,
+      fontSize: 15,
+      height: 1.45,
+    );
+    return HzPage(
+      scaffoldKey: const Key('about-homizi'),
+      plain: 'About',
+      italic: 'HOMIZI',
+      onBack: () => HomiziBackButton.leave(context),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          Text(
-            homiziText(context, 'Find a place. Find your people.'),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: HomiziColors.ink,
+          Center(
+            child: Image.asset(
+              'assets/images/choice/glass_2bhk.webp',
+              width: 190,
+              height: 150,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox(height: 150),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: homiziText(context, 'Find a place. Find your ')),
+                TextSpan(text: homiziText(context, 'people.'), style: Hz.serif),
+              ],
+            ),
+            style: Hz.display.copyWith(fontSize: 26, height: 1.2),
+          ),
+          const SizedBox(height: 10),
           Text(
             homiziText(
               context,
               'HOMIZI is for people in India who want to rent a home, find a flatmate, or list a property. Rent smarter, live better.',
             ),
+            style: body,
           ),
           const SizedBox(height: 12),
           Text(
@@ -497,20 +567,21 @@ class AboutHomiziScreen extends StatelessWidget {
               context,
               'Identity checks run through Digio when that service is live. This page does not verify anyone and does not take a payment.',
             ),
+            style: body,
           ),
-          const SizedBox(height: 16),
-          TextButton(
-            onPressed: () => context.push(RoutePaths.privacy),
-            child: Text(homiziText(context, 'Privacy')),
-          ),
-          TextButton(
-            onPressed: () => context.push(RoutePaths.terms),
-            child: Text(homiziText(context, 'Terms')),
-          ),
-          TextButton(
-            onPressed: () => context.push(RoutePaths.help),
-            child: Text(homiziText(context, 'Help & Support')),
-          ),
+          const SizedBox(height: 20),
+          for (final (label, path) in const [
+            ('Privacy', RoutePaths.privacy),
+            ('Terms', RoutePaths.terms),
+            ('Help & Support', RoutePaths.help),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: HzLineButton(
+                label: label,
+                onPressed: () => context.push(path),
+              ),
+            ),
         ],
       ),
     );

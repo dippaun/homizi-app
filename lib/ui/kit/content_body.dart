@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/layout/homizi_frame.dart';
-import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
-import 'package:homizi/ui/kit/handoff_widgets.dart';
 import 'package:homizi/ui/kit/page_background.dart';
 import 'package:homizi/ui/kit/page_variant.dart';
-import 'package:homizi/ui/kit/sticky_cta.dart';
 
 /// Designer wash and a centred column. Drop this in as a scaffold body.
 class ContentBody extends StatelessWidget {
@@ -37,87 +32,5 @@ class ContentBody extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// One back control, a distinct page wash, centred content, and a sticky
-/// primary button when [primaryLabel] is set.
-class ContentScaffold extends StatelessWidget {
-  const ContentScaffold({
-    required this.title,
-    required this.pageId,
-    required this.body,
-    this.scaffoldKey,
-    this.shotKey,
-    this.onBack,
-    this.primaryLabel,
-    this.onPrimary,
-    this.primaryKey,
-    this.leadingKey,
-    this.actions,
-    this.maxWidth = HomiziFrame.maxWidth,
-    super.key,
-  });
-
-  final String title;
-  final String pageId;
-  final Widget body;
-  final Key? scaffoldKey;
-  final Key? shotKey;
-  final VoidCallback? onBack;
-  final String? primaryLabel;
-  final VoidCallback? onPrimary;
-  final Key? primaryKey;
-  final Key? leadingKey;
-  final List<Widget>? actions;
-  final double maxWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = primaryLabel;
-    final page = Scaffold(
-      key: scaffoldKey,
-      backgroundColor: HomiziColors.soft,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: HomiziColors.soft,
-        surfaceTintColor: HomiziColors.soft,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: HomiziBackButton(key: leadingKey, onPressed: onBack),
-        title: Text(
-          homiziText(context, title),
-          style: const TextStyle(
-            color: HomiziColors.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        actions: actions,
-      ),
-      body: ContentBody(
-        pageId: pageId,
-        maxWidth: maxWidth,
-        variant: PageBackgroundVariant.plain,
-        child: Material(color: HomiziColors.soft, child: body),
-      ),
-      bottomNavigationBar: label == null
-          ? null
-          : StickyCta(
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: PrimaryButton(
-                  buttonKey: primaryKey,
-                  label: homiziText(context, label),
-                  onPressed: onPrimary,
-                ),
-              ),
-            ),
-    );
-    final boundary = shotKey;
-    if (boundary == null) {
-      return page;
-    }
-    return RepaintBoundary(key: boundary, child: page);
   }
 }

@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:homizi/core/l10n/translate.dart';
 import 'package:homizi/core/routing/route_paths.dart';
 import 'package:homizi/core/theme/homizi_colors.dart';
-import 'package:homizi/core/widgets/homizi_back.dart';
 import 'package:homizi/features/session/sign_in_source.dart';
 import 'package:homizi/features/shared_home/shared_home_paths.dart';
 import 'package:homizi/features/shell/min_touch.dart';
+import 'package:homizi/ui/design/hz.dart';
+import 'package:homizi/ui/design/hz_app_bar.dart';
+import 'package:homizi/ui/design/hz_audit_owner.dart';
 import 'package:homizi/ui/kit/handoff_layout.dart';
 
 /// Where sign-in should return when the login URL loses its query.
@@ -167,22 +169,13 @@ class SignInContinuePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
     return MinTouchScope(
       child: Scaffold(
         key: const Key('sign-in-gate'),
-        backgroundColor: HomiziColors.soft,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          // A bottom-bar tab (Chats, Profile…) has no Back; a pushed page
-          // keeps one.
-          leading: GoRouter.maybeOf(context)?.canPop() ?? false
-              ? const HomiziBackButton()
-              : null,
-          backgroundColor: HomiziColors.clear,
-          surfaceTintColor: HomiziColors.white,
-          elevation: 0,
-        ),
+        backgroundColor: HomiziColors.white,
+        // A bottom-bar tab (Chats, Profile…) has no Back; a pushed page
+        // keeps one.
+        appBar: HzAppBar(back: GoRouter.maybeOf(context)?.canPop() ?? false),
         body: SafeArea(
           top: false,
           child: Padding(
@@ -192,14 +185,15 @@ class SignInContinuePage extends ConsumerWidget {
               children: [
                 const Spacer(),
                 const _GateMark(),
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
                 Text(
                   homiziText(context, 'Sign in to continue'),
                   key: const Key('sign-in-gate-title'),
                   textAlign: TextAlign.center,
-                  style: text.headlineSmall?.copyWith(
+                  style: Hz.display.copyWith(
+                    fontSize: 28,
+                    height: 1.15,
                     color: HomiziColors.ink,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -209,9 +203,10 @@ class SignInContinuePage extends ConsumerWidget {
                     'Chats, saved homes, and your profile stay on your account. After you sign in, HOMIZI brings you back here.',
                   ),
                   textAlign: TextAlign.center,
-                  style: text.bodyLarge?.copyWith(
-                    color: HomiziColors.inkSoft,
-                    height: 1.4,
+                  style: const TextStyle(
+                    color: HomiziColors.muted,
+                    fontSize: 15,
+                    height: 1.45,
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -221,27 +216,10 @@ class SignInContinuePage extends ConsumerWidget {
                   onPressed: () => _open(context, ref, signup: false),
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton(
-                  key: const Key('sign-in-gate-signup'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: HomiziColors.ink,
-                    minimumSize: const Size.fromHeight(52),
-                    side: const BorderSide(
-                      color: HomiziColors.logoOrange,
-                      width: 1.5,
-                    ),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(16)),
-                    ),
-                  ),
+                HzLineButton(
+                  buttonKey: const Key('sign-in-gate-signup'),
+                  label: 'Signup',
                   onPressed: () => _open(context, ref, signup: true),
-                  child: Text(
-                    homiziText(context, 'Signup'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
                 ),
                 const Spacer(flex: 2),
               ],
@@ -253,29 +231,20 @@ class SignInContinuePage extends ConsumerWidget {
   }
 }
 
+/// The verified-phone HOMIZI picture above the title.
 class _GateMark extends StatelessWidget {
   const _GateMark();
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
-        width: 88,
-        height: 88,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [HomiziColors.accent, HomiziColors.accent],
-          ),
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(
-          Icons.lock_outline,
-          color: HomiziColors.ink,
-          size: 36,
-        ),
+      child: Image.asset(
+        'assets/images/choice/scene_verified.webp',
+        width: 176,
+        height: 150,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => const SizedBox(height: 150),
       ),
     );
   }
