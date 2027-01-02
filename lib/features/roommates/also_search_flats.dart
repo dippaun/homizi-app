@@ -141,7 +141,7 @@ class _AlsoSearchFlatsCardState extends ConsumerState<AlsoSearchFlatsCard> {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Row(
                 children: [
-                  const HzArt('home_flat', size: 44),
+                  const HzArt('home_flat'),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(

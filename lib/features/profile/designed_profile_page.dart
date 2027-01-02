@@ -3371,7 +3371,7 @@ class _DesignedProfilePageState extends ConsumerState<DesignedProfilePage> {
       onPressed: () => context.push(switch (role) {
         'broker' => postListingPath(HomiziRole.broker),
         'pg' => '${RoutePaths.postPg}?list=1',
-        _ => postListingPath(HomiziRole.owner),
+        _ => postListingPath(HomiziRole.host),
       }),
       icon: const Icon(Icons.add, color: HomiziColors.logoOrange),
       label: Text(

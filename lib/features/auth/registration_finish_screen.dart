@@ -717,7 +717,7 @@ class _RegistrationFinishScreenState
       _ => (
         'Free, no brokerage',
         'List my home',
-        postListingPath(HomiziRole.owner),
+        postListingPath(HomiziRole.host),
       ),
     };
     final (secondary, secondaryTarget) = switch (kind) {
